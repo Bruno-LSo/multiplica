@@ -4,9 +4,11 @@
    Se a pessoa sai da página antes, a ação é gravada na hora. */
 import { esc, html } from '../util.js';
 
+// Com uma janela aberta, o resto da página fica inerte: o aviso nasce dentro da janela de cima.
 function caixa() {
-  let c = document.querySelector('.avisos');
-  if (!c) { c = html('<div class="avisos" role="status" aria-live="polite"></div>'); document.body.append(c); }
+  const dono = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
+  let c = [...dono.children].find((x) => x.classList.contains('avisos'));
+  if (!c) { c = html('<div class="avisos" role="status" aria-live="polite"></div>'); dono.append(c); }
   return c;
 }
 
