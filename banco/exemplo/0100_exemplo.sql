@@ -10113,26 +10113,28 @@ insert into multiplica.consentimento (pessoa_id, tipo, termo_versao) values ('7e
 insert into multiplica.pessoa (id, campanha_id, nome, celular_e164, email, municipio_cod, papel, situacao, celular_confirmado_em, indicado_por, canal, link_slug, entrada_em) values ('cc6f6d6b-9f8e-5389-b757-ee5498089d58', 'fb0c7b75-62f2-5662-9c16-04182cc5d4e6', 'Marcos dos Esteves Esteves', '16900000300', 'pessoa4.299@example.com', '3509502', 'apoiador', 'confirmado', now(), '5527c554-e300-5dbc-a914-d46a6321c353', 'link', (select slug from multiplica.link where dono_pessoa = '5527c554-e300-5dbc-a914-d46a6321c353' and tipo = 'pessoal'), now() - interval '14122 minutes');
 insert into multiplica.consentimento (pessoa_id, tipo, termo_versao) values ('cc6f6d6b-9f8e-5389-b757-ee5498089d58', 'cadastro', 1);
 insert into multiplica.consentimento (pessoa_id, tipo, termo_versao) values ('cc6f6d6b-9f8e-5389-b757-ee5498089d58', 'mensagens', 1);
-insert into auth.users (id, email) values
-  ('0ace33e7-3638-5eef-91e0-b0baed1c6e5b', 'coordenacao.c1@example.com'),
-  ('7d099248-a14b-5818-8011-6c5d211e58ac', 'tesouraria.c1@example.com'),
-  ('de6b00bc-bf16-56cb-bf22-de9c19e7d053', 'lideranca1.c1@example.com'),
-  ('6803aaeb-cf14-512f-9006-3edf1747eb9e', 'lideranca2.c1@example.com'),
-  ('99ca299d-ed4f-54c3-8b2b-17e448886b9f', 'coordenacao.c2@example.com'),
-  ('a8b75ecb-d26f-5675-84c7-a833428bba1b', 'tesouraria.c2@example.com'),
-  ('ed3f247f-fb51-51bc-9b10-55ef8c23bb00', 'lideranca1.c2@example.com'),
-  ('42ea37ba-20c6-56c7-b2ea-7b158352886e', 'lideranca2.c2@example.com'),
-  ('1cf07243-9d0c-53a7-a2b6-e787d8232030', 'coordenacao.c3@example.com'),
-  ('8ee35292-52f8-5d13-8382-dad8c8e92cc8', 'tesouraria.c3@example.com'),
-  ('b1364367-c8e9-52fa-adb7-2a6b6409056c', 'lideranca1.c3@example.com'),
-  ('c25ebdc1-fc95-5344-b739-d6f523ce8935', 'lideranca2.c3@example.com'),
-  ('34b1e4b8-edb8-565a-a81d-141687c956be', 'coordenacao.c4@example.com'),
-  ('ea7b96b7-91ae-567a-88cd-d64506a315a0', 'tesouraria.c4@example.com'),
-  ('d573682e-87fa-5d39-b32a-b34f85e39fa3', 'lideranca1.c4@example.com'),
-  ('48edd4c7-0756-5c5a-8050-ed63555dd413', 'lideranca2.c4@example.com'),
-  ('f53dad9e-e7e6-5d0f-9b88-00090ff3442a', 'partido-admin@example.com'),
-  ('808ee8f7-0c91-5adc-8ecd-3b6c8c925e67', 'frente-admin@example.com'),
-  ('df229e2e-9750-5c3b-b5e8-38cec7489907', 'frente-numeros@example.com')
+with h as (select extensions.crypt(encode(extensions.gen_random_bytes(16), 'hex'), extensions.gen_salt('bf', 10)) as hash)
+insert into multiplica.conta (id, email, nome, senha_hash, trocar_senha) select x.id::uuid, x.email, x.nome, h.hash, false
+  from h, (values
+  ('0ace33e7-3638-5eef-91e0-b0baed1c6e5b', 'coordenacao.c1@example.com', 'Conta de teste coordenacao.c1'),
+  ('7d099248-a14b-5818-8011-6c5d211e58ac', 'tesouraria.c1@example.com', 'Conta de teste tesouraria.c1'),
+  ('de6b00bc-bf16-56cb-bf22-de9c19e7d053', 'lideranca1.c1@example.com', 'Conta de teste lideranca1.c1'),
+  ('6803aaeb-cf14-512f-9006-3edf1747eb9e', 'lideranca2.c1@example.com', 'Conta de teste lideranca2.c1'),
+  ('99ca299d-ed4f-54c3-8b2b-17e448886b9f', 'coordenacao.c2@example.com', 'Conta de teste coordenacao.c2'),
+  ('a8b75ecb-d26f-5675-84c7-a833428bba1b', 'tesouraria.c2@example.com', 'Conta de teste tesouraria.c2'),
+  ('ed3f247f-fb51-51bc-9b10-55ef8c23bb00', 'lideranca1.c2@example.com', 'Conta de teste lideranca1.c2'),
+  ('42ea37ba-20c6-56c7-b2ea-7b158352886e', 'lideranca2.c2@example.com', 'Conta de teste lideranca2.c2'),
+  ('1cf07243-9d0c-53a7-a2b6-e787d8232030', 'coordenacao.c3@example.com', 'Conta de teste coordenacao.c3'),
+  ('8ee35292-52f8-5d13-8382-dad8c8e92cc8', 'tesouraria.c3@example.com', 'Conta de teste tesouraria.c3'),
+  ('b1364367-c8e9-52fa-adb7-2a6b6409056c', 'lideranca1.c3@example.com', 'Conta de teste lideranca1.c3'),
+  ('c25ebdc1-fc95-5344-b739-d6f523ce8935', 'lideranca2.c3@example.com', 'Conta de teste lideranca2.c3'),
+  ('34b1e4b8-edb8-565a-a81d-141687c956be', 'coordenacao.c4@example.com', 'Conta de teste coordenacao.c4'),
+  ('ea7b96b7-91ae-567a-88cd-d64506a315a0', 'tesouraria.c4@example.com', 'Conta de teste tesouraria.c4'),
+  ('d573682e-87fa-5d39-b32a-b34f85e39fa3', 'lideranca1.c4@example.com', 'Conta de teste lideranca1.c4'),
+  ('48edd4c7-0756-5c5a-8050-ed63555dd413', 'lideranca2.c4@example.com', 'Conta de teste lideranca2.c4'),
+  ('f53dad9e-e7e6-5d0f-9b88-00090ff3442a', 'partido-admin@example.com', 'Conta de teste partido-admin'),
+  ('808ee8f7-0c91-5adc-8ecd-3b6c8c925e67', 'frente-admin@example.com', 'Conta de teste frente-admin'),
+  ('df229e2e-9750-5c3b-b5e8-38cec7489907', 'frente-numeros@example.com', 'Conta de teste frente-numeros')) as x (id, email, nome)
 on conflict (id) do nothing;
 insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_id, pessoa_id) values ('209803e7-c2e3-5138-ab08-555c942395e9', '0ace33e7-3638-5eef-91e0-b0baed1c6e5b', 'e7cc4481-38dd-58ce-aaa3-e740848e096b', null, (select id from multiplica.perfil where campanha_id = 'e7cc4481-38dd-58ce-aaa3-e740848e096b' and nome = 'Acesso total'), 'a26c5fe5-bba4-5fff-ab02-57a527b9dbec');
 insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_id, pessoa_id) values ('f72dff90-6274-51b5-a4df-4ca02d29efc0', '7d099248-a14b-5818-8011-6c5d211e58ac', 'e7cc4481-38dd-58ce-aaa3-e740848e096b', null, (select id from multiplica.perfil where campanha_id = 'e7cc4481-38dd-58ce-aaa3-e740848e096b' and nome = 'Acesso total'), null);
@@ -10152,7 +10154,7 @@ insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_
 insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_id, pessoa_id) values ('a50b221c-b53b-5faa-9b9c-14edcd347709', '48edd4c7-0756-5c5a-8050-ed63555dd413', 'fb0c7b75-62f2-5662-9c16-04182cc5d4e6', null, (select id from multiplica.perfil where campanha_id = 'fb0c7b75-62f2-5662-9c16-04182cc5d4e6' and nome = 'Liderança'), 'a335dcfc-30da-5147-98c0-ef1c78b44afc');
 insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_id, pessoa_id) values ('e421e3c7-3719-585e-b17b-ae1faadbdc17', 'f53dad9e-e7e6-5d0f-9b88-00090ff3442a', null, 'a2d55078-d63c-5426-83b7-57e1b5e31fc2', (select id from multiplica.perfil where organizacao_id = 'a2d55078-d63c-5426-83b7-57e1b5e31fc2' and nome = 'Acesso total'), null);
 insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_id, pessoa_id) values ('7eef052b-1f90-5f87-9fa6-eab43f8f1fe9', '808ee8f7-0c91-5adc-8ecd-3b6c8c925e67', null, '865d5cda-1d04-52f2-b4c7-b710bafc8584', (select id from multiplica.perfil where organizacao_id = '865d5cda-1d04-52f2-b4c7-b710bafc8584' and nome = 'Acesso total'), null);
-insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_id, pessoa_id) values ('b8f16e58-8711-555e-ba66-c6e6d159a752', 'df229e2e-9750-5c3b-b5e8-38cec7489907', null, '865d5cda-1d04-52f2-b4c7-b710bafc8584', (select id from multiplica.perfil where organizacao_id = '865d5cda-1d04-52f2-b4c7-b710bafc8584' and nome = 'Organização'), null);
+insert into multiplica.membro (id, usuario, campanha_id, organizacao_id, perfil_id, pessoa_id) values ('b8f16e58-8711-555e-ba66-c6e6d159a752', 'df229e2e-9750-5c3b-b5e8-38cec7489907', null, '865d5cda-1d04-52f2-b4c7-b710bafc8584', (select id from multiplica.perfil where organizacao_id = '865d5cda-1d04-52f2-b4c7-b710bafc8584' and nome = 'Organização (só números)'), null);
 insert into multiplica.contato_feito (campanha_id, pessoa_id, por_membro, tipo, resultado) values
   ('e7cc4481-38dd-58ce-aaa3-e740848e096b', '928ee194-2a25-53f1-bf4c-cefc1d9f1bc0', '209803e7-c2e3-5138-ab08-555c942395e9', 'mensagem', 'sem_resposta'),
   ('e7cc4481-38dd-58ce-aaa3-e740848e096b', '50a6545e-90f5-596b-acb4-fc6fa2c8e430', '209803e7-c2e3-5138-ab08-555c942395e9', 'mensagem', 'sem_resposta'),

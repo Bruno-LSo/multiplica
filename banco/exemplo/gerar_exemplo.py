@@ -1,6 +1,6 @@
 # banco/exemplo/gerar_exemplo.py
 # Gera 0100_exemplo.sql: dados fictícios SÓ PARA TESTE LOCAL (PGlite). Nunca aplicar no Supabase:
-# o SQL grava em auth.users e para sozinho se encontrar o papel supabase_admin.
+# o SQL grava contas fictícias em multiplica.conta e para sozinho se encontrar o papel supabase_admin.
 # Conteúdo: 3 partidos fictícios, 1 Partido, 1 Frente (exibe o responsável), 4 campanhas, cerca de 3.000 pessoas
 # em rede de até 6 níveis abaixo do candidato, links nomeados, logins de equipe, contatos, regiões e gastos.
 # Telefones: DDD real e número inventado no formato 9 0XXX-XXXX. E-mails em example.com (RFC 2606).
@@ -187,13 +187,18 @@ insert into multiplica.organizacao (id, tipo, nome, exibicao, marca_nome, respon
 
     # Logins da organização.
     for chave, org, perfil in [("partido-admin", org_p, "Acesso total"), ("frente-admin", org_f, "Acesso total"),
-                               ("frente-numeros", org_f, "Organização")]:
+                               ("frente-numeros", org_f, "Organização (só números)")]:
         u = uid("u", chave)
         usuarios.append((u, f"{chave}@example.com"))
         membros.append((uid("m", chave), u, None, org, perfil, None))
 
-    s.append("insert into auth.users (id, email) values\n" + ",\n".join(f"  ({q(u)}, {q(e)})" for u, e in usuarios) +
-             "\non conflict (id) do nothing;")
+    # Contas fictícias do login próprio. Senha desconhecida: o hash é de um valor aleatório, sorteado no banco.
+    # Os testes entram por sessão gravada direto (base.mjs). Para entrar pela tela local, gere uma senha
+    # inicial com plataforma_senha_nova ou equipe_senha_nova.
+    s.append("with h as (select extensions.crypt(encode(extensions.gen_random_bytes(16), 'hex'), extensions.gen_salt('bf', 10)) as hash)\n"
+             "insert into multiplica.conta (id, email, nome, senha_hash, trocar_senha) select x.id::uuid, x.email, x.nome, h.hash, false\n"
+             "  from h, (values\n" + ",\n".join(f"  ({q(u)}, {q(e)}, {q('Conta de teste ' + e.split('@')[0])})" for u, e in usuarios) +
+             ") as x (id, email, nome)\non conflict (id) do nothing;")
     extras = []
     for m in membros:
         if m[0] == "extra":

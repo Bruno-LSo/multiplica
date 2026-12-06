@@ -57,7 +57,7 @@ async function direto(campanha, raiz, eu, chave) {
   return (await q(sql))[0].n
 }
 
-const registro = (await q(`select multiplica.metricas() r`))[0].r
+const registro = await como(db, 'anon', coordC1.usuario, async (tx) => (await tx.query(`select multiplica.metricas() r`)).rows[0].r)
 const chavesConferidas = new Set()
 
 async function conferir(rotulo, acesso, campanha, raiz, eu, organizacao = false) {
