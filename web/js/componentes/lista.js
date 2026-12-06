@@ -5,18 +5,22 @@
    colunas: [{ campo, nome, num?, principal?, formato?(linha) }].
    filtros: [{ campo, nome, opcoes: [[valor, texto]] }] mais a busca por nome, sempre presente.
    acoes: [{ rotulo, executar(linhasMarcadas) }]. Sem acoes, a lista não tem seleção.
-   medida: [singular, plural]. conta: 'linhas' ou 'soma' (lista de cidades com a soma de pessoas). */
+   medida: [singular, plural]. conta: 'linhas' ou 'soma' (lista de cidades com a soma de pessoas).
+   inicial: filtros que já chegam ligados (do endereço). aoMudar(filtros): avisa a tela para guardar no endereço.
+   aoAbrir(linha, botao): o nome vira botão que abre a ficha. rotuloFiltro(campo, valor): texto do filtro ativo.
+   O elemento devolvido tem recarregar(), para depois de gravar uma ação. */
 import { esc, fNum, html, novoId, anunciar } from '../util.js';
 import { Estado } from './estado.js';
 
-export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pessoa', 'pessoas'], medidaSoma = null, chaveLinha = 'id' }) {
+export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pessoa', 'pessoas'], medidaSoma = null, chaveLinha = 'id',
+  inicial = {}, aoMudar = null, aoAbrir = null, rotuloFiltro = null, rotuloBusca = 'Buscar pelo nome' }) {
   const id = novoId('lista');
   const raiz = html(`<div class="lista" id="${id}"></div>`);
-  const st = { extra: {}, pagina: 1, marcadas: new Map(), resposta: null };
+  const st = { extra: { ...inicial }, pagina: 1, marcadas: new Map(), resposta: null };
   const nomeMedida = (n) => (n === 1 ? medida[0] : medida[1]);
 
   const resumo = html('<div class="lista-resumo" aria-live="polite"></div>');
-  const caixaFiltros = html(`<form class="filtros" role="search"><div class="campo"><label for="${id}-busca">Buscar pelo nome</label><input id="${id}-busca" type="search" autocomplete="off"></div></form>`);
+  const caixaFiltros = html(`<form class="filtros" role="search"><div class="campo"><label for="${id}-busca">${esc(rotuloBusca)}</label><input id="${id}-busca" type="search" autocomplete="off"></div></form>`);
   for (const f of filtros) {
     caixaFiltros.append(html(`<div class="campo"><label for="${id}-${f.campo}">${esc(f.nome)}</label><select id="${id}-${f.campo}" data-campo="${f.campo}"><option value="">${esc(f.todos || 'Todas')}</option>${f.opcoes.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`));
   }
@@ -38,6 +42,8 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   }
 
   const busca = caixaFiltros.querySelector('input');
+  busca.value = st.extra.texto || '';
+  caixaFiltros.querySelectorAll('select').forEach((s) => { s.value = st.extra[s.dataset.campo] || ''; });
   let espera;
   busca.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(() => mudarFiltro('texto', busca.value.trim()), 250); });
   caixaFiltros.addEventListener('submit', (e) => { e.preventDefault(); mudarFiltro('texto', busca.value.trim()); });
@@ -47,6 +53,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   function mudarFiltro(campo, valor) {
     if (valor) st.extra[campo] = valor; else delete st.extra[campo];
     st.pagina = 1;
+    aoMudar?.({ ...st.extra });
     carregar();
   }
   function limparFiltros() {
@@ -54,13 +61,15 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     busca.value = '';
     caixaFiltros.querySelectorAll('select').forEach((s) => { s.value = ''; });
     st.pagina = 1;
+    aoMudar?.({});
     carregar();
   }
   const ativos = () => Object.entries(st.extra);
   const textoFiltro = (campo, valor) => {
-    if (campo === 'texto') return `Nome: ${valor}`;
     const f = filtros.find((x) => x.campo === campo);
-    return `${f.nome}: ${(f.opcoes.find(([v]) => v === valor) || [, valor])[1]}`;
+    if (f) return `${f.nome}: ${(f.opcoes.find(([v]) => v === valor) || [, valor])[1]}`;
+    if (rotuloFiltro) return rotuloFiltro(campo, valor);
+    return campo === 'texto' ? `Nome: ${valor}` : `${campo}: ${valor}`;
   };
 
   function desenharResumo(r) {
@@ -74,7 +83,9 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     for (const [campo, valor] of ativos()) {
       const c = html(`<span class="chip">${esc(textoFiltro(campo, valor))}<button type="button" aria-label="Tirar o filtro ${esc(textoFiltro(campo, valor))}">×</button></span>`);
       c.querySelector('button').addEventListener('click', () => {
-        if (campo === 'texto') busca.value = ''; else caixaFiltros.querySelector(`[data-campo="${campo}"]`).value = '';
+        if (campo === 'texto') busca.value = '';
+        const sel = caixaFiltros.querySelector(`[data-campo="${campo}"]`);
+        if (sel) sel.value = '';
         mudarFiltro(campo, '');
       });
       chips.append(c);
@@ -89,13 +100,17 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     const linhas = r.linhas.map((l) => {
       const k = l[chaveLinha];
       const marcada = st.marcadas.has(k);
-      return `<tr class="${marcada ? 'marcada' : ''}" data-k="${esc(k)}">${comSel ? `<td class="sel"><label><input type="checkbox" data-k="${esc(k)}" ${marcada ? 'checked' : ''}><span class="so-leitor">Marcar ${esc(l.nome)}</span></label></td>` : ''}${colunas.map((c) => `<td class="${c.num ? 'num ' : ''}${c.principal ? 'principal' : ''}" data-rotulo="${esc(c.nome)}">${c.formato ? c.formato(l) : esc(l[c.campo] ?? '')}</td>`).join('')}</tr>`;
+      return `<tr class="${marcada ? 'marcada' : ''}" data-k="${esc(k)}">${comSel ? `<td class="sel"><label><input type="checkbox" data-k="${esc(k)}" ${marcada ? 'checked' : ''}><span class="so-leitor">Marcar ${esc(l.nome)}</span></label></td>` : ''}${colunas.map((c) => { const v = c.formato ? c.formato(l) : esc(l[c.campo] ?? ''); return `<td class="${c.num ? 'num ' : ''}${c.principal ? 'principal' : ''}" data-rotulo="${esc(c.nome)}">${c.principal && aoAbrir ? `<button type="button" class="linha-abrir" data-abrir="${esc(k)}">${v}</button>` : v}</td>`; }).join('')}</tr>`;
     }).join('');
     corpo.innerHTML = `<table class="tabela"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`;
     barra.hidden = st.marcadas.size === 0;
     barra.querySelector('.quantas').textContent = st.marcadas.size === 1 ? '1 selecionada' : `${fNum.format(st.marcadas.size)} selecionadas`;
   }
 
+  corpo.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-abrir]');
+    if (b) aoAbrir(st.resposta.linhas.find((x) => String(x[chaveLinha]) === b.dataset.abrir), b);
+  });
   corpo.addEventListener('change', (e) => {
     const r = st.resposta;
     if (e.target.matches('[data-todas]')) {
@@ -133,6 +148,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     }
   }
   carregar();
+  raiz.recarregar = carregar;
   return raiz;
 }
 

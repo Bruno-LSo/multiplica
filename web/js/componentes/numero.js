@@ -1,22 +1,30 @@
 /* web/js/componentes/numero.js
    Numero: cartão de número que é um botão. Conta até o valor ao entrar na tela (até 600 ms).
-   Mostra rótulo, valor e medida. O clique chama a ação recebida (abrir a lista que soma o número).
+   Mostra rótulo, valor e medida. A medida some quando repete o rótulo ("Lideranças" com "lideranças").
+   O clique chama a ação recebida (abrir a lista que soma o número).
    A cor vem da medida, num mapa único: a mesma medida tem sempre a mesma cor. */
 import { esc, fNum, semMovimento } from '../util.js';
 
 export const CORES_MEDIDA = {
   pessoas: 'var(--multiplica-vivo)',
   liderancas: 'var(--abraco-vivo)',
-  cidades: 'var(--ideia)',
+  'municípios': 'var(--ideia)',
+  pedidos: 'var(--abraco-vivo)',
   campanhas: 'var(--tinta-3)',
 };
+// singular e plural de cada medida que o banco manda
 export const NOME_MEDIDA = {
   pessoas: ['pessoa', 'pessoas'],
   liderancas: ['liderança', 'lideranças'],
+  'municípios': ['município', 'municípios'],
   cidades: ['cidade', 'cidades'],
+  pedidos: ['pedido', 'pedidos'],
   campanhas: ['candidatura', 'candidaturas'],
 };
 export const textoMedida = (medida, n) => (NOME_MEDIDA[medida] || [medida, medida])[n === 1 ? 0 : 1];
+const igual = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+// a medida aparece só quando diz algo que o rótulo ainda não disse
+export const medidaVisivel = (rotulo, medida, n) => { const m = textoMedida(medida, n); return igual(m, rotulo) ? '' : m; };
 
 export function contar(alvo, valor, duracao = 600) {
   if (semMovimento() || valor === 0) { alvo.textContent = fNum.format(valor); return; }
@@ -31,7 +39,7 @@ export function contar(alvo, valor, duracao = 600) {
 }
 
 // conta quando o cartão aparece na tela pela primeira vez
-const observador = 'IntersectionObserver' in window ? new IntersectionObserver((itens) => {
+const observador = typeof window !== 'undefined' && 'IntersectionObserver' in window ? new IntersectionObserver((itens) => {
   for (const i of itens) if (i.isIntersecting) { observador.unobserve(i.target); contar(i.target.querySelector('.valor'), +i.target.dataset.valor); }
 }) : null;
 
@@ -42,9 +50,9 @@ export function Numero({ rotulo, valor, medida, aoClicar, grande = false, extra 
   b.dataset.valor = valor;
   b.dataset.medida = medida;
   b.style.setProperty('--cor-medida', CORES_MEDIDA[medida] || 'var(--linha)');
-  const med = textoMedida(medida, valor);
-  b.setAttribute('aria-label', `${rotulo}: ${fNum.format(valor)} ${med}.${descricao ? ' ' + descricao : ''} Abrir a lista.`);
-  b.innerHTML = `<span class="nome">${esc(rotulo)}</span><span class="valor">${fNum.format(valor)}</span><span class="medida">${esc(med)}</span>`;
+  const med = medidaVisivel(rotulo, medida, valor);
+  b.setAttribute('aria-label', `${rotulo}: ${fNum.format(valor)}${med ? ' ' + med : ''}.${descricao ? ' ' + descricao : ''} Abrir a lista.`);
+  b.innerHTML = `<span class="nome">${esc(rotulo)}</span><span class="valor">${fNum.format(valor)}</span>${med ? `<span class="medida">${esc(med)}</span>` : ''}`;
   if (extra) b.append(extra);
   b.addEventListener('click', () => aoClicar?.(b));
   if (observador) observador.observe(b);

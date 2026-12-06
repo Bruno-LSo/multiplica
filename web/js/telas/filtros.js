@@ -18,6 +18,11 @@ export const CAMPOS = [
 ];
 export const PAPEIS = [['lideranca', 'Liderança'], ['apoiador', 'Apoiador'], ['coordenacao', 'Coordenação'], ['candidato', 'Candidatura']];
 export const SITUACOES = [['confirmado', 'Confirmado'], ['pendente', 'A confirmar']];
+// contato feito: os mesmos valores que pessoa_acao aceita
+export const TIPOS_CONTATO = [['mensagem', 'Mensagem'], ['ligacao', 'Ligação'], ['visita', 'Visita'], ['evento', 'Evento']];
+export const RESULTADOS_CONTATO = [['respondeu', 'Respondeu'], ['sem_resposta', 'Sem resposta'], ['confirmou_apoio', 'Confirmou apoio'], ['numero_errado', 'Número errado'], ['pediu_para_sair', 'Pediu para sair']];
+export const PAPEIS_MUDAR = PAPEIS.filter(([v]) => v !== 'candidato');
+export const textoDe = (lista, valor) => lista.find(([v]) => v === valor)?.[1] || valor;
 
 // tira o que está vazio; o banco recebe só filtro com valor
 export function limpar(filtro) {

@@ -129,7 +129,7 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 
 /* ---------- barra de meta ---------- */
 .meta-barra { height: 10px; border-radius: var(--raio-pilula); background: var(--superficie-2); overflow: hidden; }
-.meta-barra span { display: block; height: 100%; width: var(--parte, 0%); background: var(--multiplica-vivo); border-radius: inherit; transition: width 700ms var(--curva); }
+.meta-barra span { display: block; height: 100%; width: var(--parte, 0%); background: var(--multiplica-vivo); border-radius: inherit; transition: width 600ms var(--curva); }
 .meta-barra.batida span { animation: realce-meta 1200ms var(--curva) 1; }
 @keyframes realce-meta { 40% { box-shadow: 0 0 0 4px var(--brilho); } }
 
