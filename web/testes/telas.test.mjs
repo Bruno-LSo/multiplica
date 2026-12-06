@@ -103,7 +103,7 @@ test('ajuda: o que é, como usar e exemplo, no estilo da casa', () => {
   for (const [chave, a] of Object.entries(AJUDAS)) {
     for (const parte of ['oque', 'como', 'exemplo']) assert.ok(a[parte], `${chave}.${parte}`);
     for (const texto of Object.values(a)) {
-      assert.ok(!/[–—]|--/.test(texto), `travessão em ${chave}`);
+      assert.ok(!/[\u2013\u2014]|--/.test(texto), `travessão em ${chave}`);
       assert.ok(!texto.includes('!'), `exclamação em ${chave}`);
       assert.ok(!emoji.test(texto), `emoji em ${chave}`);
       for (const frase of texto.split(/(?<=\.)\s+/)) assert.ok(frase.split(/\s+/).length <= 25, `frase longa em ${chave}: ${frase}`);

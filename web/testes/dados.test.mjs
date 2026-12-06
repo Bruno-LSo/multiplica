@@ -24,7 +24,7 @@ test('erros: mensagem fixa em STE100: termina com ponto, sem exclamação, sem t
   for (const [k, m] of Object.entries(MENSAGENS)) {
     const t = typeof m === 'function' ? m('') : m;
     assert.match(t, /\.$/, k);
-    assert.doesNotMatch(t, /[!—–]/, k);
+    assert.doesNotMatch(t, /[!\u2014\u2013]/, k);
   }
 });
 test('erros: código com dado do banco usa o texto do banco', () => {
