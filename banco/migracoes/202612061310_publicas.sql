@@ -97,6 +97,12 @@ as $$
                   where oc.campanha_id = p_campanha and oc.situacao = 'ativa' and o.ativo)
 $$;
 
+-- Primeiro nome para comparar: sem acento, minúsculo, sem espaço sobrando.
+create or replace function multiplica.primeiro_nome(p text)
+returns text language sql immutable parallel safe
+set search_path = multiplica, pg_temp
+as $$ select split_part(regexp_replace(btrim(sem_acento(coalesce(p, ''))), '\s+', ' ', 'g'), ' ', 1) $$;
+
 -- ---------- convite_abrir ----------
 create or replace function multiplica.convite_abrir(p_slug text)
 returns jsonb language plpgsql volatile security definer
@@ -190,13 +196,19 @@ begin
     end if;
 
     cel := norm_celular(coalesce(d ->> 'pais', 'BR'), d ->> 'celular');
-    select p.id, k.slug into existe
+    -- Celular já cadastrado: o link de quem já está só volta quando o primeiro nome também bate.
+    -- Só o celular não basta: ninguém descobre o nome nem o link de outra pessoa pelo número.
+    select p.id, p.removido_em, p.nome, k.slug, k.ativo into existe
       from pessoa p left join link k on k.dono_pessoa = p.id and k.tipo = 'pessoal'
      where p.campanha_id = c.id and p.celular_e164 = cel;
     if existe.id is not null then
-      return falha('celular_ja_na_rede',
-                   'Este celular já está na rede. Cada celular entra uma vez só, e a indicação continua com quem trouxe primeiro.',
-                   jsonb_build_object('link', existe.slug));
+      if existe.removido_em is null and existe.ativo
+         and primeiro_nome(existe.nome) = primeiro_nome(d ->> 'nome') and primeiro_nome(d ->> 'nome') <> '' then
+        return falha('celular_ja_na_rede',
+                     'Este celular já está na rede. Cada celular entra uma vez só, e a indicação continua com quem trouxe primeiro.',
+                     jsonb_build_object('link', existe.slug));
+      end if;
+      return falha('celular_ja_na_rede', 'Este celular já está na rede. Confira o nome ou fale com quem te chamou.');
     end if;
 
     indicador := coalesce(l.dono_pessoa,
@@ -256,7 +268,7 @@ begin
     when unique_violation then
       get stacked diagnostics restricao = constraint_name;
       return case restricao
-        when 'pessoa_celular_unico' then falha('celular_ja_na_rede', 'Este celular já está na rede.')
+        when 'pessoa_celular_unico' then falha('celular_ja_na_rede', 'Este celular já está na rede. Confira o nome ou fale com quem te chamou.')
         when 'pessoa_email_unico' then falha('email_ja_na_rede', 'Este e-mail já está no cadastro de outra pessoa.')
         when 'pessoa_cpf_unico' then falha('cpf_ja_na_rede', 'Este CPF já está no cadastro de outra pessoa.')
         when 'pessoa_rede_unica' then falha('rede_ja_na_rede', 'Esta conta de rede social já está no cadastro de outra pessoa.')
@@ -290,8 +302,7 @@ begin
   end if;
   return jsonb_build_object(
     'ok', true,
-    'paises', (select jsonb_agg(jsonb_build_object('iso2', iso2, 'nome', nome, 'ddi', ddi,
-                                                   'digitos_min', digitos_min, 'digitos_max', digitos_max) order by ordem, nome) from pais),
+    'paises', (select jsonb_agg(jsonb_build_object('iso2', iso2, 'nome', nome, 'ddi', ddi) order by ordem, nome) from pais),
     'ddds', (select jsonb_agg(jsonb_build_object('ddd', ddd, 'uf', uf) order by ddd) from ddd),
     'ufs', (select jsonb_agg(jsonb_build_object('sigla', sigla, 'nome', nome) order by nome) from uf),
     'redes', (select jsonb_agg(jsonb_build_object('chave', chave, 'nome', nome, 'prefixo', prefixo, 'dica', dica,
@@ -324,4 +335,68 @@ begin
                and m.nome_busca like '%' || like_seguro(t) || '%'
              order by ordem
              limit 20) x), '[]'::jsonb));
+end $$;
+
+-- ---------- titular_pedir ----------
+-- Pedido do titular (LGPD, art. 18; Resolução TSE 23.610, arts. 10 e 33). O slug é o link pessoal da própria
+-- pessoa e o celular tem de ser o dela. parar_mensagens e revogar_organizacao valem na hora; excluir abre o pedido,
+-- que a campanha atende em até 48 horas. A resposta é a mesma quando os dados não batem: ela não diz se o celular existe.
+create or replace function multiplica.titular_pedir(p_slug text, p_pais text, p_celular text, p_tipo text)
+returns jsonb language plpgsql volatile security definer
+set search_path = multiplica, extensions, pg_temp
+as $$
+declare
+  v_tipo text := lower(btrim(coalesce(p_tipo, '')));
+  cel text;
+  l link;
+  p pessoa;
+  novo uuid;
+  h text := origem_hash();
+  resposta jsonb;
+begin
+  if not limite('titular_pedir', 10) then
+    return falha_muitas();
+  end if;
+  if v_tipo not in ('excluir', 'parar_mensagens', 'revogar_organizacao') then
+    return falha('tipo_invalido', 'Escolha o pedido: excluir o cadastro, parar as mensagens ou revogar a autorização da organização.');
+  end if;
+  resposta := jsonb_build_object('ok', true, 'tipo', v_tipo, 'mensagem',
+    case v_tipo
+      when 'excluir' then 'Pedido recebido. Se o link e o celular forem do mesmo cadastro, a campanha apaga os seus dados em até 48 horas.'
+      when 'parar_mensagens' then 'Pedido recebido. Se o link e o celular forem do mesmo cadastro, as mensagens param a partir de agora.'
+      else 'Pedido recebido. Se o link e o celular forem do mesmo cadastro, a organização deixa de ver os seus dados a partir de agora.'
+    end);
+
+  begin
+    cel := norm_celular(p_pais, p_celular);
+  exception when sqlstate 'P0001' then
+    cel := null;
+  end;
+  select * into l from link where slug = lower(btrim(coalesce(p_slug, ''))) and tipo = 'pessoal';
+  if l.slug is not null then
+    select * into p from pessoa where id = l.dono_pessoa;
+  end if;
+  if p.id is null or cel is null or p.celular_e164 is distinct from cel then
+    perform auditar(null, l.campanha_id, null, 'titular_pedir_sem_par', 'pedido_titular', null,
+                    jsonb_build_object('tipo', v_tipo));
+    return resposta;
+  end if;
+
+  if v_tipo = 'excluir' then
+    select t.id into novo from pedido_titular t
+     where t.pessoa_id = p.id and t.tipo = 'excluir' and t.atendido_em is null;
+    if novo is null then
+      insert into pedido_titular (campanha_id, pessoa_id, tipo, origem_hash)
+      values (p.campanha_id, p.id, 'excluir', h) returning id into novo;
+    end if;
+  else
+    update consentimento k set revogado_em = now()
+     where k.pessoa_id = p.id and k.revogado_em is null
+       and k.tipo = case v_tipo when 'parar_mensagens' then 'mensagens' else 'organizacao' end;
+    insert into pedido_titular (campanha_id, pessoa_id, tipo, origem_hash, atendido_em)
+    values (p.campanha_id, p.id, v_tipo, h, now()) returning id into novo;
+  end if;
+  perform auditar(null, p.campanha_id, null, 'titular_pedir', 'pedido_titular', novo::text,
+                  jsonb_build_object('tipo', v_tipo, 'pessoa', p.id));
+  return resposta;
 end $$;

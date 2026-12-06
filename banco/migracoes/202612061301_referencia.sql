@@ -29,12 +29,8 @@ create index municipio_busca_prefixo_idx on multiplica.municipio (nome_busca tex
 create table multiplica.pais (
   iso2 text primary key check (iso2 ~ '^[A-Z]{2}$'),
   nome text not null,
-  ddi text not null check (ddi ~ '^[1-9][0-9]{0,2}$'),
-  digitos_min smallint not null,
-  digitos_max smallint not null,
-  ordem smallint not null,
-  check (digitos_min >= 4 and digitos_min <= digitos_max),
-  check (length(ddi) + digitos_max <= 15) -- E.164: até 15 dígitos com o código do país
+  ddi text not null check (ddi ~ '^[1-9][0-9]{0,2}$'),  -- E.164: código do país com 1 a 3 dígitos
+  ordem smallint not null
 );
 
 create table multiplica.rede_social (

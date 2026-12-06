@@ -1,12 +1,12 @@
 // Prova 5: permissão. Liderança não vê fora da sub-rede; organização não recebe dado pessoal;
-// anon só executa as 4 funções públicas; select direto falha para anon e authenticated; auditoria só aceita inclusão.
+// anon só executa as 5 funções públicas; select direto falha para anon e authenticated; auditoria só aceita inclusão.
 import { bancoCompleto, placar, como, acessoDe, chamar, erroDe } from './base.mjs'
 
 const db = await bancoCompleto({ exemplo: true })
 const p = placar()
 const q = async (sql, args) => (await db.query(sql, args)).rows
 const camp = Object.fromEntries((await q(`select slug, id from multiplica.campanha`)).map((r) => [r.slug.split('-')[0], r.id]))
-const PUBLICAS = ['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar']
+const PUBLICAS = ['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir']
 
 // ---------- liderança ----------
 const lid = await acessoDe(db, 'lideranca1.c1@example.com')
@@ -104,21 +104,21 @@ for (const email of ['frente-numeros@example.com', 'frente-admin@example.com', '
   p.ok('organização: só quem autorizou', abrir === 'sem_permissao', `pessoa_abrir recusado para organização (${abrir})`)
 }
 
-// ---------- execução de funções: anon só as 4 públicas ----------
+// ---------- execução de funções: anon só as 5 públicas ----------
 const funcs = await q(`select p.oid, p.proname, has_function_privilege('anon', p.oid, 'EXECUTE') anon,
   has_function_privilege('authenticated', p.oid, 'EXECUTE') auth from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'multiplica'`)
 const anonPode = funcs.filter((f) => f.anon).map((f) => f.proname).sort()
-p.ok('anon: só as 4 públicas', anonPode.join() === [...PUBLICAS].sort().join(), `anon executa ${anonPode.length} funções: ${anonPode.join(', ')}`)
+p.ok('anon: só as 5 públicas', anonPode.join() === [...PUBLICAS].sort().join(), `anon executa ${anonPode.length} funções: ${anonPode.join(', ')}`)
 const internas = ['norm_nome', 'cpf_proteger', 'rede_mover', 'auditar', 'pessoas_filtradas', 'acesso_contexto', 'apresentacao', 'limite', 'resumo_somar']
 const authInterna = funcs.filter((f) => f.auth && internas.includes(f.proname)).map((f) => f.proname)
-p.ok('anon: só as 4 públicas', authInterna.length === 0, `authenticated não executa função interna (${authInterna.join(', ') || 'nenhuma'})`)
+p.ok('anon: só as 5 públicas', authInterna.length === 0, `authenticated não executa função interna (${authInterna.join(', ') || 'nenhuma'})`)
 const authPode = funcs.filter((f) => f.auth).length
 console.log(`funções no schema: ${funcs.length}; authenticated executa: ${authPode}; anon executa: ${anonPode.length}`)
 for (const sql of [`select multiplica.inicio('00000000-0000-0000-0000-000000000000')`, `select multiplica.cpf_proteger('00000000191')`,
   `select multiplica.rede_mover('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`, `select multiplica.meus_acessos()`,
   `select multiplica.metricas()`, `select multiplica.norm_celular('BR', '11912345678')`]) {
   const e = await erroDe(como(db, 'anon', null, (tx) => tx.query(sql)))
-  p.ok('anon: só as 4 públicas', /permission denied/.test(e || ''), `anon recusado: ${sql.slice(7, 40)} (${(e || 'passou').slice(0, 40)})`)
+  p.ok('anon: só as 5 públicas', /permission denied/.test(e || ''), `anon recusado: ${sql.slice(7, 40)} (${(e || 'passou').slice(0, 40)})`)
 }
 
 // ---------- select direto em tabela: falha para anon e authenticated ----------

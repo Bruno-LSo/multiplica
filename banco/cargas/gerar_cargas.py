@@ -33,20 +33,17 @@ DDD_PROTOTIPO = {11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28, 31, 32,
                  46, 47, 48, 49, 51, 53, 54, 55, 61, 62, 63, 64, 65, 66, 67, 68, 69, 71, 73, 74, 75, 77, 79, 81, 82, 83,
                  84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 98, 99}
 
-# País, DDI e faixa de dígitos do número nacional de celular (sem o DDI). Brasil primeiro.
-# Faixas largas de propósito: o banco recusa só o que está claramente fora. Conferir com a lista E.164 da ITU.
+# País e DDI. Brasil primeiro. O tamanho do número segue o padrão E.164 (norm_celular), sem faixa por país.
 PAISES = [
-    ("BR", "Brasil", "55", 10, 11), ("PT", "Portugal", "351", 9, 9), ("US", "Estados Unidos", "1", 10, 10),
-    ("AR", "Argentina", "54", 10, 11), ("PY", "Paraguai", "595", 9, 9), ("UY", "Uruguai", "598", 8, 8),
-    ("BO", "Bolívia", "591", 8, 8), ("CL", "Chile", "56", 9, 9), ("PE", "Peru", "51", 9, 9),
-    ("CO", "Colômbia", "57", 10, 10), ("VE", "Venezuela", "58", 10, 10), ("EC", "Equador", "593", 9, 9),
-    ("MX", "México", "52", 10, 10), ("CA", "Canadá", "1", 10, 10), ("ES", "Espanha", "34", 9, 9),
-    ("IT", "Itália", "39", 9, 10), ("FR", "França", "33", 9, 9), ("DE", "Alemanha", "49", 10, 11),
-    ("GB", "Reino Unido", "44", 10, 10), ("IE", "Irlanda", "353", 9, 9), ("NL", "Países Baixos", "31", 9, 9),
-    ("BE", "Bélgica", "32", 9, 9), ("CH", "Suíça", "41", 9, 9), ("PL", "Polônia", "48", 9, 9),
-    ("JP", "Japão", "81", 10, 10), ("CN", "China", "86", 11, 11), ("IN", "Índia", "91", 10, 10),
-    ("IL", "Israel", "972", 9, 9), ("AU", "Austrália", "61", 9, 9), ("ZA", "África do Sul", "27", 9, 9),
-    ("AO", "Angola", "244", 9, 9), ("MZ", "Moçambique", "258", 9, 9), ("CV", "Cabo Verde", "238", 7, 7),
+    ("BR", "Brasil", "55"), ("PT", "Portugal", "351"), ("US", "Estados Unidos", "1"), ("AR", "Argentina", "54"),
+    ("PY", "Paraguai", "595"), ("UY", "Uruguai", "598"), ("BO", "Bolívia", "591"), ("CL", "Chile", "56"),
+    ("PE", "Peru", "51"), ("CO", "Colômbia", "57"), ("VE", "Venezuela", "58"), ("EC", "Equador", "593"),
+    ("MX", "México", "52"), ("CA", "Canadá", "1"), ("ES", "Espanha", "34"), ("IT", "Itália", "39"),
+    ("FR", "França", "33"), ("DE", "Alemanha", "49"), ("GB", "Reino Unido", "44"), ("IE", "Irlanda", "353"),
+    ("NL", "Países Baixos", "31"), ("BE", "Bélgica", "32"), ("CH", "Suíça", "41"), ("PL", "Polônia", "48"),
+    ("JP", "Japão", "81"), ("CN", "China", "86"), ("IN", "Índia", "91"), ("IL", "Israel", "972"),
+    ("AU", "Austrália", "61"), ("ZA", "África do Sul", "27"), ("AO", "Angola", "244"), ("MZ", "Moçambique", "258"),
+    ("CV", "Cabo Verde", "238"),
 ]
 
 # Os 9 cargos do protótipo (app/js/nucleo.js).
@@ -130,8 +127,8 @@ def gerar():
     r = ["-- Gerado por banco/cargas/gerar_cargas.py. Listas fixas de referência."]
     r.append("insert into multiplica.ddd (ddd, uf) values\n" +
              ",\n".join(f"  ({q(str(d))}, {q(uf)})" for d, uf in ddds) + "\non conflict (ddd) do nothing;")
-    r.append("insert into multiplica.pais (iso2, nome, ddi, digitos_min, digitos_max, ordem) values\n" +
-             ",\n".join(f"  ({q(i)}, {q(n)}, {q(d)}, {a}, {b}, {k})" for k, (i, n, d, a, b) in enumerate(PAISES, 1)) +
+    r.append("insert into multiplica.pais (iso2, nome, ddi, ordem) values\n" +
+             ",\n".join(f"  ({q(i)}, {q(n)}, {q(d)}, {k})" for k, (i, n, d) in enumerate(PAISES, 1)) +
              "\non conflict (iso2) do nothing;")
     r.append("insert into multiplica.cargo (chave, nome, abrangencia, ordem) values\n" +
              ",\n".join(f"  ({q(c)}, {q(n)}, {q(a)}, {k})" for k, (c, n, a) in enumerate(CARGOS, 1)) +

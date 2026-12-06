@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
 const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs', 't4_permissao.mjs',
-  't5_frente.mjs', 't6_numeros.mjs', 't7_rede.mjs', 't8_medicao.mjs']
+  't5_frente.mjs', 't6_numeros.mjs', 't7_rede.mjs', 't8_medicao.mjs', 't9_titular.mjs', 't10_referencia.mjs']
 const resumo = []
 for (const f of provas) {
   const t0 = Date.now()

@@ -53,7 +53,7 @@ await recusa('norm_celular', CEL, ['BR', ''], 'celular_vazio')
 await igual('norm_celular', CEL, ['PT', '912 345 678'], '+351912345678')
 await igual('norm_celular', CEL, ['PT', '+351 912 345 678'], '+351912345678')
 await igual('norm_celular', CEL, ['US', '(212) 555-0100'], '+12125550100')
-await recusa('norm_celular', CEL, ['PT', '91234'], 'celular_tamanho_pais')
+await recusa('norm_celular', CEL, ['PT', '123'], 'celular_tamanho_pais')
 await recusa('norm_celular', CEL, ['ZZ', '912345678'], 'pais_invalido')
 
 // ---------- e-mail ----------

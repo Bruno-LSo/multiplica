@@ -28,6 +28,7 @@ function partidoNoJson(obj) {
 }
 const anon = (sql, args) => como(db, 'anon', null, async (tx) => (await tx.query(sql, args)).rows[0].r)
 const saidas = []
+const frentePessoas = []
 const guardar = (nome, s) => saidas.push([nome, s])
 
 // Links em contexto de Frente: convite de candidatura da Frente e links nomeados da Frente em c2 (PEXA) e c3 (PEXB).
@@ -40,6 +41,7 @@ for (const s of ['frente-convite-c2', 'frente-convite-c3']) {
   const cad = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [s, { nome: 'Pessoa Frente ' + (s.endsWith('c2') ? 'Bruno' : 'Carla') + ' Teste',
     celular: s.endsWith('c2') ? '11900099901' : '11900099902', municipio: '3550308', consentimentos: { cadastro: true, organizacao: true } }])
   guardar('convite_cadastrar ' + s, cad)
+  frentePessoas.push([cad.slug, s.endsWith('c2') ? '11900099901' : '11900099902', s.endsWith('c2') ? 'c2' : 'c3'])
   // O link pessoal de quem entrou pela Frente herda o contexto da Frente.
   guardar('convite_abrir link pessoal ' + cad.slug, await anon(`select multiplica.convite_abrir($1) r`, [cad.slug]))
   const cad2 = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [cad.slug, { nome: 'Segundo Nivel ' + (s.endsWith('c2') ? 'Bruno' : 'Carla') + ' Teste',
@@ -60,6 +62,18 @@ for (const email of ['frente-admin@example.com', 'frente-numeros@example.com']) 
     guardar(`${email} pessoas_listar`, await chamar(db, a, `select multiplica.pessoas_listar($1, $2::jsonb) r`, [{ campanha: c }]))
     guardar(`${email} planilha pessoas`, await chamar(db, a, `select multiplica.planilha($1, 'pessoas', $2::jsonb) r`, [{ campanha: c }]))
   }
+}
+// Pedido do titular de quem entrou pela Frente: as 4 respostas públicas, a lista e o atendimento da campanha.
+// inicio da campanha fica fora: é contexto de campanha e mostra o partido por desenho.
+for (const [slug, celular, ch] of frentePessoas) {
+  for (const tipo of ['parar_mensagens', 'revogar_organizacao', 'excluir']) {
+    guardar(`titular_pedir ${tipo} ${slug}`, await anon(`select multiplica.titular_pedir($1, 'BR', $2, $3) r`, [slug, celular, tipo]))
+  }
+  guardar(`titular_pedir sem par ${slug}`, await anon(`select multiplica.titular_pedir($1, 'BR', '11900099999', 'excluir') r`, [slug]))
+  const coordCh = await acessoDe(db, `coordenacao.${ch}@example.com`)
+  const lista = await chamar(db, coordCh, 'select multiplica.titular_listar($1) r')
+  guardar(`titular_listar ${ch}`, lista)
+  for (const l of lista.linhas) guardar(`titular_atender ${ch}`, await chamar(db, coordCh, 'select multiplica.titular_atender($1, $2) r', [l.pedido]))
 }
 const adm = await acessoDe(db, 'frente-admin@example.com')
 for (const ex of ['marca', 'nada', 'responsavel']) guardar(`organizacao_ajustar ${ex}`, await chamar(db, adm, `select multiplica.organizacao_ajustar($1, $2::jsonb) r`, [{ exibicao: ex }]))

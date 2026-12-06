@@ -7,7 +7,7 @@ create table multiplica.pessoa (
   nome text not null,
   nome_busca text not null,
   pais_iso2 text not null default 'BR' references multiplica.pais (iso2),
-  celular_e164 text not null check (celular_e164 ~ '^\+[1-9][0-9]{7,14}$'),
+  celular_e164 text check (celular_e164 ~ '^\+[1-9][0-9]{3,14}$'),  -- E.164: 5 a 15 dígitos; nulo só na pessoa anonimizada
   celular_confirmado_em timestamptz,
   email text check (length(email) <= 120),
   cpf_cifrado bytea,
@@ -35,6 +35,7 @@ create table multiplica.pessoa (
   situacao text not null default 'pendente' check (situacao in ('pendente', 'confirmado')),
   entrada_em timestamptz not null default now(),
   removido_em timestamptz,
+  constraint pessoa_celular_ou_anonimizada check (celular_e164 is not null or (removido_em is not null and nome = 'Pessoa removida')),
   constraint pessoa_cpf_par check ((cpf_cifrado is null) = (cpf_hash is null)),
   constraint pessoa_numero_ou_sem check (not (sem_numero and numero is not null)),
   constraint pessoa_nao_se_indica check (indicado_por is null or indicado_por <> id),

@@ -23,6 +23,7 @@ grant execute on function multiplica.convite_abrir(text) to anon, authenticated;
 grant execute on function multiplica.convite_cadastrar(text, jsonb) to anon, authenticated;
 grant execute on function multiplica.listas_cadastro() to anon, authenticated;
 grant execute on function multiplica.municipios_buscar(text, text) to anon, authenticated;
+grant execute on function multiplica.titular_pedir(text, text, text, text) to anon, authenticated;
 
 -- Com login: cada uma confere membro e perfil.
 grant execute on function multiplica.meus_acessos() to authenticated;
@@ -58,6 +59,8 @@ grant execute on function multiplica.organizacao_campanha_incluir(uuid, text) to
 grant execute on function multiplica.organizacao_ajustar(uuid, jsonb) to authenticated;
 grant execute on function multiplica.planilha(uuid, text, jsonb) to authenticated;
 grant execute on function multiplica.historico_listar(uuid, jsonb, integer) to authenticated;
+grant execute on function multiplica.titular_listar(uuid) to authenticated;
+grant execute on function multiplica.titular_atender(uuid, uuid) to authenticated;
 
 -- metricas() lê só o registro de números; é security invoker, então ganha definer para não abrir a tabela.
 alter function multiplica.metricas() security definer;

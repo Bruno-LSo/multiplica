@@ -1,6 +1,6 @@
 // Prova 7: para cada chave de metricas(), o número é igual ao total da lista e igual a uma segunda conta,
 // escrita aqui por outro caminho (SQL direto, sub-rede por indicado_por recursivo em vez de ltree).
-import { bancoCompleto, placar, acessoDe, chamar } from './base.mjs'
+import { bancoCompleto, placar, acessoDe, chamar, como, erroDe } from './base.mjs'
 
 const db = await bancoCompleto({ exemplo: true })
 const p = placar()
@@ -15,6 +15,15 @@ const rem = (await q(`select id from multiplica.pessoa where campanha_id = $1 an
 await chamar(db, coordC1, `select multiplica.pessoa_acao($1, $2::uuid[], 'remover') r`, [rem])
 await chamar(db, coordC1, `select multiplica.pessoa_acao($1, $2::uuid[], 'registrar_contato', '{"tipo":"ligacao","resultado":"respondeu"}') r`, [pend.slice(0, 5)])
 await chamar(db, coordC1, `select multiplica.pessoa_acao($1, $2::uuid[], 'mudar_papel', '{"papel":"lideranca"}') r`, [pend.slice(5, 7)])
+
+// Pedidos do titular: 3 de exclusão (2 abertos e 1 atendido) e 1 de parar mensagens, que entra já atendido.
+const titulares = await q(`select l.slug, p.celular_e164 from multiplica.pessoa p join multiplica.link l on l.dono_pessoa = p.id and l.tipo = 'pessoal'
+  where p.campanha_id = $1 and p.removido_em is null and p.papel = 'apoiador' order by p.seq desc limit 4`, [camp.ana])
+const pedirT = (slug, celular, tipo, i) => como(db, 'anon', null, async (tx) => (await tx.query(`select multiplica.titular_pedir($1, 'BR', $2, $3) r`, [slug, celular, tipo])).rows[0].r, `192.0.2.${i + 1}`)
+for (const [i, t] of titulares.slice(0, 3).entries()) await pedirT(t.slug, t.celular_e164, 'excluir', i)
+await pedirT(titulares[3].slug, titulares[3].celular_e164, 'parar_mensagens', 3)
+const primeiro = (await chamar(db, coordC1, 'select multiplica.titular_listar($1) r')).linhas[0].pedido
+await chamar(db, coordC1, 'select multiplica.titular_atender($1, $2) r', [primeiro])
 
 // Segunda conta, por outro caminho.
 async function direto(campanha, raiz, eu, chave) {
@@ -39,6 +48,9 @@ async function direto(campanha, raiz, eu, chave) {
        select 1 from desc_ where desc_.removido_em is null and desc_.entrada_em > now() - interval '14 days')`,
     sem_contato: `b.id not in (select pessoa_id from multiplica.contato_feito)`,
   }
+  if (chave === 'pedidos_abertos') {
+    return (await q(`select count(*)::int n from multiplica.pedido_titular t where t.campanha_id = $1 and t.atendido_em is null`, [campanha]))[0].n
+  }
   const sql = chave === 'cidades'
     ? `${escopo} select count(distinct b.municipio_cod)::int n from b`
     : `${escopo} select count(*)::int n from b where ${pred[chave]}`
@@ -55,6 +67,16 @@ async function conferir(rotulo, acesso, campanha, raiz, eu, organizacao = false)
   for (const n of numeros) {
     const v = Number(n.valor)
     const d = await direto(campanha, raiz, eu, n.chave)
+    if (n.lista === 'pedidos') {
+      // O número abre a lista de pedidos do titular, não a de pessoas nem o mapa.
+      const lista = await chamar(db, acesso, 'select multiplica.titular_listar($1) r')
+      const recusa = await erroDe(chamar(db, acesso, `select multiplica.pessoas_listar($1, $2::jsonb, 1) r`, [{ chave: n.chave }]))
+      chavesConferidas.add(n.chave)
+      p.ok(rotulo, v === d && v === lista.total && v === lista.linhas.length && recusa === 'chave_de_outra_lista',
+        `${n.chave}: número ${v}, lista ${lista.total}, SQL direto ${d}, pessoas_listar ${recusa}`)
+      if (process.env.MOSTRAR) console.log(`  ${rotulo.padEnd(28)} ${n.chave.padEnd(18)} número ${v}  lista ${lista.total}  SQL ${d}`)
+      continue
+    }
     const mapa = await chamar(db, acesso, `select multiplica.mapa_dados($1, $2, $3) r`, [n.chave, organizacao ? campanha : null])
     let lista
     if (n.lista === 'municipios') lista = mapa.municipios.length
@@ -97,6 +119,6 @@ for (const [slug, id] of Object.entries(camp)) {
   p.ok('resumo_dia', r.e === d.e && r.c === d.c, `${slug}: resumo ${r.e} pessoas e ${r.c} confirmados; tabela ${d.e} e ${d.c}`)
 }
 const rt = Number(nC1.find((n) => n.chave === 'rede_total').valor)
-p.ok('resumo_dia', rt === 1500 - 3, `rede da c1 caiu 3 depois de remover 3 pessoas (${rt})`)
+p.ok('resumo_dia', rt === 1500 - 4, `rede da c1 caiu 4 depois de remover 3 pessoas e anonimizar 1 (${rt})`)
 
 process.exit(p.imprimir('Prova 7: números') ? 1 : 0)

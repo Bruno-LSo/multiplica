@@ -54,7 +54,7 @@ const cons = (await db.query(`select string_agg(tipo, ',' order by tipo) t, coun
 p.ok('convite_cadastrar', cons.t === 'cadastro,mensagens' && cons.h === 1, `consentimentos por finalidade com o hash da origem (${cons.t})`)
 
 const d1 = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', email: 'outra@example.com', cpf: '', redes: [] }))
-p.ok('unicidade mesma campanha', d1.erro === 'celular_ja_na_rede' && d1.link === 'marta-sampaio-rocha', `celular repetido: celular_ja_na_rede e o link de quem já está (${JSON.stringify(d1)})`)
+p.ok('unicidade mesma campanha', d1.erro === 'celular_ja_na_rede' && d1.link === undefined, `celular repetido com outro nome: celular_ja_na_rede sem o link (${JSON.stringify(d1)})`)
 const d1b = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '+55 11 90000-0101', email: '', cpf: '', redes: [] }))
 p.ok('unicidade mesma campanha', d1b.erro === 'celular_ja_na_rede', 'o mesmo celular em outro formato também é recusado')
 const d2 = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '11900000102', cpf: '', redes: [] }))

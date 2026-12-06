@@ -53,7 +53,8 @@ begin
 end $$;
 
 -- Celular. Brasil: DDD da tabela ddd, depois 9 e mais 8 dígitos; grava +55DDDNÚMERO.
--- Outro país: só dígitos, no tamanho do país; grava +DDI e o número.
+-- Outro país: regra do padrão E.164 da UIT. Só dígitos; número nacional com 4 dígitos ou mais;
+-- DDI mais número com até 15 dígitos. Número com + ou 00 na frente vem com o DDI, que tem de ser o do país.
 create or replace function multiplica.norm_celular(p_pais text, p_numero text)
 returns text language plpgsql stable
 set search_path = multiplica, pg_temp
@@ -91,12 +92,20 @@ begin
     end if;
     return '+55' || d;
   end if;
-  if left(d, length(pa.ddi)) = pa.ddi and length(d) - length(pa.ddi) between pa.digitos_min and pa.digitos_max then
+  if p_numero ~ '[^0-9 ().+/-]' then
+    perform erro('celular_so_digitos', 'Digite só os números do celular.');
+  end if;
+  if btrim(p_numero) ~ '^(\+|00)' then
+    d := regexp_replace(d, '^00', '');
+    if left(d, length(pa.ddi)) <> pa.ddi then
+      perform erro('celular_ddi_diferente', format('O número começa com outro código de país. O código de %s é +%s.',
+                   pa.nome, pa.ddi));
+    end if;
     d := substr(d, length(pa.ddi) + 1);
   end if;
-  if length(d) not between pa.digitos_min and pa.digitos_max then
-    perform erro('celular_tamanho_pais', format('Para %s, o número tem de %s a %s dígitos, sem o código +%s.',
-                 pa.nome, pa.digitos_min, pa.digitos_max, pa.ddi));
+  if length(d) < 4 or length(pa.ddi) + length(d) > 15 then
+    perform erro('celular_tamanho_pais', format('Para %s, digite o número sem o código +%s: de 4 a %s dígitos.',
+                 pa.nome, pa.ddi, 15 - length(pa.ddi)));
   end if;
   return '+' || pa.ddi || d;
 end $$;
@@ -310,6 +319,12 @@ returns trigger language plpgsql
 set search_path = multiplica, pg_temp
 as $$
 begin
+  -- Pessoa anonimizada a pedido do titular: fica o nome fixo e o município, sem outro dado.
+  if new.removido_em is not null and new.celular_e164 is null then
+    new.nome := 'Pessoa removida';
+    new.nome_busca := sem_acento(new.nome);
+    return new;
+  end if;
   new.nome := norm_nome(new.nome);
   new.nome_busca := sem_acento(new.nome);
   new.pais_iso2 := upper(coalesce(new.pais_iso2, 'BR'));

@@ -1,4 +1,5 @@
 -- Multiplica 05: links de convite. O slug é único em toda a plataforma.
+-- O slug muda em cascata: a exclusão a pedido do titular troca o slug pessoal, que sai do nome.
 
 create table multiplica.link (
   slug text primary key,
@@ -21,13 +22,13 @@ create unique index link_pessoal_unico on multiplica.link (dono_pessoa) where ti
 create index link_campanha_idx on multiplica.link (campanha_id);
 
 alter table multiplica.pessoa
-  add constraint pessoa_link_slug_fk foreign key (link_slug) references multiplica.link (slug);
+  add constraint pessoa_link_slug_fk foreign key (link_slug) references multiplica.link (slug) on update cascade;
 alter table multiplica.consentimento
-  add constraint consentimento_link_slug_fk foreign key (link_slug) references multiplica.link (slug);
+  add constraint consentimento_link_slug_fk foreign key (link_slug) references multiplica.link (slug) on update cascade;
 
 -- Uma linha por link por dia. Conta sem guardar quem visitou.
 create table multiplica.link_dia (
-  slug text not null references multiplica.link (slug),
+  slug text not null references multiplica.link (slug) on update cascade,
   dia date not null,
   visitas integer not null default 0 check (visitas >= 0),
   cadastros integer not null default 0 check (cadastros >= 0),

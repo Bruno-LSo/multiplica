@@ -139,7 +139,7 @@ create table multiplica.metrica (
   rotulo text not null,
   medida text not null,
   cor text not null check (cor in ('turquesa', 'coral', 'neutra')),
-  lista text not null check (lista in ('pessoas', 'municipios')),
+  lista text not null check (lista in ('pessoas', 'municipios', 'pedidos')),
   contextos text[] not null,
   descricao text not null,
   ordem smallint not null
@@ -165,7 +165,9 @@ insert into multiplica.metrica (chave, rotulo, medida, cor, lista, contextos, de
   ('cidades', 'Cidades com pessoas', 'municípios', 'neutra', 'municipios', array['acesso_total', 'lideranca', 'organizacao'],
    'Municípios com 1 pessoa ou mais na rede.', 9),
   ('sem_contato', 'Falta chamar', 'pessoas', 'coral', 'pessoas', array['acesso_total', 'lideranca'],
-   'Pessoas da rede sem contato registrado.', 10);
+   'Pessoas da rede sem contato registrado.', 10),
+  ('pedidos_abertos', 'Pedidos do titular a atender', 'pedidos', 'coral', 'pedidos', array['acesso_total'],
+   'Pedidos de exclusão de titulares ainda sem atendimento. Prazo: 48 horas. A lista é titular_listar.', 11);
 
 -- Registro de cada número: chave, rótulo, medida, cor, filtro da lista.
 create or replace function multiplica.metricas()
@@ -272,6 +274,9 @@ begin
   if f ? 'chave' and not exists (select 1 from metrica where chave = f ->> 'chave') then
     perform erro('chave_invalida', 'Este número não existe.');
   end if;
+  if f ? 'chave' and exists (select 1 from metrica where chave = f ->> 'chave' and lista = 'pedidos') then
+    perform erro('chave_de_outra_lista', 'Este número abre a lista de pedidos do titular, não a de pessoas.');
+  end if;
   begin
     perform (f ->> 'regiao')::uuid, (f ->> 'fonte')::uuid, (f ->> 'indicado_por')::uuid, (f ->> 'campanha')::uuid;
   exception when invalid_text_representation then
@@ -281,14 +286,20 @@ begin
 end $$;
 
 -- Valor de um número. Mesma conta da lista: count da conta única.
+-- pedidos_abertos conta os pedidos do titular sem atendimento da campanha, a mesma conta de titular_listar.
 create or replace function multiplica.metrica_valor(p_campanha uuid, p_raiz extensions.ltree, p_regiao uuid,
                                                     p_eu uuid, p_chave text, p_filtro jsonb default '{}')
 returns bigint language sql stable
 set search_path = multiplica, extensions, pg_temp
 as $$
-  select case when p_chave = 'cidades' then count(distinct municipio_cod) else count(*) end
-    from pessoas_filtradas(p_campanha, p_raiz, p_regiao, p_eu,
-                           coalesce(p_filtro, '{}') || jsonb_build_object('chave', p_chave))
+  select case
+           when p_chave = 'pedidos_abertos' then
+             (select count(*) from pedido_titular t where t.campanha_id = p_campanha and t.atendido_em is null)
+           else
+             (select case when p_chave = 'cidades' then count(distinct municipio_cod) else count(*) end
+                from pessoas_filtradas(p_campanha, p_raiz, p_regiao, p_eu,
+                                       coalesce(p_filtro, '{}') || jsonb_build_object('chave', p_chave)))
+         end
 $$;
 
 -- Números de um contexto: lista de {chave, rotulo, medida, cor, valor}.

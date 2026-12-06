@@ -112,3 +112,47 @@ create table multiplica.tentativa (
   primary key (origem_hash, funcao, janela)
 );
 create index tentativa_janela_idx on multiplica.tentativa (janela);
+
+-- Pedido do titular (LGPD, art. 18; Resolução TSE 23.610, arts. 10 e 33). Prazo de atendimento: 48 horas.
+-- parar_mensagens e revogar_organizacao valem na hora e entram já atendidos (atendido_por nulo: atendimento automático).
+-- excluir fica aberto até a campanha atender: a pessoa é anonimizada e o nó fica na rede.
+-- Só inclusão e o registro do atendimento. Gatilho recusa outra alteração, exclusão e truncate.
+create table multiplica.pedido_titular (
+  id uuid primary key default gen_random_uuid(),
+  campanha_id uuid not null references multiplica.campanha (id),
+  pessoa_id uuid not null references multiplica.pessoa (id),
+  tipo text not null check (tipo in ('excluir', 'parar_mensagens', 'revogar_organizacao')),
+  pedido_em timestamptz not null default now(),
+  prazo_em timestamptz not null,
+  atendido_em timestamptz,
+  atendido_por uuid references multiplica.membro (id),
+  origem_hash text check (origem_hash ~ '^[0-9a-f]{64}$'),
+  constraint pedido_prazo_48h check (prazo_em = pedido_em + interval '48 hours'),
+  constraint pedido_atendido_por_com_data check (atendido_por is null or atendido_em is not null)
+);
+create index pedido_titular_aberto_idx on multiplica.pedido_titular (campanha_id, prazo_em) where atendido_em is null;
+create index pedido_titular_pessoa_idx on multiplica.pedido_titular (pessoa_id);
+
+create or replace function multiplica.pedido_titular_regras()
+returns trigger language plpgsql
+set search_path = multiplica, pg_temp
+as $$
+begin
+  if tg_op = 'INSERT' then
+    new.pedido_em := coalesce(new.pedido_em, now());
+    new.prazo_em := new.pedido_em + interval '48 hours';
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and old.atendido_em is null and new.atendido_em is not null
+     and (new.id, new.campanha_id, new.pessoa_id, new.tipo, new.pedido_em, new.prazo_em, new.origem_hash)
+         is not distinct from (old.id, old.campanha_id, old.pessoa_id, old.tipo, old.pedido_em, old.prazo_em, old.origem_hash) then
+    return new;
+  end if;
+  perform multiplica.erro('pedido_so_inclusao', 'O pedido do titular só aceita inclusão e o registro do atendimento.');
+  return null;
+end $$;
+
+create trigger pedido_titular_regras before insert or update or delete on multiplica.pedido_titular
+  for each row execute function multiplica.pedido_titular_regras();
+create trigger pedido_titular_sem_truncate before truncate on multiplica.pedido_titular
+  for each statement execute function multiplica.pedido_titular_regras();

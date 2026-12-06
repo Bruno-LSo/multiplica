@@ -164,8 +164,22 @@ begin
   reg := ctx_regiao(c);
   ctx := case when c.perfil_tipo = 'lideranca' then 'lideranca' else 'acesso_total' end;
   nums := numeros(c.campanha_id, c.raiz, reg, c.pessoa_id, ctx);
+  if c.perfil_tipo <> 'acesso_total' then
+    nums := (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements(nums) x where x ->> 'chave' <> 'pedidos_abertos');
+  end if;
 
   -- Próximas ações: até 3, cada uma abre a lista já filtrada.
+  -- Primeiro, o pedido do titular com o prazo mais curto (Acesso total).
+  select (x ->> 'valor')::bigint into v from jsonb_array_elements(nums) x where x ->> 'chave' = 'pedidos_abertos';
+  if v > 0 then
+    acoes := acoes || (select jsonb_build_object(
+               'texto', format('Atenda o pedido de exclusão de um titular. Prazo até %s.',
+                               to_char(t.prazo_em at time zone 'America/Sao_Paulo', 'DD/MM "às" HH24:MI')),
+               'chave', 'pedidos_abertos', 'valor', v, 'pedido', t.id, 'prazo_em', t.prazo_em)
+                         from pedido_titular t
+                        where t.campanha_id = c.campanha_id and t.atendido_em is null
+                        order by t.prazo_em, t.id limit 1);
+  end if;
   select (x ->> 'valor')::bigint into v from jsonb_array_elements(nums) x where x ->> 'chave' = 'sem_contato';
   if v > 0 then
     acoes := acoes || jsonb_build_object('texto', format('Chame %s %s sem contato registrado.', v,
@@ -375,6 +389,86 @@ begin
   perform auditar(c.membro_id, c.campanha_id, null, 'pessoa_' || p_acao, 'pessoa', null,
                   jsonb_build_object('pessoas', to_jsonb(ids), 'afetadas', n, 'valor', v));
   return jsonb_strip_nulls(jsonb_build_object('acao', p_acao, 'afetadas', n, 'linhas', linhas));
+end $$;
+
+-- ---------- pedido do titular ----------
+
+-- Anonimiza a pessoa a pedido do titular. O nó fica na rede para não quebrar o caminho de quem veio abaixo.
+-- Nome vira "Pessoa removida"; saem celular, e-mail, CPF cifrado e hash, nascimento, endereço, título, zona,
+-- seção e as redes. Os links da pessoa são desativados e o slug, que sai do nome, troca por um código.
+-- As autorizações vigentes são revogadas. removido_em tira a pessoa de toda lista e de todo número.
+create or replace function multiplica.pessoa_anonimizar(p_pessoa uuid)
+returns void language plpgsql volatile
+set search_path = multiplica, extensions, pg_temp
+as $$
+declare
+  k record;
+begin
+  for k in select slug from link where dono_pessoa = p_pessoa loop
+    update link set ativo = false,
+                    slug = 'removida-' || encode(extensions.gen_random_bytes(8), 'hex')
+     where slug = k.slug;
+  end loop;
+  delete from pessoa_rede where pessoa_id = p_pessoa;
+  update consentimento set revogado_em = now() where pessoa_id = p_pessoa and revogado_em is null;
+  update pessoa
+     set nome = 'Pessoa removida', celular_e164 = null, email = null, cpf_cifrado = null, cpf_hash = null,
+         nascimento = null, cep = null, logradouro = null, numero = null, sem_numero = false, complemento = null,
+         bairro = null, titulo_eleitor = null, zona = null, secao = null,
+         removido_em = coalesce(removido_em, now())
+   where id = p_pessoa;
+end $$;
+
+-- Pedidos do titular sem atendimento, do prazo mais curto ao mais longo. Acesso total da campanha.
+create or replace function multiplica.titular_listar(p_acesso uuid)
+returns jsonb language plpgsql volatile security definer
+set search_path = multiplica, extensions, pg_temp
+as $$
+declare
+  c contexto := acesso_contexto(p_acesso);
+  linhas jsonb;
+begin
+  perform exigir(c, 'campanha');
+  perform exigir(c, 'acesso_total');
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+           'pedido', t.id, 'tipo', t.tipo, 'pessoa_id', t.pessoa_id,
+           'nome', case when c.ver_dados then p.nome end,
+           'pedido_em', t.pedido_em, 'prazo_em', t.prazo_em, 'vencido', t.prazo_em < now()))
+         order by t.prazo_em, t.id), '[]')
+    into linhas
+    from pedido_titular t join pessoa p on p.id = t.pessoa_id
+   where t.campanha_id = c.campanha_id and t.atendido_em is null;
+  perform auditar(c.membro_id, c.campanha_id, null, 'titular_listar', 'pedido_titular', null,
+                  jsonb_build_object('linhas', jsonb_array_length(linhas)));
+  return jsonb_build_object('total', jsonb_array_length(linhas), 'linhas', linhas);
+end $$;
+
+-- Atende um pedido aberto. excluir anonimiza a pessoa. Acesso total com edição.
+create or replace function multiplica.titular_atender(p_acesso uuid, p_pedido uuid)
+returns jsonb language plpgsql volatile security definer
+set search_path = multiplica, extensions, pg_temp
+as $$
+declare
+  c contexto := acesso_contexto(p_acesso);
+  t pedido_titular;
+begin
+  perform exigir(c, 'campanha');
+  perform exigir(c, 'acesso_total');
+  perform exigir(c, 'editar');
+  select * into t from pedido_titular where id = p_pedido and campanha_id = c.campanha_id for update;
+  if t.id is null then
+    perform erro('pedido_nao_existe', 'Este pedido não existe nesta campanha.');
+  end if;
+  if t.atendido_em is not null then
+    perform erro('pedido_ja_atendido', 'Este pedido já foi atendido.');
+  end if;
+  if t.tipo = 'excluir' then
+    perform pessoa_anonimizar(t.pessoa_id);
+  end if;
+  update pedido_titular set atendido_em = now(), atendido_por = c.membro_id where id = t.id;
+  perform auditar(c.membro_id, c.campanha_id, null, 'titular_atender', 'pedido_titular', t.id::text,
+                  jsonb_build_object('tipo', t.tipo, 'pessoa', t.pessoa_id));
+  return jsonb_build_object('pedido', t.id, 'tipo', t.tipo, 'atendido_em', now());
 end $$;
 
 -- ---------- pessoa_trocar_indicador ----------
@@ -1033,6 +1127,10 @@ begin
       when 'numeros' then
         linhas := numeros(c.campanha_id, c.raiz, ctx_regiao(c), c.pessoa_id,
                           case when c.perfil_tipo = 'lideranca' then 'lideranca' else 'acesso_total' end);
+        if c.perfil_tipo <> 'acesso_total' then
+          linhas := (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements(linhas) x
+                      where x ->> 'chave' <> 'pedidos_abertos');
+        end if;
       when 'links' then
         linhas := link_listar(p_acesso);
       when 'gastos' then

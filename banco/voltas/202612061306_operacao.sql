@@ -1,4 +1,6 @@
--- Volta da 07. O gatilho da auditoria recusa truncate, mas não impede drop table.
+-- Volta da 07. Os gatilhos da auditoria e do pedido do titular recusam truncate, mas não impedem drop table.
+drop table if exists multiplica.pedido_titular;
+drop function if exists multiplica.pedido_titular_regras();
 drop table if exists multiplica.tentativa;
 drop table if exists multiplica.auditoria;
 drop function if exists multiplica.auditoria_recusa();
