@@ -1,5 +1,7 @@
-// Prova 5: permissão. Liderança não vê fora da sub-rede; organização não recebe dado pessoal;
-// anon só executa as 5 funções públicas; select direto falha para anon e authenticated; auditoria só aceita inclusão.
+// Prova 5: permissão. Liderança não vê fora da sub-rede; números da organização sem dado pessoal;
+// a lista da organização segue o perfil (seção 8.6): Acesso total vê todas as pessoas, "só números" não vê nenhuma;
+// anon executa as públicas e as funções com login, nenhuma interna; sem sessão, a função com login recusa;
+// select direto falha para anon e authenticated; auditoria só aceita inclusão.
 import { bancoCompleto, placar, como, acessoDe, chamar, erroDe } from './base.mjs'
 
 const db = await bancoCompleto({ exemplo: true })
@@ -49,7 +51,7 @@ for (const [fn, sql] of [['gasto_listar', 'select multiplica.gasto_listar($1) r'
   p.ok('liderança: sem área de gestão', e === 'sem_permissao', `${fn} recusado para liderança (${e})`)
 }
 
-// ---------- organização: nunca dado pessoal sem o consentimento "organizacao" ----------
+// ---------- organização: números sem dado pessoal; lista conforme o perfil ----------
 const nomes = new Set((await q(`select nome from multiplica.pessoa where papel <> 'candidato'`)).map((r) => r.nome))
 const emails = new Set((await q(`select email from multiplica.pessoa where email is not null`)).map((r) => r.email))
 const temPessoal = (obj) => {
@@ -78,47 +80,60 @@ for (const email of ['frente-numeros@example.com', 'frente-admin@example.com', '
     inicio: await chamar(db, org, 'select multiplica.inicio($1) r'),
     planilha_numeros: await chamar(db, org, `select multiplica.planilha($1, 'numeros') r`),
     link_listar: await chamar(db, org, 'select multiplica.link_listar($1) r'),
-    meus_acessos: await como(db, 'authenticated', org.usuario, async (tx) => (await tx.query('select multiplica.meus_acessos() r')).rows[0].r),
   }
+  // meus_acessos da organização traz as candidaturas dela (nome de urna), sem dado de apoiador.
+  saidas.meus_acessos = await como(db, 'authenticated', org.usuario, async (tx) => (await tx.query('select multiplica.meus_acessos() r')).rows[0].r)
   for (const c of campOrg) saidas['mapa_dados ' + c.slice(0, 4)] = await chamar(db, org, `select multiplica.mapa_dados($1, 'rede_total', $2) r`, [c])
   for (const [nome, s] of Object.entries(saidas)) {
     const a = temPessoal(s)
     p.ok('organização: sem dado pessoal', a.length === 0, `${email} ${nome}: ${a.length} dado(s) pessoal(is) ${a.slice(0, 3).join(', ')}`)
   }
-  // Lista e planilha da organização: só quem autorizou.
+  // Lista e planilha da organização (seção 8.6): Acesso total recebe todas as pessoas ativas, com nome, sem depender
+  // de consentimento; "Organização (só números)" é recusado.
+  const soNumeros = email === 'frente-numeros@example.com'
   for (const c of campOrg) {
+    const esperado = Number((await q(`select count(*) n from multiplica.pessoa p where p.campanha_id = $1 and p.removido_em is null`, [c]))[0].n)
+    if (soNumeros) {
+      const e1 = await erroDe(chamar(db, org, `select multiplica.pessoas_listar($1, $2::jsonb, 1) r`, [{ campanha: c }]))
+      p.ok('organização: lista conforme o perfil', e1 === 'sem_permissao', `${email} lista de pessoas recusada (${e1})`)
+      const e2 = await erroDe(chamar(db, org, `select multiplica.planilha($1, 'pessoas', $2::jsonb) r`, [{ campanha: c }]))
+      p.ok('organização: lista conforme o perfil', e2 === 'sem_permissao', `${email} planilha de pessoas recusada (${e2})`)
+      continue
+    }
     const lista = await chamar(db, org, `select multiplica.pessoas_listar($1, $2::jsonb, 1) r`, [{ campanha: c }])
-    const esperado = Number((await q(`select count(*) n from multiplica.pessoa p where p.campanha_id = $1 and p.removido_em is null
-      and p.id in (select pessoa_id from multiplica.consentimento where tipo = 'organizacao' and revogado_em is null)`, [c]))[0].n)
-    const autorizados = new Set((await q(`select pessoa_id from multiplica.consentimento where tipo = 'organizacao' and revogado_em is null`)).map((r) => r.pessoa_id))
-    p.ok('organização: só quem autorizou', Number(lista.total) === esperado && lista.linhas.every((x) => autorizados.has(x.id)),
-      `${email} lista ${Number(lista.total)} pessoas, todas com consentimento (esperado ${esperado})`)
+    p.ok('organização: lista conforme o perfil', Number(lista.total) === esperado && lista.linhas.every((x) => x.nome && x.celular),
+      `${email} lista ${Number(lista.total)} pessoas, com nome e celular (esperado ${esperado})`)
     const pl = await chamar(db, org, `select multiplica.planilha($1, 'pessoas', $2::jsonb) r`, [{ campanha: c }])
-    p.ok('organização: só quem autorizou', pl.linhas.length === esperado, `${email} planilha de pessoas com ${pl.linhas.length} linhas (esperado ${esperado})`)
+    p.ok('organização: lista conforme o perfil', pl.linhas.length === esperado, `${email} planilha de pessoas com ${pl.linhas.length} linhas (esperado ${esperado})`)
   }
   const semCamp = await erroDe(chamar(db, org, `select multiplica.pessoas_listar($1) r`))
-  p.ok('organização: só quem autorizou', semCamp === 'fora_do_escopo', `lista sem campanha da organização recusada (${semCamp})`)
+  p.ok('organização: lista conforme o perfil', semCamp === 'fora_do_escopo', `lista sem campanha da organização recusada (${semCamp})`)
   const outra = await erroDe(chamar(db, org, `select multiplica.pessoas_listar($1, $2::jsonb) r`, [{ campanha: camp.diego }]))
-  p.ok('organização: só quem autorizou', outra === 'fora_do_escopo', `campanha fora da organização recusada (${outra})`)
+  p.ok('organização: lista conforme o perfil', outra === 'fora_do_escopo', `campanha fora da organização recusada (${outra})`)
   const abrir = await erroDe(chamar(db, org, `select multiplica.pessoa_abrir($1, $2) r`, [(await q(`select id from multiplica.pessoa where campanha_id = $1 limit 1`, [campOrg[0]]))[0].id]))
-  p.ok('organização: só quem autorizou', abrir === 'sem_permissao', `pessoa_abrir recusado para organização (${abrir})`)
+  p.ok('organização: lista conforme o perfil', abrir === 'sem_permissao', `pessoa_abrir pelo acesso da organização recusado: a ficha abre pela candidatura (${abrir})`)
 }
 
-// ---------- execução de funções: anon só as 5 públicas ----------
+// ---------- execução de funções: anon executa as públicas e as com login; nenhuma interna ----------
 const funcs = await q(`select p.oid, p.proname, has_function_privilege('anon', p.oid, 'EXECUTE') anon,
   has_function_privilege('authenticated', p.oid, 'EXECUTE') auth from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'multiplica'`)
 const anonPode = funcs.filter((f) => f.anon).map((f) => f.proname).sort()
-p.ok('anon: só as 5 públicas', anonPode.join() === [...PUBLICAS].sort().join(), `anon executa ${anonPode.length} funções: ${anonPode.join(', ')}`)
-const internas = ['norm_nome', 'cpf_proteger', 'rede_mover', 'auditar', 'pessoas_filtradas', 'acesso_contexto', 'apresentacao', 'limite', 'resumo_somar']
+const authLista = funcs.filter((f) => f.auth).map((f) => f.proname).sort()
+p.ok('execução de funções', anonPode.join() === authLista.join() && PUBLICAS.every((x) => anonPode.includes(x)) && !anonPode.includes('plataforma_iniciar'),
+  `anon executa as mesmas ${anonPode.length} funções de authenticated, com as 5 públicas e sem plataforma_iniciar`)
+const internas = ['norm_nome', 'cpf_proteger', 'rede_mover', 'auditar', 'pessoas_filtradas', 'acesso_contexto', 'apresentacao', 'limite', 'resumo_somar',
+  'conta_atual', 'senha_inicial', 'senha_validar', 'conta_garantir', 'senha_nova_gravar', 'sessao_cabecalho', 'plataforma_iniciar']
 const authInterna = funcs.filter((f) => f.auth && internas.includes(f.proname)).map((f) => f.proname)
-p.ok('anon: só as 5 públicas', authInterna.length === 0, `authenticated não executa função interna (${authInterna.join(', ') || 'nenhuma'})`)
+p.ok('execução de funções', authInterna.length === 0, `authenticated não executa função interna (${authInterna.join(', ') || 'nenhuma'})`)
 const authPode = funcs.filter((f) => f.auth).length
 console.log(`funções no schema: ${funcs.length}; authenticated executa: ${authPode}; anon executa: ${anonPode.length}`)
 for (const sql of [`select multiplica.inicio('00000000-0000-0000-0000-000000000000')`, `select multiplica.cpf_proteger('00000000191')`,
   `select multiplica.rede_mover('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`, `select multiplica.meus_acessos()`,
   `select multiplica.metricas()`, `select multiplica.norm_celular('BR', '11912345678')`]) {
   const e = await erroDe(como(db, 'anon', null, (tx) => tx.query(sql)))
-  p.ok('anon: só as 5 públicas', /permission denied/.test(e || ''), `anon recusado: ${sql.slice(7, 40)} (${(e || 'passou').slice(0, 40)})`)
+  const comLogin = /inicio|meus_acessos|metricas/.test(sql)
+  p.ok('execução de funções', comLogin ? e === 'sessao_invalida' : /permission denied/.test(e || ''),
+    `anon sem sessão recusado: ${sql.slice(7, 40)} (${(e || 'passou').slice(0, 40)})`)
 }
 
 // ---------- select direto em tabela: falha para anon e authenticated ----------
@@ -146,13 +161,14 @@ for (const [nome, sql] of [['update', `update multiplica.auditoria set acao = 'm
 }
 
 // ---------- login sem vínculo e acesso de outra pessoa ----------
-await db.exec(`insert into auth.users values ('11111111-1111-1111-1111-111111111111', 'sem.vinculo@example.com')`)
+await db.exec(`insert into multiplica.conta (id, email, nome, senha_hash, trocar_senha) values
+  ('11111111-1111-1111-1111-111111111111', 'sem.vinculo@example.com', 'Conta de teste sem vinculo', extensions.crypt('x', extensions.gen_salt('bf', 4)), false)`)
 const semVinc = await como(db, 'authenticated', '11111111-1111-1111-1111-111111111111', async (tx) => (await tx.query('select multiplica.meus_acessos() r')).rows[0].r)
 p.ok('login e vínculo', Array.isArray(semVinc) && semVinc.length === 0, 'login sem linha em membro não vê nenhum acesso')
 const roubo = await erroDe(como(db, 'authenticated', '11111111-1111-1111-1111-111111111111', (tx) => tx.query('select multiplica.inicio($1)', [coord.id])))
 p.ok('login e vínculo', roubo === 'sem_permissao', `usar o acesso de outro login é recusado (${roubo})`)
 const semLogin = await erroDe(como(db, 'authenticated', null, (tx) => tx.query('select multiplica.inicio($1)', [coord.id])))
-p.ok('login e vínculo', semLogin === 'sem_login', `sem login é recusado (${semLogin})`)
+p.ok('login e vínculo', semLogin === 'sessao_invalida', `sem sessão é recusado (${semLogin})`)
 
 // ---------- gasto: quem registra não aprova; pagamento não passa do combinado ----------
 const tes = await acessoDe(db, 'tesouraria.c1@example.com')

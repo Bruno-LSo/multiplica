@@ -1,6 +1,6 @@
 // Prova 6: contexto de Frente. Nenhuma saída de função traz sigla de partido, nome de partido
 // nem número de urna (o número começa pelo número do partido). O teste varre o JSON de cada saída.
-import { bancoCompleto, placar, como, acessoDe, chamar } from './base.mjs'
+import { bancoCompleto, placar, como, acessoDe, chamar, erroDe } from './base.mjs'
 
 const db = await bancoCompleto({ exemplo: true })
 const p = placar()
@@ -30,6 +30,8 @@ const anon = (sql, args) => como(db, 'anon', null, async (tx) => (await tx.query
 const saidas = []
 const frentePessoas = []
 const guardar = (nome, s) => saidas.push([nome, s])
+// Saída ou código do erro (o perfil "só números" recebe sem_permissao na lista de pessoas).
+const saidaOuErro = async (prom) => { try { return await prom } catch (e) { return { erro: e.message } } }
 
 // Links em contexto de Frente: convite de candidatura da Frente e links nomeados da Frente em c2 (PEXA) e c3 (PEXB).
 const frente = (await q(`select id from multiplica.organizacao where tipo = 'frente'`))[0].id
@@ -59,8 +61,8 @@ for (const email of ['frente-admin@example.com', 'frente-numeros@example.com']) 
   guardar(`${email} link_listar`, await chamar(db, a, 'select multiplica.link_listar($1) r'))
   for (const c of [camp.bruno, camp.carla]) {
     guardar(`${email} mapa_dados`, await chamar(db, a, `select multiplica.mapa_dados($1, 'rede_total', $2) r`, [c]))
-    guardar(`${email} pessoas_listar`, await chamar(db, a, `select multiplica.pessoas_listar($1, $2::jsonb) r`, [{ campanha: c }]))
-    guardar(`${email} planilha pessoas`, await chamar(db, a, `select multiplica.planilha($1, 'pessoas', $2::jsonb) r`, [{ campanha: c }]))
+    guardar(`${email} pessoas_listar`, await saidaOuErro(chamar(db, a, `select multiplica.pessoas_listar($1, $2::jsonb) r`, [{ campanha: c }])))
+    guardar(`${email} planilha pessoas`, await saidaOuErro(chamar(db, a, `select multiplica.planilha($1, 'pessoas', $2::jsonb) r`, [{ campanha: c }])))
   }
 }
 // Pedido do titular de quem entrou pela Frente: as 4 respostas públicas, a lista e o atendimento da campanha.
@@ -79,6 +81,53 @@ const adm = await acessoDe(db, 'frente-admin@example.com')
 for (const ex of ['marca', 'nada', 'responsavel']) guardar(`organizacao_ajustar ${ex}`, await chamar(db, adm, `select multiplica.organizacao_ajustar($1, $2::jsonb) r`, [{ exibicao: ex }]))
 guardar('historico_listar', await chamar(db, adm, 'select multiplica.historico_listar($1) r'))
 guardar('apresentacao frente + c2', (await q(`select multiplica.apresentacao(null, $1, $2) r`, [frente, camp.bruno]))[0].r)
+
+// ---------- saídas novas (onda A3): a Frente abre a candidatura como Acesso total dela ----------
+const novas = []
+const guardarNova = (nome, s) => novas.push([nome, s])
+const admNova = await acessoDe(db, 'frente-admin@example.com')
+guardarNova('meus_acessos frente-admin (com candidaturas)', await como(db, 'anon', admNova.usuario, async (tx) => (await tx.query('select multiplica.meus_acessos() r')).rows[0].r))
+for (const c of [camp.bruno, camp.carla]) {
+  const ca = { id: c, usuario: admNova.usuario }
+  const pessoa = (await q(`select id from multiplica.pessoa where campanha_id = $1 and papel = 'apoiador' and removido_em is null order by seq limit 1`, [c]))[0].id
+  for (const [nome, sql, args] of [
+    ['inicio', 'select multiplica.inicio($1) r', []],
+    ['pessoas_listar', `select multiplica.pessoas_listar($1, '{}'::jsonb, 1) r`, []],
+    ['pessoa_abrir', 'select multiplica.pessoa_abrir($1, $2) r', [pessoa]],
+    ['rede_abrir', 'select multiplica.rede_abrir($1, $2) r', [pessoa]],
+    ['rede_abrir raízes', 'select multiplica.rede_abrir($1) r', []],
+    ['mapa_dados', 'select multiplica.mapa_dados($1) r', []],
+    ['link_listar', 'select multiplica.link_listar($1) r', []],
+    ['link_criar', `select multiplica.link_criar($1, $2, 'nomeado', 'Evento da Frente') r`, ['frente-evento-' + c.slice(0, 4)]],
+    ['regiao_listar', 'select multiplica.regiao_listar($1) r', []],
+    ['gasto_listar', 'select multiplica.gasto_listar($1) r', []],
+    ['equipe_listar', 'select multiplica.equipe_listar($1) r', []],
+    ['perfil_listar', 'select multiplica.perfil_listar($1) r', []],
+    ['planilha pessoas', `select multiplica.planilha($1, 'pessoas') r`, []],
+    ['planilha numeros', `select multiplica.planilha($1, 'numeros') r`, []],
+    ['planilha links', `select multiplica.planilha($1, 'links') r`, []],
+    ['planilha gastos', `select multiplica.planilha($1, 'gastos') r`, []],
+    ['historico_listar', 'select multiplica.historico_listar($1) r', []],
+    ['titular_listar', 'select multiplica.titular_listar($1) r', []],
+  ]) guardarNova(`candidatura ${c.slice(0, 4)} ${nome}`, await chamar(db, ca, sql, args))
+  // O link criado pela Frente na candidatura abre em contexto de Frente.
+  guardarNova(`convite_abrir frente-evento-${c.slice(0, 4)}`, await anon(`select multiplica.convite_abrir($1) r`, ['frente-evento-' + c.slice(0, 4)]))
+}
+// Candidatura criada pela Frente, com partido e número informados: a resposta não traz nenhum dos dois.
+guardarNova('organizacao_candidatura_criar', await chamar(db, admNova, `select multiplica.organizacao_candidatura_criar($1, $2::jsonb, 'Renata Vale Exemplo', 'renata.frente@example.com') r`,
+  [{ nome: 'Renata Vale Exemplo', nome_urna: 'Renata Vale', cargo: 'depest', numero: '97777', partido_sigla: 'PEXA', ufs: ['SP'], slug: 'renata-vale-exemplo' }]))
+guardarNova('historico_listar frente-admin depois', await chamar(db, admNova, 'select multiplica.historico_listar($1) r'))
+let limpasNovas = 0
+for (const [nome, s] of novas) {
+  const a = partidoNoJson(s)
+  if (!a.length) limpasNovas++
+  p.ok('Frente: sem partido nas saídas novas', a.length === 0, `${nome}: ${a.join(', ')}`)
+}
+console.log(`saídas novas varridas: ${novas.length}; sem partido: ${limpasNovas}`)
+// Contraprova: a candidatura c2 aberta pelo Partido mostra o partido no inicio.
+const partNova = await acessoDe(db, 'partido-admin@example.com')
+const inicioPart = await chamar(db, { id: camp.bruno, usuario: partNova.usuario }, 'select multiplica.inicio($1) r')
+p.ok('contraprova', partidoNoJson(inicioPart).length > 0, `c2 aberta pelo Partido mostra o partido no inicio (${partidoNoJson(inicioPart).slice(0, 3).join(', ')})`)
 
 let limpas = 0
 for (const [nome, s] of saidas) {

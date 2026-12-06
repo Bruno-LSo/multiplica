@@ -65,15 +65,15 @@ const pedidos = async (where = 'true') => (await q(`select * from multiplica.ped
 const rede0 = Number((await chamar(db, coord, 'select multiplica.inicio($1) r')).numeros.find((n) => n.chave === 'rede_total').valor)
 
 // ---------- parar_mensagens e revogar_organizacao valem na hora ----------
-p.ok('titular: tipos', (await consVigente('mensagens')) === 1 && (await consVigente('organizacao')) === 1, 'X começa com mensagens e organização vigentes')
+p.ok('titular: tipos', (await consVigente('mensagens')) === 1 && (await consVigente('organizacao')) === 0, 'X começa com mensagens vigente e sem autorização da organização (o convite não oferece mais)')
 const r1 = await pedir(joana.slug, 'BR', '(11) 90007-7701', 'parar_mensagens')
 const ped1 = await pedidos(`pessoa_id = '${xId}' and tipo = 'parar_mensagens'`)
 p.ok('titular: tipos', r1.ok === true && (await consVigente('mensagens')) === 0 && ped1.length === 1 && ped1[0].atendido_em && !ped1[0].atendido_por,
   'parar_mensagens revoga na hora e fica registrado já atendido')
 const r2 = await pedir(joana.slug, 'BR', '11900077701', 'revogar_organizacao')
 const ped2 = await pedidos(`pessoa_id = '${xId}' and tipo = 'revogar_organizacao'`)
-p.ok('titular: tipos', r2.ok === true && (await consVigente('organizacao')) === 0 && (await consVigente('cadastro')) === 1 && ped2.length === 1 && ped2[0].atendido_em,
-  'revogar_organizacao revoga na hora, registra atendido e mantém o cadastro')
+p.ok('titular: tipos', r2.ok === false && r2.erro === 'tipo_indisponivel' && (await consVigente('cadastro')) === 1 && ped2.length === 0,
+  `revogar_organizacao devolve tipo_indisponivel, não abre pedido e mantém o cadastro (${r2.erro})`)
 const r3 = await pedir(joana.slug, 'BR', '11900077701', 'excluir')
 const ped3 = await pedidos(`pessoa_id = '${xId}' and tipo = 'excluir'`)
 const prazoOk = ped3.length === 1 && ped3[0].atendido_em === null && ped3[0].prazo_em.getTime() - ped3[0].pedido_em.getTime() === 48 * 3600 * 1000
@@ -111,7 +111,7 @@ const pedidoX = ped3[0].id
 for (const [nome, sql, args] of [['titular_listar', `select multiplica.titular_listar('00000000-0000-0000-0000-000000000000') r`, []],
   ['titular_atender', `select multiplica.titular_atender('00000000-0000-0000-0000-000000000000', $1) r`, [pedidoX]]]) {
   const e = await erroDe(anon(sql, args))
-  p.ok('titular: permissão', /permission denied/.test(e || ''), `anon não executa ${nome} (${(e || 'passou').slice(0, 40)})`)
+  p.ok('titular: permissão', e === 'sessao_invalida', `anon sem sessão recusado em ${nome} (${(e || 'passou').slice(0, 40)})`)
 }
 const lid = await acessoDe(db, 'lideranca1.c1@example.com')
 p.ok('titular: permissão', (await erroDe(chamar(db, lid, 'select multiplica.titular_listar($1) r'))) === 'sem_permissao', 'liderança não lista pedidos')

@@ -1,6 +1,9 @@
 // banco/testes/base.mjs: banco PGlite em memória com o mínimo do Supabase para testar o schema multiplica.
-// Simula: schema extensions, papéis anon, authenticated e service_role, auth.users e auth.uid(),
+// Simula: schema extensions, papéis anon, authenticated e service_role, auth.users e auth.uid() (as 13 primeiras
+// migrações citam auth.users, como em produção), cabeçalhos do PostgREST em request.headers
 // e vault.decrypted_secrets com a chave multiplica_cpf (chave fictícia, só de teste).
+// Identidade: login próprio. A sessão de teste é gravada direto em multiplica.sessao (só o hash) e o token
+// vai no cabeçalho x-multiplica-sessao, como a tela faz.
 import { PGlite } from '@electric-sql/pglite'
 import { ltree } from '@electric-sql/pglite/contrib/ltree'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
@@ -10,6 +13,7 @@ import { auto_explain } from '@electric-sql/pglite/contrib/auto_explain'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { randomBytes, createHash } from 'node:crypto'
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const pasta = (nome) => join(RAIZ, nome)
@@ -66,12 +70,29 @@ export async function bancoCompleto({ exemplo = false } = {}) {
   return db
 }
 
-// Executa como um papel do Supabase. usuario = id do auth.users (ou null para anon).
-export async function como(db, papel, usuario, fn, ip = '203.0.113.10') {
+// Sessão de teste de uma conta: token de 32 bytes, gravado só pelo hash. Guardada por banco e por conta.
+const sessoes = new WeakMap()
+export async function novaSessao(db, conta) {
+  const token = randomBytes(32).toString('hex')
+  await db.query(`insert into multiplica.sessao (token_hash, conta_id, expira_em) values ($1, $2, now() + interval '7 days')`,
+    [createHash('sha256').update(token).digest('hex'), conta])
+  if (!sessoes.has(db)) sessoes.set(db, new Map())
+  sessoes.get(db).set(conta, token)
+  return token
+}
+export async function sessaoDe(db, conta) {
+  return sessoes.get(db)?.get(conta) || novaSessao(db, conta)
+}
+
+// Executa como um papel do Supabase. conta = id em multiplica.conta (ou null, sem sessão).
+// token: cabeçalho x-multiplica-sessao explícito (para testar sessão forjada, vencida ou encerrada).
+export async function como(db, papel, conta, fn, ip = '203.0.113.10', token = undefined) {
+  const tok = token !== undefined ? token : conta ? await sessaoDe(db, conta) : null
+  const cab = { 'cf-connecting-ip': ip }
+  if (tok) cab['x-multiplica-sessao'] = tok
   return db.transaction(async (tx) => {
     await tx.exec(`set local role ${papel}`)
-    if (usuario) await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [usuario])
-    await tx.query(`select set_config('request.headers', $1, true)`, [JSON.stringify({ 'cf-connecting-ip': ip })])
+    await tx.query(`select set_config('request.headers', $1, true)`, [JSON.stringify(cab)])
     return fn(tx)
   })
 }
@@ -106,14 +127,14 @@ export async function erroDe(promessa) {
   try { await promessa; return null } catch (e) { return e.message || String(e) }
 }
 
-// Acesso (linha de membro) de um login de exemplo, pelo e-mail.
+// Acesso (linha de membro) de uma conta de exemplo, pelo e-mail.
 export async function acessoDe(db, email) {
-  const r = (await db.query(`select m.id, m.usuario from multiplica.membro m join auth.users u on u.id = m.usuario where u.email = $1`, [email])).rows[0]
+  const r = (await db.query(`select m.id, m.usuario from multiplica.membro m join multiplica.conta u on u.id = m.usuario where u.email = $1`, [email])).rows[0]
   if (!r) throw new Error('login de exemplo não encontrado: ' + email)
   return r
 }
 
-// Chama uma função como o login (papel authenticated). sql devolve 1 coluna chamada r.
+// Chama uma função com a sessão da conta, no papel anon (a tela usa a chave anon). sql devolve 1 coluna chamada r.
 export async function chamar(db, acesso, sql, args = []) {
-  return como(db, 'authenticated', acesso.usuario, async (tx) => (await tx.query(sql, [acesso.id, ...args])).rows[0].r)
+  return como(db, 'anon', acesso.usuario, async (tx) => (await tx.query(sql, [acesso.id, ...args])).rows[0].r)
 }

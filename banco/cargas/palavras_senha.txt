@@ -1,0 +1,114 @@
+# Palavras da senha inicial da Multiplica. Fonte da carga 0400_palavra_senha.sql.
+# Regra: palavra comum do português, sem acento e sem cedilha na grafia correta, de 4 a 7 letras,
+# sem palavra ofensiva, sem gíria de duplo sentido, sem arma, sem política e sem religião.
+# Gerar a carga: py -3.12 -I banco/cargas/gerar_palavras.py
+pedra canto verde ponte folha praia areia nuvem chuva vento terra campo monte serra vale ilha costa onda
+lago cometa estrela neve gelo fogo brasa chama cinza barro argila rocha cascata riacho lagoa brejo mata
+selva bosque jardim horta pomar quintal grama capim musgo raiz tronco galho ramo semente broto fruto
+espiga palha feno trigo milho arroz aveia cevada soja batata cenoura tomate alface couve repolho cebola
+alho pepino chuchu quiabo nabo salsa coentro canela cravo pimenta louro alecrim banana laranja manga
+goiaba caju pera ameixa cereja kiwi abacate abacaxi coco jaca pitanga acerola amora morango figo caqui
+lima jambo gato cavalo touro ovelha cabra galo pato ganso pombo coruja arara tucano gaivota pardal
+condor urubu corvo cisne pinguim foca baleia polvo siri lagosta ostra concha peixe atum truta bagre
+sapo lagarto minhoca formiga abelha vespa mosca grilo cigarra besouro aranha lesma caracol coelho lebre
+esquilo tigre lobo raposa urso panda girafa zebra camelo alce cervo tatu paca cutia quati mico sagui
+lhama bisonte canguru coala casa porta janela parede telhado teto piso escada sala quarto cozinha
+varanda sacada garagem muro cerca mesa cadeira cama gaveta estante espelho quadro tapete cortina
+toalha escova pente copo prato garfo colher panela bule jarra garrafa balde rodo pano cesto
+caixa sacola bolsa mochila chave cadeado vela livro caderno caneta papel carta selo mapa globo tesoura
+agulha linha fita corda anzol remo barco navio canoa jangada farol porto trem carro moto roda
+motor freio volante buzina pneu estrada avenida esquina viaduto trilha caminho atalho rota bolo torta
+doce leite queijo iogurte sopa caldo molho massa pizza lanche bolacha pipoca cocada pudim sorvete suco
+canjica pamonha farofa tapioca cuscuz pastel coxinha quibe esfiha empada risoto lasanha salada angu
+polenta mingau granola cereal farinha azeite vinagre tempero azul amarelo branco roxo rosa marrom
+dourado prata bronze cobre bege creme violeta anil coral magenta carmim ocre alto baixo largo longo
+curto grande pequeno leve pesado firme macio liso suave forte calmo quieto claro escuro antigo
+moderno lento amargo salgado azedo quente frio morno fresco seco molhado limpo puro simples nobre
+gentil alegre feliz sereno atento esperto valente humilde justo leal honesto sincero amigo bonito belo
+lindo formoso vivo ativo pronto certo exato inteiro redondo reto curvo plano fundo raso denso vasto
+imenso enorme farto cheio aberto fechado livre solto unido junto comum raro igual diverso perto longe
+andar correr pular saltar nadar voar subir descer cantar tocar pintar contar somar medir pesar cortar
+colar dobrar abrir fechar plantar regar cuidar ajudar chamar falar ouvir olhar sorrir brincar jogar
+ganhar buscar achar guardar levar trazer mover girar rodar parar seguir voltar chegar partir viajar
+morar viver sonhar pensar lembrar ensinar estudar montar criar formar juntar unir dividir mudar trocar
+vender pagar servir assar ferver fritar provar dormir acordar sentar lavar secar limpar varrer pescar
+remar velejar acampar escalar visitar receber enviar mandar avisar pintor cantor doutor mestre aluno
+colega vizinho primo padeiro piloto marujo poeta autor ator atleta artista oleiro pastor guarda
+chefe gerente duque conde rainha samba choro frevo viola flauta piano tambor sanfona gaita harpa banjo
+sino apito corneta trompa bateria cordel poema verso rima conto lenda novela teatro palco circo festa
+baile feira desfile pipa peteca bola boneca dado xadrez dama baralho tarde noite aurora semana outono
+inverno hora minuto segundo momento agora sempre cedo ontem domingo janeiro abril maio junho julho
+agosto outubro projeto sistema teoria ponto cubo esfera prisma vetor signo letra frase texto
+folheto jornal revista sinal cofre tesouro moeda ouro ferro zinco chumbo cristal vidro metal madeira
+tijolo cimento perna joelho ombro cabelo olho nariz boca dente orelha testa queixo pulso dedo unha
+palma raio brisa garoa neblina orvalho geada granizo tempo clima calor cidade aldeia vila bairro
+fazenda rancho cabana castelo torre escola museu mercado padaria hotel parque quadra oficina usina
+cais deserto planeta cosmos mundo estado capital centro norte oeste leste amor alegria calma sonho
+desejo saudade carinho beijo afeto ternura coragem bondade virtude nobreza sucesso sorte acaso destino
+futuro passado verdade beleza pureza amizade encanto magia enigma segredo desafio jornada viagem
+passeio retorno chegada partida visita convite futebol golfe surfe corrida salto chute placar
+time equipe torcida medalha raquete taco luva patins skate prancha abrigo acervo adorno agenda alvo
+anel antena apoio arco arena arquivo assento astro atlas avental banco banda barra base beco bloco
+boina bolso botina cabo cacau cacto caixote calda camisa caneca canal capa capote carga casaco castor
+cavaco cedro chinelo cinema cinto clube coleira colina coluna cone copa coroa cortejo crina cume curso
+degrau delta desenho disco dobra doca dueto duna eixo emblema encosta engenho escudo escuta espuma
+estojo etapa faixa fardo fava fecho feltro fivela folia fonte forma forno frasco frota funil gaiola
+galeria gancho garoto gema gesso gibi gota grade grupo guia guizo hino iate imagem jarro jogo junco
+lacre lado lama lancha lata leque linho lista lixa loja lona lousa lupa maca malha manto marca marco
+mares martelo mastro meia melodia miolo mirante modelo moinho mola molde morro mosaico motivo mural
+nicho ninho nota novelo oceano olaria orla painel palito pasta pedal penca peneira perfume
+pilha pincel pino piscina pista placa planta pluma polo posto pote potro prego rampa rastro
+recado recreio regata relevo remanso retalho retrato roseira roteiro rumo saco safra saia sapato seda
+seiva senda sineta sombra sopro talher tampa tanque tarefa tear tecido teia telha tenda tigela tinta
+toca tocha toldo tomada topo torno trama trator trevo tribo trilho trono trufa tulipa turma varal vaso
+verbo vitral viveiro xale abalo abano acorde adega afago agito alameda alcance alento alma alpiste
+altura amostra ampola apelo aplauso arado arame arbusto arcada ardor arenito aroma arpejo arranjo
+arreio arrimo artigo asfalto aspecto astral atalaia atrito avenca aviso bainha bambu batente batuque
+bazar bebedor bengala bilhete biombo bocado bocal bolero bombom borda bordado bruma cabide cafezal
+caiaque caixeta cajado calado camada campina candeia caneco canhoto cantiga capuz carimbo carreta
+cartaz cartola casulo cauda caule cerrado cesta chapada charco citrino clarim cocho codorna colmeia
+confete copeiro coreto costura coxilha cratera crepe criado cuia cumbuca cupim curral damasco dedal
+degelo detalhe diadema dique docinho edital elmo encaixe enfeite ensaio enseada entalhe entrada
+ervilha escaler escama escambo esmalte espinho estaca estampa estribo estudo fachada fagulha fanal
+farnel farpa fatia feitio feixe festim fiapo ficha filete filtro fiorde fitinha flanela florada flora
+fole fosso fragata franja fresta friso fronha fuso galope gamela garapa gargalo garimpo garupa gavinha
+gazela giesta goela golfo gorro graveto gravura grelha grota guache guarita haste iglu impulso incenso
+insumo jaleco jazida jorro juta lagarta lapela lareira lastro latada laudo legume leito levedo limalha
+lindeza lingote liteira livreto lombada losango luar lume lustre madeixa malva mamona manada maneira
+manjar maquete maresia marfim margem mariola marmita mascote matiz matraca meada mecha medula melado
+menta mesada migalha mimo mirtilo moenda mofo monjolo morada morsa motriz mugido muleta murta novilho
+ocaso ocarina oiti oliva olmo opala outeiro ouvido pagode paiol palmito papiro patamar patinho pavio
+pelica penacho penedo pequi pereira picada pilar pitada plantio poente poleiro pomada portal postal
+povoado prelo prumo pupila quartzo rabisco ramal rastelo realejo rebanho rebento recanto recife redoma
+regador renda repente represa resina revoada ribeira ripa riscado roca rodeio rodinha roldana romance
+roseta rotunda rubi saibro sarau seixo seresta silo sinete sobrado solar soleira sorriso sotaque taipa
+tamanco tapera tarrafa tenor timbre tipoia toalete toco tolete toranja torrada trempe trigal trinco
+tuim tutano umbigo uvaia vagem valsa vapor vareta vargem vasilha vazante veleiro vereda vergel verniz
+viela vigia vinhedo violino visgo xaxim zabumba zinabre zumbido acerto achado adesivo afinco agrado
+ajuste alarde alcova aldrava alicate alvura amarra ameno amparo andaime anseio apego aperto arauto
+arrebol arroio aterro atriz azulejo bacia bagagem baixio balaio baldio bambo bandeja banzo
+baqueta barril barulho batom beiral beirada bemol bezerro bigode bobina bocha boiada boleia
+bonde bordo borla bota branda bravura breve brilho brinco brinde bueiro buraco busca cabine cacho
+cacimba caiado caipira calango calhau capacho carbono careta carona carpete casca casebre cascudo
+catraca caxixi celeiro cercado chapa charque chiado ciclo ciranda clave colcha coleta colete comboio
+copinho coxia cozido dedinho deriva desvio diurno divisa dobrado domador dorso dourar ducha eclipse
+embalo enredo entorno erva escala esmero espiral esquete euforia fadiga farelo favo festejo fibra
+figura filhote firmeza formato fornada fortuna gaiato garra gelado gengiva ginga girino glacial gomo
+gracejo grafite granja grave gruta gume humor impacto inseto jato joia jovem juba labuta lacuna lajota
+lambari lavoura legenda lenha ligeiro limite lodo lombo lote lufada lustro maestro malote mamute
+manobra marola mateiro medida meio mensal metade miragem mirim molusco monarca monitor mordomo
+muralha nadador navegar noivo nozes obra orgulho ousadia paleta palheta pampa pardo pedido pegada
+penugem pepita perfil pesca piada picape pinha pintura pisada pitaco poeira polpa postura prado
+pressa proa prosa queda quina rasgo reboco recheio recorte regalo regente reino remendo repouso
+resgate retiro ribalta rodada roleta rolo ronda roupa rubor ruela rugido sabor salina seara selim
+sereia serrote setor sigilo silvo sirene sobra socorro soneto suporte suspiro tabela talento tarimba
+teclado terreno toada topete toque torneio trajeto tranca trecho trunfo tufo turismo uivo urtiga
+vacina vaidade valete varinha veludo venda vestido videira vigor vinheta virada viseira volume xarope
+zelador zelo zona aceno acesso adulto alpaca apetite assobio atitude babado bailado banho barata
+barraca batida batuta bermuda biruta bisnaga bocejo bolinha bolota borrifo bossa bulbo camarim canudo
+carioca charada cidra ciclone cochilo coisa comadre compra couro cuidado cultura cunhado curinga
+diploma duende enxada estufa faceta feriado fofura foguete frango fritura galante gemada gigante
+gincana grafia gramado granito gravata guisado iguana jacinto janta jeito jiboia ladeira lambada
+latido leitura libra lontra marimba marisco matinal menina menino mesinha mistura modesto moleza
+morcego neto noturno pantufa parada perdiz pernil radar rapaz receita rodovia rosto tabuada
+tomilho ursinho xerife

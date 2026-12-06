@@ -54,7 +54,9 @@ p.ok('fonte inicial', ids.Cand.fonte_inicial === ids.Cand.id && ids.B2.fonte_ini
 p.ok('fonte inicial', ids.R1.fonte_inicial === ids.R.id, 'raiz sem candidato é a fonte de quem está abaixo')
 
 // Logins: coordenação (Acesso total) e uma liderança ligada a B1.
-await db.exec(`insert into auth.users values ('22222222-2222-2222-2222-222222222222', 'coord.rede@example.com'), ('33333333-3333-3333-3333-333333333333', 'lid.rede@example.com')`)
+await db.exec(`insert into multiplica.conta (id, email, nome, senha_hash, trocar_senha) values
+  ('22222222-2222-2222-2222-222222222222', 'coord.rede@example.com', 'Conta de teste coord', extensions.crypt('x', extensions.gen_salt('bf', 4)), false),
+  ('33333333-3333-3333-3333-333333333333', 'lid.rede@example.com', 'Conta de teste lid', extensions.crypt('x', extensions.gen_salt('bf', 4)), false)`)
 await db.query(`insert into multiplica.membro (id, usuario, campanha_id, perfil_id, pessoa_id) values
   ('22222222-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', $1, (select id from multiplica.perfil where campanha_id = $1 and tipo = 'acesso_total'), $2),
   ('33333333-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', $1, (select id from multiplica.perfil where campanha_id = $1 and tipo = 'lideranca'), $3)`,
