@@ -1,0 +1,14 @@
+{
+  "name": "multiplica-banco-testes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes locais do schema multiplica com PGlite (Postgres em Node).",
+  "scripts": {
+    "test": "node rodar.mjs"
+  },
+  "author": "Bruno-LSO",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1"
+  }
+}
