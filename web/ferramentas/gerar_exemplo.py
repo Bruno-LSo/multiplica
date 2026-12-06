@@ -82,9 +82,10 @@ usados_nome, usados_cel, usados_slug = set(), set(), {"renata-lobo", "caio-prado
 
 def novo_nome():
     while True:
-        n = f"{random.choice(PRIMEIROS)} {random.choice(SOBRENOMES)}"
+        sobrenome = random.choice(SOBRENOMES)
+        n = f"{random.choice(PRIMEIROS)} {sobrenome}"
         if random.random() < 0.3:
-            n += " " + random.choice(SOBRENOMES)
+            n += " " + random.choice([s for s in SOBRENOMES if s != sobrenome])
         if n not in usados_nome:
             usados_nome.add(n)
             return n
@@ -125,7 +126,9 @@ def gerar_campanha(camp, total, cidades, fixos, nomeados):
         dias = min((AGORA - pai["entrada_em"]).days, 30)
         entrada = AGORA - timedelta(days=random.randint(0, max(dias - 1, 0)), hours=random.randint(0, 20), minutes=random.randint(0, 59))
         if entrada <= pai["entrada_em"]:
-            entrada = min(pai["entrada_em"] + timedelta(hours=3), AGORA)
+            # entra depois de quem indicou, num horário qualquer entre a entrada do pai e agora
+            entrada = pai["entrada_em"] + (AGORA - pai["entrada_em"]) * random.uniform(0.15, 0.95)
+            entrada = entrada.replace(second=0, microsecond=0)
         c = pai["municipio_cod"] if random.random() < 0.6 else random.choice(cidades)
         pessoas.append({"id": f"{cid}-{len(pessoas)}", "nome": novo_nome(), "papel": "apoiador", "indicado_por": pai["id"],
                         "nivel": pai["nivel"] + 1, "municipio_cod": c, "entrada_em": entrada,
@@ -179,7 +182,7 @@ for p in pessoas:
                       "rotulo": None, "perfil": None, "validade": None, "ativo": True, "criado_em": p["entrada_em"]})
 for camp in (C1, C2):
     links.append({"slug": camp["slug"], "campanha_id": camp["id"], "organizacao_id": None, "dono_pessoa": None, "tipo": "nomeado",
-                  "rotulo": "Link da campanha", "perfil": None, "validade": None, "ativo": True, "criado_em": iso(AGORA - timedelta(days=60))})
+                  "rotulo": None, "perfil": None, "validade": None, "ativo": True, "criado_em": iso(AGORA - timedelta(days=60))})
 NOMEADOS = [("festa-do-peao", C1, paula["id"], "Festa do Peão", iso(AGORA + timedelta(days=20))),
             ("feira-de-campinas", C1, None, "Feira de Campinas", None),
             ("bairro-cambui", C2, joao["id"], "Bairro Cambuí", None)]

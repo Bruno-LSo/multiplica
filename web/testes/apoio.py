@@ -48,7 +48,16 @@ def preparar(ctx, viacep="ok", atraso_ms=0, falhar=()):
     ctx.route("https://**", lambda r: r.abort() if "viacep" not in r.request.url and "wa.me" not in r.request.url else r.fallback())
 
 
-def novo_contexto(navegador, largura=390, altura=844, tema="claro", movimento="reduce"):
+def novo_contexto(navegador, largura=390, altura=844, tema="claro", movimento="reduce", modo="exemplo"):
     ctx = navegador.new_context(viewport={"width": largura, "height": altura}, reduced_motion=movimento)
     ctx.add_init_script(f"localStorage.setItem('multiplica.tema', '{tema}')")
+    # o padrão do site é o banco real; o teste usa o exemplo, com os mesmos contratos
+    if modo == "exemplo":
+        ctx.add_init_script("sessionStorage.setItem('multiplica.modo', 'exemplo')")
     return ctx
+
+
+def falhar(pg, **funcoes):
+    """Faz funções do exemplo falharem com um código, ou ficarem sem resposta com 'segurar'. Sem argumentos, limpa."""
+    import json
+    pg.evaluate("(v) => sessionStorage.setItem('multiplica.exemplo.falhar', v)", json.dumps(funcoes))

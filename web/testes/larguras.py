@@ -61,24 +61,20 @@ MEDIR = r"""() => {
 }"""
 
 
+TEMAS = [sys.argv[sys.argv.index("--tema") + 1]] if "--tema" in sys.argv else ["claro", "escuro"]
+SO_LARGURAS = [int(x) for x in sys.argv[sys.argv.index("--larguras") + 1].split(",")] if "--larguras" in sys.argv else list(LARGURAS)
+
+
 def main():
     medidas = []
-    estado_inicio = {"modo": "normal"}
-
-    def rota_inicio(route):
-        if estado_inicio["modo"] == "segurar":
-            return  # nunca responde: a tela fica no esqueleto
-        if estado_inicio["modo"] == "falhar":
-            return route.fulfill(status=500, body="")
-        route.fallback()
 
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome")
-        for tema in ("claro", "escuro"):
-            for largura, altura in LARGURAS.items():
+        for tema in TEMAS:
+            for largura in SO_LARGURAS:
+                altura = LARGURAS[largura]
                 ctx = apoio.novo_contexto(b, largura, altura, tema)
                 apoio.preparar(ctx)
-                ctx.route("**/exemplo/inicio/**", rota_inicio)
                 pg = ctx.new_page()
 
                 def registrar(tela, longa=False):
@@ -88,6 +84,8 @@ def main():
                     medidas.append(m)
                     ruim = m["lateral"] or m["sobreposicoes"] or m["quebras"] or m["cortes"]
                     print(f"{tema:6} {largura:5} {tela:22} lateral {m['lateral']:3}  sobre {len(m['sobreposicoes']):2}  quebras {len(m['quebras']):2}  cortes {len(m['cortes']):2}  reticências {len(m['reticencias'])}" + ("  <<" if ruim else ""))
+                    if ruim:
+                        print("        ", json.dumps({k: m[k][:4] for k in ("sobreposicoes", "quebras", "cortes")}, ensure_ascii=False)[:600])
                     if PASTA and largura in CAPTURAR:
                         PASTA.mkdir(parents=True, exist_ok=True)
                         pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}.png"))
@@ -96,13 +94,32 @@ def main():
                             pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}-pagina.png"), full_page=True)
                             pg.evaluate("document.querySelectorAll('style').forEach(s => s.textContent.includes('.barra{position:absolute') && s.remove())")
 
+                def tela_app(rota, seletor, nome, longa=True):
+                    pg.goto(apoio.BASE + "app.html#/" + rota)
+                    pg.wait_for_selector(seletor)
+                    pg.wait_for_function("!document.querySelector('.conteudo [data-estado=carregando]')")
+                    pg.wait_for_timeout(500)
+                    registrar(nome, longa)
+
+                def fechar():
+                    pg.locator("dialog.janela[open]").last.get_by_role("button", name="Fechar").click()
+
+                def entrar(n_perfil, escolher=True):
+                    pg.evaluate("localStorage.removeItem('multiplica.sessao'); sessionStorage.removeItem('multiplica.sessao')")
+                    pg.goto(apoio.BASE + "entrar.html")
+                    pg.locator(".perfil-teste").nth(n_perfil).click()
+                    pg.locator("#entrar-ok").click()
+                    pg.wait_for_selector(".cartao-acesso, .conteudo h1, .form-entrar h1:text('Crie a sua senha')")
+                    if escolher and pg.locator(".cartao-acesso").count():
+                        pg.locator(".cartao-acesso").first.click()
+
                 # convite
                 pg.goto(apoio.BASE + "paula-souza")
                 pg.wait_for_selector("h1.chamou")
                 registrar("convite-1")
                 pg.get_by_role("button", name="Entrar na rede").click()
                 pg.wait_for_selector("form.form-convite")
-                registrar("convite-2")
+                registrar("convite-2", longa=True)
                 pg.get_by_label("Nome completo").fill("Maria da Silva")
                 pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567")
                 pg.get_by_label("CEP da sua casa").press_sequentially("13010111")
@@ -111,58 +128,100 @@ def main():
                 pg.locator("form button[type=submit]").click()
                 pg.wait_for_selector(".qr svg")
                 registrar("convite-3")
+                pg.goto(apoio.BASE + "paula-souza")
+                pg.get_by_role("button", name="Meus dados").click()
+                pg.wait_for_selector("h1:text('Meus dados')")
+                registrar("meus-dados")
+                pg.goto(apoio.BASE + "joao-mendes")
+                pg.wait_for_selector("h1.chamou")
+                registrar("convite-frente")
                 pg.goto(apoio.BASE + "nao-existe-este")
                 pg.wait_for_selector("[data-estado=vazio]")
                 registrar("convite-inexistente")
 
-                # entrada e Acesso total
-                pg.goto(apoio.BASE + "entrar.html")
+                # entrada
+                pg.goto(apoio.BASE + "entrar.html?sessao=terminou")
                 pg.wait_for_selector(".perfil-teste")
                 registrar("entrar")
                 pg.locator(".perfil-teste").first.click()
                 pg.locator("#entrar-ok").click()
                 pg.wait_for_selector(".cartao-acesso")
                 registrar("entrar-escolha")
-                pg.locator(".cartao-acesso").first.click()
-                pg.wait_for_selector(".conteudo h2")
-                pg.wait_for_timeout(700)
-                registrar("inicio-total", longa=True)
+                entrar(4)
+                pg.wait_for_selector(".form-entrar h1:text('Crie a sua senha')")
+                pg.locator("#senha-nova").fill("curta1")
+                registrar("trocar-senha")
+
+                # Acesso total
+                entrar(0)
+                tela_app("inicio", ".conteudo h2", "inicio-total")
                 pg.locator(".conteudo button.numero", has_text="Celular confirmado").click()
                 pg.locator("dialog[open] [data-total]").wait_for()
                 registrar("janela-lista")
+                pg.locator("dialog[open] tbody input[type=checkbox]").nth(0).check()
+                registrar("janela-lista-selecao")
+                pg.locator("dialog[open] tbody .linha-abrir").first.click()
+                pg.locator("dialog[open] .ficha-dados").wait_for()
+                registrar("ficha")
                 pg.keyboard.press("Escape")
-                pg.goto(apoio.BASE + "app.html#/pessoas")
-                pg.wait_for_selector("[data-estado=vazio]")
-                registrar("estado-vazio")
-                estado_inicio["modo"] = "segurar"
+                pg.keyboard.press("Escape")
+                tela_app("pessoas?visao=lista&cidade=3509502", ".conteudo .lista [data-total]", "pessoas-lista")
+                tela_app("pessoas?visao=rede", ".arvore", "pessoas-rede")
+                pg.locator(".arvore .abrir-ramo").first.click()
+                pg.locator(".arvore .arvore").first.wait_for()
+                pg.locator(".arvore .arvore .abrir-ramo").first.click()
+                pg.wait_for_timeout(400)
+                registrar("pessoas-rede-aberta", longa=True)
+                tela_app("pessoas?visao=liderancas", ".conteudo tbody tr", "pessoas-liderancas")
+                tela_app("pessoas?visao=pedidos", ".conteudo .fazer li", "pessoas-pedidos")
+                pg.locator(".fazer li").first.get_by_role("button", name="Atender").click()
+                registrar("pedido-confirmar")
+                fechar()
+                tela_app("mapa", ".mapa-svg path", "mapa")
+                pg.locator(".mapa-svg path[data-cod='3509502']").click()
+                registrar("mapa-municipio")
+                tela_app("mapa?visao=regioes", ".regiao", "mapa-regioes")
+                pg.locator(".regiao").first.get_by_role("button", name="Municípios").click()
+                pg.locator("dialog[open] .rg-atuais li").first.wait_for()
+                pg.get_by_label("Incluir município").press_sequentially("sao j")
+                pg.locator("dialog[open] .rg-achados li").first.wait_for()
+                registrar("regiao-municipios")
+                fechar()
+                tela_app("convites", ".link-cartao", "convites")
+                pg.get_by_role("button", name="Criar link").click()
+                pg.get_by_label("Nome do link").press_sequentially("Festa do Bairro Jardim das Flores")
+                pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('Livre')")
+                registrar("criar-link")
+                fechar()
+                tela_app("equipe", "[data-estado=vazio]", "estado-vazio", longa=False)
+                apoio.falhar(pg, inicio="segurar")
                 pg.goto(apoio.BASE + "app.html#/inicio")
                 pg.reload()
                 pg.wait_for_selector("[data-estado=carregando]")
                 registrar("estado-carregando")
-                estado_inicio["modo"] = "falhar"
+                apoio.falhar(pg, inicio="servidor")
                 pg.reload()
                 pg.wait_for_selector("[data-estado=erro]")
                 registrar("estado-erro")
-                estado_inicio["modo"] = "normal"
+                apoio.falhar(pg)
 
                 # Liderança
-                pg.goto(apoio.BASE + "entrar.html")
-                pg.locator(".perfil-teste").nth(1).click()
-                pg.locator("#entrar-ok").click()
-                pg.wait_for_selector(".link-lider")
-                pg.wait_for_timeout(700)
-                registrar("inicio-lideranca", longa=True)
+                entrar(1)
+                tela_app("inicio", ".link-lider", "inicio-lideranca")
+                tela_app("minha_rede?visao=rede", ".no-aberto", "minha-rede")
+                tela_app("convites", ".link-lider", "convites-lideranca")
                 pg.goto(apoio.BASE + "app.html#/gastos")
                 pg.wait_for_selector("[data-estado=sem-permissao]")
                 registrar("estado-sem-permissao")
 
-                # Organização: Frente
-                pg.goto(apoio.BASE + "entrar.html")
-                pg.locator(".perfil-teste").nth(3).click()
-                pg.locator("#entrar-ok").click()
-                pg.wait_for_selector(".candidatura-linha")
-                pg.wait_for_timeout(700)
-                registrar("candidaturas-frente", longa=True)
+                # Organizações
+                entrar(2)
+                tela_app("candidaturas", ".candidatura-linha", "candidaturas-partido")
+                entrar(3)
+                tela_app("candidaturas", ".candidatura-linha", "candidaturas-frente")
+                pg.locator(".conteudo button.numero").first.click()
+                pg.locator("dialog[open] [data-total]").wait_for()
+                registrar("janela-municipios")
                 ctx.close()
         b.close()
 

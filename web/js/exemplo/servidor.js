@@ -486,7 +486,16 @@ function livreDe(base) {
 }
 
 // Mesmo caminho de resposta do banco: público devolve { ok: false } (vira erro em lerResposta); com sessão levanta o erro.
+// Gancho de teste: sessionStorage 'multiplica.exemplo.falhar' = { "funcao": "codigo" } faz a função falhar com o código,
+// ou ficar sem resposta com "segurar". Serve para os estados de erro, carregando e sessão terminada.
+function falhaDeTeste(nome) {
+  try { return JSON.parse(sessionStorage.getItem('multiplica.exemplo.falhar') || '{}')[nome] || null; } catch { return null; }
+}
+
 export async function chamar(nome, args, token) {
+  const f = falhaDeTeste(nome);
+  if (f === 'segurar') return new Promise(() => {});
+  if (f) throw new ErroDados(f);
   await carregar();
   if (publicas[nome]) return lerResposta(200, structuredClone(publicas[nome](args)));
   if (!comSessao[nome]) throw new ErroDados('funcao_ausente');

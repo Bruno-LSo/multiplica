@@ -4,7 +4,7 @@
    links de equipe com perfil (só Acesso total); visitas e cadastros de cada link, com a conta de cada dia.
    O número de cadastros abre as pessoas que entraram pelo link. Desativar espera o aviso: "Desfazer" cancela. */
 import dados from '../dados.js';
-import { esc, html, fNum, fDia, plural } from '../util.js';
+import { esc, html, fNum, fDia, plural, linkHtml } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
@@ -63,7 +63,7 @@ function cartaoDoLink(l, ctx, recarregar) {
     l.validade ? `Vale até ${fData.format(new Date(l.validade))}` : 'Sem prazo',
     l.ativo ? '' : 'Desativado',
   ].filter(Boolean).join('. ');
-  const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}"><div class="cab"><b>${esc(l.rotulo || l.slug)}</b><span class="link-endereco">${esc(urlDoLink(l.slug).replace(/^https?:\/\//, ''))}</span><span class="apoio">${esc(detalhes)}.</span></div>
+  const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}"><div class="cab"><b>${esc(l.rotulo || l.slug)}</b><span class="link-endereco">${linkHtml(urlDoLink(l.slug))}</span><span class="apoio">${esc(detalhes)}.</span></div>
     <dl class="mini-numeros"><div><dt>Visitas</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div><div><dt>Cadastros</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" aria-label="Ver ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum.format(l.cadastros)}</button>` : '0'}</dd></div></dl></article>`);
   c.querySelector('.num-bt')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { link: l.slug }, titulo: `Cadastros pelo link ${l.slug}`, origem: e.currentTarget }));
   const dias = (l.dias || []).filter((d) => d.visitas || d.cadastros);
@@ -119,14 +119,14 @@ function janelaCriar({ ctx, origem, depois }) {
     if (n.erro) { retornoSlug.className = 'retorno erro'; retornoSlug.textContent = n.erro; slug.setAttribute('aria-invalid', 'true'); estado = { livre: false }; return; }
     const meu = ++pedido;
     retornoSlug.className = 'retorno';
-    retornoSlug.innerHTML = `Endereço final: <b>${esc(urlDoLink(n.valor).replace(/^https?:\/\//, ''))}</b>. Conferindo.`;
+    retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(urlDoLink(n.valor))}</b>. Conferindo.`;
     try {
       const r = await dados.slug_livre(n.valor);
       if (meu !== pedido) return;
       estado = { livre: r.livre, slug: r.slug || n.valor };
       if (r.livre) {
         slug.removeAttribute('aria-invalid');
-        retornoSlug.innerHTML = `Endereço final: <b>${esc(urlDoLink(estado.slug).replace(/^https?:\/\//, ''))}</b>. Livre.`;
+        retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(urlDoLink(estado.slug))}</b>. Livre.`;
       } else {
         slug.setAttribute('aria-invalid', 'true');
         retornoSlug.className = 'retorno erro';

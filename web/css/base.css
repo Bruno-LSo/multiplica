@@ -54,7 +54,7 @@ a.marca { min-height: var(--alvo); }
 .bt.sec { background: var(--superficie-2); color: var(--tinta); }
 .bt.fantasma { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linha-forte); }
 .bt.marca-bt { background: var(--multiplica-vivo); color: var(--na-multiplica); border-radius: var(--raio-pilula); }
-.bt.link { background: none; color: var(--multiplica); padding: 0 var(--espaco-1); min-height: var(--alvo); text-decoration: underline; font-weight: 500; }
+.bt.link { background: none; color: var(--multiplica); padding: 0 var(--espaco-1); min-height: var(--alvo); min-width: var(--alvo); text-decoration: underline; font-weight: 500; }
 .bt.cheio { width: 100%; }
 .bt[disabled], .bt[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
 .bt .carrega { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: girar 700ms linear infinite; }
@@ -171,7 +171,8 @@ dialog.janela::backdrop { background: var(--veu); }
 .situacao { display: inline-block; padding: 2px var(--espaco-2); border-radius: var(--raio-pilula); font-size: 12px; white-space: nowrap; background: var(--superficie-2); color: var(--tinta-2); }
 .situacao.confirmado { color: var(--bom); }
 .situacao.pendente { color: var(--alerta); }
-@container (max-width: 560px) {
+/* 6 colunas não cabem abaixo de 760 px sem quebrar nome: a tabela vira lista */
+@container (max-width: 760px) {
   .tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tabela, .tabela tbody, .tabela tr { display: block; }
   .tabela tr { display: grid; grid-template-columns: auto 1fr; column-gap: var(--espaco-2); padding: var(--espaco-2) 0; border-bottom: 1px solid var(--linha); }
