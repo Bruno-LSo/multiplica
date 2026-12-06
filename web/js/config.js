@@ -1,22 +1,32 @@
 /* web/js/config.js
-   Escolhe a fonte dos dados. "exemplo" lê web/exemplo/*.json. "supabase" chama as funções do schema multiplica.
-   A chave pública (anon) do Supabase não é segredo: o acesso é só pelas funções, que conferem o perfil no banco.
-   Preencha SUPABASE_URL e SUPABASE_CHAVE_PUBLICA na publicação. Nunca ponha aqui chave de serviço. */
+   Fonte dos dados. "supabase" é o padrão de produção: chama as funções do schema multiplica.
+   "exemplo" serve para teste e demonstração, com dados fictícios: abra qualquer página com ?modo=exemplo.
+   A escolha fica na aba (sessionStorage) até ?modo=supabase.
+   A chave pública (publishable) do Supabase não é segredo: o acesso é só pelas funções, que conferem a sessão no banco.
+   Nunca ponha aqui outra chave. */
 
-export const MODO = 'exemplo'; // 'exemplo' ou 'supabase'
-
-export const SUPABASE_URL = '';
-export const SUPABASE_CHAVE_PUBLICA = '';
+export const SUPABASE_URL = 'https://jhfqcuabjbcxxftuqnpi.supabase.co';
+export const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_dMmZhOFIXPisrk3ZR1Oe8Q_8keefwSW';
 export const SCHEMA = 'multiplica';
 
 // Endereço público dos links de convite. Vazio usa o endereço do próprio site.
 export const ENDERECO_PUBLICO = '';
 
-// Perfis para testar na tela de entrada. No modo supabase, a senha vem vazia e a pessoa digita.
-export const PERFIS_TESTE = [
+const CHAVE_MODO = 'multiplica.modo';
+function lerModo() {
+  if (typeof location === 'undefined') return 'supabase';
+  const pedido = new URLSearchParams(location.search).get('modo');
+  if (pedido === 'exemplo' || pedido === 'supabase') sessionStorage.setItem(CHAVE_MODO, pedido);
+  return sessionStorage.getItem(CHAVE_MODO) === 'exemplo' ? 'exemplo' : 'supabase';
+}
+export const MODO = lerModo();
+
+// Perfis para testar: só no modo exemplo. Preenchem o formulário de entrada.
+export const PERFIS_TESTE = MODO === 'exemplo' ? [
   { perfil: 'Acesso total', email: 'total@exemplo.com.br', texto: 'Vê toda a candidatura. Tem 2 candidaturas.' },
   { perfil: 'Liderança', email: 'lideranca@exemplo.com.br', texto: 'Vê só a própria rede.' },
   { perfil: 'Partido', email: 'partido@exemplo.com.br', texto: 'Vê os números de cada candidatura do partido.' },
   { perfil: 'Frente', email: 'frente@exemplo.com.br', texto: 'Vê os números das candidaturas, sem partido.' },
-];
+  { perfil: 'Primeiro acesso', email: 'novo@exemplo.com.br', texto: 'Entra com a senha inicial e troca a senha.' },
+] : [];
 export const SENHA_TESTE = MODO === 'exemplo' ? 'exemplo-2026' : '';

@@ -1,7 +1,7 @@
 /* web/js/regras.js
    Regras de formato da seção 3.6 do PROJETO.md, repetidas na tela só para avisar na hora.
    Quem decide é o banco. Cada função devolve { valor, rotulo } ou { erro }.
-   As listas (países, DDDs, redes) vêm de listas_cadastro(), nunca daqui. */
+   As listas (países, DDDs, redes) vêm de listas_cadastro(). O formato de cada rede e as palavras reservadas são cópia do banco. */
 
 export const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 export const digitos = (s) => String(s ?? '').replace(/\D/g, '');
@@ -37,12 +37,15 @@ export function normCelular(paisIso, entrada, listas) {
     if (d.length !== 11) return { erro: 'Digite o DDD e os 9 números do celular.' };
     return { valor: '+55' + d, rotulo: `+55 (${ddd}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}` };
   }
-  if (d.startsWith(pais.ddi) && d.length > pais.digitos_max) d = d.slice(pais.ddi.length);
-  if (d.length < pais.digitos_min || d.length > pais.digitos_max) {
-    return { erro: pais.digitos_min === pais.digitos_max
-      ? `O número de ${pais.nome} tem ${pais.digitos_min} dígitos.`
-      : `O número de ${pais.nome} tem de ${pais.digitos_min} a ${pais.digitos_max} dígitos.` };
+  // outro país: regra E.164 do banco (banco/LEIA-ME.md, 7.2)
+  if (/[^0-9 ().+\/-]/.test(String(entrada))) return { erro: 'Digite só os números do celular.' };
+  if (/^\s*(\+|00)/.test(String(entrada))) {
+    d = d.replace(/^00/, '');
+    if (!d.startsWith(pais.ddi)) return { erro: `O número começa com outro código de país. O código de ${pais.nome} é +${pais.ddi}.` };
+    d = d.slice(pais.ddi.length);
   }
+  const maximo = 15 - pais.ddi.length;
+  if (d.length < 4 || d.length > maximo) return { erro: `Para ${pais.nome}, digite o número sem o código +${pais.ddi}: de 4 a ${maximo} dígitos.` };
   return { valor: '+' + pais.ddi + d, rotulo: `+${pais.ddi} ${d}` };
 }
 // Máscara do Brasil: (19) 9 9999-9999
@@ -122,42 +125,59 @@ export function normNumeroEndereco(entrada, semNumero) {
 }
 
 /* ---------- rede social ---------- */
-// Outros endereços da mesma rede, além do host de url_modelo.
-const OUTROS_HOSTS = { x: ['twitter.com'], threads: ['threads.com'], facebook: ['fb.com', 'm.facebook.com'], youtube: ['m.youtube.com'], tiktok: ['vm.tiktok.com'] };
-const hostDe = (url) => url.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
-const hostsDa = (rede) => [hostDe(rede.url_modelo), ...(OUTROS_HOSTS[rede.chave] || [])];
-// Parte do caminho antes do identificador: "@" no TikTok, "in/" no LinkedIn.
-const caminhoAntes = (rede) => rede.url_modelo.replace(/^https?:\/\/[^/]+\//, '').split('{id}')[0];
+// Cópia do formato de rede_social do banco (migração 01), só para avisar na hora. listas_cadastro() não manda o padrão.
+export const FORMATO_REDE = {
+  instagram: { padrao: /^[a-z0-9._]{1,30}$/, url: 'https://www.instagram.com/{id}/', link: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#]+)/i, dominios: ['instagram.com'] },
+  facebook: { padrao: /^([a-z0-9.]{5,50}|id:[0-9]{5,20})$/, url: 'https://www.facebook.com/{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.|web\.)?(?:facebook|fb)\.com\/(?:profile\.php\?id=([0-9]+)|([^/?#]+))/i, dominios: ['facebook.com', 'fb.com'] },
+  tiktok: { padrao: /^[a-z0-9._]{1,23}[a-z0-9_]$/, url: 'https://www.tiktok.com/@{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.|vm\.)?tiktok\.com\/@([^/?#]+)/i, dominios: ['tiktok.com'] },
+  x: { padrao: /^[a-z0-9_]{4,15}$/, url: 'https://x.com/{id}', link: /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/([^/?#]+)/i, dominios: ['x.com', 'twitter.com'] },
+  youtube: { padrao: /^[a-z0-9][a-z0-9._-]{1,28}[a-z0-9]$/, url: 'https://www.youtube.com/@{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/@([^/?#]+)/i, dominios: ['youtube.com', 'youtu.be'] },
+  linkedin: { padrao: /^[a-z0-9-]{3,100}$/, url: 'https://www.linkedin.com/in/{id}', link: /^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([^/?#]+)/i, dominios: ['linkedin.com'] },
+  kwai: { padrao: /^(?=.*[a-z])[a-z0-9._]{5,20}$/, url: 'https://www.kwai.com/@{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.)?kwai\.com\/@([^/?#]+)/i, dominios: ['kwai.com', 'kwai.app'] },
+  threads: { padrao: /^[a-z0-9._]{1,30}$/, url: 'https://www.threads.net/@{id}', link: /^(?:https?:\/\/)?(?:www\.)?threads\.(?:net|com)\/@([^/?#]+)/i, dominios: ['threads.net', 'threads.com'] },
+  telegram: { padrao: /^[a-z0-9_]{5,32}$/, url: 'https://t.me/{id}', link: /^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\/([^/?#]+)/i, dominios: ['t.me', 'telegram.me'] },
+};
+const hostDe = (v) => (v.toLowerCase().match(/^(?:[a-z]+:\/\/)?([^/?#]+)/) || [])[1] || '';
+const daRede = (host, chave) => FORMATO_REDE[chave].dominios.some((d) => host === d || host.endsWith('.' + d));
 
+// Mesmo caminho de norm_rede: link da própria rede, @ ou usuário. Devolve { valor, link, rotulo } ou { erro }.
 export function normRede(chave, entrada, listas) {
   const rede = listas.redes.find((r) => r.chave === chave);
-  if (!rede) return { erro: 'Escolha a rede na lista.' };
+  const f = FORMATO_REDE[chave];
+  if (!rede || !f) return { erro: 'Escolha a rede social na lista.' };
   let v = String(entrada ?? '').trim();
-  if (!v) return { erro: `Digite a conta do ${rede.nome}.` };
-  const pareceLink = /^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(v) || /^https?:\/\//i.test(v);
-  if (pareceLink) {
-    const host = hostDe(v.toLowerCase());
-    const dona = listas.redes.find((r) => hostsDa(r).includes(host));
-    if (!dona) return { erro: `Este link não é do ${rede.nome}.` };
-    if (dona.chave !== rede.chave) return { erro: `Este link é do ${dona.nome}. Escolha ${dona.nome} na lista.` };
-    let caminho = v.replace(/^https?:\/\//i, '').split(/[?#]/)[0].split('/').slice(1).join('/');
-    const antes = caminhoAntes(rede);
-    if (antes && caminho.toLowerCase().startsWith(antes.toLowerCase())) caminho = caminho.slice(antes.length);
-    v = caminho.split('/')[0];
+  if (!v) return { erro: 'Preencha a conta da rede social.' };
+  const m = v.match(f.link);
+  if (m) v = chave === 'facebook' && m[1] ? 'id:' + m[1] : (m[1] || m[2]);
+  else if (/^https?:\/\//i.test(v) || /^(www\.)?([a-z0-9-]+\.)+[a-z]{2,}\//i.test(v)) {
+    const host = hostDe(v);
+    if (daRede(host, chave)) return { erro: `Cole o link do perfil no formato ${f.url.replace('{id}', 'usuario')}.` };
+    const outra = listas.redes.find((r) => FORMATO_REDE[r.chave] && daRede(host, r.chave));
+    return { erro: outra ? `Este link é do ${outra.nome}. Escolha ${outra.nome} na lista.` : `O link não é do ${rede.nome}. Confira a rede escolhida.` };
   }
   v = v.replace(/^@/, '');
-  if (rede.minusculo) v = v.toLowerCase();
-  if (!new RegExp(rede.padrao).test(v)) return { erro: rede.mensagem || `Conta do ${rede.nome} fora do formato.` };
-  return { valor: v, link: rede.url_modelo.replace('{id}', v), rotulo: rede.prefixo === '@' ? '@' + v : rede.prefixo + v };
+  if (!v.startsWith('id:')) v = v.replace(/[/?#].*$/, '');
+  v = v.toLowerCase();
+  if (!f.padrao.test(v)) return { erro: rede.regra || `Conta do ${rede.nome} fora do formato.` };
+  const id = v.startsWith('id:');
+  return { valor: v, link: id ? `https://www.facebook.com/profile.php?id=${v.slice(3)}` : f.url.replace('{id}', v), rotulo: id ? v : (rede.prefixo || '') + v };
 }
 
 /* ---------- slug ---------- */
-export function normSlug(entrada, reservadas = []) {
+// Palavras reservadas do banco (palavra_reservada, carga 0200): endereços do próprio site.
+export const RESERVADAS = ['admin', 'ajuda', 'api', 'app', 'assets', 'cadastro', 'campanha', 'conta', 'contato', 'convite', 'css', 'dados',
+  'entrar', 'favicon', 'frente', 'health', 'imagens', 'img', 'index', 'js', 'login', 'logout', 'mail', 'manifest', 'multiplica', 'multiplique',
+  'multipliqueai', 'organizacao', 'partido', 'privacidade', 'robots', 'sair', 'sitemap', 'sobre', 'static', 'status', 'suporte',
+  'suporte-multiplica', 'sw', 'termos', 'vendor', 'www'];
+export function normSlug(entrada) {
   const v = String(entrada ?? '').trim().toLowerCase();
-  if (!/^[a-z0-9-]{3,40}$/.test(v)) return { erro: 'Use de 3 a 40 letras sem acento, números ou hífen.' };
-  if (/^-|-$|--/.test(v)) return { erro: 'O hífen fica só entre palavras.' };
-  if (reservadas.includes(v)) return { erro: 'Este endereço é reservado. Escolha outro.' };
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) || v.includes('--')) return { erro: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.' };
+  if (RESERVADAS.includes(v)) return { erro: 'Este endereço é reservado. Escolha outro.' };
   return { valor: v, rotulo: v };
 }
-// Slug sugerido a partir do nome: "Paula Souza" vira "paula-souza".
-export const slugDoNome = (nome) => semAcento(nome).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '');
+// Slug a partir do nome, como slug_de_nome do banco: "Paula Souza" vira "paula-souza". Até 34 caracteres, cortado na palavra.
+export function slugDoNome(nome) {
+  let v = semAcento(nome).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (v.length > 34) { v = v.slice(0, 35); v = v.includes('-') ? v.replace(/-[^-]*$/, '') : v.slice(0, 34); }
+  return v.length < 3 ? `pessoa-${v}`.replace(/-$/, '') : v;
+}

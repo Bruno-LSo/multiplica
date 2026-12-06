@@ -6,7 +6,7 @@ import { normRede } from '../regras.js';
 import { esc, html, novoId } from '../util.js';
 
 export function CampoRede({ listas }) {
-  const redes = [...listas.redes].sort((a, b) => a.ordem - b.ordem);
+  const redes = listas.redes; // já vêm na ordem do banco
   const id = novoId('redes');
   const el = html(`<fieldset class="campo redes" aria-describedby="${id}-d"><legend>Redes sociais <span class="opc">(opcional)</span></legend>
     <p class="dica" id="${id}-d">Escolha a rede e digite o usuário. Pode colar o link do perfil.</p><div class="secao linhas"></div>
@@ -36,7 +36,7 @@ export function CampoRede({ listas }) {
     l.input = l.el.querySelector('input');
     l.retorno = l.el.querySelector('.retorno');
     l.sel.value = livre.chave;
-    const prefixo = () => { const r = redes.find((x) => x.chave === l.sel.value); l.el.querySelector('.prefixo').textContent = r.prefixo; l.el.querySelector('label[for$="-i"]').textContent = `Usuário do ${r.nome}`; };
+    const prefixo = () => { const r = redes.find((x) => x.chave === l.sel.value); l.el.querySelector('.prefixo').textContent = r.prefixo; l.input.placeholder = r.exemplo || ''; l.el.querySelector('label[for$="-i"]').textContent = `Usuário do ${r.nome}`; };
     l.ler = (mostrar = true) => {
       if (!l.input.value.trim()) { if (mostrar) { l.retorno.textContent = ''; l.input.removeAttribute('aria-invalid'); } return { valor: null }; }
       const r = normRede(l.sel.value, l.input.value, listas);
@@ -70,7 +70,7 @@ export function CampoRede({ listas }) {
     for (const l of linhas) {
       const r = l.ler(mostrar);
       if (r.erro) return { erro: r.erro, focar: () => l.input.focus() };
-      if (r.valor) saida.push({ rede: r.rede, identificador: r.valor });
+      if (r.valor) saida.push({ rede: r.rede, conta: r.valor });
     }
     return { valor: saida };
   };

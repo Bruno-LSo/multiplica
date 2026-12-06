@@ -10,7 +10,7 @@ export function CampoCelular({ listas, rotulo = 'Celular com WhatsApp' }) {
   const c = montarCampo({ rotulo });
   const linha = document.createElement('div');
   linha.className = 'linha-campos';
-  const paises = [...listas.paises].sort((a, b) => a.ordem - b.ordem);
+  const paises = listas.paises; // já vêm na ordem do banco, Brasil primeiro
   linha.innerHTML = `<select class="estreito" aria-label="País do celular">${paises.map((p) => `<option value="${p.iso2}" ${p.iso2 === 'BR' ? 'selected' : ''}>${esc(p.iso2)} ${esc(p.nome)} +${esc(p.ddi)}</option>`).join('')}</select><input class="cresce" type="tel" inputmode="tel" autocomplete="tel-national">`;
   const pais = linha.querySelector('select'), input = linha.querySelector('input');
   c.ligar(input);

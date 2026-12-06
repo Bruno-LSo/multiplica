@@ -1,0 +1,154 @@
+/* web/js/erros.js
+   Mapa único: código de erro do banco (ou da conexão) para a mensagem da tela.
+   O banco manda o código e um texto. A tela mostra o texto deste mapa. Quando o texto do banco traz um dado
+   que só ele sabe (o DDD digitado, o valor que falta pagar), a entrada é uma função que usa o texto do banco.
+   Código fora do mapa: a tela mostra o texto do banco, ou a mensagem geral. */
+
+const doBanco = (padrao) => (texto) => texto || padrao;
+
+export const MENSAGENS = {
+  // conexão e sessão
+  rede: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
+  tempo: 'O servidor demorou para responder. Tente de novo.',
+  servidor: 'O servidor teve um problema. Tente de novo em alguns minutos.',
+  resposta_invalida: 'O servidor mandou uma resposta que a tela não entende. Tente de novo.',
+  funcao_ausente: 'Esta parte ainda não está ligada no servidor.',
+  sem_exemplo: 'Esta parte ainda não tem dado de exemplo.',
+  sem_login: 'A sua sessão terminou. Entre de novo.',
+  sessao_invalida: 'A sua sessão terminou. Entre de novo.',
+  muitas_tentativas: 'Muitas tentativas a partir desta conexão. Espere 10 minutos e tente de novo.',
+  // login próprio (seção 8 do desenho)
+  login_invalido: 'E-mail ou senha não conferem. Confira e tente de novo.',
+  senha_errada: 'E-mail ou senha não conferem. Confira e tente de novo.',
+  conta_bloqueada: 'Muitas tentativas com senha errada. Espere 15 minutos e tente de novo.',
+  conta_inativa: 'Este login está desligado. Fale com quem administra a sua equipe.',
+  senha_atual_errada: 'A senha atual não confere.',
+  senha_fraca: 'A senha nova precisa de 10 a 72 caracteres, com letra e número.',
+  senha_curta: 'A senha nova precisa de 10 caracteres ou mais.',
+  senha_longa: 'A senha nova pode ter até 72 caracteres.',
+  senha_sem_letra: 'A senha nova precisa de pelo menos 1 letra.',
+  senha_sem_numero: 'A senha nova precisa de pelo menos 1 número.',
+  senha_igual_email: 'A senha nova não pode ser igual ao e-mail.',
+  senha_igual: 'A senha nova precisa ser diferente da atual.',
+  // permissão
+  sem_permissao: 'O seu perfil não faz isso. Peça o acesso a quem coordena a campanha.',
+  fora_do_escopo: 'Este item não está na sua área.',
+  usuario_sem_conta: 'Este e-mail ainda não tem login na Multiplica.',
+  // convite e cadastro
+  slug_nao_existe: 'Este convite não existe. Confira o endereço.',
+  link_inativo: 'Este convite foi desativado. Peça um novo a quem chamou você.',
+  link_vencido: 'Este convite venceu. Peça um novo a quem chamou você.',
+  campanha_inativa: 'Esta candidatura não recebe cadastros agora.',
+  link_de_candidatura: 'Este convite é para candidaturas. Entre pela área de acesso.',
+  consentimento_obrigatorio: 'Para entrar na rede, marque a autorização do cadastro.',
+  celular_ja_na_rede: doBanco('Este celular já está na rede. Confira o nome ou fale com quem te chamou.'),
+  email_ja_na_rede: 'Este e-mail já está no cadastro de outra pessoa.',
+  cpf_ja_na_rede: 'Este CPF já está no cadastro de outra pessoa.',
+  rede_ja_na_rede: 'Esta conta de rede social já está no cadastro de outra pessoa.',
+  rede_repetida: 'Informe 1 conta por rede social.',
+  redes_demais: 'Informe até 9 redes sociais.',
+  dado_repetido: 'Um dado já está no cadastro de outra pessoa.',
+  dados_invalidos: 'Um campo veio fora do formato. Confira os dados.',
+  chave_cpf_ausente: 'O CPF não pode ser gravado agora. Deixe o CPF em branco e envie.',
+  municipio_vazio: 'Escolha a cidade na lista.',
+  municipio_invalido: 'Escolha a cidade na lista.',
+  segmento_invalido: 'Escolha a área de atuação na lista.',
+  pais_invalido: 'Escolha o país do celular na lista.',
+  nome_vazio: 'Digite o seu nome.',
+  nome_caractere: 'Use só letras, espaço, apóstrofo e hífen no nome.',
+  nome_incompleto: 'Digite nome e sobrenome.',
+  nome_tamanho: 'O nome tem de 5 a 80 caracteres.',
+  celular_vazio: 'Digite o DDD e o celular.',
+  celular_fixo: 'Este número é de telefone fixo. Digite um celular: DDD, 9 e mais 8 números.',
+  celular_sem_nove: 'Falta o 9 do celular. Digite o DDD, o 9 e mais 8 números.',
+  celular_tamanho: 'Digite o DDD e o celular: 11 números.',
+  ddd_invalido: doBanco('Este DDD não existe. Confira o código da sua cidade.'),
+  celular_so_digitos: 'Digite só os números do celular.',
+  celular_ddi_diferente: doBanco('O número começa com o código de outro país.'),
+  celular_tamanho_pais: doBanco('Confira a quantidade de dígitos do celular.'),
+  email_tamanho: 'O e-mail tem até 120 caracteres.',
+  email_invalido: 'Confira o e-mail: 1 arroba e o domínio, por exemplo maria@gmail.com.',
+  cpf_tamanho: 'O CPF tem 11 números.',
+  cpf_invalido: 'Confira o CPF: os dígitos finais não conferem.',
+  cep_invalido: 'O CEP tem 8 números.',
+  numero_invalido: 'Use só números no número do endereço, ou marque "Sem número".',
+  complemento_tamanho: 'O complemento tem até 40 caracteres.',
+  nascimento_invalido: 'Confira a data de nascimento.',
+  menor_de_16: 'O cadastro é só para quem tem 16 anos ou mais.',
+  rede_invalida: 'Escolha a rede social na lista.',
+  rede_vazia: 'Preencha a conta da rede social.',
+  rede_formato: doBanco('Confira a conta da rede social.'),
+  rede_link_formato: doBanco('Cole o link do perfil.'),
+  rede_link_outra: doBanco('O link não é desta rede. Confira a rede escolhida.'),
+  tipo_invalido: 'Escolha o pedido na lista.',
+  // listas e números
+  filtro_invalido: 'Um filtro da lista está errado. Limpe os filtros e tente de novo.',
+  chave_invalida: 'Este número não existe mais. Abra o Início de novo.',
+  chave_de_outra_lista: 'Este número abre a lista de pedidos, não a de pessoas.',
+  indicador_invalido: 'Escolha o indicador na lista.',
+  nada_escolhido: 'Escolha 1 pessoa ou mais.',
+  escolha_demais: 'Escolha até 5.000 pessoas por vez.',
+  contato_invalido: 'Escolha o tipo e o resultado do contato na lista.',
+  papel_invalido: 'Escolha o papel na lista.',
+  acao_invalida: 'Esta ação não existe.',
+  indicador_ciclo: 'Esta troca faria a pessoa indicar a si mesma pela rede. Escolha outra pessoa.',
+  indicador_fixo: 'Quem indicou esta pessoa não pode mudar.',
+  nao_pode_a_si: 'Escolha outra pessoa: ninguém indica a si mesmo.',
+  pessoa_de_outra_campanha: 'Esta pessoa é de outra candidatura.',
+  // pedidos do titular
+  pedido_nao_existe: 'Este pedido não existe nesta candidatura.',
+  pedido_ja_atendido: 'Este pedido já foi atendido.',
+  pedido_so_inclusao: 'O registro de pedidos só aceita pedido novo e atendimento.',
+  // regiões
+  regiao_pai_invalida: 'A região de cima não existe ou não fica no nível anterior.',
+  regiao_de_outra_campanha: 'Esta região é de outra candidatura.',
+  municipio_fora_da_campanha: 'Uma ou mais cidades ficam fora da área da candidatura.',
+  // links
+  slug_invalido: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.',
+  slug_reservado: 'Este endereço é reservado. Escolha outro.',
+  slug_em_uso: 'Este endereço já está em uso. Escolha outro.',
+  tipo_de_link_invalido: 'Escolha o tipo de link: nomeado ou de equipe.',
+  dono_de_outra_campanha: 'A pessoa que recebe as indicações é de outra candidatura.',
+  // equipe, perfis, gastos, organização (telas da onda D; o texto já fica pronto)
+  ja_na_equipe: 'Este login já está na equipe.',
+  perfil_fixo: 'Este perfil é fixo e não muda.',
+  perfil_de_outro_lugar: 'Este perfil é de outra candidatura ou organização.',
+  perfil_pede_pessoa: 'Este perfil pede a pessoa da rede ligada ao acesso.',
+  perfil_pede_regiao: 'Este perfil pede a região do acesso.',
+  tipo_gasto_invalido: 'Escolha o tipo de gasto na lista.',
+  forma_invalida: 'Escolha a forma de pagamento na lista.',
+  gasto_ja_aprovado: 'Este gasto já foi aprovado.',
+  quem_registra_nao_aprova: 'Quem registrou o gasto não pode aprovar. Peça a outra pessoa da equipe.',
+  pagamento_acima_do_combinado: doBanco('A soma dos pagamentos passaria do valor combinado.'),
+  planilha_invalida: 'Esta planilha não existe.',
+  exibicao_invalida: 'Escolha o que aparece no convite: a marca, o nome do responsável ou nada.',
+  partido_exibe_marca: 'O Partido mostra sempre a marca.',
+  partido_diferente: 'A candidatura é de outro partido.',
+  campanha_ja_tem_partido: 'A candidatura já está sob um Partido.',
+  organizacao_sem_vinculo: 'Esta candidatura não está na organização.',
+  campanha_fixa: 'A candidatura deste item não muda.',
+  campanha_sem_municipio: 'Cargo de município pede a cidade da candidatura.',
+  campanha_uf_invalida: 'Escolha o estado na lista.',
+  campanha_uf_municipio: 'A cidade fica fora do estado da candidatura.',
+  campanha_uf_unica: 'Este cargo pede 1 estado só.',
+  auditoria_so_inclusao: 'O histórico só aceita registro novo.',
+};
+
+export const GERAL = 'Não foi possível concluir agora. Tente de novo.';
+
+// Códigos que levam de volta à entrada.
+export const SESSAO_TERMINOU = new Set(['sem_login', 'sessao_invalida']);
+
+export function mensagemDe(codigo, textoDoBanco = '') {
+  const m = MENSAGENS[codigo];
+  if (typeof m === 'function') return m(textoDoBanco);
+  return m || textoDoBanco || GERAL;
+}
+
+export class ErroDados extends Error {
+  constructor(codigo, textoDoBanco = '', extra = {}) {
+    super(mensagemDe(codigo, textoDoBanco));
+    this.codigo = codigo;
+    Object.assign(this, extra);
+  }
+}
