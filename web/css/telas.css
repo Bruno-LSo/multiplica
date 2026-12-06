@@ -90,6 +90,9 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 @media (min-width: 900px) {
   .app { display: grid; grid-template-columns: var(--menu-largura) minmax(0, 1fr); transition: grid-template-columns var(--t-medio) var(--curva); }
   :root[data-menu="recolhido"] .app { grid-template-columns: var(--menu-recolhido) minmax(0, 1fr); }
+  /* a coluna do menu tem fundo até o fim da página, mesmo quando a página é mais alta que a tela */
+  .app { --menu-atual: var(--menu-largura); background: linear-gradient(to right, var(--superficie) calc(var(--menu-atual) - 1px), var(--linha) 0 var(--menu-atual), transparent 0); }
+  :root[data-menu="recolhido"] .app { --menu-atual: var(--menu-recolhido); }
   .barra { display: none; }
   .avisos { --fundo-livre: 0px; }
   .topo-app { display: none; }
@@ -189,3 +192,58 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .escolha-pessoa li > span { min-width: 0; overflow-wrap: anywhere; }
 .lista-pontos { display: grid; gap: var(--espaco-1); padding-left: var(--espaco-4); list-style: disc; }
 .bt.perigo { background: var(--critico); color: var(--fundo); }
+
+/* ---------- mapa e regiões ---------- */
+.indicadores { display: flex; flex-wrap: wrap; gap: var(--espaco-1); }
+.indicadores .visao { background: var(--superficie-2); }
+.indicadores .visao[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); box-shadow: none; }
+.mapa-grade { display: grid; gap: var(--espaco-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) { .mapa-grade { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); } }
+.mapa-esq { display: grid; gap: var(--espaco-3); min-width: 0; }
+.mapa-quadro { padding: var(--espaco-2); }
+.mapa-svg { display: block; width: 100%; height: auto; max-height: 70vh; touch-action: manipulation; }
+.mapa-svg path { stroke: var(--superficie); stroke-width: 0.6; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 200ms var(--curva); }
+.mapa-svg path:hover { stroke: var(--tinta); stroke-width: 1.2; }
+.mapa-svg path.escolhido { stroke: var(--tinta); stroke-width: 2.4; }
+.mapa-quadro, .legenda { --cor-ind: var(--multiplica-vivo); }
+.f-zero { fill: var(--superficie-2); background: var(--superficie-2); }
+.f0 { fill: color-mix(in oklab, var(--cor-ind) 22%, var(--superficie-2)); background: color-mix(in oklab, var(--cor-ind) 22%, var(--superficie-2)); }
+.f1 { fill: color-mix(in oklab, var(--cor-ind) 42%, var(--superficie-2)); background: color-mix(in oklab, var(--cor-ind) 42%, var(--superficie-2)); }
+.f2 { fill: color-mix(in oklab, var(--cor-ind) 62%, var(--superficie-2)); background: color-mix(in oklab, var(--cor-ind) 62%, var(--superficie-2)); }
+.f3 { fill: color-mix(in oklab, var(--cor-ind) 82%, var(--superficie-2)); background: color-mix(in oklab, var(--cor-ind) 82%, var(--superficie-2)); }
+.f4 { fill: var(--cor-ind); background: var(--cor-ind); }
+.mapa-svg path.acende { animation: acender 420ms var(--curva) both; animation-delay: calc(min(var(--i), 40) * 12ms); }
+@keyframes acender { from { fill-opacity: 0.1; } to { fill-opacity: 1; } }
+.legenda { display: grid; gap: var(--espaco-1); }
+.legenda ul { display: flex; flex-wrap: wrap; gap: var(--espaco-1) var(--espaco-3); }
+.legenda li { display: inline-flex; align-items: center; gap: var(--espaco-1); font: var(--t-legenda); color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.legenda .amostra { width: 16px; height: 12px; border-radius: 3px; border: 1px solid var(--linha); }
+.mapa-info { display: grid; gap: var(--espaco-2); justify-items: start; min-height: 72px; }
+.mapa-cidades { display: grid; gap: var(--espaco-2); align-content: start; min-width: 0; }
+.mapa-cidades .linhas-simples { max-height: 60vh; overflow-y: auto; }
+.mapa-cidades li { padding: 0; }
+.valor-cidade { font: 600 14px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.regioes { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.regiao { display: grid; gap: var(--espaco-3); }
+.regiao .cab { display: grid; }
+.regiao .cab b { font: var(--t-subtitulo); overflow-wrap: anywhere; }
+.rg-achados:empty { display: none; }
+.rg-atuais li > span, .rg-achados li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .mapa-svg path.acende { animation: none; } }
+
+/* ---------- convites ---------- */
+.links { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.link-cartao { display: grid; gap: var(--espaco-3); align-content: start; transition: opacity 200ms var(--curva); }
+.link-cartao .cab { display: grid; gap: 2px; min-width: 0; }
+.link-cartao .cab b { font: var(--t-subtitulo); overflow-wrap: anywhere; }
+.link-endereco { font: 500 13px/1.4 var(--mono); color: var(--multiplica); overflow-wrap: anywhere; }
+.link-cartao.parado { opacity: 0.75; }
+.link-cartao.saindo { opacity: 0.45; }
+.num-bt { font: inherit; padding: 0; min-height: 0; }
+.dias-link summary, .desativados summary { cursor: pointer; min-height: var(--alvo); display: flex; align-items: center; color: var(--multiplica); font-weight: 500; }
+.desativados { display: grid; gap: var(--espaco-3); }
+.tabela.compacta td, .tabela.compacta th { padding: 6px var(--espaco-2); }
+.form-link .acoes { display: grid; gap: 0; }
+.lk-donos:empty, .lk-donos + .retorno:empty { display: none; }
+.lk-donos li > span { min-width: 0; overflow-wrap: anywhere; }
+.bt-topo { justify-self: start; }
