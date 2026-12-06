@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multiplica</title>
+<meta name="theme-color" content="#f6f7f6">
+<script>document.documentElement.dataset.tema = localStorage.getItem('multiplica.tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'); document.documentElement.dataset.menu = localStorage.getItem('multiplica.menu') === '1' ? 'recolhido' : 'aberto';</script>
+<link rel="preload" href="fontes/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/telas.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="app" id="app">
+  <div class="coluna">
+    <header class="topo-app" id="topo"></header>
+    <main class="conteudo" id="conteudo" tabindex="-1"></main>
+  </div>
+</div>
+</body>
+</html>

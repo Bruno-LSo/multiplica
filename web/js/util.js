@@ -1,0 +1,34 @@
+/* web/js/util.js: pequenas ferramentas usadas por todas as telas. */
+
+export const $ = (sel, raiz = document) => raiz.querySelector(sel);
+export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
+
+const MAPA_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => MAPA_ESC[c]);
+
+export const fNum = new Intl.NumberFormat('pt-BR');
+export const fData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+export const fDataHora = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+export const fDia = (iso) => fData.format(new Date(iso + 'T12:00:00'));
+
+export const plural = (n, um, varios) => `${fNum.format(n)} ${n === 1 ? um : varios}`;
+
+export const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Cria elemento a partir de HTML. Use só com texto já passado por esc().
+export function html(texto) {
+  const t = document.createElement('template');
+  t.innerHTML = texto.trim();
+  return t.content.firstElementChild;
+}
+
+let seq = 0;
+export const novoId = (prefixo) => `${prefixo}-${++seq}`;
+
+// Anúncio para leitor de tela, numa região já presente na página.
+export function anunciar(texto) {
+  let r = document.getElementById('anuncio');
+  if (!r) { r = html('<p id="anuncio" class="so-leitor" role="status" aria-live="polite"></p>'); document.body.append(r); }
+  r.textContent = '';
+  setTimeout(() => { r.textContent = texto; }, 30);
+}
