@@ -51,3 +51,6 @@ export function faixas(valores, n = 5) {
   return Array.from({ length: n }, (_, i) => [(max * i) / n, (max * (i + 1)) / n]);
 }
 export const faixaDe = (valor, fx) => (valor > 0 ? fx.findIndex(([, b]) => valor <= b + 1e-9) : -1);
+
+// pessoas por 1.000 habitantes (a tela mostra com 1 casa decimal)
+export const porMil = (pessoas, populacao) => (populacao > 0 ? (pessoas / populacao) * 1000 : 0);

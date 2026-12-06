@@ -8,22 +8,11 @@ import { mensagemDe } from './erros.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
 import { campoTexto } from './campos/campo.js';
-import { normEmail } from './regras.js';
+import { normEmail, REGRA_SENHA, conferirSenha } from './regras.js';
 
 export const CHAVE_ACESSO = 'multiplica.acesso';
 const raiz = $('#entrar');
 const pedido = new URLSearchParams(location.search);
-
-// regra da senha nova, igual à do banco: 10 a 72 caracteres, com letra e número
-export const REGRA_SENHA = 'De 10 a 72 caracteres, com letra e número.';
-export function conferirSenha(s, email = '') {
-  if (s.length < 10) return 'senha_curta';
-  if (s.length > 72) return 'senha_longa';
-  if (!/\p{L}/u.test(s)) return 'senha_sem_letra';
-  if (!/\d/.test(s)) return 'senha_sem_numero';
-  if (email && s.toLowerCase() === email.toLowerCase()) return 'senha_igual_email';
-  return '';
-}
 
 function topo() {
   const t = html(`<header class="entrar-topo">${marcaHtml()}</header>`);

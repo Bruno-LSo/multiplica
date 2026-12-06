@@ -181,3 +181,14 @@ export function slugDoNome(nome) {
   if (v.length > 34) { v = v.slice(0, 35); v = v.includes('-') ? v.replace(/-[^-]*$/, '') : v.slice(0, 34); }
   return v.length < 3 ? `pessoa-${v}`.replace(/-$/, '') : v;
 }
+
+// regra da senha nova, igual à do banco: 10 a 72 caracteres, com letra e número
+export const REGRA_SENHA = 'De 10 a 72 caracteres, com letra e número.';
+export function conferirSenha(s, email = '') {
+  if (s.length < 10) return 'senha_curta';
+  if (s.length > 72) return 'senha_longa';
+  if (!/\p{L}/u.test(s)) return 'senha_sem_letra';
+  if (!/\d/.test(s)) return 'senha_sem_numero';
+  if (email && s.toLowerCase() === email.toLowerCase()) return 'senha_igual_email';
+  return '';
+}

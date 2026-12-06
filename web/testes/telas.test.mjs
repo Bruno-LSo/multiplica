@@ -1,0 +1,112 @@
+// web/testes/telas.test.mjs
+// Regras puras das telas da onda C: faixas e taxa do mapa, medida do cartão, regra da senha, filtros e rótulos de
+// contato iguais aos do banco, link que quebra só depois de barra e hífen, e os textos do "?" no estilo da casa.
+// Uso: node --test web/testes/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { faixas, faixaDe, porMil, ufDoCodigo, limites, caminho, alturaDe } from '../js/telas/geo.js';
+import { medidaVisivel, textoMedida } from '../js/componentes/numero.js';
+import { conferirSenha, REGRA_SENHA } from '../js/regras.js';
+import { TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, CAMPOS, doEndereco, paraEndereco, rotulo } from '../js/telas/filtros.js';
+import { AJUDAS } from '../js/telas/ajudas.js';
+import { linkHtml } from '../js/util.js';
+
+const MIGRACAO = readFileSync(new URL('../../banco/migracoes/202612061311_funcoes_login.sql', import.meta.url), 'utf8');
+
+test('mapa: faixas de contagem inteiras e do mesmo tamanho', () => {
+  assert.deepEqual(faixas([1, 3, 50, 12, 0]), [[1, 10], [11, 20], [21, 30], [31, 40], [41, 50]]);
+  assert.deepEqual(faixas([1, 2, 3]), [[1, 1], [2, 2], [3, 3]]);
+  assert.deepEqual(faixas([0, 0]), []);
+  assert.deepEqual(faixas([7]), [[1, 2], [3, 4], [5, 6], [7, 7]]);
+});
+
+test('mapa: faixas de taxa vão de 0 ao maior valor', () => {
+  const fx = faixas([0.5, 2.5, 1.25]);
+  assert.equal(fx.length, 5);
+  assert.equal(fx[0][0], 0);
+  assert.equal(fx.at(-1)[1], 2.5);
+});
+
+test('mapa: cada valor cai em 1 faixa; zero fica sem faixa', () => {
+  const fx = faixas([1, 50]);
+  assert.equal(faixaDe(1, fx), 0);
+  assert.equal(faixaDe(10, fx), 0);
+  assert.equal(faixaDe(11, fx), 1);
+  assert.equal(faixaDe(50, fx), 4);
+  assert.equal(faixaDe(0, fx), -1);
+});
+
+test('mapa: pessoas por 1.000 habitantes', () => {
+  assert.equal(porMil(48, 1139047), (48 / 1139047) * 1000);
+  assert.equal(porMil(5, 0), 0);
+  assert.equal(porMil(10, 10000), 1);
+});
+
+test('mapa: UF pelo código IBGE', () => {
+  assert.equal(ufDoCodigo('3509502'), 'SP');
+  assert.equal(ufDoCodigo(5300108), 'DF');
+  assert.equal(ufDoCodigo('9999999'), null);
+});
+
+test('mapa: projeção cabe no quadro', () => {
+  const f = { geometry: { type: 'Polygon', coordinates: [[[-47, -23], [-46, -23], [-46, -22], [-47, -22], [-47, -23]]] } };
+  const lim = limites([f]);
+  const d = caminho(f, lim, 1000);
+  const xs = [...d.matchAll(/([\d.]+),([\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+  assert.ok(xs.every(([x, y]) => x >= 0 && x <= 1000 && y >= 0 && y <= alturaDe(lim, 1000)));
+});
+
+test('cartão: a medida some quando repete o rótulo', () => {
+  assert.equal(medidaVisivel('Lideranças', 'liderancas', 18), '');
+  assert.equal(medidaVisivel('lideranças', 'liderancas', 2), '');
+  assert.equal(medidaVisivel('Lideranças', 'pessoas', 18), 'pessoas');
+  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 1), 'município');
+  assert.equal(textoMedida('pedidos', 1), 'pedido');
+});
+
+test('senha nova: mesma regra do banco, com a regra à vista', () => {
+  assert.equal(REGRA_SENHA, 'De 10 a 72 caracteres, com letra e número.');
+  assert.equal(conferirSenha('curta1'), 'senha_curta');
+  assert.equal(conferirSenha('a1'.repeat(37)), 'senha_longa');
+  assert.equal(conferirSenha('1234567890'), 'senha_sem_letra');
+  assert.equal(conferirSenha('senhasemnumero'), 'senha_sem_numero');
+  assert.equal(conferirSenha('ana1@exemplo.com', 'ana1@exemplo.com'), 'senha_igual_email');
+  assert.equal(conferirSenha('campanha2026'), '');
+  assert.equal(conferirSenha('ação2026çéu'), '');
+});
+
+test('contato feito: tipos e resultados iguais aos que pessoa_acao aceita', () => {
+  const tipos = MIGRACAO.match(/v ->> 'tipo', ''\) not in \(([^)]*)\)/)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
+  const resultados = MIGRACAO.match(/v ->> 'resultado', ''\) not in \(([^)]*)\)/)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
+  assert.deepEqual(TIPOS_CONTATO.map(([v]) => v), tipos);
+  assert.deepEqual(RESULTADOS_CONTATO.map(([v]) => v), resultados);
+  assert.deepEqual(PAPEIS_MUDAR.map(([v]) => v).sort(), ['apoiador', 'coordenacao', 'lideranca']);
+});
+
+test('filtros: todo campo da tela existe no filtro do banco', () => {
+  const doBanco = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha'];
+  for (const c of CAMPOS) assert.ok(doBanco.includes(c.campo), c.campo);
+  const f = { municipio: '3509502', situacao: 'pendente', texto: ' Ana ' };
+  assert.deepEqual(doEndereco(paraEndereco(f)), { municipio: '3509502', situacao: 'pendente', texto: 'Ana' });
+  assert.equal(rotulo('situacao', 'pendente'), 'Celular: A confirmar');
+  assert.equal(rotulo('municipio', '3509502', { municipio: { 3509502: 'Campinas - SP' } }), 'Cidade: Campinas - SP');
+});
+
+test('link: quebra só depois da barra e de cada hífen', () => {
+  const h = linkHtml('https://multiplica.app/festa-do-bairro');
+  assert.equal(h, '<span>multiplica.app/</span><wbr><span class="slug">festa-<wbr>do-<wbr>bairro</span>');
+});
+
+test('ajuda: o que é, como usar e exemplo, no estilo da casa', () => {
+  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+  for (const [chave, a] of Object.entries(AJUDAS)) {
+    for (const parte of ['oque', 'como', 'exemplo']) assert.ok(a[parte], `${chave}.${parte}`);
+    for (const texto of Object.values(a)) {
+      assert.ok(!/[–—]|--/.test(texto), `travessão em ${chave}`);
+      assert.ok(!texto.includes('!'), `exclamação em ${chave}`);
+      assert.ok(!emoji.test(texto), `emoji em ${chave}`);
+      for (const frase of texto.split(/(?<=\.)\s+/)) assert.ok(frase.split(/\s+/).length <= 25, `frase longa em ${chave}: ${frase}`);
+    }
+  }
+});

@@ -12,7 +12,7 @@ import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
-import { carregarUf, ufDoCodigo, limites, caminho, alturaDe, faixas, faixaDe } from './geo.js';
+import { carregarUf, ufDoCodigo, limites, caminho, alturaDe, faixas, faixaDe, porMil } from './geo.js';
 
 const fTaxa = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const INDICADORES = [
@@ -21,8 +21,6 @@ export const INDICADORES = [
   { chave: 'novos_7d', nome: 'Entradas em 7 dias', banco: 'novos_7d', filtro: { chave: 'novos_7d' }, cor: '--abraco-vivo', medida: ['entrada', 'entradas'] },
   { chave: 'liderancas', nome: 'Lideranças', banco: 'liderancas', filtro: { chave: 'liderancas' }, cor: '--violeta', medida: ['liderança', 'lideranças'] },
 ];
-// pessoas por 1.000 habitantes, com 1 casa decimal
-export const porMil = (pessoas, populacao) => (populacao > 0 ? (pessoas / populacao) * 1000 : 0);
 const textoValor = (ind, v) => (ind.taxa ? `${fTaxa.format(v)} por 1.000 habitantes` : plural(v, ...ind.medida));
 const textoFaixa = (ind, [a, b]) => (ind.taxa ? `${fTaxa.format(a)} a ${fTaxa.format(b)}` : a === b ? fNum.format(a) : `${fNum.format(a)} a ${fNum.format(b)}`);
 
