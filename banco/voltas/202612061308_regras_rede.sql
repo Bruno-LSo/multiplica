@@ -1,0 +1,26 @@
+-- Volta da 09.
+drop function if exists multiplica.rede_mover(uuid, uuid);
+drop trigger if exists pessoa_mudou on multiplica.pessoa;
+drop function if exists multiplica.pessoa_mudou();
+drop trigger if exists pessoa_entrou on multiplica.pessoa;
+drop function if exists multiplica.pessoa_entrou();
+drop function if exists multiplica.resumo_somar(uuid, date, text, int, int);
+drop trigger if exists pessoa_rede_fixa on multiplica.pessoa;
+drop function if exists multiplica.pessoa_rede_fixa();
+drop trigger if exists pessoa_entrada on multiplica.pessoa;
+drop function if exists multiplica.pessoa_entrada();
+drop function if exists multiplica.fonte_por_caminho(extensions.ltree);
+drop trigger if exists link_regras on multiplica.link;
+drop function if exists multiplica.link_regras();
+drop trigger if exists membro_regras on multiplica.membro;
+drop function if exists multiplica.membro_regras();
+drop trigger if exists organizacao_campanha_regras on multiplica.organizacao_campanha;
+drop function if exists multiplica.organizacao_campanha_regras();
+drop trigger if exists organizacao_criada on multiplica.organizacao;
+drop function if exists multiplica.organizacao_criada();
+drop trigger if exists campanha_criada on multiplica.campanha;
+drop function if exists multiplica.campanha_criada();
+drop trigger if exists campanha_regras on multiplica.campanha;
+drop function if exists multiplica.campanha_regras();
+drop function if exists multiplica.auditar(uuid, uuid, uuid, text, text, text, jsonb);
+drop function if exists multiplica.dia_br(timestamptz);

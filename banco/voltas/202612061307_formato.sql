@@ -1,0 +1,21 @@
+-- Volta da 08.
+drop trigger if exists organizacao_slug_formato on multiplica.organizacao;
+drop trigger if exists campanha_slug_formato on multiplica.campanha;
+drop trigger if exists link_slug_formato on multiplica.link;
+drop trigger if exists pessoa_rede_formato on multiplica.pessoa_rede;
+drop trigger if exists pessoa_formato on multiplica.pessoa;
+drop function if exists multiplica.slug_formato();
+drop function if exists multiplica.pessoa_rede_formato();
+drop function if exists multiplica.pessoa_formato();
+drop index if exists multiplica.link_slug_padrao_idx;
+drop function if exists multiplica.slug_disponivel(text);
+drop function if exists multiplica.slug_de_nome(text);
+drop function if exists multiplica.norm_slug(text);
+drop function if exists multiplica.norm_rede(text, text);
+drop function if exists multiplica.norm_cep(text);
+drop function if exists multiplica.cpf_proteger(text);
+drop function if exists multiplica.norm_cpf(text);
+drop function if exists multiplica.norm_email(text);
+drop function if exists multiplica.norm_celular(text, text);
+drop function if exists multiplica.norm_nome(text);
+drop function if exists multiplica.digitos(text);
