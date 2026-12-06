@@ -221,6 +221,7 @@ for (const [ac, nomeOrg] of [[partido, 'Partido Exemplo A'], [frente, 'Frente Ex
   }
 }
 p.ok('plataforma: números', difOrg === 0, `plataforma_resumo igual a organizacao_resumo em todas as candidaturas do Partido e da Frente (${difOrg} diferenças)`)
+console.log(`números conferidos com a consulta direta: ${comparados}`)
 p.ok('plataforma: números', comparados >= 8 && difDir === 0, `${comparados} números conferidos com a consulta direta à tabela pessoa (${difDir} diferenças)`)
 // Ficha só onde é membro.
 const fichaPlat = await erroDe(como(db, 'anon', adm, (tx) => tx.query('select multiplica.pessoa_abrir($1, $2) r', [coord4.id, p4])))
