@@ -703,5 +703,6 @@ as $$
 $$;
 alter function multiplica.metricas() security definer;
 
+revoke execute on function multiplica.equipe_incluir(uuid, text, uuid, uuid, uuid) from public;
 grant execute on function multiplica.equipe_incluir(uuid, text, uuid, uuid, uuid) to authenticated;
 drop function if exists multiplica.destinos_pela_organizacao(multiplica.perfil, uuid);

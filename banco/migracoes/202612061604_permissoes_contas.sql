@@ -9,6 +9,10 @@ alter table multiplica.palavra_senha enable row level security;
 revoke all on multiplica.conta, multiplica.sessao, multiplica.plataforma_admin, multiplica.palavra_senha
   from public, anon, authenticated;
 
+-- Função criada nasce com execução para PUBLIC (o padrão por schema da 13 não tira isso). Tira de todas;
+-- as antigas já estavam sem.
+revoke execute on all functions in schema multiplica from public;
+
 -- Internas novas: sem execução para fora.
 revoke execute on function multiplica.auditar_conta(uuid, text, uuid, jsonb, uuid, uuid, uuid) from public, anon, authenticated;
 revoke execute on function multiplica.sessao_cabecalho() from public, anon, authenticated;
