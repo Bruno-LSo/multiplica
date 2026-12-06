@@ -1,19 +1,20 @@
 /* web/js/telas/inicio.js
-   Tela Início de cada perfil, com os dados de inicio(contexto) e organizacao_resumo(organizacao).
-   Próxima ação primeiro. Todo número é botão e abre a lista que soma o número.
-   Acesso total: o que fazer agora, rede e meta, 4 números, crescimento, quem entrou agora, fontes que mais cresceram.
-   Liderança: o link de convite no alto, falta chamar, 4 números, quem entrou agora.
-   Organização (Partido ou Frente): Candidaturas, uma por linha, com os números; nunca nomes de pessoas. */
+   Tela Início de cada perfil, com a saída de inicio(acesso) e organizacao_resumo(acesso).
+   O que fazer agora primeiro (até 3, com o pedido de exclusão e o prazo). Todo número é botão e abre a lista
+   que soma o número, com o mesmo total. Acesso total: rede e meta, números, entradas em 30 dias, quem entrou
+   agora, fontes que mais cresceram. Liderança: o link no alto, números da rede dela, quem entrou agora.
+   Organização (Partido ou Frente): uma linha por candidatura, com os números; nunca nomes de pessoas. */
 import dados from '../dados.js';
 import { ENDERECO_PUBLICO } from '../config.js';
 import { esc, html, linkHtml, fNum, fDia, fDataHora, plural, anunciar, semMovimento } from '../util.js';
-import { Numero, textoMedida } from '../componentes/numero.js';
+import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { qrSvg } from '../componentes/qr.js';
-import { abrirListaPessoas, abrirListaCidades } from './abrir-lista.js';
-
-const GRAVIDADE = { alerta: 'Atenção', info: 'Informação' };
+import { abrirListaPessoas, abrirNumero } from './abrir-lista.js';
+import { abrirFicha } from './ficha.js';
+import { linhaCandidatura } from '../apresentacao.js';
+import { AJUDAS } from './ajudas.js';
 
 function secao(titulo, ajuda, ...filhos) {
   const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
@@ -22,32 +23,62 @@ function secao(titulo, ajuda, ...filhos) {
   return s;
 }
 
-// abre a lista do número: pessoas ou cidades
-function abridor(ctx, perfil) {
-  return (n, origem) => (n.abre.lista === 'municipios'
-    ? abrirListaCidades({ ctx: n.abre.campanha_id ? { ...ctx, campanha_id: n.abre.campanha_id } : ctx, indicador: n.abre.indicador, conta: n.abre.conta, titulo: n.rotulo, origem })
-    : abrirListaPessoas({ ctx, perfil, chave: n.abre.filtro.chave, titulo: n.rotulo, origem }));
-}
-
-function grade(numeros, abrir) {
+function grade(numeros, ctx, campanha = null) {
   const g = html('<div class="numeros"></div>');
-  for (const n of numeros) g.append(Numero({ rotulo: n.rotulo, valor: n.valor, medida: n.medida, aoClicar: (b) => abrir(n, b) }));
+  for (const n of numeros) g.append(Numero({ rotulo: n.rotulo, valor: n.valor, medida: n.medida, aoClicar: (b) => abrirNumero({ ctx, numero: n, origem: b, campanha }) }));
   return g;
 }
 
-function ultimas(linhas) {
-  const ul = html('<ul class="linhas-simples cartao"></ul>');
-  for (const l of linhas) ul.append(html(`<li><span class="quem-l"><b>${esc(l.nome)}</b><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por ? `, por ${esc(l.indicado_por)}` : ''}</span></span><span class="t-legenda">${esc(fDataHora.format(new Date(l.entrada_em)))}</span></li>`));
+// o que fazer agora: o pedido de exclusão abre a visão Pedidos; o resto abre a lista da chave
+function fazerAgora(acoes, ctx) {
+  const ul = html('<ul class="fazer"></ul>');
+  for (const a of acoes.slice(0, 3)) {
+    const pedido = a.chave === 'pedidos_abertos';
+    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="txt"><b>${esc(a.texto)}</b></span><button type="button" class="bt${pedido ? '' : ' sec'}">${pedido ? 'Ver o pedido' : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum.format(a.valor)} pessoas`}`}</button></li>`);
+    li.querySelector('button').addEventListener('click', (e) => {
+      if (pedido) { location.hash = '#/pessoas?visao=pedidos'; return; }
+      abrirListaPessoas({ ctx, filtro: { chave: a.chave }, titulo: a.texto, origem: e.currentTarget });
+    });
+    ul.append(li);
+  }
   return ul;
 }
 
-function linkConvite(slug) {
-  const url = `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
+function ultimas(linhas, ctx) {
+  const ul = html('<ul class="linhas-simples cartao"></ul>');
+  for (const l of linhas) {
+    const li = html(`<li><span class="quem-l"><button type="button" class="linha-abrir">${esc(l.nome || 'Pessoa')}</button><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por_nome ? `, por ${esc(l.indicado_por_nome)}` : ''}</span></span><span class="t-legenda">${esc(fDataHora.format(new Date(l.entrada_em)))}</span></li>`);
+    li.querySelector('button').addEventListener('click', (e) => abrirFicha({ ctx, id: l.id, origem: e.currentTarget }));
+    ul.append(li);
+  }
+  return ul;
+}
+
+// entradas em 30 dias: figura com a soma e o dia com mais entradas; a tabela fica para o leitor de tela
+function crescimento(dias) {
+  const maior = Math.max(1, ...dias.map((x) => x.entradas));
+  const total = dias.reduce((s, x) => s + x.entradas, 0);
+  const pico = dias.reduce((a, x) => (x.entradas > a.entradas ? x : a), dias[0] || { entradas: 0 });
+  const f = html(`<figure class="crescimento cartao"><div class="dias" aria-hidden="true">${dias.map((x) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" style="--f:${(x.entradas / maior).toFixed(3)}" title="${esc(fDia(x.dia))}: ${esc(plural(x.entradas, 'entrada', 'entradas'))}"></span>`).join('')}</div>
+    <div class="eixo" aria-hidden="true"><span>${esc(dias.length ? fDia(dias[0].dia) : '')}</span><span>${esc(dias.length ? fDia(dias.at(-1).dia) : '')}</span></div>
+    <figcaption>${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${fNum.format(pico.entradas)}.` : ''}</figcaption>
+    <table class="so-leitor"><caption>Entradas por dia</caption><tbody>${dias.map((x) => `<tr><th scope="row">${esc(fDia(x.dia))}</th><td>${fNum.format(x.entradas)}</td></tr>`).join('')}</tbody></table></figure>`);
+  return f;
+}
+
+export function urlDoLink(slug) {
+  return `${(ENDERECO_PUBLICO || location.origin + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '')}/${slug}`;
+}
+
+// cartão do link pessoal: copiar, WhatsApp e QR. Usado no Início da Liderança e em Convites.
+export function cartaoLink(slug) {
+  const url = urlDoLink(slug);
   const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p>
-      <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(`Entre na rede pelo meu link: ${url}`)}" target="_blank" rel="noopener noreferrer">Multiplique aí</a>
+      <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(`Entre na rede pelo meu link: ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a>
       <button type="button" class="bt sec" data-copiar>Copiar link</button><button type="button" class="bt sec" data-qr>Mostrar QR</button></div></div>`);
   c.querySelector('[data-copiar]').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(url); e.currentTarget.textContent = 'Link copiado'; anunciar('Link copiado.'); } catch { e.currentTarget.textContent = 'Copie o link acima'; }
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Link copiado'; anunciar('Link copiado.'); } catch { b.textContent = 'Copie o link acima'; }
   });
   c.querySelector('[data-qr]').addEventListener('click', async (e) => {
     const j = abrirJanela({ titulo: 'QR do seu link', estreita: true, conteudo: '<div class="qr" aria-busy="true"></div>', origem: e.currentTarget });
@@ -60,84 +91,66 @@ function linkConvite(slug) {
 
 /* ---------- Acesso total ---------- */
 export async function inicioTotal(alvo, ctx) {
-  const d = await dados.inicio(ctx);
-  const abrir = abridor(ctx, 'total');
+  const d = await dados.inicio(ctx.acesso);
   const partes = [html('<h1>Início</h1>')];
+  if (d.acoes?.length) partes.push(secao('O que fazer agora', AJUDAS.fazer, fazerAgora(d.acoes, ctx)));
 
-  if (d.proximas?.length) {
-    const ul = html('<ul class="fazer"></ul>');
-    for (const p of d.proximas.slice(0, 3)) {
-      const li = html(`<li><span class="txt"><span class="gravidade ${esc(p.gravidade)}">${esc(GRAVIDADE[p.gravidade] || p.gravidade)}</span><b>${esc(p.titulo)}</b><span class="apoio">${esc(p.texto)}</span></span><button type="button" class="bt sec">${esc(p.acao.rotulo)}</button></li>`);
-      li.querySelector('button').addEventListener('click', (e) => abrirListaPessoas({ ctx, perfil: 'total', chave: p.acao.filtro.chave, titulo: p.titulo, origem: e.currentTarget }));
-      ul.append(li);
-    }
-    partes.push(secao('O que fazer agora', ['Até 3 ações, da mais urgente para a menos urgente.', 'Cada botão abre a lista de pessoas que a ação pede.'], ul));
-  }
+  const rede = d.numeros.find((n) => n.chave === 'rede_total');
+  const outros = d.numeros.filter((n) => n !== rede);
+  const blocos = [];
+  if (rede && d.meta?.pessoas) {
+    const meta = d.meta.pessoas;
+    const parte = Math.min(100, Math.round((rede.valor / meta) * 100));
+    const barra = html(`<span class="meta-barra${rede.valor >= meta ? ' batida' : ''}" aria-hidden="true"><span></span></span>`);
+    const linha = html(`<span class="meta-linha"><span>Meta: ${esc(plural(meta, 'pessoa', 'pessoas'))}</span><span>${parte}% da meta</span></span>`);
+    const cartao = Numero({ rotulo: rede.rotulo, valor: rede.valor, medida: rede.medida, descricao: `Meta: ${fNum.format(meta)}. ${parte}% da meta.`, grande: true, extra: linha,
+      aoClicar: (b) => abrirNumero({ ctx, numero: rede, origem: b }) });
+    cartao.append(barra);
+    requestAnimationFrame(() => requestAnimationFrame(() => barra.firstElementChild.style.setProperty('--parte', `${parte}%`)));
+    if (semMovimento()) barra.firstElementChild.style.setProperty('--parte', `${parte}%`);
+    blocos.push(cartao, grade(outros, ctx));
+  } else blocos.push(grade(d.numeros, ctx));
+  partes.push(secao('A rede', AJUDAS.rede, ...blocos));
 
-  const m = d.meta;
-  const parte = Math.min(100, Math.round((m.valor / m.meta) * 100));
-  const barra = html(`<span class="meta-barra${m.valor >= m.meta ? ' batida' : ''}" aria-hidden="true"><span></span></span>`);
-  const metaTexto = html(`<span class="meta-linha"><span>Meta: ${fNum.format(m.meta)} ${textoMedida(m.medida, m.meta)}</span><span>${parte}% da meta</span></span>`);
-  const meta = Numero({ rotulo: m.rotulo, valor: m.valor, medida: m.medida, descricao: `Meta: ${fNum.format(m.meta)}. ${parte}% da meta.`, grande: true, aoClicar: (b) => abrir({ ...m, chave: 'rede' }, b), extra: metaTexto });
-  meta.append(barra);
-  requestAnimationFrame(() => requestAnimationFrame(() => barra.firstElementChild.style.setProperty('--parte', `${parte}%`)));
-  if (semMovimento()) barra.firstElementChild.style.setProperty('--parte', `${parte}%`);
-  partes.push(secao('A rede', ['Pessoas na rede: todas as pessoas que entraram na campanha.', 'Lideranças: pessoas com 3 indicações diretas ou mais, ou marcadas pela coordenação.', 'Toque em um número para ver a lista que soma o número.'], meta, grade(d.numeros, abrir)));
+  if (d.crescimento?.length) partes.push(secao('Entradas por dia', AJUDAS.crescimento, crescimento(d.crescimento)));
 
-  const maior = Math.max(1, ...d.crescimento.map((x) => x.entradas));
-  const cresc = html('<div class="crescimento cartao"><div class="dias"></div></div>');
-  d.crescimento.forEach((x) => {
-    const b = html(`<button type="button" aria-label="${esc(fDia(x.dia))}: ${plural(x.entradas, 'entrada', 'entradas')}. Abrir a lista."><span class="n">${fNum.format(x.entradas)}</span><span class="barra-dia" style="--f:${(x.entradas / maior).toFixed(3)}"></span><span class="d">${esc(fDia(x.dia))}</span></button>`);
-    b.addEventListener('click', () => abrirListaPessoas({ ctx, perfil: 'total', chave: x.chave, titulo: `Entradas em ${fDia(x.dia)}`, origem: b }));
-    cresc.firstChild.append(b);
-  });
-  partes.push(secao('Entradas por dia', ['Pessoas que entraram em cada um dos últimos 14 dias.', 'Toque em um dia para ver quem entrou.'], cresc));
-
-  const fontes = html('<ul class="linhas-simples cartao"></ul>');
-  for (const f of d.fontes) {
-    const li = html(`<li><span class="quem-l"><b>${esc(f.nome)}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${fNum.format(f.novos_7d)} em 7 dias</button></li>`);
-    li.querySelector('button').addEventListener('click', (e) => abrirListaPessoas({ ctx, perfil: 'total', chave: f.chave, titulo: `Rede de ${f.nome}: entradas em 7 dias`, origem: e.currentTarget }));
-    fontes.append(li);
-  }
   const duas = html('<div class="grade-inicio duas"></div>');
-  duas.append(secao('Quem entrou agora', null, ultimas(d.ultimas)),
-    secao('Fontes que mais cresceram', ['Fonte inicial: a pessoa do 1º nível da rede, de onde veio o convite.', 'O número soma as pessoas que entraram pela rede dela em 7 dias.'], fontes));
-  partes.push(duas);
+  if (d.ultimas?.length) duas.append(secao('Quem entrou agora', AJUDAS.ultimas, ultimas(d.ultimas, ctx)));
+  if (d.fontes?.length) {
+    const fontes = html('<ul class="linhas-simples cartao"></ul>');
+    for (const f of d.fontes) {
+      const li = html(`<li><span class="quem-l"><b>${esc(f.nome || 'Fonte inicial')}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${fNum.format(f.novos_14d)} em 14 dias</button></li>`);
+      li.querySelector('button').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: f.filtro, titulo: `Rede de ${f.nome || 'fonte inicial'}: entradas em 14 dias`, origem: e.currentTarget }));
+      fontes.append(li);
+    }
+    duas.append(secao('Fontes que mais cresceram', AJUDAS.fontes, fontes));
+  }
+  if (duas.children.length) partes.push(duas);
   alvo.replaceChildren(...partes);
 }
 
 /* ---------- Liderança ---------- */
 export async function inicioLideranca(alvo, ctx) {
-  const d = await dados.inicio(ctx);
-  const abrir = abridor(ctx, 'lideranca');
+  const d = await dados.inicio(ctx.acesso);
   const partes = [html('<h1>Início</h1>')];
-  partes.push(secao('Seu link de convite', ['Mande o link para quem você conhece.', 'Quem entrar por ele fica na sua rede.'], linkConvite(d.link.slug)));
-
-  const f = d.falta_chamar;
-  if (f && f.total > 0) {
-    const card = html(`<div class="cartao secao"><p class="apoio">Pessoas da sua rede ainda sem contato feito. Comece por estas:</p>
-        <p class="nomes">${f.nomes.map((n) => `<span>${esc(n)}</span>`).join('')}</p></div>`);
-    const b = html(`<button type="button" class="bt">Ver as ${plural(f.total, 'pessoa', 'pessoas')}</button>`);
-    b.addEventListener('click', () => abrirListaPessoas({ ctx, perfil: 'lideranca', chave: f.abre.filtro.chave, titulo: 'Falta chamar', origem: b }));
-    card.append(b);
-    partes.push(secao('Falta chamar', ['Pessoas da sua rede que ainda não receberam contato.', 'Depois de falar com a pessoa, marque "Registrar contato" na lista.'], card));
-  }
-  partes.push(secao('Sua rede', ['Os números contam só a sua rede: quem entrou pelo seu link e quem essas pessoas chamaram.', 'Toque em um número para ver a lista.'], grade(d.numeros, abrir)));
-  partes.push(secao('Quem entrou agora', null, ultimas(d.ultimas)));
+  if (d.meu_link) partes.push(secao('Seu link de convite', AJUDAS.link, cartaoLink(d.meu_link)));
+  if (d.acoes?.length) partes.push(secao('O que fazer agora', AJUDAS.fazer, fazerAgora(d.acoes, ctx)));
+  partes.push(secao('Sua rede', AJUDAS.minhaRede, grade(d.numeros, ctx)));
+  if (d.ultimas?.length) partes.push(secao('Quem entrou agora', AJUDAS.ultimas, ultimas(d.ultimas, ctx)));
   alvo.replaceChildren(...partes);
 }
 
 /* ---------- Organização ---------- */
 export async function candidaturas(alvo, ctx) {
-  const d = await dados.organizacao_resumo(ctx.organizacao_id);
-  const abrir = abridor(ctx, 'organizacao');
-  const ajuda = ['Uma linha por candidatura ligada à organização.', 'Os números abrem a soma por cidade. Nomes de pessoas não aparecem aqui.'];
+  const d = await dados.organizacao_resumo(ctx.acesso);
+  const nomeOrg = d.organizacao?.organizacao?.nome || ctx.nome;
   const lista = html('<div class="candidaturas"></div>');
-  for (const c of d.campanhas) {
-    const cargo = [c.cargo, c.numero, c.partido_sigla].filter(Boolean).join(' · ');
-    const card = html(`<article class="cartao candidatura-linha"><div class="cab"><b>${esc(c.nome)}</b><span class="apoio">${esc(cargo)}</span></div></article>`);
-    card.append(grade(c.numeros, abrir));
+  for (const c of d.candidaturas || []) {
+    const a = c.apresentacao || {};
+    const card = html(`<article class="cartao candidatura-linha"><div class="cab"><b>${esc(a.nome_urna || a.nome || 'Candidatura')}</b><span class="apoio">${esc(linhaCandidatura(a))}</span></div></article>`);
+    card.append(grade(c.numeros || [], ctx, c.campanha_id));
     lista.append(card);
   }
-  alvo.replaceChildren(html('<h1>Candidaturas</h1>'), html(`<p class="t-abertura">${esc(d.organizacao.nome)}. Números de cada candidatura, sem nomes de pessoas.</p>`), secao('Números por candidatura', ajuda, lista));
+  const corpo = (d.candidaturas || []).length ? lista : html('<p class="apoio">Nenhuma candidatura ligada a esta organização ainda.</p>');
+  alvo.replaceChildren(html('<h1>Candidaturas</h1>'), html(`<p class="t-abertura">${esc(nomeOrg)}. Números de cada candidatura, sem nomes de pessoas.</p>`), secao('Números por candidatura', AJUDAS.candidaturas, corpo));
 }

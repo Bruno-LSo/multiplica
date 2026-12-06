@@ -49,7 +49,7 @@ export function CampoCidade({ listas, dados, comEndereco = false }) {
 
   const combo = ligarCombo({
     input: cidInput,
-    buscar: async (q) => (await dados.municipios_buscar(q, uf.value || null)).map((m) => ({ valor: m.cod_ibge, texto: m.nome, extra: m.uf })),
+    buscar: async (q) => ((await dados.municipios_buscar(q, uf.value || null)).municipios || []).map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf })),
     aoEscolher: (it) => {
       if (!it) { if (!st.porCep) st.municipio = null; return; }
       st.municipio = { cod_ibge: it.valor, nome: it.texto, uf: it.extra };

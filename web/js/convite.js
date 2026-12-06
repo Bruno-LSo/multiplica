@@ -1,7 +1,9 @@
 /* web/js/convite.js
    Página do link de convite: endereco/<slug>. Em teste local, convite.html?c=<slug>.
-   Passo 1: quem chamou e a candidatura. Passo 2: nome, celular e cidade, opcionais recolhidos e autorizações.
-   Passo 3: o link próprio, com "Multiplique aí", "Copiar link" e QR. */
+   Passo 1: quem chamou e a candidatura (o banco decide o que aparece de Partido ou Frente).
+   Passo 2: nome, celular e cidade, opcionais que a campanha ligou, autorizações e quem vê o cadastro.
+   Passo 3: o link próprio, com WhatsApp, "Copiar link" e QR.
+   Meus dados: no link pessoal, a pessoa confirma o celular e pede para parar as mensagens ou apagar o cadastro. */
 import dados from './dados.js';
 import { ENDERECO_PUBLICO } from './config.js';
 import { $, esc, html, linkHtml, anunciar, semMovimento } from './util.js';
@@ -17,17 +19,22 @@ import { CampoCpf } from './campos/cpf.js';
 import { CampoData } from './campos/data.js';
 import { CampoLista } from './campos/lista.js';
 import { CampoRede } from './campos/rede.js';
+import { linhaCandidatura, textoQuemVe, textoOrganizacao } from './apresentacao.js';
 
 const raiz = $('#convite');
+const busca = new URLSearchParams(location.search);
 
 function lerSlug() {
-  const c = new URLSearchParams(location.search).get('c');
+  const c = busca.get('c');
   if (c) return c.trim().toLowerCase();
   const ultimo = location.pathname.split('/').filter(Boolean).at(-1) || '';
   return ultimo.endsWith('.html') ? '' : decodeURIComponent(ultimo).toLowerCase();
 }
 const enderecoDe = (slug) => `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
 const semProtocolo = (url) => url.replace(/^https?:\/\//, '');
+const nomeCandidatura = (conv) => conv.apresentacao?.candidatura?.nome_urna || conv.apresentacao?.candidatura?.nome || 'a candidatura';
+// texto do WhatsApp: a tela monta com a candidatura, porque convite_abrir não manda um texto pronto
+const textoConvite = (conv) => `Entre comigo na rede de apoio de ${nomeCandidatura(conv)}. Leva 1 minuto:`;
 
 // troca de passo com View Transitions; o foco vai para o título novo
 function trocar(montar) {
@@ -44,20 +51,32 @@ const topo = (passo, voltar = null) => {
   return t;
 };
 
+// rodapé com o texto de exclusão; no link pessoal, o botão Meus dados
+function rodape(conv, listas) {
+  const r = html(`<div class="rodape-convite"><p>${esc(conv.exclusao)}</p></div>`);
+  if (conv.tipo === 'pessoal') {
+    const b = html('<button type="button" class="bt link">Meus dados</button>');
+    b.addEventListener('click', () => trocar(() => meusDados(conv, listas)));
+    r.append(b);
+  }
+  return r;
+}
+
 /* ---------- passo 1 ---------- */
 function passo1(conv, listas) {
-  const c = conv.campanha;
-  const cargo = [c.cargo, c.numero, c.partido_sigla].filter(Boolean).join(' · ');
-  const titulo = conv.quem_chamou ? `${conv.quem_chamou} te chamou` : `Entre na rede de ${c.nome}`;
+  const c = conv.apresentacao?.candidatura || {};
+  const titulo = conv.quem_chamou ? `${conv.quem_chamou} te chamou` : `Entre na rede de ${nomeCandidatura(conv)}`;
+  const org = textoOrganizacao(conv.apresentacao);
   const bloco = html(`<section class="quem">
       <h1 class="chamou">${esc(titulo)}</h1>
-      <div class="candidatura"><span class="nome-c">${esc(c.nome)}</span><span class="cargo">${esc(cargo)}</span></div>
-      ${conv.organizacao ? `<p class="organizacao">${esc(conv.organizacao.texto)}</p>` : ''}
+      <div class="candidatura"><span class="nome-c">${esc(c.nome_urna || c.nome || '')}</span><span class="cargo">${esc(linhaCandidatura(c))}</span></div>
+      ${org ? `<p class="organizacao">${esc(org)}</p>` : ''}
+      ${conv.rotulo ? `<p class="apoio">${esc(conv.rotulo)}</p>` : ''}
     </section>`);
   const passos = html('<ol class="passos-lista"><li>Diga o seu nome, celular e cidade.</li><li>Receba o seu link.</li><li>Chame quem você conhece.</li></ol>');
   const ir = html('<button type="button" class="bt cheio">Entrar na rede</button>');
   ir.addEventListener('click', () => trocar(() => passo2(conv, listas)));
-  return [topo(1), bloco, html('<p class="t-abertura">Leva 1 minuto. A campanha usa o seu cadastro para organizar a rede de apoio.</p>'), passos, ir, html(`<p class="rodape-convite">${esc(conv.exclusao)}</p>`)];
+  return [topo(1), bloco, html('<p class="t-abertura">Leva 1 minuto. A campanha usa o seu cadastro para organizar a rede de apoio.</p>'), passos, ir, rodape(conv, listas)];
 }
 
 /* ---------- passo 2 ---------- */
@@ -65,7 +84,7 @@ function passo2(conv, listas) {
   const form = html('<form class="form-convite" novalidate></form>');
   const nome = CampoNome();
   const celular = CampoCelular({ listas });
-  const opc = new Set(conv.campos_opcionais || []);
+  const opc = new Set(conv.campos || []);
   const cidade = CampoCidade({ listas, dados, comEndereco: opc.has('endereco') });
   form.append(nome.el, celular.el, cidade.el);
 
@@ -75,30 +94,31 @@ function passo2(conv, listas) {
   if (opc.size) {
     completar = html('<details class="completar"><summary>Completar meu cadastro</summary><div class="dentro"></div></details>');
     const dentro = completar.querySelector('.dentro');
-    const juntar = (chave, campo, el = campo.el) => { opcionais.push([chave, campo]); dentro.append(el); };
+    const juntar = (chave, campo) => { opcionais.push([chave, campo]); dentro.append(campo.el); };
     if (opc.has('email')) juntar('email', CampoEmail());
     if (opc.has('cpf')) juntar('cpf', CampoCpf());
     if (opc.has('nascimento')) juntar('nascimento', CampoData());
     if (opc.has('segmento')) juntar('segmento', CampoLista({ rotulo: 'Área de atuação', opcoes: listas.segmentos }));
     if (opc.has('endereco')) dentro.append(cidade.endereco);
     if (opc.has('redes')) juntar('redes', CampoRede({ listas }));
-    form.append(completar);
+    if (dentro.children.length) form.append(completar); else completar = null;
   }
 
-  // uma caixa por finalidade, nunca já marcada; a do cadastro é obrigatória
+  // uma caixa por finalidade, nunca já marcada; a do cadastro é obrigatória.
+  // A autorização para a organização saiu: quem vê o cadastro fica escrito antes do botão.
+  const termos = (conv.termos || []).filter((t) => t.tipo !== 'organizacao');
   const cons = html('<fieldset class="consentimentos"><legend>Autorizações</legend></fieldset>');
-  for (const c of conv.consentimentos) {
-    cons.append(html(`<label class="caixa"><input type="checkbox" name="cons-${c.tipo}"><span>${esc(c.texto)}${c.obrigatorio ? ' <span class="opc">(obrigatório)</span>' : ''}</span></label>`));
-    if (c.tipo === 'cadastro') {
-      const ler = html('<button type="button" class="bt link ler">Ler o texto</button>');
-      ler.addEventListener('click', () => abrirJanela({ titulo: 'Texto da autorização', estreita: true,
-        conteudo: `<div class="texto">${conv.termo.texto.map((p) => `<p>${esc(p)}</p>`).join('')}<p class="t-legenda">Versão ${esc(conv.termo.versao)}.</p></div>` }));
-      cons.append(ler);
-    }
+  for (const t of termos) {
+    cons.append(html(`<label class="caixa"><input type="checkbox" name="cons-${esc(t.tipo)}"><span>${esc(t.tipo === 'cadastro' ? 'Autorizo guardar o meu cadastro para a rede de apoio.' : 'Autorizo receber mensagens da campanha no meu celular.')}${t.obrigatorio ? ' <span class="opc">(obrigatório)</span>' : ''}</span></label>`));
+    const ler = html('<button type="button" class="bt link ler">Ler o texto</button>');
+    ler.addEventListener('click', () => abrirJanela({ titulo: t.tipo === 'cadastro' ? 'Texto da autorização do cadastro' : 'Texto da autorização de mensagens', estreita: true,
+      conteudo: `<div class="texto"><p>${esc(t.texto)}</p><p class="t-legenda">Versão ${esc(t.versao)}.</p></div>`, origem: ler }));
+    cons.append(ler);
   }
+  const quemVe = html(`<p class="quem-ve">${esc(textoQuemVe(conv))}</p>`);
   const erro = html('<p class="erro-form" role="alert"></p>');
   const enviar = html('<button type="submit" class="bt cheio">Entrar na rede</button>');
-  form.append(cons, erro, enviar);
+  form.append(cons, quemVe, erro, enviar);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -120,22 +140,26 @@ function passo2(conv, listas) {
     const marcado = (tipo) => !!form.querySelector(`[name="cons-${tipo}"]`)?.checked;
     if (!marcado('cadastro')) return falha('Para entrar na rede, marque a autorização do cadastro.', () => form.querySelector('[name="cons-cadastro"]').focus());
 
+    const { municipio_cod: municipio, uf, ...endereco } = cid.valor;
     enviar.disabled = true;
     enviar.innerHTML = '<span class="carrega" aria-hidden="true"></span>Enviando';
     try {
       const r = await dados.convite_cadastrar(conv.slug, {
-        nome: n.valor, pais: cel.pais, celular: cel.valor, ...cid.valor, ...extra,
-        consentimentos: Object.fromEntries(conv.consentimentos.map((c) => [c.tipo, marcado(c.tipo)])), termo_versao: conv.termo.versao,
+        nome: n.valor, pais: cel.pais, celular: cel.valor, municipio, ...endereco, ...extra,
+        canal: busca.get('canal') === 'qr' ? 'qr' : 'link',
+        consentimentos: Object.fromEntries(termos.map((t) => [t.tipo, marcado(t.tipo)])),
       });
       trocar(() => passo3(conv, r, n.valor));
     } catch (ex) {
       enviar.disabled = false;
       enviar.textContent = 'Entrar na rede';
-      falha(`Não foi possível enviar. ${ex.message} Tente de novo.`);
+      // celular repetido: o link só aparece quando o banco manda (mesmo primeiro nome)
+      if (ex.codigo === 'celular_ja_na_rede' && ex.link) return trocar(() => passo3(conv, { slug: ex.link, repetido: true }, n.valor));
+      falha(ex.codigo === 'celular_ja_na_rede' ? ex.message : `Não foi possível enviar. ${ex.message}`);
     }
   });
 
-  return [topo(2, () => trocar(() => passo1(conv, listas))), html('<h1>Seus dados</h1>'), form, html(`<p class="rodape-convite">${esc(conv.exclusao)}</p>`)];
+  return [topo(2, () => trocar(() => passo1(conv, listas))), html('<h1>Seus dados</h1>'), form, rodape(conv, listas)];
 }
 
 /* ---------- passo 3 ---------- */
@@ -144,14 +168,13 @@ function passo3(conv, r, nome) {
   const url = enderecoDe(r.slug);
   const titulo = r.repetido ? `Você já está na rede, ${primeiro}` : `Agora é a sua vez, ${primeiro}`;
   const texto = r.repetido ? 'Este celular já está na rede. O seu link continua o mesmo.' : 'Mande o seu link para quem você conhece. Quem entrar por ele fica na sua rede.';
-  const msg = `${r.texto_convite || conv.texto_convite} ${url}`;
   const bloco = html(`<section class="link-proprio">
       <p class="link-caixa" id="meu-link">${linkHtml(url)}</p>
-      <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">Multiplique aí</a><button type="button" class="bt sec" data-copiar>Copiar link</button></div>
+      <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(`${textoConvite(conv)} ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a><button type="button" class="bt sec" data-copiar>Copiar link</button></div>
       <div class="qr" aria-busy="true"></div></section>`);
   bloco.querySelector('[data-copiar]').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(url); e.currentTarget.textContent = 'Link copiado'; anunciar('Link copiado.'); }
-    catch { e.currentTarget.textContent = 'Copie o link acima'; }
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Link copiado'; anunciar('Link copiado.'); } catch { b.textContent = 'Copie o link acima'; }
   });
   qrSvg(url, `QR do link ${semProtocolo(url)}`).then((svg) => {
     const q = bloco.querySelector('.qr');
@@ -161,18 +184,55 @@ function passo3(conv, r, nome) {
   return [topo(3), html(`<h1>${esc(titulo)}</h1>`), html(`<p class="t-abertura">${esc(texto)}</p>`), bloco];
 }
 
+/* ---------- Meus dados ---------- */
+function meusDados(conv, listas) {
+  const form = html(`<form class="form-convite" novalidate><p class="t-abertura">Confirme o celular do seu cadastro e escolha o pedido. O pedido vale só se o celular for o deste link.</p></form>`);
+  const celular = CampoCelular({ listas, rotulo: 'Celular do seu cadastro' });
+  const pedido = html(`<fieldset class="campo pedidos"><legend>O que você quer fazer</legend>
+      <label class="caixa"><input type="radio" name="pedido" value="parar_mensagens"><span><b>Parar de receber mensagens</b><span class="apoio">O cadastro continua. As mensagens param a partir de agora.</span></span></label>
+      <label class="caixa"><input type="radio" name="pedido" value="excluir"><span><b>Apagar o meu cadastro</b><span class="apoio">A campanha apaga os seus dados em até 48 horas.</span></span></label></fieldset>`);
+  const erro = html('<p class="erro-form" role="alert"></p>');
+  const enviar = html('<button type="submit" class="bt cheio">Enviar o pedido</button>');
+  form.append(celular.el, pedido, erro, enviar);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    erro.textContent = '';
+    const cel = celular.ler(); if (cel.erro) { erro.textContent = 'Confira o celular.'; return celular.focar(); }
+    const tipo = form.querySelector('[name="pedido"]:checked')?.value;
+    if (!tipo) { erro.textContent = 'Escolha o pedido.'; return form.querySelector('[name="pedido"]').focus(); }
+    enviar.disabled = true;
+    enviar.innerHTML = '<span class="carrega" aria-hidden="true"></span>Enviando';
+    try {
+      const r = await dados.titular_pedir(conv.slug, cel.pais, cel.valor, tipo);
+      // a resposta do banco é a mesma com ou sem cadastro: não diz se o celular existe
+      trocar(() => [topo(0, () => trocar(() => passo1(conv, listas))), html('<h1>Pedido enviado</h1>'), html(`<p class="t-abertura" role="status">${esc(r.mensagem)}</p>`)]);
+    } catch (ex) {
+      enviar.disabled = false;
+      enviar.textContent = 'Enviar o pedido';
+      erro.textContent = ex.message;
+    }
+  });
+  return [topo(0, () => trocar(() => passo1(conv, listas))), html('<h1>Meus dados</h1>'), form];
+}
+
 /* ---------- abrir ---------- */
 async function abrir() {
   const slug = lerSlug();
   raiz.replaceChildren(topo(0), Estado.carregando('convite', 'Abrindo o convite.'));
   try {
-    if (!slug) throw Object.assign(new Error('Este endereço não tem convite.'), { codigo: 'slug_inexistente' });
+    if (!slug) throw Object.assign(new Error('Este endereço não tem convite.'), { codigo: 'slug_nao_existe' });
     const [conv, listas] = await Promise.all([dados.convite_abrir(slug), dados.listas_cadastro()]);
-    document.title = `${conv.quem_chamou ? conv.quem_chamou + ' te chamou' : 'Convite'} | ${conv.campanha.nome}`;
-    raiz.replaceChildren(...passo1(conv, listas));
+    document.title = `${conv.quem_chamou ? conv.quem_chamou + ' te chamou' : 'Convite'} | ${nomeCandidatura(conv)}`;
+    raiz.replaceChildren(...(busca.has('meus-dados') && conv.tipo === 'pessoal' ? meusDados(conv, listas) : passo1(conv, listas)));
   } catch (e) {
-    raiz.replaceChildren(topo(0), e.codigo === 'slug_inexistente'
-      ? Estado.vazio({ titulo: 'Este convite não existe', texto: 'O link pode estar errado ou foi desativado. Confira o link com quem enviou para você.' })
+    const fechado = {
+      slug_nao_existe: ['Este convite não existe', 'Confira o endereço com quem enviou o link para você.'],
+      link_inativo: ['Este convite foi desativado', 'Peça um link novo a quem chamou você.'],
+      link_vencido: ['Este convite venceu', 'Peça um link novo a quem chamou você.'],
+      link_de_candidatura: ['Este convite é para candidaturas', 'Entre pela área de acesso da Multiplica.'],
+    }[e.codigo];
+    raiz.replaceChildren(topo(0), fechado
+      ? Estado.vazio({ titulo: fechado[0], texto: fechado[1], selo: null })
       : Estado.erro({ texto: e.message, tentar: abrir }));
   }
 }

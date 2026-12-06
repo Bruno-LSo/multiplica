@@ -12,7 +12,7 @@ function caixa() {
   return c;
 }
 
-export function avisar(texto, { aoConfirmar = null, tempo = 6000 } = {}) {
+export function avisar(texto, { aoConfirmar = null, aoDesfazer = null, tempo = 6000 } = {}) {
   const el = html(`<div class="aviso"><p>${esc(texto)}</p></div>`);
   let feito = false;
   const concluir = (gravar) => {
@@ -26,7 +26,7 @@ export function avisar(texto, { aoConfirmar = null, tempo = 6000 } = {}) {
   const aoSair = () => { if (document.visibilityState === 'hidden') concluir(true); };
   if (aoConfirmar) {
     const b = html('<button type="button" class="bt">Desfazer</button>');
-    b.addEventListener('click', () => { concluir(false); avisar('Ação desfeita.', { tempo: 2500 }); });
+    b.addEventListener('click', () => { concluir(false); aoDesfazer?.(); avisar('Ação desfeita.', { tempo: 2500 }); });
     el.append(b);
     document.addEventListener('visibilitychange', aoSair);
   }

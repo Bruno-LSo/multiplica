@@ -1,167 +1,105 @@
 /* web/js/dados.js
-   Camada de dados única. Toda tela pede dado só por aqui. Uma função por função da seção 3.7 do PROJETO.md,
-   com o mesmo nome, a mesma entrada e a mesma saída.
-   Modo "exemplo": devolve web/exemplo/*.json. Não tem regra de negócio: só acha o arquivo, filtra por campo igual e pagina.
-   Modo "supabase": chama a RPC do schema multiplica. As 4 funções públicas vão por fetch (página do convite mais leve);
-   as funções com login usam supabase-js, carregado só quando preciso. */
+   Camada de dados única. Toda tela pede dado só por aqui. Uma função por função do banco (banco/LEIA-ME.md, seções 7 e 8,
+   e PROJETO.md, seção 8), com o mesmo nome. Os argumentos vêm na ordem dos parâmetros do banco, sem o prefixo p_.
+   Modo "supabase": fetch direto nas RPCs (rpc.js). Modo "exemplo": o servidor de exemplo (exemplo/servidor.js) responde
+   com o mesmo contrato, sobre dados fictícios. Ele só carrega no modo exemplo.
+   Sessão: o token de entrar() fica em sessionStorage, ou em localStorage com "Manter neste aparelho". */
 import { MODO, SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, SCHEMA } from './config.js';
-import { semAcento, slugDoNome } from './regras.js';
+import { montarChamada, chamar } from './rpc.js';
+import { ErroDados, SESSAO_TERMINOU } from './erros.js';
 
-export class ErroDados extends Error {
-  constructor(codigo, mensagem) { super(mensagem); this.codigo = codigo; }
-}
-export const POR_PAGINA = 20;
+export { ErroDados };
 
-/* ---------- modo exemplo ---------- */
-const BASE = new URL('../exemplo/', import.meta.url);
-const cache = new Map();
-async function ler(arquivo) {
-  if (!cache.has(arquivo)) {
-    cache.set(arquivo, fetch(new URL(arquivo, BASE)).then((r) => {
-      if (r.status === 404) throw new ErroDados('sem_exemplo', 'Esta parte ainda não tem dado de exemplo.');
-      if (!r.ok) throw new ErroDados('rede', 'Não foi possível carregar os dados.');
-      return r.json();
-    }).catch((e) => { cache.delete(arquivo); throw e instanceof ErroDados ? e : new ErroDados('rede', 'Não foi possível carregar os dados.'); }));
-  }
-  return cache.get(arquivo);
-}
-const semExemplo = async () => { throw new ErroDados('sem_exemplo', 'Esta parte ainda não tem dado de exemplo.'); };
-const LOGIN = 'multiplica.login.exemplo';
-const chaveContexto = (ctx) => ctx.membro_id + (ctx.organizacao_id && ctx.campanha_id ? '-' + ctx.campanha_id : '');
-const nomeArquivo = (chave) => String(chave).replace(':', '_').replace(/[^a-z0-9_.-]/gi, '');
-
-// filtros de campo igual e texto; a chave do número já escolheu o arquivo
-function filtrar(linhas, filtro) {
-  const extras = Object.entries(filtro || {}).filter(([k, v]) => k !== 'chave' && v !== '' && v != null);
-  const texto = semAcento(filtro?.texto || '').toLowerCase();
-  return linhas.filter((l) => extras.every(([k, v]) => k === 'texto' || l[k] === v) && (!texto || semAcento(l.nome).toLowerCase().includes(texto)));
-}
-
-const exemplo = {
-  async convite_abrir(slug) {
-    const c = (await ler('convites.json'))[slug];
-    if (!c) throw new ErroDados('slug_inexistente', 'Este convite não existe ou foi desativado.');
-    return c;
-  },
-  async convite_cadastrar(slug, dados) {
-    const conv = await exemplo.convite_abrir(slug);
-    const cad = await ler('cadastrados.json');
-    const campanha = cad.por_convite[slug];
-    const ja = cad[campanha][dados.celular];
-    if (ja) return { repetido: true, mensagem: 'Este celular já está na rede.', slug: ja, texto_convite: conv.texto_convite };
-    const usados = new Set(Object.values(cad[campanha]));
-    let novo = slugDoNome(dados.nome), n = 2;
-    while (usados.has(novo)) novo = `${slugDoNome(dados.nome)}-${n++}`;
-    return { repetido: false, slug: novo, posicao: cad.nivel_convite[slug], texto_convite: conv.texto_convite };
-  },
-  listas_cadastro: () => ler('listas.json'),
-  async municipios_buscar(texto, uf) {
-    const q = semAcento(texto).toLowerCase().trim();
-    const todos = await ler('municipios.json');
-    const achados = todos.filter(([, nome, u]) => (!uf || u === uf) && semAcento(nome).toLowerCase().includes(q));
-    achados.sort((a, b) => (semAcento(a[1]).toLowerCase().startsWith(q) ? 0 : 1) - (semAcento(b[1]).toLowerCase().startsWith(q) ? 0 : 1) || a[1].localeCompare(b[1], 'pt-BR'));
-    return achados.slice(0, 20).map(([cod_ibge, nome, u]) => ({ cod_ibge, nome, uf: u }));
-  },
-  async entrar(email, senha) {
-    const { senha_exemplo, contas } = await ler('contas.json');
-    const e = String(email).trim().toLowerCase();
-    if (!(e in contas) || senha !== senha_exemplo) throw new ErroDados('senha_errada', 'E-mail ou senha não conferem.');
-    sessionStorage.setItem(LOGIN, e);
-    return { email: e };
-  },
-  async sair() { sessionStorage.removeItem(LOGIN); },
-  async esqueci_senha() { return { ok: true }; },
-  async sessao() { const e = sessionStorage.getItem(LOGIN); return e ? { email: e } : null; },
-  async meus_acessos() {
-    const e = sessionStorage.getItem(LOGIN);
-    if (!e) throw new ErroDados('sem_login', 'Entre de novo para continuar.');
-    return (await ler('contas.json')).contas[e] || [];
-  },
-  inicio: (ctx) => ler(`inicio/${chaveContexto(ctx)}.json`),
-  async pessoas_listar(ctx, filtro = {}, pagina = 1) {
-    const lista = await ler(`listas/${chaveContexto(ctx)}/${nomeArquivo(filtro.chave)}.json`);
-    const linhas = filtrar(lista.linhas, filtro);
-    const paginas = Math.max(1, Math.ceil(linhas.length / POR_PAGINA));
-    const p = Math.min(Math.max(1, pagina), paginas);
-    return { chave: lista.chave, rotulo: lista.rotulo, medida: lista.medida, total: linhas.length, total_sem_filtro: lista.linhas.length,
-      pagina: p, paginas, por_pagina: POR_PAGINA, linhas: linhas.slice((p - 1) * POR_PAGINA, p * POR_PAGINA) };
-  },
-  async pessoa_abrir(id) {
-    const p = (await ler('pessoas.json')).find((x) => x.id === id);
-    if (!p) throw new ErroDados('nao_achou', 'Esta pessoa não está mais na rede.');
-    return p;
-  },
-  async pessoa_acao(ids, acao) { return { ok: true, acao, feitas: ids.length }; },
-  rede_abrir: semExemplo,
-  mapa_dados: (ctx, indicador) => ler(`mapa/${chaveContexto(ctx)}-${nomeArquivo(indicador)}.json`),
-  link_listar: semExemplo, link_criar: semExemplo, link_desativar: semExemplo, slug_livre: semExemplo,
-  organizacao_resumo: (organizacao) => ler(`organizacao/${nomeArquivo(organizacao)}.json`),
-  organizacao_campanha_incluir: semExemplo, organizacao_ajustar: semExemplo,
-  planilha: semExemplo, historico_listar: semExemplo, metricas: semExemplo,
-  pagamento_incluir: semExemplo, gasto_aprovar: semExemplo,
+// Parâmetros de cada função, na ordem do banco. Se o banco mudar um nome, muda só aqui.
+export const PARAMS = {
+  // públicas
+  convite_abrir: ['p_slug'],
+  convite_cadastrar: ['p_slug', 'p_dados'],
+  listas_cadastro: [],
+  municipios_buscar: ['p_texto', 'p_uf'],
+  titular_pedir: ['p_slug', 'p_pais', 'p_celular', 'p_tipo'],
+  entrar: ['p_email', 'p_senha'],
+  sair: [],
+  // com sessão
+  conta_minha: [],
+  senha_trocar: ['p_atual', 'p_nova'],
+  meus_acessos: [],
+  metricas: [],
+  inicio: ['p_acesso'],
+  organizacao_resumo: ['p_acesso'],
+  pessoas_listar: ['p_acesso', 'p_filtro', 'p_pagina'],
+  pessoa_abrir: ['p_acesso', 'p_pessoa'],
+  pessoa_acao: ['p_acesso', 'p_ids', 'p_acao', 'p_valor'],
+  pessoa_trocar_indicador: ['p_acesso', 'p_pessoa', 'p_novo'],
+  rede_abrir: ['p_acesso', 'p_pessoa'],
+  mapa_dados: ['p_acesso', 'p_indicador', 'p_campanha'],
+  regiao_listar: ['p_acesso'],
+  regiao_criar: ['p_acesso', 'p_nome', 'p_nivel', 'p_pai', 'p_cor'],
+  regiao_mudar: ['p_acesso', 'p_regiao', 'p_dados'],
+  regiao_municipio_incluir: ['p_acesso', 'p_regiao', 'p_municipios', 'p_excecao'],
+  regiao_municipio_tirar: ['p_acesso', 'p_regiao', 'p_municipios'],
+  link_listar: ['p_acesso'],
+  link_criar: ['p_acesso', 'p_slug', 'p_tipo', 'p_rotulo', 'p_dono', 'p_perfil', 'p_validade'],
+  link_desativar: ['p_acesso', 'p_slug'],
+  slug_livre: ['p_slug'],
+  perfil_listar: ['p_acesso'],
+  titular_listar: ['p_acesso'],
+  titular_atender: ['p_acesso', 'p_pedido'],
 };
+export const PUBLICAS = new Set(['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir', 'entrar']);
 
-/* ---------- modo supabase ---------- */
-// Nomes dos parâmetros de cada RPC. Se o banco mudar um nome, muda só aqui.
-const PARAMS = {
-  convite_abrir: ['slug'], convite_cadastrar: ['slug', 'dados'], listas_cadastro: [], municipios_buscar: ['texto', 'uf'],
-  meus_acessos: [], inicio: ['contexto'], pessoas_listar: ['contexto', 'filtro', 'pagina'], pessoa_abrir: ['id'],
-  pessoa_acao: ['ids', 'acao'], rede_abrir: ['pessoa'], mapa_dados: ['contexto', 'indicador'],
-  link_listar: ['contexto'], link_criar: ['contexto', 'dados'], link_desativar: ['slug'], slug_livre: ['slug'],
-  organizacao_resumo: ['organizacao'], organizacao_campanha_incluir: ['organizacao', 'campanha'], organizacao_ajustar: ['organizacao', 'dados'],
-  planilha: ['contexto', 'qual', 'filtro'], historico_listar: ['contexto', 'filtro'], metricas: [],
-  pagamento_incluir: ['gasto', 'dados'], gasto_aprovar: ['gasto'],
+// Argumento sem valor fica de fora: o banco usa o padrão do parâmetro.
+export const argumentos = (nome, valores) => Object.fromEntries(PARAMS[nome].map((k, i) => [k, valores[i]]).filter(([, v]) => v !== undefined && v !== null));
+
+/* ---------- sessão ---------- */
+const CHAVE_SESSAO = 'multiplica.sessao';
+export const sessao = {
+  ler: () => sessionStorage.getItem(CHAVE_SESSAO) || localStorage.getItem(CHAVE_SESSAO),
+  gravar(token, manter) { this.limpar(); (manter ? localStorage : sessionStorage).setItem(CHAVE_SESSAO, token); },
+  limpar() { sessionStorage.removeItem(CHAVE_SESSAO); localStorage.removeItem(CHAVE_SESSAO); },
 };
-const PUBLICAS = new Set(['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar']);
-const argumentos = (nome, valores) => Object.fromEntries(PARAMS[nome].map((k, i) => [k, valores[i] ?? null]));
-const erroDoBanco = (e) => new ErroDados(e?.hint || e?.code || 'banco', e?.message || 'Não foi possível falar com o servidor.');
+let aoTerminar = null;
+// A tela registra o que fazer quando a sessão termina (voltar à entrada com a mensagem).
+export const aoTerminarSessao = (fn) => { aoTerminar = fn; };
 
-let cliente = null;
-async function supa() {
-  if (cliente) return cliente;
-  if (!window.supabase) {
-    await new Promise((ok, falha) => {
-      const s = document.createElement('script');
-      s.src = new URL('../vendor/supabase.js', import.meta.url).href;
-      s.onload = ok; s.onerror = () => falha(new ErroDados('rede', 'Não foi possível carregar o acesso ao servidor.'));
-      document.head.append(s);
-    });
+/* ---------- transporte ---------- */
+let servidorExemplo = null;
+async function transportar(nome, args, token) {
+  if (MODO === 'exemplo') {
+    servidorExemplo ||= import('./exemplo/servidor.js');
+    return (await servidorExemplo).chamar(nome, args, token);
   }
-  cliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, { db: { schema: SCHEMA } });
-  return cliente;
+  return chamar(montarChamada({ url: SUPABASE_URL, chave: SUPABASE_CHAVE_PUBLICA, schema: SCHEMA, nome, args, sessao: token }));
 }
-async function rpcPublica(nome, args) {
-  let r;
+
+async function rpc(nome, valores) {
+  const publica = PUBLICAS.has(nome);
+  const token = publica ? null : sessao.ler();
+  if (!publica && !token) {
+    aoTerminar?.('sessao_invalida');
+    throw new ErroDados('sessao_invalida');
+  }
   try {
-    r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nome}`, { method: 'POST', body: JSON.stringify(args),
-      headers: { apikey: SUPABASE_CHAVE_PUBLICA, Authorization: `Bearer ${SUPABASE_CHAVE_PUBLICA}`, 'Content-Type': 'application/json', 'Content-Profile': SCHEMA } });
-  } catch { throw new ErroDados('rede', 'Sem conexão. Confira a internet e tente de novo.'); }
-  const corpo = await r.json().catch(() => null);
-  if (!r.ok) throw erroDoBanco(corpo);
-  return corpo;
+    return await transportar(nome, argumentos(nome, valores), token);
+  } catch (e) {
+    if (!publica && SESSAO_TERMINOU.has(e.codigo)) { sessao.limpar(); aoTerminar?.(e.codigo); }
+    else if (!publica && e.codigo === 'trocar_senha') aoTerminar?.(e.codigo);
+    throw e;
+  }
 }
-async function rpc(nome, args) {
-  if (PUBLICAS.has(nome)) return rpcPublica(nome, args);
-  const { data, error } = await (await supa()).rpc(nome, args);
-  if (error) throw erroDoBanco(error);
-  return data;
-}
-const supabase = Object.fromEntries(Object.keys(PARAMS).map((nome) => [nome, (...v) => rpc(nome, argumentos(nome, v))]));
-Object.assign(supabase, {
-  async entrar(email, senha) {
-    const { data, error } = await (await supa()).auth.signInWithPassword({ email, password: senha });
-    if (error) throw new ErroDados(error.status === 400 ? 'senha_errada' : 'rede', error.status === 400 ? 'E-mail ou senha não conferem.' : 'Não foi possível entrar agora. Tente de novo.');
-    return { email: data.user.email };
-  },
-  async sair() { await (await supa()).auth.signOut(); },
-  async esqueci_senha(email) {
-    const { error } = await (await supa()).auth.resetPasswordForEmail(email, { redirectTo: new URL('entrar.html', location.href).href });
-    if (error) throw new ErroDados('rede', 'Não foi possível enviar agora. Tente de novo.');
-    return { ok: true };
-  },
-  async sessao() { const { data } = await (await supa()).auth.getSession(); return data.session ? { email: data.session.user.email } : null; },
-});
 
-/* ---------- saída ---------- */
-const dados = MODO === 'supabase' ? supabase : exemplo;
+const dados = Object.fromEntries(Object.keys(PARAMS).map((nome) => [nome, (...v) => rpc(nome, v)]));
+
+// entrar guarda o token; sair encerra no banco e limpa o aparelho mesmo sem resposta.
+dados.entrar = async (email, senha, manter = false) => {
+  const r = await rpc('entrar', [email, senha]);
+  sessao.gravar(r.token, manter);
+  return r;
+};
+dados.sair = async () => {
+  try { if (sessao.ler()) await transportar('sair', {}, sessao.ler()); } catch { /* sai do aparelho de qualquer jeito */ }
+  sessao.limpar();
+};
+dados.temSessao = () => !!sessao.ler();
+
 export default dados;

@@ -2,6 +2,8 @@
    Tema claro e escuro suave. A escolha fica guardada no navegador.
    O <head> de cada página aplica o tema antes de pintar; aqui ficam a troca, o botão e o logo de cada tema. */
 
+import { icone } from './icones.js';
+
 const CHAVE = 'multiplica.tema';
 const COR_TOPO = { claro: '#f6f7f6', escuro: '#111c2e' };
 
@@ -27,7 +29,7 @@ export function botaoTema(classe = 'bt fantasma') {
   b.type = 'button';
   b.className = classe;
   b.dataset.botaoTema = '';
-  b.innerHTML = '<span class="sigla" aria-hidden="true">T</span><span class="nome"></span>';
+  b.innerHTML = `<span class="ic">${icone('tema')}</span><span class="nome"></span>`;
   b.addEventListener('click', () => aplicarTema(temaAtual() === 'escuro' ? 'claro' : 'escuro'));
   atualizarBotao(b);
   return b;

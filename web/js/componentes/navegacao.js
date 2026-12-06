@@ -1,17 +1,18 @@
 /* web/js/componentes/navegacao.js
    Navegacao: no celular, barra fixa no rodapé com os destinos do perfil e "Mais" numa janela no centro.
    No computador, menu à esquerda que recolhe e empurra o conteúdo. Os 2 ficam no HTML; o CSS mostra um.
-   destinos: [{ chave, nome, sigla }].
-   mais: itens do "Mais". { chave, nome, sigla } leva a um destino; { nome, sigla, aoClicar } faz uma ação;
+   destinos: [{ chave, nome, icone? }]. O ícone de traço sai de icones.js pela chave do destino.
+   mais: itens do "Mais". { chave, nome } leva a um destino; { nome, icone, aoClicar } faz uma ação;
    { criar } devolve um elemento pronto (o botão de tema), criado de novo em cada lugar. */
 import { esc, html } from '../util.js';
 import { abrirJanela } from './janela.js';
 import { marcaHtml } from './tema.js';
+import { icone } from './icones.js';
 
 const CHAVE_MENU = 'multiplica.menu';
 const itemHtml = (d, classe) => d.chave
-  ? `<a class="${classe}" href="#/${d.chave}" data-destino="${d.chave}"><span class="sigla" aria-hidden="true">${esc(d.sigla)}</span><span class="nome">${esc(d.nome)}</span></a>`
-  : `<button type="button" class="${classe}"><span class="sigla" aria-hidden="true">${esc(d.sigla)}</span><span class="nome">${esc(d.nome)}</span></button>`;
+  ? `<a class="${classe}" href="#/${d.chave}" data-destino="${d.chave}"><span class="ic">${icone(d.icone || d.chave)}</span><span class="nome">${esc(d.nome)}</span></a>`
+  : `<button type="button" class="${classe}"><span class="ic">${icone(d.icone)}</span><span class="nome">${esc(d.nome)}</span></button>`;
 
 function criarItem(m, classe) {
   if (m.criar) return m.criar(classe);
@@ -29,7 +30,7 @@ export function Navegacao({ destinos, mais, contexto }) {
     <div class="menu-itens menu-mais"></div></nav>`);
   for (const m of mais) menu.querySelector('.menu-mais').append(criarItem(m, 'item'));
 
-  const barra = html(`<nav class="barra" aria-label="Destinos">${destinos.map((d) => itemHtml(d, 'item')).join('')}<button type="button" class="item" data-mais aria-haspopup="dialog"><span class="sigla" aria-hidden="true">+</span><span class="nome">Mais</span></button></nav>`);
+  const barra = html(`<nav class="barra" aria-label="Destinos">${destinos.map((d) => itemHtml(d, 'item')).join('')}<button type="button" class="item" data-mais aria-haspopup="dialog"><span class="ic">${icone('mais')}</span><span class="nome">Mais</span></button></nav>`);
   barra.querySelector('[data-mais]').addEventListener('click', (e) => {
     const lista = html('<div class="mais-lista"></div>');
     const j = abrirJanela({ titulo: 'Mais', estreita: true, conteudo: lista, origem: e.currentTarget });

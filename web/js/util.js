@@ -33,9 +33,9 @@ export function anunciar(texto) {
   setTimeout(() => { r.textContent = texto; }, 30);
 }
 
-// Link de convite em 2 partes (endereço e slug), para a linha quebrar só depois da barra.
+// Link de convite em partes: a linha quebra só depois da barra e depois de cada hífen do slug, nunca no meio da palavra.
 export function linkHtml(url) {
   const sem = url.replace(/^https?:\/\//, '');
   const i = sem.lastIndexOf('/');
-  return `<span>${esc(sem.slice(0, i + 1))}</span><wbr><span class="slug">${esc(sem.slice(i + 1))}</span>`;
+  return `<span>${esc(sem.slice(0, i + 1))}</span><wbr><span class="slug">${sem.slice(i + 1).split('-').map(esc).join('-<wbr>')}</span>`;
 }

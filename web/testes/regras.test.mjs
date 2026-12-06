@@ -25,7 +25,7 @@ const casos = [
   ['nome', 'só preposição como segunda palavra', () => R.normNome('Maria da'), { erro: /nome e sobrenome/ }],
   ['nome', 'acima de 80', () => R.normNome('Ana ' + 'b'.repeat(80)), { erro: /80/ }],
   ['nome', 'menos de 5', () => R.normNome('Al B'), { erro: /5 letras/ }],
-  // celular (16)
+  // celular (23)
   ['celular', 'Brasil com máscara', () => R.normCelular('BR', '(19) 9 9123-4567', listas), '+5519991234567'],
   ['celular', 'Brasil só dígitos', () => R.normCelular('BR', '11987654321', listas), '+5511987654321'],
   ['celular', 'Brasil com +55', () => R.normCelular('BR', '+55 61 99876-5432', listas), '+5561998765432'],
@@ -38,9 +38,13 @@ const casos = [
   ['celular', 'vazio', () => R.normCelular('BR', '', listas), { erro: /Digite o celular/ }],
   ['celular', 'DDD 99 existe', () => R.normCelular('BR', '99991234567', listas), '+5599991234567'],
   ['celular', 'Portugal 9 dígitos', () => R.normCelular('PT', '912 345 678', listas), '+351912345678'],
-  ['celular', 'Portugal curto', () => R.normCelular('PT', '91234', listas), { erro: /9 dígitos/ }],
+  ['celular', 'Portugal curto (menos de 4)', () => R.normCelular('PT', '912', listas), { erro: /de 4 a 12 dígitos/ }],
   ['celular', 'Estados Unidos', () => R.normCelular('US', '(415) 555-0100', listas), '+14155550100'],
-  ['celular', 'Argentina faixa', () => R.normCelular('AR', '123', listas), { erro: /de 10 a 11/ }],
+  ['celular', 'outro país com +DDI certo', () => R.normCelular('PT', '+351 912 345 678', listas), '+351912345678'],
+  ['celular', 'outro país com 00 e DDI', () => R.normCelular('PT', '00351912345678', listas), '+351912345678'],
+  ['celular', 'outro país com DDI de outro país', () => R.normCelular('PT', '+55 11 91234-5678', listas), { erro: /outro código de país.*\+351/ }],
+  ['celular', 'outro país com letra', () => R.normCelular('US', '415 CALL', listas), { erro: /só os números/ }],
+  ['celular', 'outro país acima de 15 com o DDI', () => R.normCelular('PT', '1234567890123', listas), { erro: /de 4 a 12/ }],
   ['celular', 'país desconhecido', () => R.normCelular('ZZ', '123', listas), { erro: /país/ }],
   ['celular', 'lista tem 67 DDDs', () => String(listas.ddds.length), '67'],
   ['celular', 'máscara', () => R.mascaraCelular('BR', '19991234567'), '(19) 9 9123-4567'],
@@ -82,7 +86,7 @@ const casos = [
   ['numero', 'sem número', () => String(R.normNumeroEndereco('', true).sem_numero), 'true'],
   ['numero', 'letra', () => R.normNumeroEndereco('12A', false), { erro: /só números/ }],
   ['numero', 'vazio', () => R.normNumeroEndereco('', false), { erro: /Sem número/ }],
-  // rede social (14)
+  // rede social (17)
   ['rede', 'Instagram com @', () => R.normRede('instagram', '@Maria.Silva', listas), 'maria.silva'],
   ['rede', 'Instagram link com parâmetros', () => R.normRede('instagram', 'https://www.instagram.com/maria.silva/?igsh=abc', listas), 'maria.silva'],
   ['rede', 'Instagram link sem protocolo', () => R.normRede('instagram', 'instagram.com/maria_s', listas), 'maria_s'],
@@ -96,14 +100,19 @@ const casos = [
   ['rede', 'Telegram curto', () => R.normRede('telegram', '@ana', listas), { erro: /5 a 32/ }],
   ['rede', 'Telegram t.me', () => R.normRede('telegram', 't.me/maria_silva', listas), 'maria_silva'],
   ['rede', 'link de site qualquer', () => R.normRede('instagram', 'https://exemplo.com/maria', listas), { erro: /não é do Instagram/ }],
-  ['rede', 'rótulo com prefixo', () => R.normRede('linkedin', 'maria-silva', listas).rotulo, 'linkedin.com/in/maria-silva'],
-  // slug (6)
+  ['rede', 'rótulo sem prefixo no LinkedIn (o banco manda prefixo vazio)', () => R.normRede('linkedin', 'maria-silva', listas).rotulo, 'maria-silva'],
+  ['rede', 'Facebook profile.php?id', () => R.normRede('facebook', 'https://www.facebook.com/profile.php?id=1000123', listas), 'id:1000123'],
+  ['rede', 'link da própria rede sem perfil', () => R.normRede('linkedin', 'https://www.linkedin.com/company/x', listas), { erro: /formato https:\/\/www.linkedin.com\/in\/usuario/ }],
+  ['rede', 'TikTok termina com ponto', () => R.normRede('tiktok', '@maria.', listas), { erro: /Não termine com ponto/ }],
+  // slug (8): mesma regra de norm_slug e slug_de_nome do banco
   ['slug', 'do nome', () => R.slugDoNome('Paula Souza'), 'paula-souza'],
   ['slug', 'do nome com acento', () => R.slugDoNome('João da Conceição'), 'joao-da-conceicao'],
+  ['slug', 'do nome longo cortado na palavra', () => R.slugDoNome('Maria Aparecida dos Santos Albuquerque Siqueira'), 'maria-aparecida-dos-santos'],
   ['slug', 'válido', () => R.normSlug('festa-do-peao'), 'festa-do-peao'],
   ['slug', 'curto', () => R.normSlug('ab'), { erro: /3 a 40/ }],
-  ['slug', 'reservado', () => R.normSlug('app', ['app', 'entrar']), { erro: /reservado/ }],
-  ['slug', 'hífen na ponta', () => R.normSlug('-festa'), { erro: /hífen/ }],
+  ['slug', 'reservado', () => R.normSlug('entrar'), { erro: /reservado/ }],
+  ['slug', 'hífen na ponta', () => R.normSlug('-festa'), { erro: /Comece e termine/ }],
+  ['slug', 'hífen duplo', () => R.normSlug('festa--peao'), { erro: /3 a 40/ }],
 ];
 
 for (const [campo, nome, fn, esperado] of casos) {
