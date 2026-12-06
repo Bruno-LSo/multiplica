@@ -116,22 +116,28 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 @media (max-width: 520px) { .fazer li { grid-template-columns: minmax(0, 1fr); } }
 .meta { display: grid; gap: var(--espaco-3); }
 .meta-linha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espaco-1) var(--espaco-3); color: var(--tinta-2); }
-.crescimento { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; align-items: end; height: 168px; }
+/* 14 colunas quando cada uma tem 44 px; abaixo disso, uma linha de 44 px por dia com a barra deitada */
+.crescimento { container-type: inline-size; }
+.crescimento .dias { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; align-items: end; height: 168px; }
 .crescimento button { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 4px; border: 0; padding: 0; background: none; cursor: pointer; border-radius: var(--raio-p); min-width: 0; }
-.crescimento .barra-dia { display: block; border-radius: 6px 6px 2px 2px; background: var(--multiplica-vivo); min-height: 3px; }
+.crescimento .barra-dia { display: block; height: calc(var(--f) * 100%); border-radius: 6px 6px 2px 2px; background: var(--multiplica-vivo); min-height: 3px; }
 .crescimento .n { font: 500 11px/1 var(--mono); color: var(--tinta-2); text-align: center; white-space: nowrap; }
 .crescimento .d { font: 500 10px/1 var(--mono); color: var(--tinta-3); text-align: center; white-space: nowrap; }
 .crescimento button:hover .barra-dia { background: var(--multiplica); }
-@media (max-width: 420px) { .crescimento .d, .crescimento .n { visibility: hidden; } .crescimento .mostra { visibility: visible; } }
+@container (max-width: 680px) {
+  .crescimento .dias { grid-template-columns: 1fr; height: auto; gap: 0; }
+  .crescimento button { flex-direction: row; justify-content: flex-start; align-items: center; gap: var(--espaco-2); min-height: var(--alvo); }
+  .crescimento .d { order: -2; flex: none; width: 6ch; text-align: left; font-size: 12px; }
+  .crescimento .barra-dia { flex: none; height: 14px; min-height: 0; min-width: 3px; width: calc(var(--f) * (100% - 12ch)); border-radius: 2px 6px 6px 2px; }
+  .crescimento .n { order: -1; flex: none; width: 3ch; font-size: 12px; text-align: right; }
+}
 .linhas-simples { display: grid; }
 .linhas-simples li { display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-3); min-height: var(--alvo); padding: var(--espaco-2) 0; border-bottom: 1px solid var(--linha); }
 .linhas-simples li:last-child { border-bottom: 0; }
 .linhas-simples .quem-l { display: grid; min-width: 0; }
 .linhas-simples .quem-l span { font: var(--t-legenda); color: var(--tinta-3); }
 .linhas-simples > li > .t-legenda { white-space: nowrap; }
-.linhas-simples .bt { min-height: 36px; padding: 0 var(--espaco-3); }
-.linhas-simples .bt::after { content: ""; position: absolute; inset: -4px 0; }
-.linhas-simples .bt { position: relative; }
+.linhas-simples .bt { padding: 0 var(--espaco-3); }
 .link-lider { display: grid; gap: var(--espaco-3); background: var(--superficie); }
 .link-lider .acoes .bt { flex: 1 1 auto; }
 .nomes { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }

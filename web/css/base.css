@@ -23,7 +23,7 @@ a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickn
 ::selection { background: var(--multiplica-suave); color: var(--tinta); }
 
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.pular { position: absolute; left: var(--espaco-2); top: -60px; z-index: 50; background: var(--tinta); color: var(--fundo); padding: var(--espaco-2) var(--espaco-4); border-radius: var(--raio-p); }
+.pular { position: absolute; left: var(--espaco-2); top: -60px; display: inline-flex; align-items: center; min-height: var(--alvo); z-index: 50; background: var(--tinta); color: var(--fundo); padding: var(--espaco-2) var(--espaco-4); border-radius: var(--raio-p); }
 .pular:focus { top: var(--espaco-2); }
 
 /* ---------- tipo ---------- */
@@ -39,6 +39,7 @@ a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickn
 
 /* ---------- marca ---------- */
 .marca { display: inline-flex; align-items: center; gap: var(--espaco-2); font: 650 17px/1 var(--sans); color: var(--tinta); text-decoration: none; white-space: nowrap; }
+a.marca { min-height: var(--alvo); }
 .marca svg { width: 26px; height: 26px; flex: none; }
 
 /* ---------- botões ---------- */
@@ -106,7 +107,7 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 
 /* ---------- cartões ---------- */
 .cartao { background: var(--superficie); border-radius: var(--raio-g); box-shadow: var(--sombra); padding: var(--espaco-4); min-width: 0; }
-.secao { display: grid; gap: var(--espaco-3); min-width: 0; }
+.secao { display: grid; gap: var(--espaco-3); align-content: start; min-width: 0; }
 .secao-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); min-height: var(--alvo); }
 .secao-topo h2 { font: var(--t-subtitulo); }
 

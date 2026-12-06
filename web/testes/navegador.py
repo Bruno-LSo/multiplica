@@ -41,7 +41,8 @@ def entrar(pg, perfil, escolher=0):
     pg.goto(apoio.BASE + "entrar.html")
     pg.locator(".perfil-teste").filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
     pg.locator("#entrar-ok").click()
-    pg.wait_for_url(re.compile(r"(app\.html|entrar\.html)"))
+    # já estamos em entrar.html: espera o resultado do login, que é a escolha de acesso ou o app
+    pg.wait_for_selector(".cartao-acesso, .conteudo h1")
     if escolher is not None and pg.locator(".cartao-acesso").count():
         pg.locator(".cartao-acesso").nth(escolher).click()
     pg.wait_for_selector(".conteudo h1")
@@ -365,10 +366,77 @@ def teste_estados(b):
     ctx.close()
 
 
+ALVOS = r"""() => [...document.querySelectorAll('button, a[href], input, select, summary, [role=option]')].filter((e) => {
+    const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[inert], details:not([open]) > :not(summary)');
+  }).map((e) => { const alvo = e.type === 'checkbox' || e.type === 'radio' ? e.closest('label') || e : e; const r = alvo.getBoundingClientRect();
+    return { nome: (e.textContent || e.getAttribute('aria-label') || e.name || e.type || '').trim().slice(0, 30), a: Math.round(r.height), l: Math.round(r.width) }; })
+  .filter((x) => x.a < 44 || x.l < 44)"""
+
+DURACOES = r"""() => Math.max(0, ...[...document.querySelectorAll('*')].flatMap((e) => { const s = getComputedStyle(e);
+    return [...s.transitionDuration.split(','), ...s.animationDuration.split(',')].map((v) => parseFloat(v) * (v.trim().endsWith('ms') ? 1 : 1000)); }))"""
+
+
+def teste_acessibilidade(b):
+    # alvo de toque de 44 px em 390 px nas telas principais
+    ctx, pg = nova_pagina(b)
+    pequenos = {}
+    pg.goto(apoio.BASE + "paula-souza"); pg.wait_for_selector("h1.chamou")
+    pequenos["convite-1"] = pg.evaluate(ALVOS)
+    pg.get_by_role("button", name="Entrar na rede").click(); pg.wait_for_selector("form.form-convite")
+    pg.locator("details.completar summary").click()
+    pequenos["convite-2"] = pg.evaluate(ALVOS)
+    pg.goto(apoio.BASE + "entrar.html"); pg.wait_for_selector(".perfil-teste")
+    pequenos["entrar"] = pg.evaluate(ALVOS)
+    entrar(pg, "Acesso total")
+    pequenos["inicio-total"] = pg.evaluate(ALVOS)
+    entrar(pg, "Liderança")
+    pequenos["inicio-lideranca"] = pg.evaluate(ALVOS)
+    for tela, lista in pequenos.items():
+        caso(f"alvo de toque de 44 px: {tela}", not lista, json.dumps(lista, ensure_ascii=False)[:300])
+    ctx.close()
+
+    # teclado: convite do passo 1 ao 2 e janela do Início, com foco visível
+    ctx, pg = nova_pagina(b)
+    pg.goto(apoio.BASE + "paula-souza"); pg.wait_for_selector("h1.chamou")
+    for _ in range(12):
+        pg.keyboard.press("Tab")
+        if pg.evaluate("document.activeElement.textContent.trim() === 'Entrar na rede'"):
+            break
+    halo = pg.evaluate("getComputedStyle(document.activeElement).boxShadow")
+    caso("teclado: Tab chega a 'Entrar na rede' com foco visível", halo not in ("none", ""), halo[:60])
+    pg.keyboard.press("Enter")
+    caso("teclado: Enter leva ao passo 2", pg.locator("form.form-convite").count() == 1)
+    pg.keyboard.press("Tab")
+    caso("teclado: primeiro Tab do passo 2 vai para um controle do passo", pg.evaluate("!!document.activeElement.closest('#convite')"))
+    entrar(pg, "Acesso total")
+    n = pg.locator(".conteudo button.numero").first
+    n.focus(); pg.keyboard.press("Enter")
+    pg.locator("dialog[open]").wait_for()
+    caso("teclado: Enter no número abre a janela", pg.locator("dialog[open]").count() == 1)
+    pg.keyboard.press("Escape")
+    caso("teclado: Esc fecha e o foco volta ao número", pg.locator("dialog[open]").count() == 0 and pg.evaluate("document.activeElement.classList.contains('numero')"))
+    ctx.close()
+
+    # movimento: com 'reduzir movimento' nada anima e o número já nasce no valor final
+    for movimento, espera in (("reduce", "nada anima"), ("no-preference", "há movimento")):
+        ctx = apoio.novo_contexto(b, 390, 844, movimento=movimento); apoio.preparar(ctx); pg = ctx.new_page()
+        pg.goto(apoio.BASE + "entrar.html")
+        pg.locator(".perfil-teste", has_text="Acesso total").click(); pg.locator("#entrar-ok").click()
+        pg.locator(".cartao-acesso").first.click(); pg.wait_for_selector(".conteudo .numero")
+        maior = pg.evaluate(DURACOES)
+        if movimento == "reduce":
+            valor = pg.evaluate("[...document.querySelectorAll('.numero[data-valor]')].map((e) => [e.dataset.valor, e.textContent.replace(/\D/g, '')])")
+            caso("reduzir movimento: nenhuma transição nem animação acima de 10 ms", maior <= 10, f"{maior} ms")
+            caso("reduzir movimento: número já nasce no valor final", all(str(v) in t for v, t in valor), str(valor[:3]))
+        else:
+            caso("sem a preferência: há transição ou animação (o bloco de reduzir é o que desliga)", maior > 10, f"{maior} ms")
+        ctx.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as p:
         navegador = p.chromium.launch(channel="chrome")
-        for t in (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_perfis, teste_estados):
+        for t in (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_perfis, teste_estados, teste_acessibilidade):
             try:
                 t(navegador)
             except Exception as e:  # registra e segue para o próximo grupo

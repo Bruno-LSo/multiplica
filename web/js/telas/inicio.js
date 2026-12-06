@@ -85,11 +85,11 @@ export async function inicioTotal(alvo, ctx) {
   partes.push(secao('A rede', ['Pessoas na rede: todas as pessoas que entraram na campanha.', 'Lideranças: pessoas com 3 indicações diretas ou mais, ou marcadas pela coordenação.', 'Toque em um número para ver a lista que soma o número.'], meta, grade(d.numeros, abrir)));
 
   const maior = Math.max(1, ...d.crescimento.map((x) => x.entradas));
-  const cresc = html('<div class="crescimento cartao"></div>');
-  d.crescimento.forEach((x, i) => {
-    const b = html(`<button type="button" aria-label="${esc(fDia(x.dia))}: ${plural(x.entradas, 'entrada', 'entradas')}. Abrir a lista."><span class="n${i % 3 === 1 || i === 13 ? ' mostra' : ''}">${fNum.format(x.entradas)}</span><span class="barra-dia" style="height:${Math.round((x.entradas / maior) * 100)}%"></span><span class="d${i % 3 === 1 || i === 13 ? ' mostra' : ''}">${esc(fDia(x.dia))}</span></button>`);
+  const cresc = html('<div class="crescimento cartao"><div class="dias"></div></div>');
+  d.crescimento.forEach((x) => {
+    const b = html(`<button type="button" aria-label="${esc(fDia(x.dia))}: ${plural(x.entradas, 'entrada', 'entradas')}. Abrir a lista."><span class="n">${fNum.format(x.entradas)}</span><span class="barra-dia" style="--f:${(x.entradas / maior).toFixed(3)}"></span><span class="d">${esc(fDia(x.dia))}</span></button>`);
     b.addEventListener('click', () => abrirListaPessoas({ ctx, perfil: 'total', chave: x.chave, titulo: `Entradas em ${fDia(x.dia)}`, origem: b }));
-    cresc.append(b);
+    cresc.firstChild.append(b);
   });
   partes.push(secao('Entradas por dia', ['Pessoas que entraram em cada um dos últimos 14 dias.', 'Toque em um dia para ver quem entrou.'], cresc));
 
