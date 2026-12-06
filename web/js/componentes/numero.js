@@ -1,0 +1,52 @@
+/* web/js/componentes/numero.js
+   Numero: cartão de número que é um botão. Conta até o valor ao entrar na tela (até 600 ms).
+   Mostra rótulo, valor e medida. O clique chama a ação recebida (abrir a lista que soma o número).
+   A cor vem da medida, num mapa único: a mesma medida tem sempre a mesma cor. */
+import { esc, fNum, semMovimento } from '../util.js';
+
+export const CORES_MEDIDA = {
+  pessoas: 'var(--multiplica-vivo)',
+  liderancas: 'var(--abraco-vivo)',
+  cidades: 'var(--ideia)',
+  campanhas: 'var(--tinta-3)',
+};
+export const NOME_MEDIDA = {
+  pessoas: ['pessoa', 'pessoas'],
+  liderancas: ['liderança', 'lideranças'],
+  cidades: ['cidade', 'cidades'],
+  campanhas: ['candidatura', 'candidaturas'],
+};
+export const textoMedida = (medida, n) => (NOME_MEDIDA[medida] || [medida, medida])[n === 1 ? 0 : 1];
+
+export function contar(alvo, valor, duracao = 600) {
+  if (semMovimento() || valor === 0) { alvo.textContent = fNum.format(valor); return; }
+  const inicio = performance.now();
+  const passo = (t) => {
+    const p = Math.min(1, (t - inicio) / duracao);
+    alvo.textContent = fNum.format(Math.round(valor * (1 - (1 - p) ** 3)));
+    if (p < 1) requestAnimationFrame(passo);
+  };
+  alvo.textContent = '0';
+  requestAnimationFrame(passo);
+}
+
+// conta quando o cartão aparece na tela pela primeira vez
+const observador = 'IntersectionObserver' in window ? new IntersectionObserver((itens) => {
+  for (const i of itens) if (i.isIntersecting) { observador.unobserve(i.target); contar(i.target.querySelector('.valor'), +i.target.dataset.valor); }
+}) : null;
+
+export function Numero({ rotulo, valor, medida, aoClicar, grande = false, extra = null, descricao = '' }) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'numero' + (grande ? ' grande' : '');
+  b.dataset.valor = valor;
+  b.dataset.medida = medida;
+  b.style.setProperty('--cor-medida', CORES_MEDIDA[medida] || 'var(--linha)');
+  const med = textoMedida(medida, valor);
+  b.setAttribute('aria-label', `${rotulo}: ${fNum.format(valor)} ${med}.${descricao ? ' ' + descricao : ''} Abrir a lista.`);
+  b.innerHTML = `<span class="nome">${esc(rotulo)}</span><span class="valor">${fNum.format(valor)}</span><span class="medida">${esc(med)}</span>`;
+  if (extra) b.append(extra);
+  b.addEventListener('click', () => aoClicar?.(b));
+  if (observador) observador.observe(b);
+  return b;
+}

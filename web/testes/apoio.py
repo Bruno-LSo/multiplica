@@ -1,0 +1,54 @@
+# web/testes/apoio.py
+# Serve a pasta web/ por interceptação de rota do Playwright (sem servidor), no endereço http://teste.local/.
+# /<slug> entrega convite.html, como o Worker da Cloudflare vai fazer. O ViaCEP é simulado por padrão.
+import mimetypes
+import pathlib
+from urllib.parse import urlparse, unquote
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+BASE = "http://teste.local/"
+TIPOS = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+         ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
+CEPS = {  # respostas de exemplo do ViaCEP
+    "13010111": {"cep": "13010-111", "logradouro": "Rua Barão de Jaguara", "bairro": "Centro", "localidade": "Campinas", "uf": "SP", "ibge": "3509502"},
+    "13465000": {"cep": "13465-000", "logradouro": "", "bairro": "", "localidade": "Americana", "uf": "SP", "ibge": "3501608"},
+}
+
+
+def servir(route, atraso_ms=0, falhar=()):
+    caminho = unquote(urlparse(route.request.url).path).lstrip("/") or "entrar.html"
+    if any(f in caminho for f in falhar):
+        return route.fulfill(status=500, body="")
+    f = RAIZ / caminho
+    if not f.is_file() and "/" not in caminho and "." not in caminho:
+        f = RAIZ / "convite.html"  # /<slug>
+    if not f.is_file():
+        return route.fulfill(status=404, body="")
+    tipo = TIPOS.get(f.suffix) or mimetypes.guess_type(str(f))[0] or "application/octet-stream"
+    if atraso_ms:
+        import time
+        time.sleep(atraso_ms / 1000)
+    route.fulfill(status=200, body=f.read_bytes(), content_type=tipo)
+
+
+def viacep_ok(route):
+    import json
+    cep = urlparse(route.request.url).path.split("/")[2]
+    corpo = CEPS.get(cep, {"erro": "true"})
+    route.fulfill(status=200, body=json.dumps(corpo), content_type="application/json")
+
+
+def preparar(ctx, viacep="ok", atraso_ms=0, falhar=()):
+    ctx.route(BASE + "**", lambda r: servir(r, atraso_ms, falhar))
+    if viacep == "ok":
+        ctx.route("https://viacep.com.br/**", viacep_ok)
+    elif viacep == "fora":
+        ctx.route("https://viacep.com.br/**", lambda r: r.abort("timedout"))
+    # nenhuma outra saída para a internet no teste
+    ctx.route("https://**", lambda r: r.abort() if "viacep" not in r.request.url and "wa.me" not in r.request.url else r.fallback())
+
+
+def novo_contexto(navegador, largura=390, altura=844, tema="claro", movimento="reduce"):
+    ctx = navegador.new_context(viewport={"width": largura, "height": altura}, reduced_motion=movimento)
+    ctx.add_init_script(f"localStorage.setItem('multiplica.tema', '{tema}')")
+    return ctx
