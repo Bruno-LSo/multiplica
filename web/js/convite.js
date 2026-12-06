@@ -4,7 +4,7 @@
    Passo 3: o link próprio, com "Multiplique aí", "Copiar link" e QR. */
 import dados from './dados.js';
 import { ENDERECO_PUBLICO } from './config.js';
-import { $, esc, html, anunciar, semMovimento } from './util.js';
+import { $, esc, html, linkHtml, anunciar, semMovimento } from './util.js';
 import { marcaHtml } from './componentes/tema.js';
 import { Estado } from './componentes/estado.js';
 import { abrirJanela } from './componentes/janela.js';
@@ -146,7 +146,7 @@ function passo3(conv, r, nome) {
   const texto = r.repetido ? 'Este celular já está na rede. O seu link continua o mesmo.' : 'Mande o seu link para quem você conhece. Quem entrar por ele fica na sua rede.';
   const msg = `${r.texto_convite || conv.texto_convite} ${url}`;
   const bloco = html(`<section class="link-proprio">
-      <p class="link-caixa" id="meu-link">${esc(semProtocolo(url))}</p>
+      <p class="link-caixa" id="meu-link">${linkHtml(url)}</p>
       <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">Multiplique aí</a><button type="button" class="bt sec" data-copiar>Copiar link</button></div>
       <div class="qr" aria-busy="true"></div></section>`);
   bloco.querySelector('[data-copiar]').addEventListener('click', async (e) => {

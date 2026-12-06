@@ -18,6 +18,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickness: from-font; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid transparent; box-shadow: var(--halo-foco); border-radius: var(--raio-p); }
+/* alvo de foco só programático (título, área de conteúdo): sem halo */
+[tabindex="-1"]:focus-visible { box-shadow: none; }
 ::selection { background: var(--multiplica-suave); color: var(--tinta); }
 
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -31,6 +33,7 @@ a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickn
 .t-abertura { font: var(--t-abertura); color: var(--tinta-2); }
 .t-legenda { font: var(--t-legenda); color: var(--tinta-3); }
 .rotulo { font: var(--t-rotulo); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta-3); }
+.nw { white-space: nowrap; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .apoio { color: var(--tinta-2); }
 
@@ -70,10 +73,11 @@ a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickn
 .campo input:not([type="checkbox"]):not([type="radio"])[readonly] { background: var(--superficie-2); color: var(--tinta-2); }
 fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .campo [aria-invalid="true"] { border-color: var(--critico); }
-.linha-campos { display: flex; gap: var(--espaco-2); min-width: 0; }
+.linha-campos { display: flex; flex-wrap: wrap; gap: var(--espaco-2); min-width: 0; }
 .linha-campos > * { min-width: 0; }
 .linha-campos .estreito { flex: 0 0 auto; width: 9.5em; }
-.linha-campos .cresce { flex: 1 1 auto; }
+.linha-campos .cresce { flex: 1 1 8em; }
+.linha-campos > .bt { flex: none; }
 .com-prefixo { display: flex; align-items: stretch; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--superficie); min-width: 0; }
 .com-prefixo:focus-within { box-shadow: var(--halo-foco); }
 .com-prefixo .prefixo { display: flex; align-items: center; padding: 0 0 0 var(--espaco-3); color: var(--tinta-3); font-family: var(--mono); font-size: 14px; white-space: nowrap; }
@@ -82,10 +86,13 @@ fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .retorno b { color: var(--tinta); font-weight: 600; }
 .retorno.erro { color: var(--critico); }
 .dica { font: var(--t-legenda); color: var(--tinta-3); }
-.rotulo-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); min-height: 24px; margin-block: -10px; }
-.rotulo-linha > label { font-weight: 600; font-size: 14px; }
 .caixa { display: flex; align-items: flex-start; gap: var(--espaco-3); min-height: var(--alvo); padding: 10px 0; cursor: pointer; }
 .caixa input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--multiplica); cursor: pointer; }
+/* caixa de marcar própria: a nativa fica cinza-escura no tema escuro */
+input[type="checkbox"] { appearance: none; display: inline-grid; place-content: center; flex: none; border: 1.5px solid var(--linha-forte); border-radius: 5px; background: var(--superficie); cursor: pointer; }
+input[type="checkbox"]::before { content: ""; width: 12px; height: 12px; background: var(--fundo); clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%); transform: scale(0); }
+input[type="checkbox"]:checked { background: var(--multiplica); border-color: var(--multiplica); }
+input[type="checkbox"]:checked::before { transform: scale(1); }
 .caixa span { flex: 1; min-width: 0; }
 .opcoes { position: relative; }
 .opcoes ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); max-height: 264px; overflow: auto; background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra-alta); padding: var(--espaco-1); }

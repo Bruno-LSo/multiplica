@@ -6,7 +6,7 @@
    Organização (Partido ou Frente): Candidaturas, uma por linha, com os números; nunca nomes de pessoas. */
 import dados from '../dados.js';
 import { ENDERECO_PUBLICO } from '../config.js';
-import { esc, html, fNum, fDia, fDataHora, plural, anunciar, semMovimento } from '../util.js';
+import { esc, html, linkHtml, fNum, fDia, fDataHora, plural, anunciar, semMovimento } from '../util.js';
 import { Numero, textoMedida } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { abrirJanela } from '../componentes/janela.js';
@@ -43,7 +43,7 @@ function ultimas(linhas) {
 
 function linkConvite(slug) {
   const url = `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
-  const c = html(`<div class="cartao link-lider"><p class="link-caixa">${esc(url.replace(/^https?:\/\//, ''))}</p>
+  const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p>
       <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(`Entre na rede pelo meu link: ${url}`)}" target="_blank" rel="noopener noreferrer">Multiplique aí</a>
       <button type="button" class="bt sec" data-copiar>Copiar link</button><button type="button" class="bt sec" data-qr>Mostrar QR</button></div></div>`);
   c.querySelector('[data-copiar]').addEventListener('click', async (e) => {
@@ -87,7 +87,7 @@ export async function inicioTotal(alvo, ctx) {
   const maior = Math.max(1, ...d.crescimento.map((x) => x.entradas));
   const cresc = html('<div class="crescimento cartao"></div>');
   d.crescimento.forEach((x, i) => {
-    const b = html(`<button type="button" aria-label="${esc(fDia(x.dia))}: ${plural(x.entradas, 'entrada', 'entradas')}. Abrir a lista."><span class="n">${fNum.format(x.entradas)}</span><span class="barra-dia" style="height:${Math.round((x.entradas / maior) * 100)}%"></span><span class="d${i % 3 === 1 || i === 13 ? ' mostra' : ''}">${esc(fDia(x.dia))}</span></button>`);
+    const b = html(`<button type="button" aria-label="${esc(fDia(x.dia))}: ${plural(x.entradas, 'entrada', 'entradas')}. Abrir a lista."><span class="n${i % 3 === 1 || i === 13 ? ' mostra' : ''}">${fNum.format(x.entradas)}</span><span class="barra-dia" style="height:${Math.round((x.entradas / maior) * 100)}%"></span><span class="d${i % 3 === 1 || i === 13 ? ' mostra' : ''}">${esc(fDia(x.dia))}</span></button>`);
     b.addEventListener('click', () => abrirListaPessoas({ ctx, perfil: 'total', chave: x.chave, titulo: `Entradas em ${fDia(x.dia)}`, origem: b }));
     cresc.append(b);
   });

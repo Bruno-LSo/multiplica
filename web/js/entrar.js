@@ -17,7 +17,7 @@ function telaLogin() {
   const topo = html(`<header class="entrar-topo">${marcaHtml()}</header>`);
   topo.append(botaoTema());
   const form = html(`<form class="cartao form-entrar" novalidate>
-      <h1>Entrar</h1><p class="apoio">Use o e-mail e a senha que a sua campanha cadastrou.</p></form>`);
+      <h1>Entrar</h1><p class="apoio">Use o <span class="nw">e-mail</span> e a senha que a sua campanha cadastrou.</p></form>`);
   const email = campoTexto({ rotulo: 'E-mail', regra: normEmail, tipo: 'email', inputmode: 'email', autocomplete: 'username', mostrarGravado: false });
   const senha = html(`<div class="campo"><label for="senha">Senha</label><div class="senha-linha"><input id="senha" type="password" autocomplete="current-password" aria-describedby="senha-r"><button type="button" class="bt sec" aria-controls="senha">Mostrar</button></div><p class="retorno" id="senha-r" aria-live="polite"></p></div>`);
   const erro = html('<p class="retorno erro" role="alert"></p>');
@@ -68,7 +68,7 @@ function telaLogin() {
 
   // perfis para testar: só preenchem o formulário
   const perfis = html(`<section class="cartao perfis-teste" aria-labelledby="pt-t"><h2 id="pt-t" class="t-subtitulo">Perfis para testar</h2>
-      <p class="apoio">Cada botão preenche o e-mail${SENHA_TESTE ? ' e a senha' : ''}. Os dados são fictícios.</p><div class="grade"></div></section>`);
+      <p class="apoio">Cada botão preenche o <span class="nw">e-mail</span>${SENHA_TESTE ? ' e a senha' : ''}. Os dados são fictícios.</p><div class="grade"></div></section>`);
   for (const p of PERFIS_TESTE) {
     const b = html(`<button type="button" class="perfil-teste"><b>${esc(p.perfil)}</b><span>${esc(p.texto)}</span></button>`);
     b.addEventListener('click', () => {

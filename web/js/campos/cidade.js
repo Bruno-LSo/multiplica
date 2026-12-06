@@ -35,11 +35,10 @@ export function CampoCidade({ listas, dados, comEndereco = false }) {
   const lista = html(`<div class="linha-campos" hidden>
       <div class="campo estreito"><label for="${c.id}-uf">Estado</label><select id="${c.id}-uf"><option value="">UF</option>${listas.ufs.map((u) => `<option value="${u.sigla}">${esc(u.sigla)} ${esc(u.nome)}</option>`).join('')}</select></div>
       <div class="campo cresce"><label for="${c.id}-cid">Cidade</label><input id="${c.id}-cid" placeholder="Digite o nome"></div></div>`);
-  const rotulo = c.el.querySelector('label');
-  const linhaRotulo = html('<div class="rotulo-linha"></div>');
-  rotulo.replaceWith(linhaRotulo);
-  linhaRotulo.append(rotulo, alternar);
-  linhaRotulo.after(cep, lista);
+  const linhaCep = html('<div class="linha-campos"></div>');
+  cep.classList.add('cresce');
+  linhaCep.append(cep, alternar);
+  c.el.querySelector('label').after(linhaCep, lista);
   const uf = lista.querySelector('select'), cidInput = lista.querySelector('input');
   cidInput.setAttribute('aria-describedby', `${c.id}-r`);
 

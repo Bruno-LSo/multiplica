@@ -2,8 +2,8 @@
 
 /* ---------- convite ---------- */
 .pagina-convite { display: grid; justify-items: center; align-content: start; padding: var(--espaco-3) var(--espaco-4) var(--espaco-6); }
-.convite { width: 100%; max-width: 480px; display: grid; gap: var(--espaco-4); align-content: start; }
-.convite-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); min-height: var(--alvo); }
+.convite { width: 100%; max-width: 480px; display: grid; gap: var(--espaco-3); align-content: start; }
+.convite-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--espaco-2); min-height: var(--alvo); }
 .convite-topo .passo { font: var(--t-rotulo); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta-3); white-space: nowrap; }
 .convite h1 { font: var(--t-titulo); letter-spacing: -0.015em; }
 .quem { display: grid; gap: var(--espaco-2); padding: var(--espaco-4); border-radius: var(--raio-g); background: var(--abraco-suave); }
@@ -28,10 +28,12 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
 .consentimentos legend { font-weight: 600; padding: 0; margin-bottom: var(--espaco-1); }
 .consentimentos .caixa { padding: 4px 0; min-height: var(--alvo); }
-.consentimentos .ler { margin-left: 34px; margin-top: -8px; justify-self: start; }
+.consentimentos .ler { margin-left: 34px; justify-self: start; }
 .erro-form { color: var(--critico); min-height: 0; }
 .link-proprio { display: grid; gap: var(--espaco-3); }
-.link-caixa { font: 600 16px/1.4 var(--mono); padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--multiplica-suave); color: var(--tinta); overflow-wrap: anywhere; }
+.link-caixa { font: 600 15px/1.4 var(--mono); padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--multiplica-suave); color: var(--tinta); }
+.link-caixa span { white-space: nowrap; }
+@media (max-width: 340px) { .link-caixa { font-size: 13px; padding-inline: var(--espaco-3); } }
 .qr { display: grid; justify-items: center; gap: var(--espaco-2); }
 .qr svg { width: 168px; height: 168px; background: #ffffff; border-radius: var(--raio-p); padding: 8px; }
 .rodape-convite { color: var(--tinta-3); font: var(--t-legenda); }
@@ -117,10 +119,10 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .crescimento { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; align-items: end; height: 168px; }
 .crescimento button { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 4px; border: 0; padding: 0; background: none; cursor: pointer; border-radius: var(--raio-p); min-width: 0; }
 .crescimento .barra-dia { display: block; border-radius: 6px 6px 2px 2px; background: var(--multiplica-vivo); min-height: 3px; }
-.crescimento .n { font: 500 11px/1 var(--mono); color: var(--tinta-2); text-align: center; }
+.crescimento .n { font: 500 11px/1 var(--mono); color: var(--tinta-2); text-align: center; white-space: nowrap; }
 .crescimento .d { font: 500 10px/1 var(--mono); color: var(--tinta-3); text-align: center; white-space: nowrap; }
 .crescimento button:hover .barra-dia { background: var(--multiplica); }
-@media (max-width: 420px) { .crescimento .d { visibility: hidden; } .crescimento .d.mostra { visibility: visible; } }
+@media (max-width: 420px) { .crescimento .d, .crescimento .n { visibility: hidden; } .crescimento .mostra { visibility: visible; } }
 .linhas-simples { display: grid; }
 .linhas-simples li { display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-3); min-height: var(--alvo); padding: var(--espaco-2) 0; border-bottom: 1px solid var(--linha); }
 .linhas-simples li:last-child { border-bottom: 0; }
