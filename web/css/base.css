@@ -152,7 +152,10 @@ dialog.janela::backdrop { background: var(--veu); }
 .lista-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espaco-1) var(--espaco-3); }
 .lista-resumo .total { font: var(--t-numero); font-variant-numeric: tabular-nums; }
 .filtros { display: flex; flex-wrap: wrap; gap: var(--espaco-2); align-items: end; }
-.filtros .campo { flex: 1 1 140px; }
+.filtros .campo { flex: 1 1 140px; max-width: 100%; }
+/* o filtro de escolha nasce do tamanho da maior opção: o texto escolhido nunca fica cortado */
+.filtros .campo:has(select) { flex-basis: auto; }
+.filtros .campo select { width: auto; min-width: 100%; max-width: 100%; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
 .chip { display: inline-flex; align-items: center; gap: var(--espaco-1); min-height: 36px; padding: 0 var(--espaco-1) 0 var(--espaco-3); border-radius: var(--raio-pilula); background: var(--multiplica-suave); color: var(--tinta); font-size: 13px; position: relative; }
 .chip button { border: 0; background: none; min-width: 32px; min-height: 32px; border-radius: var(--raio-pilula); cursor: pointer; color: var(--tinta-2); }
@@ -179,7 +182,7 @@ dialog.janela::backdrop { background: var(--veu); }
   .tabela td { display: block; border: 0; padding: 2px 0; grid-column: 2; }
   .tabela td.sel { grid-column: 1; grid-row: 1 / span 5; }
   .tabela td.principal { font-weight: 600; }
-  .tabela td[data-rotulo]:not(.principal)::before { content: attr(data-rotulo) ": "; color: var(--tinta-3); }
+  .tabela td[data-rotulo]:not(.principal)::before { content: attr(data-rotulo) ": "; color: var(--tinta-3); font-family: var(--sans); }
   .tabela td.num { text-align: left; }
 }
 .barra-acao { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-2); padding: var(--espaco-3); border-radius: var(--raio); background: var(--tinta); color: var(--fundo); }

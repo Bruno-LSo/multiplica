@@ -62,6 +62,12 @@ export function mascaraCelular(paisIso, entrada) {
   return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
 }
 
+// Celular gravado (+5519...) como a pessoa lê: +55 (19) 9 0932-1030. Outro país fica como veio.
+export function celularVisivel(gravado) {
+  const t = String(gravado || '');
+  return /^\+55\d{11}$/.test(t) ? `+55 ${mascaraCelular('BR', t.slice(3))}` : t;
+}
+
 /* ---------- e-mail ---------- */
 export function normEmail(entrada) {
   const v = String(entrada ?? '').trim().toLowerCase();

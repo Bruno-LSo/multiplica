@@ -150,6 +150,11 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .visoes { display: flex; flex-wrap: wrap; gap: var(--espaco-1); padding: 4px; border-radius: var(--raio-pilula); background: var(--superficie-2); justify-self: start; max-width: 100%; }
 .visao { min-height: var(--alvo); padding: 0 var(--espaco-3); border: 0; border-radius: var(--raio-pilula); background: none; color: var(--tinta-2); font-weight: 500; cursor: pointer; }
 .visao[aria-pressed="true"] { background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra); font-weight: 600; }
+/* tela estreita: as visões viram grade de colunas iguais, sem pílula quebrada em 2 linhas */
+@media (max-width: 560px) {
+  .visoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); justify-self: stretch; border-radius: var(--raio); }
+  .visao { border-radius: var(--raio-p); }
+}
 .visao-area { display: grid; gap: var(--espaco-4); min-width: 0; }
 .linha-abrir { border: 0; background: none; padding: 0; min-height: var(--alvo); color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--linha-forte); text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
 .linha-abrir:hover { color: var(--multiplica); }
@@ -188,7 +193,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .ficha-bloco a { color: var(--multiplica); overflow-wrap: anywhere; text-align: right; }
 .trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--espaco-1); }
 .trilha li { display: inline-flex; align-items: center; gap: var(--espaco-1); }
-.trilha li + li::before { content: ""; width: 14px; height: 1.5px; background: var(--linha-forte); }
+.trilha li + li::before { content: "/"; color: var(--tinta-3); }
 .escolha-pessoa li > span { min-width: 0; overflow-wrap: anywhere; }
 .lista-pontos { display: grid; gap: var(--espaco-1); padding-left: var(--espaco-4); list-style: disc; }
 .bt.perigo { background: var(--critico); color: var(--fundo); }

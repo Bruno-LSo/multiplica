@@ -55,6 +55,16 @@ MEDIR = r"""() => {
     const cortaY = /hidden|clip/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1;
     if (cortaX || cortaY) (s.textOverflow === 'ellipsis' ? reticencias : cortes).push(`${el.tagName}.${el.className}`);
   }
+  // select corta a opção escolhida sem avisar: mede o texto com a fonte do campo contra o espaço útil (menos a seta)
+  const regua = document.createElement('canvas').getContext('2d');
+  for (const el of raiz.querySelectorAll('select')) {
+    if (!visivel(el) || el.selectedIndex < 0) continue;
+    const s = getComputedStyle(el);
+    regua.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const texto = el.options[el.selectedIndex].text;
+    const util = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 20;
+    if (regua.measureText(texto).width > util) cortes.push(`SELECT:"${texto}"`);
+  }
   const doc = document.documentElement;
   const lateral = Math.max(doc.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open] .janela-corpo')].map((c) => c.scrollWidth - c.clientWidth));
   return { lateral: Math.max(0, lateral), sobreposicoes: sobre, quebras, cortes, reticencias, altura: doc.scrollHeight };
@@ -181,7 +191,7 @@ def main():
                 pg.locator(".mapa-svg path[data-cod='3509502']").click()
                 registrar("mapa-municipio")
                 tela_app("mapa?visao=regioes", ".regiao", "mapa-regioes")
-                pg.locator(".regiao").first.get_by_role("button", name="Municípios").click()
+                pg.locator(".regiao").first.get_by_role("button", name="Mudar municípios").click()
                 pg.locator("dialog[open] .rg-atuais li").first.wait_for()
                 pg.get_by_label("Incluir município").press_sequentially("sao j")
                 pg.locator("dialog[open] .rg-achados li").first.wait_for()

@@ -20,8 +20,9 @@ export const Estado = {
   carregando(formato = 'lista', texto = 'Carregando os dados.') {
     return html(`<div class="esqueleto" data-estado="carregando" aria-busy="true"><p class="so-leitor" role="status">${esc(texto)}</p>${FORMATOS[formato] || FORMATOS.lista}</div>`);
   },
-  vazio({ titulo, texto, acao = null }) {
-    const el = html(`<section class="estado vazio" data-estado="vazio"><span class="selo">Vazio</span><h2>${esc(titulo)}</h2><p class="apoio">${esc(texto)}</p></section>`);
+  // selo: null tira a etiqueta (no convite público ela não diz nada a quem abriu o link)
+  vazio({ titulo, texto, acao = null, selo = 'Vazio' }) {
+    const el = html(`<section class="estado vazio" data-estado="vazio">${selo ? `<span class="selo">${esc(selo)}</span>` : ''}<h2>${esc(titulo)}</h2><p class="apoio">${esc(texto)}</p></section>`);
     if (acao) el.append(botao(acao));
     return el;
   },

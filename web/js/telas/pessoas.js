@@ -110,7 +110,8 @@ async function visaoRede(area, ctx, params, guardar) {
   if (ctx.tipo === 'total') passo('Fontes iniciais', null, !r.pessoa);
   for (const a of r.trilha || []) passo(a.nome || `Nível ${a.nivel}`, a.id);
   if (r.pessoa) passo(r.pessoa.nome || 'Pessoa', r.pessoa.id, true);
-  caixa.append(caminho);
+  // só o nome da pessoa aberta repetiria o título do cartão logo abaixo
+  if (!(r.pessoa && caminho.firstChild.children.length === 1)) caixa.append(caminho);
 
   if (r.pessoa) {
     const n = r.numeros || {};

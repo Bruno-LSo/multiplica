@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { faixas, faixaDe, porMil, ufDoCodigo, limites, caminho, alturaDe } from '../js/telas/geo.js';
 import { medidaVisivel, textoMedida } from '../js/componentes/numero.js';
-import { conferirSenha, REGRA_SENHA } from '../js/regras.js';
+import { conferirSenha, REGRA_SENHA, celularVisivel } from '../js/regras.js';
 import { TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, CAMPOS, doEndereco, paraEndereco, rotulo } from '../js/telas/filtros.js';
 import { AJUDAS } from '../js/telas/ajudas.js';
 import { linkHtml } from '../js/util.js';
@@ -109,4 +109,10 @@ test('ajuda: o que é, como usar e exemplo, no estilo da casa', () => {
       for (const frase of texto.split(/(?<=\.)\s+/)) assert.ok(frase.split(/\s+/).length <= 25, `frase longa em ${chave}: ${frase}`);
     }
   }
+});
+
+test('ficha: celular gravado aparece com DDD e hífen', () => {
+  assert.equal(celularVisivel('+5519909321030'), '+55 (19) 9 0932-1030');
+  assert.equal(celularVisivel('+351912345678'), '+351912345678');
+  assert.equal(celularVisivel(''), '');
 });

@@ -232,7 +232,7 @@ async function abrir() {
       link_de_candidatura: ['Este convite é para candidaturas', 'Entre pela área de acesso da Multiplica.'],
     }[e.codigo];
     raiz.replaceChildren(topo(0), fechado
-      ? Estado.vazio({ titulo: fechado[0], texto: fechado[1] })
+      ? Estado.vazio({ titulo: fechado[0], texto: fechado[1], selo: null })
       : Estado.erro({ texto: e.message, tentar: abrir }));
   }
 }

@@ -166,8 +166,8 @@ async function visaoRegioes(area, ctx) {
   for (const r of regioes) {
     const pai = regioes.find((x) => x.id === r.pai);
     const card = html(`<article class="cartao regiao"><div class="cab"><b>${esc(r.nome)}</b><span class="apoio">${esc(plural(r.municipios.length, 'município', 'municípios'))}${pai ? `. Dentro de ${esc(pai.nome)}` : ''}</span></div>
-      <div class="acoes"><button type="button" class="bt sec" data-pessoas>${esc(plural(r.pessoas ?? 0, 'pessoa', 'pessoas'))}</button><button type="button" class="bt sec" data-mun>Municípios</button><button type="button" class="bt sec" data-nome>Renomear</button></div></article>`);
-    card.querySelector('[data-pessoas]').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { regiao: r.id }, titulo: `Região ${r.nome}`, origem: e.currentTarget }));
+      <div class="acoes">${r.pessoas ? `<button type="button" class="bt sec" data-pessoas>${r.pessoas === 1 ? 'Ver a pessoa' : `Ver as ${esc(plural(r.pessoas, 'pessoa', 'pessoas'))}`}</button>` : ''}<button type="button" class="bt sec" data-mun>Mudar municípios</button><button type="button" class="bt sec" data-nome>Renomear</button></div></article>`);
+    card.querySelector('[data-pessoas]')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { regiao: r.id }, titulo: `Região ${r.nome}`, origem: e.currentTarget }));
     card.querySelector('[data-nome]').addEventListener('click', (e) => janelaNome({ ctx, regiao: r, origem: e.currentTarget, depois: recarregar }));
     card.querySelector('[data-mun]').addEventListener('click', (e) => janelaMunicipios({ ctx, regiao: r, origem: e.currentTarget, depois: recarregar }));
     lista.append(card);
