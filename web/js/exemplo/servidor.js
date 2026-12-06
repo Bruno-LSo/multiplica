@@ -230,7 +230,7 @@ const publicas = {
     const email = String(p_email || '').trim().toLowerCase();
     const c = B.contas.find((x) => x.email === email);
     const s = c && contaDe('exemplo:' + email);
-    if (!c || p_senha !== s.senha) return falha('login_invalido', 'E-mail ou senha não conferem.');
+    if (!c || p_senha !== s.senha) return falha('entrada_recusada', 'E-mail ou senha não conferem.');
     return { ok: true, token: 'exemplo:' + email, trocar_senha: s.trocar_senha, conta: { nome: c.nome, email } };
   },
 };
@@ -238,14 +238,14 @@ const publicas = {
 /* ---------- funções com sessão ---------- */
 const comSessao = {
   sair: () => ({ ok: true }),
-  conta_minha(_, token) { const c = contaDe(token); return { nome: c.nome, email: c.email, trocar_senha: c.trocar_senha, plataforma_admin: false }; },
+  conta_minha(_, token) { const c = contaDe(token); return { nome: c.nome, email: c.email, trocar_senha: c.trocar_senha, plataforma: false }; },
   senha_trocar({ p_atual, p_nova }, token) {
     const c = contaDe(token);
     if (p_atual !== c.senha) erro('senha_atual_errada');
     const n = String(p_nova || '');
     if (n.length < 10 || n.length > 72 || !/\p{L}/u.test(n) || !/\d/.test(n)) erro('senha_fraca');
     if (n.toLowerCase() === c.email) erro('senha_igual_email');
-    if (n === c.senha) erro('senha_igual');
+    if (n === c.senha) erro('senha_repetida');
     sessionStorage.setItem(SENHAS, JSON.stringify({ ...senhas(), [c.email]: { senha: n } }));
     return { ok: true };
   },

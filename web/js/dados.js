@@ -83,6 +83,7 @@ async function rpc(nome, valores) {
     return await transportar(nome, argumentos(nome, valores), token);
   } catch (e) {
     if (!publica && SESSAO_TERMINOU.has(e.codigo)) { sessao.limpar(); aoTerminar?.(e.codigo); }
+    else if (!publica && e.codigo === 'trocar_senha') aoTerminar?.(e.codigo);
     throw e;
   }
 }

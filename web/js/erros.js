@@ -19,6 +19,9 @@ export const MENSAGENS = {
   muitas_tentativas: 'Muitas tentativas a partir desta conexão. Espere 10 minutos e tente de novo.',
   // login próprio (seção 8 do desenho)
   login_invalido: 'E-mail ou senha não conferem. Confira e tente de novo.',
+  entrada_recusada: 'E-mail ou senha não conferem. Confira e tente de novo.',
+  trocar_senha: 'Troque a senha inicial para continuar.',
+  senha_repetida: 'A senha nova precisa ser diferente da atual.',
   senha_errada: 'E-mail ou senha não conferem. Confira e tente de novo.',
   conta_bloqueada: 'Muitas tentativas com senha errada. Espere 15 minutos e tente de novo.',
   conta_inativa: 'Este login está desligado. Fale com quem administra a sua equipe.',

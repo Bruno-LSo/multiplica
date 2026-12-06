@@ -308,6 +308,13 @@ def teste_entrada(b):
     caso("sessão terminada: volta à entrada com 'A sua sessão terminou. Entre de novo.'", "A sua sessão terminou. Entre de novo." in pg.locator(".form-entrar").inner_text())
     caso("sessão terminada: o aparelho esquece a sessão", pg.evaluate("!localStorage.getItem('multiplica.sessao') && !sessionStorage.getItem('multiplica.sessao')"))
     apoio.falhar(pg)
+    # senha inicial pendente em qualquer função leva à troca, sem apagar a sessão
+    entrar(pg, "Liderança")
+    apoio.falhar(pg, inicio="trocar_senha")
+    pg.reload()
+    pg.wait_for_url(re.compile(r"entrar\.html\?trocar=1"))
+    caso("trocar_senha numa função: abre a troca e guarda a sessão", pg.evaluate("!!(localStorage.getItem('multiplica.sessao') || sessionStorage.getItem('multiplica.sessao'))"))
+    apoio.falhar(pg)
     # sair encerra a sessão
     entrar(pg, "Liderança")
     pg.locator(".menu").get_by_role("button", name="Sair").click()

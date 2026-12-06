@@ -99,7 +99,11 @@ async function sair() {
 
 async function iniciar() {
   // sessão que termina no meio do uso volta para a entrada com o aviso
-  aoTerminarSessao(() => { sessionStorage.removeItem(CHAVE_ACESSO); location.replace('entrar.html?sessao=terminou'); });
+  aoTerminarSessao((codigo) => {
+    // senha inicial ainda não trocada: abre a troca; sessão terminada: volta à entrada com o aviso
+    if (codigo === 'trocar_senha') { location.replace('entrar.html?trocar=1'); return; }
+    sessionStorage.removeItem(CHAVE_ACESSO); location.replace('entrar.html?sessao=terminou');
+  });
   if (!dados.temSessao()) { location.replace('entrar.html'); return; }
   conteudo.replaceChildren(Estado.carregando('inicio'));
   let acessos;
