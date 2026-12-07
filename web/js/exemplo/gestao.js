@@ -536,7 +536,7 @@ export function funcoesGestao(S) {
       }
       if (!B().vinculos.some((v) => v.campanha_id === ca.id && v.organizacao_id === o.id)) B().vinculos.push({ organizacao_id: o.id, campanha_id: ca.id, desde: agoraIso() });
       auditar(c, 'organizacao_campanha_incluir', 'organizacao', o.id, {});
-      return { organizacao: o.nome, campanha_id: ca.id };
+      return S.apresentacao(o.id, ca.id); // como o banco: a apresentação da organização e da candidatura
     },
     organizacao_candidatura_criar({ p_acesso, p_dados: d = {}, p_admin_nome, p_admin_email }, token) {
       const c = contexto(token, p_acesso); exigir(c, 'organizacao'); exigir(c, 'acesso_total'); exigir(c, 'editar');

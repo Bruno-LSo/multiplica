@@ -193,3 +193,11 @@ test('planilhas: cada planilha tem o mesmo número de linhas da lista da tela', 
   assert.equal(lid.linhas.length, ll.total);
   assert.equal(temSenha(lid), false);
 });
+
+test('vínculo: organizacao_campanha_incluir devolve a apresentação, como o banco; na Frente, sem partido nem número', async () => {
+  const r = await c('organizacao_campanha_incluir', { p_acesso: 'm-total-c2', p_slug_organizacao: 'frente-cidade-viva' });
+  assert.equal(r.contexto, 'frente');
+  assert.ok(r.organizacao === null || typeof r.organizacao.nome === 'string');
+  assert.ok(r.candidatura && !('numero' in r.candidatura) && !('partido' in r.candidatura));
+  await assert.rejects(c('organizacao_campanha_incluir', { p_acesso: 'm-total-c2', p_slug_organizacao: 'nao-existe' }), (e) => e.codigo === 'slug_nao_existe');
+});

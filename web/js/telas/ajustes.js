@@ -111,7 +111,7 @@ export async function telaAjustes(alvo, ctx) {
     erro.textContent = '';
     const slug = vinculo.querySelector('#aj-org').value.trim().replace(/\/+$/, '').split('/').pop();
     if (!slug) { erro.textContent = 'Cole o endereço do convite da organização.'; return; }
-    try { const r = await dados.organizacao_campanha_incluir(ctx.acesso, slug); avisar(`A candidatura entrou na organização ${r?.organizacao || ''}.`.replace(' .', '.')); recarregar(); } catch (ex) { erro.textContent = ex.message; }
+    try { const r = await dados.organizacao_campanha_incluir(ctx.acesso, slug); avisar(`A candidatura entrou na organização ${r?.organizacao?.nome || ''}.`.replace(' .', '.')); recarregar(); } catch (ex) { erro.textContent = ex.message; }
   });
   partes.push(secao('Organização', AJUDAS.vinculo, vinculo));
   alvo.replaceChildren(...partes);
