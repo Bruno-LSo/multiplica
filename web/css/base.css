@@ -74,6 +74,7 @@ a.marca { min-height: var(--alvo); }
 .campo input:not([type="checkbox"]):not([type="radio"])[readonly] { background: var(--superficie-2); color: var(--tinta-2); }
 fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 /* rótulo do grupo com o "?" ao lado */
+.inteiro { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 .grupo-exibicao legend { display: flex; align-items: center; gap: var(--espaco-2); }
 .campo [aria-invalid="true"] { border-color: var(--critico); }
 .linha-campos { display: flex; flex-wrap: wrap; gap: var(--espaco-2); min-width: 0; }

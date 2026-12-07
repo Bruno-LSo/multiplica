@@ -184,7 +184,9 @@ async function iniciar() {
   const item = (k) => ({ chave: k, ...DESTINOS[k] });
   const mais = casca.mais.filter((k) => destinos.includes(k)).map(item);
   // Minha conta: o nome novo troca o texto do topo e do menu, sem recarregar
-  const mudarNome = (nome) => { conta.nome = nome; document.querySelectorAll('[data-nome-conta]').forEach((el) => { el.textContent = nome; }); };
+  const mudarNome = (nome) => { conta.nome = nome; document.querySelectorAll('[data-nome-conta]').forEach((el) => { el.textContent = nome; }); sufixo(); };
+  // o topo não repete o perfil quando a conta tem o mesmo nome dele
+  const sufixo = () => { const el = document.querySelector('#topo [data-perfil-topo]'); if (el) el.hidden = conta.nome === escolhido.perfil; };
   const abrirConta = async (origem) => (await import('./telas/conta.js')).abrirMinhaConta({ conta, origem, aoMudarNome: mudarNome });
   mais.push({ nome: 'Minha conta', icone: 'conta', aoClicar: (e) => abrirConta(e.currentTarget) });
   mais.push({ criar: (classe) => botaoTema(classe) });
@@ -196,7 +198,8 @@ async function iniciar() {
   const nav = Navegacao({ destinos: casca.destinos.filter((k) => destinos.includes(k)).map(item), mais, contexto });
   $('#app').prepend(nav.menu);
   document.body.append(nav.barra);
-  $('#topo').innerHTML = `${marcaHtml('#/')}<button type="button" class="contexto" aria-haspopup="dialog" title="Minha conta"><b>${esc(contexto.nome)}</b><span><span data-nome-conta>${esc(conta.nome)}</span>. ${esc(escolhido.perfil)}</span></button>`;
+  $('#topo').innerHTML = `${marcaHtml('#/')}<button type="button" class="contexto" aria-haspopup="dialog" title="Minha conta"><b>${esc(contexto.nome)}</b><span><span data-nome-conta>${esc(conta.nome)}</span><span data-perfil-topo>. ${esc(escolhido.perfil)}</span></span></button>`;
+  sufixo();
   $('#topo .contexto').addEventListener('click', (e) => abrirConta(e.currentTarget));
   document.documentElement.dataset.perfil = tipo;
   if (escolhido.via_organizacao) faixaOrganizacao(escolhido, diretos);

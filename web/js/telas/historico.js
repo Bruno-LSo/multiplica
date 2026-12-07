@@ -135,7 +135,8 @@ export function ListaHistorico({ buscar, extras = [], rotuloExtra = null }) {
   return Lista({
     fonte, busca: false, medida: ['registro', 'registros'],
     colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(dataBr(l.quando)) },
-      { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)) }],
+      // endereço (palavras com hífen) desce inteiro para a linha de baixo, em vez de quebrar no hífen
+      { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)).replace(/[a-z0-9]+(?:-[a-z0-9]+){2,}\.?/g, '<span class="inteiro">$&</span>') }],
     filtros: [{ campo: 'acao', nome: 'Ação', todos: 'Todas', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
       { campo: 'alvo_tipo', nome: 'Tipo', todos: 'Todos', opcoes: TIPOS },
       { campo: 'periodo', nome: 'Período', todos: 'Todo o período', opcoes: PERIODOS }, ...extras],

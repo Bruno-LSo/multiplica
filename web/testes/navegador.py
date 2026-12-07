@@ -1510,6 +1510,9 @@ def teste_achados_d2(b):
     em1366 = pg.evaluate(fonte)
     pg.set_viewport_size({"width": 1920, "height": 900})
     caso("Organizações: a fonte do número em 1366 é a mesma de 1920", em1366 == pg.evaluate(fonte), em1366)
+    pg.set_viewport_size({"width": 390, "height": 844})
+    topo = pg.locator("#topo .contexto span").first.inner_text()
+    caso("Plataforma em 390: o topo não repete o perfil", topo.count("Administração da plataforma") == 1, topo)
     ctx.close()
 
 
