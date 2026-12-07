@@ -14,7 +14,7 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. Em 06/12/2026, as 71 funções que a web chama estão no banco com os mesmos parâmetros. `testes/pendentes-a4.mjs` lista as funções que vieram da onda A4.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 4 do banco (`banco/LEIA-ME.md`). Em 07/12/2026, as 71 funções de `js/dados.js` estão em produção com os mesmos nomes e parâmetros (conferido no `pg_proc`). O teste de contrato confere cada uma contra a última definição nas migrações. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
 
 No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: Acesso total, Liderança, Partido, Frente, Financeiro, Plataforma e Primeiro acesso. O exemplo das telas de gestão fica em `exemplo/gestao.json` e `js/exemplo/gestao.js`.
 
