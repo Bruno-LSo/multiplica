@@ -196,8 +196,9 @@ begin
              'filtro', meta_filtro('regiao', r.id::text))
            order by r.nivel, r.nome)
       from regiao r
+      -- offset 0: o banco não achata a subconsulta e conta 1 vez por região, não 1 vez por chave da saída.
       cross join lateral (select metrica_valor(c.campanha_id, c.raiz, ctx_regiao(c), c.pessoa_id, 'rede_total',
-                                               jsonb_build_object('regiao', r.id)) as atual) x
+                                               jsonb_build_object('regiao', r.id)) as atual offset 0) x
      where r.campanha_id = c.campanha_id), '[]'::jsonb);
 end $$;
 

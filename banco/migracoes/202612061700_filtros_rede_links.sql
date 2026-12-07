@@ -161,7 +161,8 @@ begin
                   cross join lateral (
                     select count(*) as rede, count(*) filter (where d.entrada_em >= now() - interval '14 days') as novos_14d
                       from pessoa d where d.campanha_id = x.campanha_id and d.caminho <@ x.caminho
-                       and d.id <> x.id and d.removido_em is null) s
+                       and d.id <> x.id and d.removido_em is null
+                       and (reg is null or d.municipio_cod in (select regiao_municipios(reg)))) s
                  where x.indicado_por = p.id and x.removido_em is null
                    and (reg is null or x.municipio_cod in (select regiao_municipios(reg)))),
     'trilha', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'nome', case when c.ver_dados then a.nome end,
@@ -187,6 +188,7 @@ begin
                                                          'visitas', (select coalesce(sum(visitas), 0) from link_dia d where d.slug = l.slug)))
                        from link l where l.organizacao_id = c.organizacao_id and l.tipo = 'candidatura'), '[]'::jsonb);
   end if;
+  -- Por link, 1 leitura da conta única com o filtro "link" (o mesmo que abre a lista), agrupada por dia.
   return coalesce((
     select jsonb_agg(jsonb_build_object(
              'slug', l.slug, 'tipo', l.tipo, 'rotulo', l.rotulo, 'ativo', l.ativo, 'validade', l.validade,
@@ -194,20 +196,22 @@ begin
              'dono', l.dono_pessoa, 'dono_nome', case when c.ver_dados then (select nome from pessoa where id = l.dono_pessoa) end,
              'perfil', (select nome from perfil where id = l.perfil_id),
              'visitas', (select coalesce(sum(visitas), 0) from link_dia d where d.slug = l.slug),
-             'cadastros', metrica_valor(c.campanha_id, c.raiz, reg, c.pessoa_id, 'rede_total', jsonb_build_object('link', l.slug)),
+             'cadastros', k.total,
              'filtro', jsonb_build_object('link', l.slug),
              'dias', (select coalesce(jsonb_agg(jsonb_build_object(
-                                'dia', d.dia, 'visitas', d.visitas, 'cadastros', coalesce(n.n, 0),
+                                'dia', d.dia, 'visitas', d.visitas, 'cadastros', coalesce((k.por_dia ->> d.dia::text)::bigint, 0),
                                 'filtro', jsonb_build_object('link', l.slug, 'entrada_de', d.dia, 'entrada_ate', d.dia))
                               order by d.dia), '[]')
                         from link_dia d
-                        left join (select dia_br(x.entrada_em) as dia, count(*) as n
-                                     from pessoas_filtradas(c.campanha_id, c.raiz, reg, c.pessoa_id, jsonb_build_object('link', l.slug)) x
-                                    where x.entrada_em >= now() - interval '31 days'
-                                    group by 1) n on n.dia = d.dia
                        where d.slug = l.slug and d.dia >= dia_br(now()) - 29))
            order by l.tipo, l.criado_em)
       from link l
+      cross join lateral (
+        select coalesce(sum(y.n), 0) as total, coalesce(jsonb_object_agg(y.dia::text, y.n), '{}') as por_dia
+          from (select dia_br(x.entrada_em) as dia, count(*) as n
+                  from pessoas_filtradas(c.campanha_id, c.raiz, reg, c.pessoa_id, jsonb_build_object('link', l.slug)) x
+                 group by 1) y
+        offset 0) k
      where l.campanha_id = c.campanha_id
        and ((c.perfil_tipo = 'acesso_total' and l.tipo <> 'pessoal') or l.dono_pessoa = c.pessoa_id)), '[]'::jsonb);
 end $$;
