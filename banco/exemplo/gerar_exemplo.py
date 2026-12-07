@@ -2,7 +2,8 @@
 # Gera 0100_exemplo.sql: dados fictícios SÓ PARA TESTE LOCAL (PGlite). Nunca aplicar no Supabase:
 # o SQL grava contas fictícias em multiplica.conta e para sozinho se encontrar o papel supabase_admin.
 # Conteúdo: 3 partidos fictícios, 1 Partido, 1 Frente (exibe o responsável), 4 campanhas, cerca de 3.000 pessoas
-# em rede de até 6 níveis abaixo do candidato, links nomeados, logins de equipe, contatos, regiões e gastos.
+# em rede de até 6 níveis abaixo do candidato, links nomeados, logins de equipe, contatos, regiões, gastos,
+# metas, aliados e cenários do Simular votos.
 # Telefones: DDD real e número inventado no formato 9 0XXX-XXXX. E-mails em example.com (RFC 2606).
 # Uso: py -3.12 -I banco/exemplo/gerar_exemplo.py
 import random
@@ -225,6 +226,38 @@ insert into multiplica.organizacao (id, tipo, nome, exibicao, marca_nome, respon
                      f"{'now()' if aprovado else 'null'});")
             if valor:
                 s.append(f"insert into multiplica.pagamento (gasto_id, data, valor, forma) values ({q(gid)}, current_date - 10, {valor // 2}, 'pix');")
+
+    # Onda D: metas, aliados e cenários fictícios. Valores fixos, sem sorteio, para não mudar o resto do arquivo.
+    # Só colunas que já existem nas migrações 1 a 19: o arquivo também é aplicado no estado de produção (prova 13).
+    c1, c2 = uid("camp", "c1"), uid("camp", "c2")
+    s.append("insert into multiplica.meta (campanha_id, alvo_tipo, alvo_id, pessoas, ate) values\n"
+             f"  ({q(c1)}, 'regiao', {q(uid('r', 'c1', 'capital'))}, 900, '2026-09-30'),\n"
+             f"  ({q(c1)}, 'regiao', {q(uid('r', 'c1', 'interior'))}, 400, '2026-09-30'),\n"
+             f"  ({q(c1)}, 'municipio', '3509502', 150, null),\n"
+             f"  ({q(c1)}, 'pessoa', (select p.id::text from multiplica.pessoa p join multiplica.membro m on m.pessoa_id = p.id\n"
+             f"                       where m.id = {q(uid('m', 'c1', 'lideranca1'))}), 60, null);")
+    aliados = [(c1, "Prefeita Aliada Exemplo A", "Prefeito", "3509502", 42000, "forte", "mesmo_partido"),
+               (c1, "Vereador Aliado Exemplo B", "Vereador", "3550308", 18000, "media", "federacao"),
+               (c1, "Liderança Local Exemplo C", "Liderança comunitária", "3548500", 9500, "fraca", "outro_partido"),
+               (c1, "Prefeito Aliado Exemplo D", "Prefeito", "3552205", 3200, "media", "sem_partido"),
+               (c2, "Vereadora Aliada Exemplo E", "Vereador", "3550308", 7600, "forte", "sem_partido"),
+               (c2, "Liderança Local Exemplo F", "Liderança comunitária", "3518800", 2100, "media", "outro_partido")]
+    s.append("insert into multiplica.aliado (campanha_id, nome, cargo, municipio_cod, base, forca, relacao) values\n" +
+             ",\n".join(f"  ({q(c)}, {q(n)}, {q(cg)}, {q(m)}, {b}, {q(f)}, {q(r)})" for c, n, cg, m, b, f, r in aliados) + ";")
+    quoc = ('{"vagas": 70, "nossa": 2, "listas": ['
+            '{"nome": "Federação Norte (fictícia)", "votos": 4410000}, {"nome": "Lista Azul (fictícia)", "votos": 3360000}, '
+            '{"nome": "Nossa lista (fictícia)", "votos": 2520000}, {"nome": "Lista Verde-água (fictícia)", "votos": 2310000}, '
+            '{"nome": "Federação Sul (fictícia)", "votos": 2100000}, {"nome": "Lista Laranja (fictícia)", "votos": 1890000}, '
+            '{"nome": "Lista Cinza (fictícia)", "votos": 1260000}, {"nome": "Lista Lilás (fictícia)", "votos": 735000}, '
+            '{"nome": "Outras (soma, fictícia)", "votos": 1785000}]}')
+    meta = ('{"votos": 120000, "votos_por_contato": 3, "contatos_por_lideranca": 40, "referencia": ['
+            '{"cod": "3550308", "votos": 61000}, {"cod": "3509502", "votos": 14000}, {"cod": "3548500", "votos": 6000}, '
+            '{"cod": "3552205", "votos": 5200}, {"cod": "3543402", "votos": 4100}, {"cod": "3549904", "votos": 2600}]}')
+    s.append("insert into multiplica.cenario (campanha_id, tipo, nome, parametros, criado_por) values\n"
+             f"  ({q(c1)}, 'quociente', 'Federal em SP, votos fictícios', {q(quoc)}::jsonb, {q(uid('m', 'c1', 'coordenacao'))}),\n"
+             f"  ({q(c1)}, 'meta', 'Meta de 120 mil votos', {q(meta)}::jsonb, {q(uid('m', 'c1', 'coordenacao'))}),\n"
+             f"  ({q(c2)}, 'aliancas', 'Aliados da campanha', '{{\"taxas\": {{\"forte\": 25, \"media\": 15, \"fraca\": 5}}}}'::jsonb, "
+             f"{q(uid('m', 'c2', 'coordenacao'))});")
 
     (AQUI / "0100_exemplo.sql").write_text("\n".join(s) + "\n", encoding="utf-8")
     print(f"Pessoas: {total}; logins: {len(usuarios)}; campanhas: {len(CAMPANHAS)}")
