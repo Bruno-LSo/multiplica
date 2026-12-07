@@ -9,7 +9,9 @@ export const SUPABASE_URL = 'https://jhfqcuabjbcxxftuqnpi.supabase.co';
 export const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_dMmZhOFIXPisrk3ZR1Oe8Q_8keefwSW';
 export const SCHEMA = 'multiplica';
 
-// Endereço público dos links de convite. Vazio usa o endereço do próprio site.
+// Endereço público dos links de convite. Vazio usa o endereço em uso: https://multiplica.bruno-ls.workers.dev
+// no ar, ou o servidor local no teste. Com domínio próprio, fixe aqui (exemplo: 'https://multipliqueai.com.br'),
+// para que o link copiado no endereço antigo já saia com o domínio novo. Sem barra no fim.
 export const ENDERECO_PUBLICO = '';
 
 const CHAVE_MODO = 'multiplica.modo';

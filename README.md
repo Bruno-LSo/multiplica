@@ -28,7 +28,29 @@ Toda tela cabe na janela, do celular à tela grande. O que não cabe vira partes
 
 Estados, municípios, códigos, malhas e população vêm do IBGE. A população é a do Censo 2022, e os arquivos estão em `app/dados`. Pessoas, telefones, contas, valores, partidos e candidaturas são fictícios. As mudanças feitas no protótipo ficam só no navegador de quem usa.
 
-## Como abrir
+## Aplicação no ar
+
+A aplicação (`web/`) fica em https://multiplica.bruno-ls.workers.dev, num Worker da Cloudflare no plano grátis. O link de convite é `https://multiplica.bruno-ls.workers.dev/<slug>`. Detalhe, rotas, cabeçalhos e limites em `publicacao/LEIA-ME.md`.
+
+Ensaiar, sem nada ir ao ar:
+
+```
+node publicacao/publicar.mjs
+```
+
+Publicar, na `main` limpa, com o token nas variáveis `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`:
+
+```
+node publicacao/publicar.mjs --publicar
+```
+
+Voltar à versão anterior, na pasta `publicacao`:
+
+```
+npx wrangler rollback -m "volta à versão anterior" -y
+```
+
+## Como abrir o protótipo
 
 Abra pelo GitHub Pages do repositório. Para abrir no próprio computador, sirva a pasta por um servidor local, por exemplo `python -m http.server`. Aberto direto do disco, o navegador bloqueia a leitura dos arquivos de dados.
 
