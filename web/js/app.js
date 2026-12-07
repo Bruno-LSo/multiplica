@@ -2,15 +2,18 @@
    Casca do app: navegação por perfil (PROJETO.md, seção 4), troca de tela com View Transitions
    e queda para troca simples. Liderança: Início, Minha rede, Convites, Mais.
    Acesso total: Início, Pessoas, Mapa, Convites, Mais. Organização: Candidaturas, Convites, Mais.
-   A permissão de cada destino vem de meus_acessos(). As telas grandes chegam só quando a pessoa abre.
+   Plataforma: Organizações, Acessos, Histórico. A permissão de cada destino vem de meus_acessos().
+   A candidatura aberta pela organização mostra a faixa "Você está em" com a volta. Cada tela chega só quando a pessoa abre.
    Endereço: #/destino?filtros. A tela muda os filtros com replaceState, sem recarregar. */
 import dados, { aoTerminarSessao } from './dados.js';
 import { $, esc, html, semMovimento } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
 import { Navegacao } from './componentes/navegacao.js';
 import { Estado } from './componentes/estado.js';
+import { CHAVE_ACESSO, DESTINOS_PLATAFORMA, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 
-const CHAVE_ACESSO = 'multiplica.acesso';
+const CHAVE_ORIGEM = 'multiplica.origem';
+
 const DESTINOS = {
   inicio: { nome: 'Início' },
   minha_rede: { nome: 'Minha rede' },
@@ -18,30 +21,46 @@ const DESTINOS = {
   mapa: { nome: 'Mapa' },
   convites: { nome: 'Convites' },
   candidaturas: { nome: 'Candidaturas' },
-  planilhas: { nome: 'Planilhas', texto: 'Aqui ficam as planilhas que o seu perfil pode baixar.' },
-  equipe: { nome: 'Equipe', texto: 'Aqui ficam os acessos da equipe e os perfis.' },
-  gastos: { nome: 'Gastos', texto: 'Aqui ficam os gastos e os pagamentos da campanha.' },
-  simular: { nome: 'Simular votos', texto: 'Aqui fica a conta de votos com alianças e metas.' },
-  historico: { nome: 'Histórico', texto: 'Aqui fica o registro de quem fez o quê e quando.' },
-  ajustes: { nome: 'Ajustes', texto: 'Aqui ficam os dados da candidatura, a meta e os campos do cadastro.' },
-  acessos: { nome: 'Acessos', texto: 'Aqui ficam os acessos da organização e o primeiro acesso de cada candidatura.' },
-  marca: { nome: 'Marca', texto: 'Aqui a Frente escolhe o que aparece no convite: a marca, o nome do responsável ou nada.' },
+  planilhas: { nome: 'Planilhas' },
+  equipe: { nome: 'Equipe' },
+  gastos: { nome: 'Gastos' },
+  simular: { nome: 'Simular votos' },
+  historico: { nome: 'Histórico' },
+  ajustes: { nome: 'Ajustes' },
+  acessos: { nome: 'Acessos' },
+  marca: { nome: 'Marca' },
+  organizacoes: { nome: 'Organizações', icone: 'candidaturas' },
+  plataforma_acessos: { nome: 'Acessos', icone: 'acessos' },
+  plataforma_historico: { nome: 'Histórico', icone: 'historico' },
 };
 const CASCA = {
   lideranca: { destinos: ['inicio', 'minha_rede', 'convites'], mais: ['planilhas'], inicial: 'inicio' },
   total: { destinos: ['inicio', 'pessoas', 'mapa', 'convites'], mais: ['equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes'], inicial: 'inicio' },
   organizacao: { destinos: ['candidaturas', 'convites'], mais: ['acessos', 'marca', 'historico'], inicial: 'candidaturas' },
+  plataforma: { destinos: DESTINOS_PLATAFORMA, mais: [], inicial: 'organizacoes' },
 };
-// telas prontas nesta etapa: cada uma carrega o próprio arquivo na primeira vez
+// cada tela carrega o próprio arquivo na primeira vez
+const modulo = (arquivo, nome) => async () => (await import(`./telas/${arquivo}.js`))[nome];
 const TELAS = {
   inicio: { formato: 'inicio', abrir: async (ctx) => { const m = await import('./telas/inicio.js'); return ctx.tipo === 'lideranca' ? m.inicioLideranca : m.inicioTotal; } },
-  candidaturas: { formato: 'cartoes', abrir: async () => (await import('./telas/inicio.js')).candidaturas },
-  pessoas: { formato: 'lista', abrir: async () => (await import('./telas/pessoas.js')).telaPessoas },
-  minha_rede: { formato: 'lista', abrir: async () => (await import('./telas/pessoas.js')).telaPessoas },
-  mapa: { formato: 'cartoes', abrir: async () => (await import('./telas/mapa.js')).telaMapa },
-  convites: { formato: 'lista', so: ['total', 'lideranca'], abrir: async () => (await import('./telas/convites.js')).telaConvites },
+  candidaturas: { formato: 'cartoes', abrir: modulo('organizacao', 'telaCandidaturas') },
+  pessoas: { formato: 'lista', abrir: modulo('pessoas', 'telaPessoas') },
+  minha_rede: { formato: 'lista', abrir: modulo('pessoas', 'telaPessoas') },
+  mapa: { formato: 'cartoes', abrir: modulo('mapa', 'telaMapa') },
+  convites: { formato: 'lista', abrir: (ctx) => (ctx.tipo === 'organizacao' ? modulo('organizacao', 'telaConvitesOrg')() : modulo('convites', 'telaConvites')()) },
+  planilhas: { formato: 'lista', abrir: modulo('planilhas', 'telaPlanilhas') },
+  equipe: { formato: 'lista', abrir: modulo('equipe', 'telaEquipe') },
+  acessos: { formato: 'lista', abrir: modulo('equipe', 'telaEquipe') },
+  gastos: { formato: 'inicio', abrir: modulo('gastos', 'telaGastos') },
+  simular: { formato: 'cartoes', abrir: modulo('simular', 'telaSimular') },
+  historico: { formato: 'lista', abrir: modulo('historico', 'telaHistorico') },
+  ajustes: { formato: 'cartoes', abrir: modulo('ajustes', 'telaAjustes') },
+  marca: { formato: 'cartoes', abrir: modulo('organizacao', 'telaMarca') },
+  organizacoes: { formato: 'inicio', abrir: modulo('plataforma', 'telaOrganizacoes') },
+  plataforma_acessos: { formato: 'lista', abrir: modulo('plataforma', 'telaAcessosPlataforma') },
+  plataforma_historico: { formato: 'lista', abrir: modulo('plataforma', 'telaHistoricoPlataforma') },
 };
-const tipoDe = (a) => (a.tipo === 'organizacao' ? 'organizacao' : a.perfil_tipo === 'lideranca' ? 'lideranca' : 'total');
+const tipoDe = (a) => (a.tipo === 'plataforma' ? 'plataforma' : a.tipo === 'organizacao' ? 'organizacao' : a.perfil_tipo === 'lideranca' ? 'lideranca' : 'total');
 const lerRota = () => {
   const [caminho, busca = ''] = location.hash.replace(/^#\/?/, '').split('?');
   return { chave: caminho, params: new URLSearchParams(busca) };
@@ -71,7 +90,7 @@ async function irPara({ chave, params }, focar = true) {
   const tela = TELAS[chave];
   if (!permitido) {
     await mostrar(() => [html(`<h1>${esc(d.nome)}</h1>`), Estado.semPermissao({ acao: voltar(casca) })]);
-  } else if (tela && (!tela.so || tela.so.includes(ctx.tipo))) {
+  } else {
     await mostrar(() => Estado.carregando(tela.formato));
     const tentar = async () => {
       try {
@@ -80,12 +99,11 @@ async function irPara({ chave, params }, focar = true) {
         await montar(conteudo, { ...ctx, destino: chave }, params);
       } catch (e) {
         if (rotaAtual !== chave || e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
+        if (e.codigo === 'sem_permissao') { conteudo.replaceChildren(html(`<h1>${esc(d.nome)}</h1>`), Estado.semPermissao({ acao: voltar(casca) })); return; }
         conteudo.replaceChildren(html(`<h1>${esc(d.nome)}</h1>`), Estado.erro({ texto: e.message, tentar: () => { conteudo.replaceChildren(Estado.carregando(tela.formato)); tentar(); } }));
       }
     };
     await tentar();
-  } else {
-    await mostrar(() => [html(`<h1>${esc(d.nome)}</h1>`), Estado.vazio({ titulo: 'Esta tela chega na próxima etapa', texto: d.texto || 'Esta tela ainda não está pronta.', acao: voltar(casca) })]);
   }
   if (focar) conteudo.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -94,7 +112,29 @@ async function irPara({ chave, params }, focar = true) {
 async function sair() {
   await dados.sair();
   sessionStorage.removeItem(CHAVE_ACESSO);
+  sessionStorage.removeItem(CHAVE_ORIGEM);
   location.href = 'entrar.html';
+}
+
+function trocarPara(acesso, rota = '') {
+  sessionStorage.setItem(CHAVE_ACESSO, acesso);
+  sessionStorage.removeItem(CHAVE_ORIGEM);
+  location.href = `app.html${rota}`;
+  if (rota) location.reload();
+}
+
+// candidatura aberta pela organização: a faixa fica fixa no alto e leva de volta à organização
+function faixaOrganizacao(escolhido, diretos) {
+  const origem = diretos.find((a) => a.acesso === sessionStorage.getItem(CHAVE_ORIGEM))
+    || diretos.find((a) => a.organizacao_id === escolhido.via_organizacao);
+  const nomeOrg = escolhido.organizacao || origem?.nome || 'organização';
+  const faixa = html(`<div class="faixa-via" role="region" aria-label="Candidatura aberta pela organização"><p>Você está em <b>${esc(escolhido.nome)}</b>, pela <b>${esc(nomeOrg)}</b>.</p></div>`);
+  if (origem) {
+    const b = html('<button type="button" class="bt sec">Voltar à organização</button>');
+    b.addEventListener('click', () => trocarPara(origem.acesso, '#/candidaturas'));
+    faixa.append(b);
+  }
+  $('#conteudo').before(faixa);
 }
 
 async function iniciar() {
@@ -106,41 +146,55 @@ async function iniciar() {
   });
   if (!dados.temSessao()) { location.replace('entrar.html'); return; }
   conteudo.replaceChildren(Estado.carregando('inicio'));
-  let acessos;
+  let conta, todos;
   try {
-    const conta = await dados.conta_minha();
+    conta = await dados.conta_minha();
     if (conta.trocar_senha) { location.replace('entrar.html?trocar=1'); return; }
-    acessos = await dados.meus_acessos();
+    todos = await dados.meus_acessos();
   } catch (e) {
     if (e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
     conteudo.replaceChildren(Estado.erro({ texto: e.message, tentar: iniciar }));
     return;
   }
-  if (!acessos.length) { await sair(); return; }
-  const escolhido = acessos.find((a) => a.acesso === sessionStorage.getItem(CHAVE_ACESSO)) || (acessos.length === 1 ? acessos[0] : null);
+  // os acessos que a pessoa escolhe; a candidatura aberta pela organização também vale aqui
+  const diretos = acessosDaConta(conta, todos);
+  if (!diretos.length) { await sair(); return; }
+  const guardado = sessionStorage.getItem(CHAVE_ACESSO);
+  const escolhido = [...diretos, ...todos].find((a) => a.acesso === guardado) || (diretos.length === 1 ? diretos[0] : null);
   if (!escolhido) { location.replace('entrar.html?escolher=1'); return; }
 
   const tipo = tipoDe(escolhido);
   const casca = CASCA[tipo];
   const ctx = { acesso: escolhido.acesso, tipo, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
-    perfil: escolhido.perfil, destinos: escolhido.destinos, nome: escolhido.nome,
+    perfil: escolhido.perfil, perfilTipo: escolhido.perfil_tipo || null, destinos: escolhido.destinos, nome: escolhido.nome,
     // a tela troca os filtros do endereço sem recarregar
     mudarEndereco: (params) => { const q = params.toString(); history.replaceState(null, '', `#/${rotaAtual}${q ? '?' + q : ''}`); } };
+  // Marca é só da Frente: o resumo da organização diz o tipo e já serve à tela Candidaturas
+  let destinos = escolhido.destinos;
+  if (tipo === 'organizacao' && destinos.includes('marca')) {
+    try {
+      let resumo = await dados.organizacao_resumo(escolhido.acesso);
+      ctx.tomarResumo = () => { const r = resumo; resumo = null; return r; };
+      if (resumo.organizacao?.contexto !== 'frente') destinos = destinos.filter((k) => k !== 'marca');
+    } catch { destinos = destinos.filter((k) => k !== 'marca'); }
+  }
+  const acesso = { ...escolhido, destinos };
   const item = (k) => ({ chave: k, ...DESTINOS[k] });
-  const mais = casca.mais.filter((k) => escolhido.destinos.includes(k)).map(item);
+  const mais = casca.mais.filter((k) => destinos.includes(k)).map(item);
   mais.push({ criar: (classe) => botaoTema(classe) });
-  if (acessos.length > 1) mais.push({ nome: 'Trocar de candidatura', icone: 'trocar', aoClicar: () => { location.href = 'entrar.html?escolher=1'; } });
+  if (diretos.length > 1) mais.push({ nome: 'Trocar de acesso', icone: 'trocar', aoClicar: () => escolherAcesso({ acessos: diretos, atual: escolhido.via_organizacao ? null : escolhido.acesso, aoEscolher: (a) => trocarPara(a.acesso) }) });
   mais.push({ nome: 'Sair', icone: 'sair', aoClicar: sair });
 
-  const detalhe = tipo === 'organizacao' ? `${escolhido.perfil}. Organização` : `${escolhido.perfil}. ${escolhido.cargo || 'Candidatura'}`;
+  const detalhe = tipo === 'plataforma' ? 'Administração da plataforma' : tipo === 'organizacao' ? `${escolhido.perfil}. Organização` : `${escolhido.perfil}. ${escolhido.cargo || 'Candidatura'}`;
   const contexto = { nome: escolhido.nome, detalhe };
-  const nav = Navegacao({ destinos: casca.destinos.map(item), mais, contexto });
+  const nav = Navegacao({ destinos: casca.destinos.filter((k) => destinos.includes(k)).map(item), mais, contexto });
   $('#app').prepend(nav.menu);
   document.body.append(nav.barra);
   $('#topo').innerHTML = `${marcaHtml('#/')}<p class="contexto"><b>${esc(contexto.nome)}</b><span>${esc(escolhido.perfil)}</span></p>`;
   document.documentElement.dataset.perfil = tipo;
+  if (escolhido.via_organizacao) faixaOrganizacao(escolhido, diretos);
 
-  estado = { casca, acesso: escolhido, ctx, nav };
+  estado = { casca, acesso, ctx, nav };
   window.addEventListener('hashchange', () => irPara(lerRota()));
   if (!location.hash || location.hash === '#/') history.replaceState(null, '', `#/${casca.inicial}`);
   await irPara(lerRota(), false);

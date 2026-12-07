@@ -27,6 +27,8 @@ export const PERFIS_TESTE = MODO === 'exemplo' ? [
   { perfil: 'Liderança', email: 'lideranca@exemplo.com.br', texto: 'Vê só a própria rede.' },
   { perfil: 'Partido', email: 'partido@exemplo.com.br', texto: 'Vê os números de cada candidatura do partido.' },
   { perfil: 'Frente', email: 'frente@exemplo.com.br', texto: 'Vê os números das candidaturas, sem partido.' },
+  { perfil: 'Financeiro', email: 'financeiro@exemplo.com.br', texto: 'Vê os gastos e registra os pagamentos.' },
+  { perfil: 'Plataforma', email: 'plataforma@exemplo.com.br', texto: 'Administra a plataforma e entra na Frente.' },
   { perfil: 'Primeiro acesso', email: 'novo@exemplo.com.br', texto: 'Entra com a senha inicial e troca a senha.' },
 ] : [];
 export const SENHA_TESTE = MODO === 'exemplo' ? 'exemplo-2026' : '';

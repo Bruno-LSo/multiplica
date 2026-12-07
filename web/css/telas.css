@@ -265,3 +265,84 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .slug { display: inline-block; max-width: 100%; }
 .crescimento .barra-dia:not(.zero) { cursor: pointer; }
 .crescimento .barra-dia:not(.zero):hover { background: var(--multiplica); }
+
+/* ---------- onda D: Mais, Organização e Plataforma ---------- */
+.saindo { opacity: 0.45; }
+.secao-topo .acoes { justify-content: flex-end; }
+.secao-topo:has(> h1) { flex-wrap: wrap; }
+
+/* senha inicial: aparece 1 vez, grande e copiável */
+.senha-inicial { display: grid; gap: var(--espaco-3); }
+.senha-caixa { padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--superficie-2); border: 1px solid var(--linha-forte); }
+.senha-caixa code { font: 600 20px/28px var(--mono); letter-spacing: 0.02em; overflow-wrap: anywhere; user-select: all; }
+
+/* valor em reais: o prefixo fica colado ao campo */
+.linha-campos.dinheiro { flex-wrap: nowrap; align-items: center; }
+.linha-campos.dinheiro .prefixo { flex: none; color: var(--tinta-3); font-family: var(--mono); }
+
+/* caixas de marcar em grade: 1 coluna no celular, 2 ou mais na tela larga */
+.caixas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 var(--espaco-4); }
+.caixas.permissoes { grid-template-columns: minmax(0, 1fr); }
+.permissao { display: flex; align-items: center; gap: var(--espaco-2); }
+.permissao .caixa { flex: 1; min-width: 0; }
+fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--espaco-2); }
+fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espaco-1); }
+
+/* perfis da equipe */
+.perfis { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.perfil-cartao { display: grid; gap: var(--espaco-2); align-content: start; }
+.perfil-cartao .cab, .meta-item .cab, .planilha-item .txt { display: grid; gap: 2px; min-width: 0; }
+.perfil-cartao .cab b, .meta-item .cab b { font: var(--t-subtitulo); }
+
+/* planilhas */
+.planilhas { display: grid; gap: var(--espaco-3); }
+.planilha-item { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); }
+.planilha-item .txt b { font: var(--t-subtitulo); }
+.planilha-item > .bt { flex: none; }
+@media (max-width: 520px) { .planilha-item { flex-direction: column; align-items: stretch; } }
+
+/* metas */
+.metas { display: grid; gap: var(--espaco-3); }
+.meta-item { display: grid; gap: var(--espaco-2); }
+
+/* prévia do convite ao lado do formulário na tela larga; embaixo no celular */
+.com-previa { display: grid; gap: var(--espaco-4); align-items: start; }
+@media (min-width: 1000px) { .com-previa { grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); } .com-previa > .previa-convite { position: sticky; top: var(--espaco-4); } }
+.previa-convite { display: grid; gap: var(--espaco-2); padding: var(--espaco-4); border-radius: var(--raio-g); border: 1px dashed var(--linha-forte); background: var(--fundo); min-width: 0; }
+.previa-convite .rotulo { font: var(--t-rotulo); text-transform: uppercase; color: var(--tinta-3); }
+.previa-corpo { display: grid; gap: var(--espaco-2); min-width: 0; overflow-wrap: anywhere; }
+.previa-corpo .chamou { font: var(--t-subtitulo); color: var(--abraco); }
+.previa-corpo .candidatura .nome-c { font: var(--t-titulo); }
+.previa-corpo .organizacao { color: var(--tinta-2); font-weight: 600; }
+.form-ajustes, .form-marca, .form-vinculo, .form-meta, .form-gasto, .form-equipe, .form-perfil, .form-org, .form-cenario, .form-candidatura, .form-acesso { display: grid; gap: var(--espaco-3); min-width: 0; }
+
+/* simular votos: 2 cenários lado a lado na tela larga, um embaixo do outro no celular */
+.comparar { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.lado-a-lado { display: grid; gap: var(--espaco-4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .lado-a-lado:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.resultado { display: grid; gap: var(--espaco-3); align-content: start; }
+.resultado h3 { font: var(--t-subtitulo); overflow-wrap: anywhere; }
+.resultado .grandes { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.resultado .grandes > div { display: grid; gap: 2px; min-width: 0; padding: var(--espaco-3); border-radius: var(--raio); background: var(--superficie-2); }
+.resultado dt { font: var(--t-legenda); color: var(--tinta-2); }
+.resultado dd { display: grid; min-width: 0; }
+.resultado .valor { font: var(--t-numero); font-variant-numeric: tabular-nums; }
+.resultado .medida { color: var(--tinta-2); }
+.resultado .base { font: var(--t-legenda); color: var(--tinta-3); }
+.linhas-partido { display: grid; gap: var(--espaco-2); }
+.linha-partido { display: grid; gap: var(--espaco-2); grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: end; }
+@media (max-width: 420px) { .linha-partido { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .linha-partido > .bt { grid-column: 1 / -1; } }
+
+/* plataforma */
+.acessos-alvo { display: grid; gap: var(--espaco-3); }
+.administradores .acoes { flex: none; }
+@media (max-width: 560px) { .administradores li { flex-direction: column; align-items: stretch; } }
+.escolha-acesso { display: grid; gap: var(--espaco-3); }
+.escolha-acesso .grade { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.cartao-acesso[aria-current="true"] { outline: 2px solid var(--multiplica); outline-offset: -2px; }
+
+/* candidatura aberta pela organização: a faixa fica fixa no alto */
+.faixa-via { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-2) var(--espaco-3);
+  padding: var(--espaco-2) var(--espaco-4); background: var(--superficie-2); border-bottom: 1px solid var(--linha-forte); }
+.faixa-via p { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 899px) { .faixa-via { top: 56px; } }

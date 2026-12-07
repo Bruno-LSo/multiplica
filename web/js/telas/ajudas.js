@@ -40,7 +40,7 @@ export const AJUDAS = {
   },
   candidaturas: {
     oque: 'Uma linha por candidatura ligada à organização, com os números de cada uma.',
-    como: 'Toque em um número para ver a soma por cidade. Nomes de pessoas não aparecem aqui.',
+    como: 'Toque em um número para ver a soma por cidade. Com Acesso total, Abrir candidatura entra nela e Voltar à organização traz você de volta.',
     exemplo: 'Caio Prado: 40 pessoas na rede, em 3 municípios.',
   },
   lista: {
@@ -87,5 +87,105 @@ export const AJUDAS = {
     oque: 'Links de equipe dão acesso ao app com um perfil. Quem entra por eles vira parte da equipe.',
     como: 'Escolha o perfil e mande o link só para quem vai trabalhar na campanha.',
     exemplo: 'equipe-renata com o perfil Liderança.',
+  },
+  equipe: {
+    oque: 'Quem entra no app da candidatura, com o perfil de cada pessoa. A senha não aparece aqui.',
+    como: 'Toque em Incluir pessoa. A senha inicial aparece 1 vez, para você copiar e repassar. Toque no nome para mudar o perfil, gerar senha nova ou desativar.',
+    exemplo: 'Lia Martins, Acesso total. Otávio Reis, Financeiro.',
+  },
+  perfis: {
+    oque: 'Cada perfil diz as telas que a pessoa abre e o que ela pode fazer.',
+    como: 'Toque em Criar perfil. Marque as telas e as permissões. Toque no ? de cada permissão para ler o que ela libera.',
+    exemplo: 'Financeiro: abre Início, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
+  },
+  gastosTotais: {
+    oque: 'O combinado é o valor acertado. O pago soma os pagamentos. A pagar é o combinado menos o pago.',
+    como: 'Toque em um total para ver a lista de gastos que soma o mesmo valor.',
+    exemplo: 'Combinado R$ 12.000,00, pago R$ 7.500,00, a pagar R$ 4.500,00.',
+  },
+  gastos: {
+    oque: 'Cada gasto da campanha, com o tipo, quem recebe e o saldo.',
+    como: 'Toque em Incluir gasto. Toque no gasto para registrar um pagamento, aprovar ou corrigir.',
+    exemplo: 'Impressão de santinhos, Gráfica Exemplo, R$ 3.000,00, a pagar R$ 1.000,00.',
+  },
+  gastosPessoa: {
+    oque: 'Os gastos somados por quem recebe e por tipo.',
+    como: 'Toque em uma linha para ver os gastos que formam o total.',
+    exemplo: 'Gráfica Exemplo: 2 gastos, R$ 5.000,00 combinados.',
+  },
+  cenarios: {
+    oque: 'Uma conta de votos para a eleição proporcional. Você diz as vagas, os votos de cada partido e a sua meta.',
+    como: 'Toque em Novo cenário e preencha os números. Escolha 2 cenários para comparar lado a lado. Número não informado aparece com um traço.',
+    exemplo: '94 vagas, 2.000.000 de votos válidos. O quociente eleitoral fica em 21.277 votos.',
+  },
+  aliados: {
+    oque: 'Quem apoia a candidatura e quantos votos essa pessoa pode trazer.',
+    como: 'Toque em Incluir aliado. Diga a base de votos e a força do apoio. Apoio forte leva 25% da base para a conta.',
+    exemplo: 'Vereador de Campinas, base de 8.000 votos, apoio forte: 2.000 votos na conta.',
+  },
+  planilhas: {
+    oque: 'As planilhas que o seu perfil pode baixar, com o que cada uma traz e quantas linhas tem.',
+    como: 'Toque em Baixar. O arquivo abre no Excel com acento, separado por ponto e vírgula, e mantém o zero à esquerda.',
+    exemplo: 'Pessoas: 160 linhas. O arquivo traz as mesmas 160 pessoas da lista.',
+  },
+  historico: {
+    oque: 'Quem fez o quê e quando, do mais novo ao mais antigo. Senha nunca aparece aqui.',
+    como: 'Filtre pela ação, pelo tipo e pelo período. Cada linha diz a ação numa frase.',
+    exemplo: 'Lia Martins incluiu o acesso de Otávio Reis, em 02/12 às 10:15.',
+  },
+  ajustes: {
+    oque: 'Os dados da candidatura e o texto do convite. A prévia ao lado mostra o convite como a pessoa vê.',
+    como: 'Mude o campo e toque em Gravar os ajustes. A prévia muda enquanto você digita.',
+    exemplo: 'Texto do convite: Venha construir esta campanha com a gente.',
+  },
+  metas: {
+    oque: 'Quantas pessoas a rede precisa ter até uma data, na candidatura, numa cidade ou na rede de uma pessoa.',
+    como: 'Toque em Incluir meta. A barra mostra quanto já foi feito. Toque no número para ver a lista que dá o mesmo total.',
+    exemplo: 'Campinas: 40 de 100 pessoas até 30/09.',
+  },
+  vinculo: {
+    oque: 'Liga esta candidatura a um Partido ou a uma Frente, com o convite que a organização mandou.',
+    como: 'Cole o endereço do convite da organização e toque em Entrar na organização.',
+    exemplo: 'O Partido Exemplo manda o convite. Depois de ligada, a candidatura aparece para o partido.',
+  },
+  convitesOrg: {
+    oque: 'O convite que liga uma candidatura que já existe a esta organização.',
+    como: 'Copie o link e mande a quem coordena a candidatura. A pessoa cola o link em Ajustes.',
+    exemplo: 'A candidatura de Caio Prado cola o link e passa a aparecer em Candidaturas.',
+  },
+  marca: {
+    oque: 'O que o convite da Frente mostra: a marca, o nome do responsável ou nada.',
+    como: 'Escolha a opção. A prévia ao lado muda na hora. Toque em Gravar a marca.',
+    exemplo: 'Marca: Frente Exemplo. O convite diz: Frente Exemplo convida você.',
+  },
+  plataformaNumeros: {
+    oque: 'Cada número soma todas as candidaturas da plataforma.',
+    como: 'Toque em um número para ver a lista por candidatura, com o mesmo total.',
+    exemplo: 'Pessoas na rede: 200. A lista mostra 160 da Renata e 40 do Caio.',
+  },
+  organizacoes: {
+    oque: 'Os Partidos e as Frentes da plataforma, com as candidaturas de cada um.',
+    como: 'Toque em Criar Frente ou Criar Partido. O primeiro acesso recebe a senha 1 vez. Desativar e suspender têm Desfazer.',
+    exemplo: 'Frente Exemplo, ativa, 1 candidatura.',
+  },
+  avulsas: {
+    oque: 'Candidaturas que não estão ligadas a nenhuma organização.',
+    como: 'Toque em Suspender ou Ativar. O aviso traz Desfazer por alguns segundos.',
+    exemplo: 'Candidatura Solo, ativa.',
+  },
+  administradores: {
+    oque: 'Quem administra a plataforma. A plataforma sempre tem 1 administrador ou mais.',
+    como: 'Toque em Incluir administrador. A senha inicial aparece 1 vez. O último administrador não sai.',
+    exemplo: '2 administradores. Tirar um deixa 1.',
+  },
+  acessosPlataforma: {
+    oque: 'Quem entra em cada organização e em cada candidatura.',
+    como: 'Digite o nome da organização ou da candidatura e toque na opção. Toque no nome da pessoa para gerar senha nova ou tirar o acesso.',
+    exemplo: 'Partido Exemplo: 2 acessos.',
+  },
+  historicoPlataforma: {
+    oque: 'O que aconteceu em toda a plataforma, do mais novo ao mais antigo.',
+    como: 'Filtre pela organização, pela candidatura, pela ação ou pelo período. Onde você não é membro, a linha mostra só a ação.',
+    exemplo: 'Frente Exemplo criada, em 01/12 às 09:00.',
   },
 };
