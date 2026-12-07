@@ -11,10 +11,13 @@ export const CAMPOS = [
   { campo: 'papel', nome: 'Papel', url: 'papel' },
   { campo: 'situacao', nome: 'Celular', url: 'celular' },
   { campo: 'rede', nome: 'Rede social', url: 'rede' },
-  { campo: 'chave', nome: 'Número', url: 'numero' },
+  { campo: 'chave', nome: 'Grupo', url: 'grupo' },
   { campo: 'fonte', nome: 'Fonte inicial', url: 'fonte' },
   { campo: 'indicado_por', nome: 'Indicada por', url: 'indicada' },
   { campo: 'link', nome: 'Link', url: 'link' },
+  { campo: 'entrada_de', nome: 'Entrada desde', url: 'desde' },
+  { campo: 'entrada_ate', nome: 'Entrada até', url: 'ate' },
+  { campo: 'sub_rede_de', nome: 'Rede de', url: 'rede_de' },
 ];
 export const PAPEIS = [['lideranca', 'Liderança'], ['apoiador', 'Apoiador'], ['coordenacao', 'Coordenação'], ['candidato', 'Candidatura']];
 export const SITUACOES = [['confirmado', 'Confirmado'], ['pendente', 'A confirmar']];
@@ -43,6 +46,7 @@ export function doEndereco(busca) {
 // "Cidade: Campinas". nomes: { campo: { valor: texto } } com o que a tela já sabe (nome da cidade, da região, da pessoa).
 export function rotulo(campo, valor, nomes = {}) {
   const c = CAMPOS.find((x) => x.campo === campo);
+  if (/^entrada_/.test(campo) && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return `${c.nome}: ${valor.slice(8)}/${valor.slice(5, 7)}/${valor.slice(0, 4)}`;
   const fixo = { papel: PAPEIS, situacao: SITUACOES }[campo]?.find(([v]) => v === valor)?.[1];
   return `${c ? c.nome : campo}: ${fixo || nomes[campo]?.[valor] || valor}`;
 }

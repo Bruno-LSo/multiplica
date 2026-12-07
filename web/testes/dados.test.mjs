@@ -11,7 +11,7 @@ import * as F from '../js/telas/filtros.js';
 import { textoQuemVe, linhaCandidatura, textoOrganizacao } from '../js/apresentacao.js';
 
 const MIGRACOES = new URL('../../banco/migracoes/', import.meta.url);
-const sql = readdirSync(MIGRACOES).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(new URL(f, MIGRACOES), 'utf8')).join('\n');
+const sql = readdirSync(MIGRACOES).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, MIGRACOES), 'utf8')).join('\n');
 
 /* ---------- mapa de erros ---------- */
 test('erros: todo código de erro das migrações tem mensagem de tela', () => {
@@ -132,22 +132,18 @@ test('limite de tempo: resposta que não chega vira "tempo"', async () => {
 });
 
 /* ---------- contrato contra as migrações ---------- */
+// a última definição vale (a migração mais nova troca a assinatura)
 const parametrosNoBanco = (nome) => {
-  const m = sql.match(new RegExp(`create or replace function multiplica\\.${nome}\\(([^)]*)\\)`, 'i'));
+  const m = [...sql.matchAll(new RegExp(`create or replace function multiplica\\.${nome}\\(([^)]*)\\)`, 'gi'))].at(-1);
   return m ? [...m[1].matchAll(/(p_[a-z_]+)/g)].map((x) => x[1]) : null;
 };
-const SECAO_8 = ['entrar', 'sair', 'conta_minha', 'senha_trocar'];
 test('contrato: cada função de dados.js tem o mesmo nome e os mesmos parâmetros nas migrações', () => {
   const diferentes = [];
   for (const [nome, params] of Object.entries(PARAMS)) {
-    if (SECAO_8.includes(nome)) continue;
     const banco = parametrosNoBanco(nome);
     if (JSON.stringify(banco) !== JSON.stringify(params)) diferentes.push(`${nome}: tela ${params} banco ${banco}`);
   }
   assert.deepEqual(diferentes, []);
-});
-test('contrato: as funções da seção 8 ainda não estão nas migrações (login próprio por outra frente)', () => {
-  assert.deepEqual(SECAO_8.filter((n) => parametrosNoBanco(n)), []);
 });
 test('contrato: as públicas da tela são as públicas do banco, mais entrar', () => {
   assert.deepEqual([...PUBLICAS].sort(), ['convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir']);
@@ -160,7 +156,7 @@ test('filtros: limpar tira vazio e campo desconhecido', () => {
 test('filtros: ida e volta pelo endereço', () => {
   const f = { texto: 'Ana Paula', municipio: '3509502', chave: 'novos_7d', rede: 'instagram' };
   const e = F.paraEndereco(f);
-  assert.equal(e, 'busca=Ana+Paula&cidade=3509502&rede=instagram&numero=novos_7d');
+  assert.equal(e, 'busca=Ana+Paula&cidade=3509502&rede=instagram&grupo=novos_7d');
   assert.deepEqual(F.doEndereco(e), f);
 });
 test('filtros: endereço com parâmetro estranho é ignorado', () => {
@@ -173,8 +169,10 @@ test('filtros: rótulo do chip usa o nome que a tela sabe', () => {
   assert.equal(F.rotulo('texto', 'ana'), 'Nome ou celular: ana');
 });
 test('filtros: todo campo da tela é aceito pelo filtro do banco (filtro_validar)', () => {
-  const m = sql.match(/if k not in \(([^)]*)\)/);
+  // a última definição de filtro_validar é a que vale (versão 4: entrada_de, entrada_ate, sub_rede_de)
+  const m = [...sql.matchAll(/if k not in \(('chave'[^)]*)\)/g)].at(-1);
   const aceitos = [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
+  assert.ok(aceitos.includes('sub_rede_de'));
   assert.deepEqual(F.CAMPOS.map((c) => c.campo).filter((c) => !aceitos.includes(c)), []);
 });
 

@@ -1,7 +1,8 @@
 /* web/js/entrar.js
    Entrada com o login próprio (PROJETO.md, 8.4, item 1): e-mail e senha, "Manter neste aparelho",
    troca obrigatória da senha inicial com a regra à vista, "Esqueci a senha" e a mensagem de sessão terminada.
-   Com mais de um acesso, a pessoa escolhe em cartões. "Perfis para testar" só existe no modo exemplo. */
+   Com mais de um acesso, a pessoa escolhe numa janela no centro; quem administra a plataforma vê a Plataforma.
+   "Perfis para testar" só existe no modo exemplo. */
 import dados from './dados.js';
 import { PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
@@ -9,8 +10,9 @@ import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
 import { campoTexto } from './campos/campo.js';
 import { normEmail, REGRA_SENHA, conferirSenha } from './regras.js';
+import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 
-export const CHAVE_ACESSO = 'multiplica.acesso';
+export { CHAVE_ACESSO };
 const raiz = $('#entrar');
 const pedido = new URLSearchParams(location.search);
 
@@ -143,7 +145,8 @@ function telaTrocarSenha({ atual = '', email = '' } = {}) {
 }
 
 async function depoisDeEntrar() {
-  const acessos = await dados.meus_acessos();
+  const [conta, todos] = await Promise.all([dados.conta_minha(), dados.meus_acessos()]);
+  const acessos = acessosDaConta(conta, todos);
   if (!acessos.length) {
     await dados.sair();
     throw new Error('Este login ainda não tem acesso a nenhuma candidatura nem organização. Peça o acesso a quem administra a sua equipe.');
@@ -154,31 +157,30 @@ async function depoisDeEntrar() {
 
 function ir(acesso) {
   sessionStorage.setItem(CHAVE_ACESSO, acesso.acesso);
+  sessionStorage.removeItem('multiplica.origem');
   location.href = 'app.html';
 }
 
+// mais de um acesso: a escolha abre numa janela; fechada, o botão abre de novo
 function telaEscolha(acessos) {
-  const sec = html('<section class="escolha"><h1 class="t-titulo">Onde você quer entrar</h1><p class="apoio">O seu login tem mais de um acesso. Escolha um. Você pode trocar depois, no menu.</p><div class="grade"></div></section>');
-  for (const a of acessos) {
-    const detalhe = a.tipo === 'organizacao' ? 'Organização' : a.cargo || 'Candidatura';
-    const b = html(`<button type="button" class="cartao-acesso"><span class="rotulo">${esc(a.perfil)}</span><b>${esc(a.nome)}</b><span>${esc(detalhe)}</span></button>`);
-    b.addEventListener('click', () => ir(a));
-    sec.querySelector('.grade').append(b);
-  }
+  const sec = html('<section class="escolha cartao"><h1 class="t-titulo">Você tem mais de um acesso</h1><p class="apoio">Escolha um acesso para entrar.</p></section>');
+  const escolher = html('<button type="button" class="bt cheio">Escolher o acesso</button>');
+  const abrirEscolha = () => escolherAcesso({ acessos, origem: escolher, aoEscolher: ir });
+  escolher.addEventListener('click', abrirEscolha);
   const sair = html('<button type="button" class="bt link">Sair e entrar com outro login</button>');
   sair.addEventListener('click', async () => { await dados.sair(); telaLogin(); });
-  sec.append(sair);
+  sec.append(escolher, sair);
   raiz.replaceChildren(topo(), sec);
-  sec.querySelector('h1').setAttribute('tabindex', '-1');
-  sec.querySelector('h1').focus();
+  abrirEscolha();
 }
 
 async function abrir() {
   if (dados.temSessao() && (pedido.has('trocar') || pedido.has('escolher'))) {
     try {
       // ?trocar=1: o app achou a senha inicial; ?escolher=1: o app pediu a troca de candidatura
-      if (pedido.has('trocar')) { const c = await dados.conta_minha(); if (c.trocar_senha) return telaTrocarSenha({ email: c.email }); }
-      return telaEscolha(await dados.meus_acessos());
+      const c = await dados.conta_minha();
+      if (pedido.has('trocar') && c.trocar_senha) return telaTrocarSenha({ email: c.email });
+      return telaEscolha(acessosDaConta(c, await dados.meus_acessos()));
     } catch { /* sessão terminou: volta ao login */ }
   }
   telaLogin();

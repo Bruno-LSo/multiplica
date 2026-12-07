@@ -14,10 +14,11 @@ const itemHtml = (d, classe) => d.chave
   ? `<a class="${classe}" href="#/${d.chave}" data-destino="${d.chave}"><span class="ic">${icone(d.icone || d.chave)}</span><span class="nome">${esc(d.nome)}</span></a>`
   : `<button type="button" class="${classe}"><span class="ic">${icone(d.icone)}</span><span class="nome">${esc(d.nome)}</span></button>`;
 
-function criarItem(m, classe) {
+// antes: o que roda antes da ação (o Mais fecha primeiro, para a ação poder abrir a própria janela)
+function criarItem(m, classe, antes = null) {
   if (m.criar) return m.criar(classe);
   const el = html(itemHtml(m, classe));
-  if (m.aoClicar) el.addEventListener('click', m.aoClicar);
+  el.addEventListener('click', (e) => { antes?.(); m.aoClicar?.(e); });
   return el;
 }
 
@@ -35,8 +36,7 @@ export function Navegacao({ destinos, mais, contexto }) {
     const lista = html('<div class="mais-lista"></div>');
     const j = abrirJanela({ titulo: 'Mais', estreita: true, conteudo: lista, origem: e.currentTarget });
     for (const m of mais) {
-      const el = criarItem(m, 'bt sec cheio');
-      if (!m.criar) el.addEventListener('click', () => j.fechar());
+      const el = criarItem(m, 'bt sec cheio', () => j.fechar());
       lista.append(el);
     }
   });

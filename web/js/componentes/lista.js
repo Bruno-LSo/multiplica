@@ -3,17 +3,19 @@
    filtros visíveis e removíveis, "4 de 11" só com filtro ativo, paginação.
    fonte(filtroExtra, pagina) devolve { total, total_sem_filtro, pagina, paginas, linhas, soma? }.
    colunas: [{ campo, nome, num?, principal?, formato?(linha) }].
-   filtros: [{ campo, nome, opcoes: [[valor, texto]] }] mais a busca por nome, sempre presente.
+   filtros: [{ campo, nome, opcoes: [[valor, texto]] }] mais a busca por nome (busca: false tira a busca).
    acoes: [{ rotulo, executar(linhasMarcadas) }]. Sem acoes, a lista não tem seleção.
    medida: [singular, plural]. conta: 'linhas' ou 'soma' (lista de cidades com a soma de pessoas).
+   somaTexto(n): texto da soma em outra unidade (reais).
    inicial: filtros que já chegam ligados (do endereço). aoMudar(filtros): avisa a tela para guardar no endereço.
    aoAbrir(linha, botao): o nome vira botão que abre a ficha. rotuloFiltro(campo, valor): texto do filtro ativo.
+   Os filtros que não cabem na largura ficam atrás de "Mais filtros", com a contagem dos ativos.
    O elemento devolvido tem recarregar(), para depois de gravar uma ação. */
 import { esc, fNum, html, novoId, anunciar } from '../util.js';
 import { Estado } from './estado.js';
 
 export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pessoa', 'pessoas'], medidaSoma = null, chaveLinha = 'id',
-  inicial = {}, aoMudar = null, aoAbrir = null, rotuloFiltro = null, rotuloBusca = 'Buscar pelo nome' }) {
+  inicial = {}, aoMudar = null, aoAbrir = null, rotuloFiltro = null, rotuloBusca = 'Buscar pelo nome', busca: comBusca = true, somaTexto = null }) {
   const id = novoId('lista');
   const raiz = html(`<div class="lista" id="${id}"></div>`);
   const st = { extra: { ...inicial }, pagina: 1, marcadas: new Map(), resposta: null };
@@ -21,14 +23,48 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
 
   const resumo = html('<div class="lista-resumo" aria-live="polite"></div>');
   const caixaFiltros = html(`<form class="filtros" role="search"><div class="campo"><label for="${id}-busca">${esc(rotuloBusca)}</label><input id="${id}-busca" type="search" autocomplete="off"></div></form>`);
+  // lista sem busca por texto (histórico): o banco não filtra por nome
+  if (!comBusca) caixaFiltros.firstElementChild.hidden = true;
   for (const f of filtros) {
     caixaFiltros.append(html(`<div class="campo"><label for="${id}-${f.campo}">${esc(f.nome)}</label><select id="${id}-${f.campo}" data-campo="${f.campo}"><option value="">${esc(f.todos || 'Todas')}</option>${f.opcoes.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`));
   }
+  const maisBt = html(`<button type="button" class="bt sec mais-filtros-bt" aria-expanded="false" aria-controls="${id}-mais" hidden>Mais filtros</button>`);
+  const maisCaixa = html(`<div class="filtros filtros-mais" id="${id}-mais" hidden></div>`);
+  caixaFiltros.append(maisBt);
+  maisBt.addEventListener('click', () => { const abrir = maisCaixa.hidden; maisCaixa.hidden = !abrir; maisBt.setAttribute('aria-expanded', String(abrir)); });
+  // mesmo evento de mudança para os filtros que estão atrás de "Mais filtros"
+  maisCaixa.addEventListener('change', (e) => { if (e.target.dataset.campo) mudarFiltro(e.target.dataset.campo, e.target.value); });
   const chips = html('<div class="chips" aria-label="Filtros ativos"></div>');
   const corpo = html('<div class="lista-corpo"></div>');
   const barra = html('<div class="barra-acao" hidden><span class="quantas" aria-live="polite"></span></div>');
   const paginas = html(`<nav class="paginas" aria-label="Páginas"><button type="button" class="bt sec" data-p="-1">Anterior</button><span class="t-legenda"></span><button type="button" class="bt sec" data-p="1">Próxima</button></nav>`);
-  raiz.append(resumo, caixaFiltros, chips, corpo, barra, paginas);
+  raiz.append(resumo, caixaFiltros, maisCaixa, chips, corpo, barra, paginas);
+
+  // põe na linha os filtros que cabem; o resto vai para "Mais filtros"
+  const camposSelect = () => [...caixaFiltros.querySelectorAll('.campo:has(select)'), ...maisCaixa.querySelectorAll('.campo')];
+  const contarMais = () => {
+    const n = [...maisCaixa.querySelectorAll('select')].filter((x) => x.value).length;
+    maisBt.textContent = n ? `Mais filtros: ${n} ${n === 1 ? 'ativo' : 'ativos'}` : 'Mais filtros';
+  };
+  function arrumar() {
+    if (!raiz.isConnected || !raiz.offsetWidth) return;
+    const todos = camposSelect();
+    for (const c of todos) caixaFiltros.insertBefore(c, maisBt);
+    maisBt.hidden = true;
+    const primeiro = [...caixaFiltros.children].find((e) => !e.hidden);
+    const quebrou = (el) => el.offsetTop > primeiro.offsetTop + 4;
+    if (todos.some(quebrou)) {
+      maisBt.hidden = false;
+      const naLinha = [...todos];
+      while (naLinha.length && (quebrou(maisBt) || naLinha.some(quebrou))) maisCaixa.prepend(naLinha.pop());
+    }
+    if (!maisCaixa.children.length) { maisCaixa.hidden = true; maisBt.setAttribute('aria-expanded', 'false'); }
+    contarMais();
+  }
+  let largura = 0;
+  if (filtros.length && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== largura) { largura = w; requestAnimationFrame(arrumar); } }).observe(raiz);
+  }
 
   for (const a of acoes) {
     const b = html(`<button type="button" class="bt">${esc(a.rotulo)}</button>`);
@@ -53,14 +89,16 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   function mudarFiltro(campo, valor) {
     if (valor) st.extra[campo] = valor; else delete st.extra[campo];
     st.pagina = 1;
+    contarMais();
     aoMudar?.({ ...st.extra });
     carregar();
   }
   function limparFiltros() {
     st.extra = {};
     busca.value = '';
-    caixaFiltros.querySelectorAll('select').forEach((s) => { s.value = ''; });
+    raiz.querySelectorAll('.filtros select').forEach((s) => { s.value = ''; });
     st.pagina = 1;
+    contarMais();
     aoMudar?.({});
     carregar();
   }
@@ -77,14 +115,15 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     const total = ativos().length
       ? `<span class="total" data-total="${n}">${fNum.format(n)}</span><span>de ${fNum.format(r.total_sem_filtro)} ${nomeMedida(r.total_sem_filtro)}</span>`
       : `<span class="total" data-total="${n}">${fNum.format(n)}</span><span>${nomeMedida(n)}</span>`;
-    const soma = medidaSoma && r.soma != null ? `<span class="apoio" data-soma="${r.soma}">${fNum.format(r.soma)} ${r.soma === 1 ? medidaSoma[0] : medidaSoma[1]} no total</span>` : '';
+    const soma = somaTexto && r.soma != null ? `<span class="apoio" data-soma="${r.soma}">${esc(somaTexto(r.soma))}</span>`
+      : medidaSoma && r.soma != null ? `<span class="apoio" data-soma="${r.soma}">${fNum.format(r.soma)} ${r.soma === 1 ? medidaSoma[0] : medidaSoma[1]} no total</span>` : '';
     resumo.innerHTML = total + soma;
     chips.innerHTML = '';
     for (const [campo, valor] of ativos()) {
       const c = html(`<span class="chip">${esc(textoFiltro(campo, valor))}<button type="button" aria-label="Tirar o filtro ${esc(textoFiltro(campo, valor))}">×</button></span>`);
       c.querySelector('button').addEventListener('click', () => {
         if (campo === 'texto') busca.value = '';
-        const sel = caixaFiltros.querySelector(`[data-campo="${campo}"]`);
+        const sel = raiz.querySelector(`.filtros [data-campo="${campo}"]`);
         if (sel) sel.value = '';
         mudarFiltro(campo, '');
       });
@@ -152,11 +191,13 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   return raiz;
 }
 
-// Fonte local para listas que chegam inteiras (municípios de mapa_dados): busca por nome e páginas de 20.
+// Fonte local para listas que chegam inteiras (municípios de mapa_dados, equipe): busca por nome, filtro por campo e páginas de 20.
 export function fonteLocal(linhas, porPagina = 20) {
   return async (extra, pagina) => {
     const q = (extra.texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const achadas = q ? linhas.filter((l) => l.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q)) : linhas;
+    let achadas = q ? linhas.filter((l) => String(l.nome ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q)) : linhas;
+    // os outros filtros comparam o valor do campo da linha
+    for (const [k, v] of Object.entries(extra)) if (k !== 'texto' && v !== '') achadas = achadas.filter((l) => String(l[k]) === String(v));
     const paginas = Math.max(1, Math.ceil(achadas.length / porPagina));
     const p = Math.min(Math.max(1, pagina), paginas);
     return { total: achadas.length, total_sem_filtro: linhas.length, pagina: p, paginas, soma: achadas.reduce((s, l) => s + (l.valor || 0), 0),

@@ -62,10 +62,13 @@ export function mascaraCelular(paisIso, entrada) {
   return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
 }
 
-// Celular gravado (+5519...) como a pessoa lê: +55 (19) 9 0932-1030. Outro país fica como veio.
-export function celularVisivel(gravado) {
+// Celular gravado como a pessoa lê. Brasil: (19) 90932-1030. Outro país: +DDI e o número, com o DDI da lista de países.
+export function celularVisivel(gravado, paises = []) {
   const t = String(gravado || '');
-  return /^\+55\d{11}$/.test(t) ? `+55 ${mascaraCelular('BR', t.slice(3))}` : t;
+  if (/^\+55\d{11}$/.test(t)) return `(${t.slice(3, 5)}) ${t.slice(5, 10)}-${t.slice(10)}`;
+  if (!/^\+\d{5,15}$/.test(t)) return t;
+  const ddi = paises.map((p) => String(p.ddi)).filter((d) => t.startsWith('+' + d)).sort((a, b) => b.length - a.length)[0];
+  return ddi ? `+${ddi} ${t.slice(ddi.length + 1)}` : t;
 }
 
 /* ---------- e-mail ---------- */
@@ -198,3 +201,22 @@ export function conferirSenha(s, email = '') {
   if (email && s.toLowerCase() === email.toLowerCase()) return 'senha_igual_email';
   return '';
 }
+
+// reais: a pessoa digita só números e o campo mostra 1.250,50 (os 2 últimos são os centavos). Grava o número 1250.5.
+export function mascaraReais(entrada) {
+  const d = digitos(entrada).replace(/^0+(?=\d)/, '').slice(0, 11);
+  if (!d) return '';
+  const c = d.padStart(3, '0');
+  return `${Number(c.slice(0, -2)).toLocaleString('pt-BR')},${c.slice(-2)}`;
+}
+export function normReais(entrada, { zero = false } = {}) {
+  const d = digitos(entrada);
+  if (!d) return { erro: 'Digite o valor em reais.' };
+  const v = Number(d) / 100;
+  if (!zero && v <= 0) return { erro: 'O valor precisa ser maior que zero.' };
+  return { valor: v, rotulo: `R$ ${mascaraReais(d)}` };
+}
+
+// número inteiro com ponto de milhar enquanto digita: 2400000 vira 2.400.000
+export const mascaraInteiro = (entrada) => { const d = digitos(entrada).replace(/^0+(?=\d)/, '').slice(0, 12); return d ? Number(d).toLocaleString('pt-BR') : ''; };
+export const lerInteiro = (entrada) => { const d = digitos(entrada); return d ? Number(d) : null; };

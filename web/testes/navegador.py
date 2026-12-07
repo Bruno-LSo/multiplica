@@ -6,6 +6,8 @@
 # inicial, sessão terminada); cada número abre a lista com o total igual; Pessoas (Lista, filtros, páginas, ação em
 # volume com Desfazer, ficha, Quem trouxe quem, Lideranças, Pedidos); Mapa (indicador, toque, lista da cidade,
 # Regiões); Convites (endereço livre, em uso, inválido, reservado, criar, desativar); Partido e Frente; estados;
+# onda D: Equipe (senha 1 vez e fora da lista, do histórico, da planilha), Gastos, Simular, Planilhas, Histórico,
+# Ajustes, a organização que abre a candidatura e volta, Frente sem partido nem número, Plataforma;
 # alvo de toque, teclado e movimento.
 import json
 import re
@@ -74,6 +76,14 @@ def total_da_janela(pg):
     return total, (int(soma.get_attribute("data-soma")) if soma.count() else None)
 
 
+def filtro_da_lista(lista, rotulo):
+    # o filtro pode estar atrás de "Mais filtros": abre antes de usar
+    sel = lista.get_by_label(rotulo, exact=True)
+    if not sel.is_visible():
+        lista.locator(".mais-filtros-bt").click()
+    return sel
+
+
 def fechar_janela(pg):
     pg.locator("dialog.janela[open]").last.get_by_role("button", name="Fechar").click()
     pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
@@ -132,6 +142,11 @@ def teste_convite(b):
     pg.locator(".rede-linha").nth(1).get_by_role("button", name="Tirar").click()
     pg.locator("form button[type=submit]").click()
     caso("autorização do cadastro é obrigatória", "marque a autorização" in pg.locator(".erro-form").inner_text())
+    # item 5 da onda D: "Ler o texto" na mesma linha da autorização, logo depois do texto
+    linha = pg.evaluate("""() => [...document.querySelectorAll('.autorizacao')].map((l) => {
+      const t = l.querySelector('[id$=-t]').getBoundingClientRect(), b = l.querySelector('.ler').getBoundingClientRect();
+      return b.top < t.bottom && b.bottom > t.top && b.left >= t.right - 1 && b.left - t.right < 24; })""")
+    caso("'Ler o texto' na mesma linha da autorização, logo depois", linha and all(linha), str(linha))
     pg.get_by_role("button", name="Ler o texto").first.click()
     caso("'Ler o texto' abre a janela do termo", pg.locator("dialog.janela[open]").count() == 1)
     pg.keyboard.press("Escape")
@@ -406,7 +421,7 @@ def teste_inicio_total(b):
         certos += total_da_janela(pg)[0] == esperado
         itens += 1
         fechar_janela(pg)
-    for bt in pg.locator(".linhas-simples .bt").all()[:3]:
+    for bt in pg.locator(".secao", has=pg.locator("h2", has_text="Fontes que mais cresceram")).locator(".linhas-simples .bt").all()[:3]:
         esperado = numero_do_texto(bt.inner_text())
         bt.click()
         obtido = total_da_janela(pg)[0]
@@ -416,6 +431,32 @@ def teste_inicio_total(b):
             print(f"   fonte {bt.inner_text()}: lista {obtido}")
         fechar_janela(pg)
     caso(f"Acesso total: ações e fontes abrem a lista com o total igual ({certos} de {itens})", itens > 0 and certos == itens)
+    # cada dia do crescimento abre quem entrou no dia, com o total igual
+    cresc = pg.locator("figure.crescimento")
+    cresc.locator("summary", has_text="Ver os dias").click()
+    certos, itens = 0, 0
+    for bt in cresc.locator("[data-dia]").all()[:4]:
+        esperado = numero_do_texto(bt.inner_text())
+        bt.click()
+        obtido = total_da_janela(pg)[0]
+        certos += obtido == esperado
+        itens += 1
+        fechar_janela(pg)
+    caso(f"Crescimento: cada dia abre a lista com o total igual ({certos} de {itens})", itens > 0 and certos == itens)
+    barra = cresc.locator(".barra-dia:not(.zero)").last
+    esperado = int(re.search(r": (\d+) entrada", barra.get_attribute("title")).group(1))
+    barra.click()
+    caso("Crescimento: a barra do dia abre a lista com o total igual", total_da_janela(pg)[0] == esperado)
+    # ficha aberta da lista na janela: troca o conteúdo da mesma janela, com "Voltar à lista"
+    d = pg.locator("dialog.janela[open]")
+    nome = d.locator("tbody .linha-abrir").first.inner_text()
+    d.locator("tbody .linha-abrir").first.click()
+    d.locator(".ficha-dados").wait_for()
+    caso("Ficha da lista na janela: 1 janela só, com 'Voltar à lista'", pg.locator("dialog.janela").count() == 1
+         and d.get_by_role("button", name="Voltar à lista").is_visible() and d.locator("h2:visible").inner_text() == nome)
+    d.get_by_role("button", name="Voltar à lista").click()
+    caso("Voltar à lista: a lista volta na mesma janela", d.locator("[data-total]").is_visible() and pg.locator("dialog.janela").count() == 1)
+    fechar_janela(pg)
     pg.locator(".fazer li").first.get_by_role("button").click()
     pg.wait_for_url(re.compile(r"visao=pedidos"))
     esperar_tela(pg)
@@ -476,20 +517,24 @@ def teste_pessoas(b):
     lista = pg.locator(".conteudo .lista")
     lista.locator("[data-total]").wait_for()
     total = int(lista.locator("[data-total]").get_attribute("data-total"))
-    caso("Lista: filtros visíveis (busca, região, cidade, celular, papel, rede social, número)",
-         all(lista.get_by_label(n, exact=True).count() == 1 for n in ("Buscar por nome ou celular", "Região", "Cidade", "Celular", "Papel", "Rede social", "Número")))
+    caso("Lista: filtros visíveis (busca, região, cidade, celular, papel, rede social, grupo)",
+         all(lista.get_by_label(n, exact=True).count() == 1 for n in ("Buscar por nome ou celular", "Região", "Cidade", "Celular", "Papel", "Rede social", "Grupo")))
     caso("Lista: páginas de 50", "Página 1 de" in lista.locator(".paginas").inner_text() and lista.locator("tbody tr").count() == 50)
     lista.get_by_role("button", name="Próxima").click()
     pg.wait_for_function("document.querySelector('.conteudo .paginas span').textContent.startsWith('Página 2')")
     caso("Lista: Próxima leva à página 2", True)
-    lista.get_by_label("Cidade", exact=True).select_option(label="Campinas - SP")
+    caso("Lista: filtros que não cabem ficam atrás de 'Mais filtros'", lista.locator(".mais-filtros-bt").is_visible() and lista.locator(".filtros-mais .campo").count() > 0)
+    filtro_da_lista(lista, "Cidade").select_option(label="Campinas - SP")
     pg.wait_for_function(r"/de \d/.test(document.querySelector('.conteudo .lista-resumo').innerText)")
     caso("Lista: filtro de cidade vai para o endereço", "cidade=3509502" in pg.url, pg.url)
     caso("Lista: chip da cidade", "Cidade: Campinas - SP" in lista.locator(".chips").inner_text())
-    lista.get_by_label("Celular", exact=True).select_option("pendente")
+    filtro_da_lista(lista, "Celular").select_option("pendente")
     lista.locator("[data-total]").wait_for()
     pg.wait_for_timeout(300)
     pendentes = int(lista.locator("[data-total]").get_attribute("data-total"))
+    mais = [f for f in ("Cidade", "Celular") if lista.locator(".filtros-mais").get_by_label(f, exact=True).count()]
+    caso("Lista: 'Mais filtros' mostra quantos filtros dele estão ativos",
+         not mais or lista.locator(".mais-filtros-bt").inner_text() == f"Mais filtros: {len(mais)} {'ativo' if len(mais) == 1 else 'ativos'}", lista.locator(".mais-filtros-bt").inner_text())
     caso("Lista: 2 filtros mostram 'x de y'", f"de {total}" in lista.locator(".lista-resumo").inner_text().replace(".", ""), lista.locator(".lista-resumo").inner_text())
     caso("Visão troca sem recarregar a página", pg.evaluate("window.marca === 1"))
     lista.locator("tbody input[type=checkbox]").nth(0).check()
@@ -514,7 +559,7 @@ def teste_pessoas(b):
     caso("Ficha: 'Abrir no WhatsApp' em nova aba", wa.get_attribute("target") == "_blank" and wa.get_attribute("href").startswith("https://wa.me/"))
     caso("Ficha: trilha de quem trouxe", f.locator(".trilha li").count() >= 2)
     cel = f.locator(".ficha-dados").inner_text()
-    caso("Ficha: celular com DDD e hífen", re.search(r"\+55 \(\d{2}\) 9 \d{4}-\d{4}", cel) is not None, cel[:80])
+    caso("Ficha: celular do Brasil no formato (19) 90932-1030", re.search(r"(?<!\+55 )\(\d{2}\) 9\d{4}-\d{4}", cel) is not None and "+55" not in cel, cel[:80])
     caso("Ficha: autorizações e contatos", "Autorizações" in f.inner_text() and "Contatos feitos" in f.inner_text())
     f.get_by_role("button", name="Registrar contato feito").click()
     e = pg.locator("dialog.janela[open]").last
@@ -554,18 +599,26 @@ def teste_pessoas(b):
     # Lideranças
     pg.locator(".visao", has_text="Lideranças").click()
     pg.locator(".conteudo table.tabela tbody tr").first.wait_for()
-    redes_lider = [int(x.replace(".", "")) for x in pg.locator(".conteudo tbody td[data-rotulo='Na rede'] button").all_inner_texts()]
-    caso("Lideranças: em ordem de rede", redes_lider == sorted(redes_lider, reverse=True) and len(redes_lider) > 0, str(redes_lider[:6]))
+    num_col = lambda rot: [int(x.replace(".", "")) for x in pg.locator(f".conteudo tbody td[data-rotulo='{rot}'] button").all_inner_texts()]
+    novos_lider, redes_lider = num_col("Entraram em 14 dias"), num_col("Na rede")
+    pares = list(zip(novos_lider, redes_lider))
+    caso("Lideranças: as mais ativas primeiro (entradas em 14 dias, depois a rede)", pares == sorted(pares, reverse=True) and len(pares) > 0, str(pares[:6]))
     pg.set_viewport_size({"width": 390, "height": 844})
-    pg.wait_for_function("getComputedStyle(document.querySelector('.conteudo tbody td.num'), '::before').content.includes('Na rede')")
+    pg.wait_for_function("getComputedStyle(document.querySelector('.conteudo tbody td.num'), '::before').content.includes('Entraram em 14 dias')")
     fontes_rotulo = pg.evaluate("[...document.querySelectorAll('.conteudo tbody td.num')].map((td) => getComputedStyle(td, '::before').fontFamily.split(',')[0])")
     pg.set_viewport_size({"width": 1366, "height": 900})
     caso("Lideranças no celular: rótulo do número na fonte do texto, não na mono", fontes_rotulo and all("Mono" not in f for f in fontes_rotulo), str(fontes_rotulo[:2]))
     primeiro = pg.locator(".conteudo tbody tr").first
     nome_l = primeiro.locator(".linha-abrir").inner_text()
-    primeiro.locator("td[data-rotulo='Na rede'] button").click()
+    certos = 0
+    for rot, esperado in (("Na rede", redes_lider[0]), ("Entraram em 14 dias", novos_lider[0])):
+        primeiro.locator(f"td[data-rotulo='{rot}'] button").click()
+        certos += total_da_janela(pg)[0] == esperado
+        fechar_janela(pg)
+    caso("Lideranças: cada número abre a lista com o total igual (rede e entradas em 14 dias)", certos == 2)
+    primeiro.get_by_role("button", name="Ver a rede").click()
     pg.wait_for_selector(".no-aberto")
-    caso("Lideranças: o número abre a sub-rede", pg.locator(".caminho [aria-current]").inner_text() == nome_l
+    caso("Lideranças: 'Ver a rede' abre a sub-rede na árvore", pg.locator(".caminho [aria-current]").inner_text() == nome_l
          and pg.locator(".no-aberto dd").nth(1).inner_text().replace(".", "") == str(redes_lider[0]))
     # Pedidos
     pg.locator(".visao", has_text="Pedidos").click()
@@ -666,12 +719,20 @@ def teste_convites(b):
     secoes = pg.locator(".conteudo h2").all_inner_texts()
     caso("Convites: link da campanha, nomeados e equipe", secoes == ["Link da campanha", "Links nomeados", "Links de equipe"], str(secoes))
     c = pg.locator(".link-cartao", has_text="feira-de-campinas")
-    esperado = numero_do_texto(c.locator(".num-bt").inner_text())
-    c.locator(".num-bt").click()
+    esperado = numero_do_texto(c.locator(".mini-numeros .num-bt").inner_text())
+    c.locator(".mini-numeros .num-bt").click()
     caso("Convites: cadastros abre as pessoas do link com o total igual", total_da_janela(pg)[0] == esperado)
     fechar_janela(pg)
     c.locator("summary", has_text="Ver por dia").click()
     caso("Convites: visitas e cadastros por dia", c.locator("table tbody tr").count() > 0)
+    certos, itens = 0, 0
+    for bt in c.locator("[data-dia]").all()[:3]:
+        esperado = numero_do_texto(bt.inner_text())
+        bt.click()
+        certos += total_da_janela(pg)[0] == esperado
+        itens += 1
+        fechar_janela(pg)
+    caso(f"Convites: o cadastro de cada dia abre a lista com o total igual ({certos} de {itens})", itens > 0 and certos == itens)
     pg.get_by_role("button", name="Criar link").click()
     j = pg.locator("dialog.janela[open]")
     j.get_by_label("Nome do link").press_sequentially("Festa do Bairro")
@@ -699,6 +760,14 @@ def teste_convites(b):
     card.get_by_role("button", name="Desativar").click()
     pg.locator(".aviso").last.get_by_role("button", name="Desfazer").click()
     caso("desativar com Desfazer: o link continua ativo", card.get_by_role("button", name="Desativar").is_enabled())
+    card.get_by_role("button", name="Desativar").click()
+    pg.wait_for_selector("details.desativados .link-cartao:has-text('festa-do-bairro')", state="attached", timeout=12000)
+    parado = pg.locator("details.desativados .link-cartao", has_text="festa-do-bairro")
+    pg.locator("details.desativados summary").click()
+    caso("link desativado vai para Links desativados, com 'Reativar'", parado.get_by_role("button", name="Reativar").is_visible())
+    parado.get_by_role("button", name="Reativar").click()
+    pg.wait_for_function("!document.querySelector('details.desativados')?.innerText.includes('festa-do-bairro')")
+    caso("Reativar: o link volta aos ativos", pg.locator(".link-cartao:not(.parado)", has_text="festa-do-bairro").get_by_role("button", name="Desativar").count() == 1)
     pg.get_by_role("button", name="Criar link").click()
     j = pg.locator("dialog.janela[open]")
     j.get_by_text("Equipe: dá acesso").click()
@@ -729,9 +798,9 @@ def teste_lideranca(b):
     pg.goto(apoio.BASE + "app.html#/gastos")
     pg.wait_for_selector("[data-estado=sem-permissao]")
     caso("Liderança em Gastos: estado sem permissão", True)
-    pg.goto(apoio.BASE + "app.html#/planilhas")
-    pg.wait_for_selector("[data-estado=vazio]")
-    caso("Planilhas: estado vazio com o nome certo", pg.locator(".conteudo h1").inner_text() == "Planilhas")
+    ir(pg, "planilhas")
+    qual = pg.locator("li[data-planilha]").evaluate_all("(l) => l.map((e) => e.dataset.planilha)")
+    caso("Liderança em Planilhas: só as planilhas da própria rede", "pessoas" in qual and not {"equipe", "gastos", "historico"} & set(qual), str(qual))
     pg.locator(".barra [data-mais]").click()
     caso("Mais abre em janela no centro", pg.locator("dialog.janela[open] h2").inner_text() == "Mais")
     fechar_janela(pg)
@@ -785,9 +854,395 @@ def teste_estados(b):
     pg.wait_for_selector("[data-estado=carregando]")
     caso("estado carregando no formato da tela", pg.locator("[data-estado=carregando] .bloco").count() >= 4)
     apoio.falhar(pg)
-    for destino, nome in (("equipe", "Equipe"), ("gastos", "Gastos"), ("simular", "Simular votos"), ("historico", "Histórico"), ("ajustes", "Ajustes")):
+    # as telas do Mais: erro com Tentar de novo, carregando no formato da tela
+    for destino, nome, funcao in (("equipe", "Equipe", "equipe_listar"), ("gastos", "Gastos", "gasto_listar"), ("simular", "Simular votos", "cenario_listar"),
+                                  ("planilhas", "Planilhas", "planilha"), ("historico", "Histórico", "historico_listar"), ("ajustes", "Ajustes", "campanha_abrir")):
+        if funcao != "planilha":
+            apoio.falhar(pg, **{funcao: "servidor"})
+            pg.goto(apoio.BASE + "app.html#/" + destino); pg.reload()
+            pg.wait_for_selector("[data-estado=erro]")
+            caso(f"{nome}: estado de erro com o nome certo", pg.locator(".conteudo h1").inner_text() == nome and pg.get_by_role("button", name="Tentar de novo").count() == 1)
+            apoio.falhar(pg, **{funcao: "segurar"})
+            pg.reload()
+            pg.wait_for_selector("[data-estado=carregando]")
+            caso(f"{nome}: estado carregando", pg.locator("[data-estado=carregando]").count() == 1)
+            apoio.falhar(pg)
         ir(pg, destino)
-        caso(f"{nome}: estado vazio com o nome certo", pg.locator(".conteudo h1").inner_text() == nome and pg.locator("[data-estado=vazio]").count() == 1)
+        caso(f"{nome}: a tela abre com o título", pg.locator(".conteudo h1").first.inner_text() == nome and pg.locator("[data-estado]").count() == 0)
+    ctx.close()
+    # vazio: a candidatura nova não tem gasto, cenário nem histórico
+    ctx, pg = nova_pagina(b, 1366, 900)
+    pg.goto(apoio.BASE + "entrar.html")
+    pg.get_by_label("E-mail").fill("solo@exemplo.com.br"); pg.locator("#senha").fill("exemplo-2026"); pg.locator("#entrar-ok").click()
+    esperar_tela(pg)
+    for destino, nome in (("gastos", "Gastos"), ("simular", "Simular votos"), ("historico", "Histórico")):
+        ir(pg, destino)
+        pg.wait_for_timeout(300)
+        caso(f"{nome}: estado vazio com o que fazer", pg.locator("[data-estado=vazio]").count() == 1, pg.locator(".conteudo").inner_text()[:80])
+    ctx.close()
+    # sem permissão: o Financeiro não abre Equipe; a Liderança não abre Gastos
+    for perfil, destino in (("Financeiro", "equipe"), ("Liderança", "gastos")):
+        ctx, pg = nova_pagina(b, 1366, 900)
+        entrar(pg, perfil)
+        ir(pg, destino)
+        caso(f"{perfil}: {destino} mostra sem permissão", pg.locator("[data-estado=sem-permissao]").count() == 1)
+        caso(f"{perfil}: {destino} fora do menu", pg.locator(f".menu a[data-destino={destino}]").count() == 0)
+        ctx.close()
+
+
+# ---------- onda D: Mais ----------
+def senha_da_janela(pg):
+    d = pg.locator("dialog.janela[open]").last
+    d.locator(".senha-caixa code").wait_for()
+    return d.locator(".senha-caixa code").inner_text().strip()
+
+
+def concluir_senha(pg):
+    # Concluir fecha a senha; a janela de onde ela saiu (a ficha do acesso) pode continuar aberta
+    pg.locator("dialog.janela[open]").last.get_by_role("button", name="Concluir").click()
+    pg.wait_for_function("!document.querySelector('.senha-caixa')")
+    if pg.locator("dialog.janela[open]").count():
+        fechar_janela(pg)
+
+
+def baixar_planilha(pg, qual):
+    with pg.expect_download() as d:
+        pg.locator(f"li[data-planilha={qual}] button", has_text="Baixar").click()
+    return Path(d.value.path()).read_bytes().decode("utf-8")
+
+
+def teste_equipe(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "equipe")
+    pg.get_by_role("button", name="Incluir pessoa").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Nome completo").fill("Teste Senha Unica")
+    d.get_by_label("E-mail", exact=True).fill("senha.unica@exemplo.com.br")
+    d.get_by_role("button", name="Incluir", exact=True).click()
+    senha = senha_da_janela(pg)
+    caso("Equipe: senha inicial aparece com Copiar a senha", bool(re.fullmatch(r"[a-z]+-[a-z]+-\d{4}", senha)) and d.get_by_role("button", name="Copiar a senha").count() == 1, senha[:3] + "...")
+    caso("Equipe: aviso de repassar por canal seguro", "Ela aparece só agora" in d.inner_text())
+    concluir_senha(pg)
+    pg.wait_for_function("document.querySelector('.conteudo').innerText.includes('Teste Senha Unica')")
+    caso("senha 1 vez: some da tela depois de Concluir", senha not in pg.content())
+    ir(pg, "equipe")
+    caso("senha 1 vez: não volta na lista da Equipe", senha not in pg.content() and "Teste Senha Unica" in pg.locator(".conteudo").inner_text())
+    ir(pg, "historico")
+    caso("senha 1 vez: fora do Histórico (a inclusão aparece, a senha não)", senha not in pg.content() and "incluiu um acesso na equipe" in pg.locator(".conteudo").inner_text())
+    ir(pg, "planilhas")
+    csv = baixar_planilha(pg, "equipe")
+    caso("senha 1 vez: fora da planilha Equipe", senha not in csv and "senha.unica@exemplo.com.br" in csv)
+    caso("senha 1 vez: fora do armazenamento do navegador", pg.evaluate("(s) => !JSON.stringify({ ...sessionStorage }).includes(s) && !JSON.stringify({ ...localStorage }).includes(s)", senha))
+    # Gerar senha nova: a senha anterior deixa de valer e a nova aparece 1 vez
+    ir(pg, "equipe")
+    pg.locator(".linha-abrir", has_text="Teste Senha Unica").click()
+    pg.locator("dialog.janela[open]").get_by_role("button", name="Gerar senha nova").click()
+    pg.locator("dialog.janela[open] .janela-pagina:last-child, dialog.janela[open]").last.get_by_role("button", name="Gerar senha nova").last.click()
+    nova = senha_da_janela(pg)
+    caso("Gerar senha nova: senha diferente da anterior", nova != senha and bool(re.fullmatch(r"[a-z]+-[a-z]+-\d{4}", nova)))
+    concluir_senha(pg)
+    # Desativar com Desfazer
+    pg.locator(".linha-abrir", has_text="Teste Senha Unica").click()
+    pg.locator("dialog.janela[open]").get_by_role("button", name="Desativar").click()
+    pg.get_by_role("button", name="Desfazer").click()
+    pg.wait_for_timeout(300)
+    ir(pg, "equipe")
+    linha = pg.locator("tr", has=pg.locator(".linha-abrir", has_text="Teste Senha Unica"))
+    caso("Desativar: Desfazer mantém o acesso ativo", "Ativo" in linha.inner_text())
+    # Perfis: criar com as permissões e o ? de cada uma
+    pg.get_by_role("button", name="Criar perfil").click()
+    d = pg.locator("dialog.janela[open]")
+    caso("Criar perfil: cada permissão tem o ?", d.locator(".permissao").count() >= 4 and d.locator(".permissao .bt-ajuda").count() == d.locator(".permissao").count())
+    caso("Criar perfil: telas com nome claro", "Simular votos" in d.inner_text() and "Planilhas" in d.inner_text())
+    fechar_janela(pg)
+    caso("Equipe sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_gastos(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "gastos")
+    nums = pg.locator(".conteudo .numeros button.numero")
+    caso("Gastos: 3 totais (combinado, pago, a pagar)", nums.count() == 3, str(nums.count()))
+    for i in range(nums.count()):
+        n = nums.nth(i)
+        valor = float(n.get_attribute("data-valor"))
+        rotulo = n.locator(".nome").inner_text()
+        n.click()
+        dj = pg.locator("dialog.janela[open]")
+        dj.locator("[data-soma]").wait_for()
+        soma = float(dj.locator("[data-soma]").get_attribute("data-soma"))
+        caso(f"Gastos: {rotulo} igual à soma da lista", abs(valor - soma) < 0.005, f"{valor} x {soma}")
+        caso(f"Gastos: {rotulo} em reais no padrão brasileiro", bool(re.search(r"R\$ \d{1,3}(\.\d{3})*,\d{2}", n.inner_text())), n.inner_text().replace("\n", " "))
+        fechar_janela(pg)
+    pg.get_by_role("button", name="Incluir gasto").click()
+    d = pg.locator("dialog.janela[open]")
+    campo = d.get_by_label("Valor combinado")
+    campo.press_sequentially("150050")
+    caso("Gastos: valor com máscara de reais", campo.input_value() == "1.500,50", campo.input_value())
+    caso("Gastos: tipo vem de uma lista", d.locator("#gs-tipo option").count() >= 5)
+    fechar_janela(pg)
+    caso("Gastos sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Financeiro")
+    caso("Financeiro: Gastos no menu, Equipe fora", pg.locator(".menu a[data-destino=gastos]").count() >= 1 and pg.locator(".menu a[data-destino=equipe]").count() == 0)
+    ctx.close()
+
+
+def teste_simular(b):
+    for largura in (1366, 390):
+        ctx, pg = nova_pagina(b, largura, 900)
+        entrar(pg, "Acesso total")
+        ir(pg, "simular")
+        pg.locator(".lado-a-lado .resultado").nth(1).wait_for()
+        r = pg.evaluate("[...document.querySelectorAll('.lado-a-lado .resultado')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), Math.round(b.left)]; })")
+        if largura == 1366:
+            caso("Simular: 2 cenários lado a lado na tela larga", len(r) == 2 and r[0][0] == r[1][0] and r[1][2] > r[0][2], str(r))
+        else:
+            caso("Simular: 2 cenários um embaixo do outro no celular", len(r) == 2 and r[1][0] >= r[0][1], str(r))
+        texto = pg.locator(".lado-a-lado").inner_text()
+        caso(f"Simular {largura}: cada número diz a medida e a base", pg.locator(".resultado .base").count() >= 4 and "votos" in texto)
+        caso(f"Simular {largura}: sem rolagem lateral", sem_lateral(pg))
+        ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "simular")
+    pg.get_by_role("button", name="Novo cenário").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Nome do cenário").fill("Sem meta")
+    d.get_by_label("Vagas em disputa").press_sequentially("94")
+    d.locator("[data-nome]").first.fill("Partido A")
+    d.locator("[data-votos]").first.press_sequentially("2400000")
+    caso("Simular: votos com ponto de milhar", d.locator("[data-votos]").first.input_value() == "2.400.000")
+    d.get_by_role("button", name="Criar cenário").click()
+    caso("Simular: pede a sua lista antes de gravar", "Escolha a sua lista" in d.locator("[role=alert]").inner_text())
+    d.get_by_label("A sua lista").select_option(label="Partido A")
+    d.get_by_role("button", name="Criar cenário").click()
+    pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
+    pg.locator("#cn-a").select_option(label="Sem meta")
+    pg.wait_for_function("document.querySelector('.lado-a-lado .resultado h3')?.textContent === 'Sem meta'")
+    card = pg.locator(".lado-a-lado .resultado").first
+    # 1 lista com todas as vagas: não há próxima cadeira, o número aparece como traço
+    caso("Simular: número não informado aparece com traço simples", " -" in card.inner_text() or "\n-" in card.inner_text(), card.inner_text()[:160].replace("\n", " | "))
+    # os 4 tipos do banco: cada cartão diz o tipo e mostra os números com medida e base
+    tipos = {}
+    for opcao in pg.locator("#cn-a option").all_inner_texts():
+        pg.locator("#cn-a").select_option(label=opcao)
+        pg.wait_for_function("(n) => document.querySelector('.lado-a-lado .resultado h3')?.textContent === n", arg=opcao)
+        card = pg.locator(".lado-a-lado .resultado").first
+        tipos[card.get_attribute("data-tipo")] = card.locator(".base").count()
+    caso("Simular: quociente, alianças, dobradinha e meta, cada um com medida e base", set(tipos) == {"quociente", "aliancas", "dobradinha", "meta"} and min(tipos.values()) >= 3, str(tipos))
+    pg.locator("#cn-a").select_option(label="Meta de 60 mil votos")
+    pg.wait_for_function("document.querySelector('.lado-a-lado .resultado h3')?.textContent === 'Meta de 60 mil votos'")
+    card = pg.locator(".lado-a-lado .resultado").first
+    card.locator("summary").first.click()
+    linha = [int(x.replace(".", "")) for x in card.locator("tbody tr").first.locator("td.num").all_inner_texts()]
+    caso("Simular: meta por região, falta = contatos para a meta menos contatos hoje", len(linha) == 4 and linha[3] == linha[1] - linha[2], str(linha))
+    pg.get_by_role("button", name="Incluir aliado").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Nome do aliado").fill("Aliada de Teste")
+    d.get_by_label("Votos na última eleição").press_sequentially("3000")
+    d.get_by_label("Relação com a candidatura").select_option("federacao")
+    d.get_by_role("button", name="Incluir aliado").click()
+    pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
+    caso("Simular: aliado com a relação na lista", "Aliada de Teste" in pg.locator(".aliados").inner_text() and "Federação" in pg.locator(".aliados").inner_text())
+    caso("Simular sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_planilhas(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "planilhas")
+    itens = pg.locator("li[data-planilha]")
+    caso("Planilhas: lista com o que cada uma traz", itens.count() >= 6)
+    for qual in itens.evaluate_all("(l) => l.map((e) => e.dataset.planilha)"):
+        if qual == "historico":  # cada download entra no histórico: relê a contagem antes de baixar
+            pg.reload(); esperar_tela(pg)
+        linhas = pg.locator(f"li[data-planilha={qual}] [data-linhas]").get_attribute("data-linhas")
+        if not linhas or linhas == "0":
+            continue
+        csv = baixar_planilha(pg, qual)
+        corpo = [l for l in csv.lstrip("\ufeff").split("\r\n") if l]
+        caso(f"Planilha {qual}: BOM, ';' e linhas iguais ao número da tela", csv.startswith("\ufeff") and ";" in corpo[0] and len(corpo) - 1 == int(linhas), f"{len(corpo) - 1} x {linhas}")
+        if qual == "pessoas":
+            caso("Planilha pessoas: celular e código IBGE como texto", '="' in csv and not re.search(r";\d{11};", csv))
+        caso(f"Planilha {qual}: sem senha nem token", not re.search(r"senha|token|hash", csv.split("\r\n")[0], re.I))
+    caso("Planilhas sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_historico(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "historico")
+    pg.locator(".conteudo [data-total]").wait_for()
+    total = int(pg.locator(".conteudo [data-total]").get_attribute("data-total"))
+    linhas = pg.locator(".conteudo tbody tr")
+    caso("Histórico: linhas com frase humana", total > 0 and all(linhas.nth(i).inner_text().strip() for i in range(min(3, linhas.count()))))
+    sel = filtro_da_lista(pg.locator(".conteudo"), "Ação")
+    opcoes = sel.locator("option").all_inner_texts()
+    sel.select_option(value="gasto_incluir")
+    pg.wait_for_timeout(300)
+    filtrado = int(pg.locator(".conteudo [data-total]").get_attribute("data-total"))
+    caso("Histórico: filtro de ação reduz a lista", 0 < filtrado < total and len(opcoes) > 5, f"{filtrado} de {total}")
+    caso("Histórico: filtros de tipo e período", pg.locator(".conteudo").get_by_label("Tipo", exact=True).count() == 1 and pg.locator(".conteudo").get_by_label("Período", exact=True).count() == 1)
+    caso("Histórico sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_ajustes(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "ajustes")
+    pg.locator("#aj-texto").fill("Venha construir com a gente")
+    pg.wait_for_function("document.querySelector('.previa-convite').innerText.includes('Venha construir com a gente')")
+    caso("Ajustes: a prévia muda enquanto digita", True)
+    caixa = pg.evaluate("(() => { const f = document.querySelector('.com-previa > :first-child').getBoundingClientRect(), p = document.querySelector('.previa-convite').getBoundingClientRect(); return [Math.round(f.left), Math.round(p.left), Math.round(f.top), Math.round(p.top)]; })()")
+    caso("Ajustes: prévia ao lado na tela larga", caixa[1] > caixa[0] and abs(caixa[2] - caixa[3]) < 40, str(caixa))
+    metas = pg.locator(".meta-item .num-bt")
+    caso("Ajustes: metas com barra", metas.count() >= 1 and pg.locator(".meta-item .meta-barra").count() == metas.count())
+    for i in range(metas.count()):
+        atual = int(metas.nth(i).get_attribute("data-atual"))
+        metas.nth(i).click()
+        total, _ = total_da_janela(pg)
+        caso(f"Ajustes: meta {i + 1} igual ao total da lista", atual == total, f"{atual} x {total}")
+        fechar_janela(pg)
+    caso("Ajustes sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+# ---------- onda D: organização ----------
+def teste_organizacao_d(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Partido")
+    pg.get_by_role("button", name=re.compile("^Abrir a candidatura")).first.click()
+    pg.wait_for_selector(".faixa-via")
+    esperar_tela(pg)
+    faixa = pg.locator(".faixa-via").inner_text()
+    caso("Partido: Abrir candidatura entra como Acesso total", pg.locator(".conteudo h1").inner_text() == "Início" and pg.locator(".menu a[data-destino=pessoas]").count() >= 1)
+    caso("Partido: faixa 'Você está em ..., pela ...'", faixa.startswith("Você está em") and ", pela " in faixa, faixa[:90])
+    ir(pg, "pessoas")
+    caso("Partido: a faixa fica em toda tela da candidatura", pg.locator(".faixa-via").count() == 1)
+    pg.get_by_role("button", name="Voltar à organização").click()
+    pg.wait_for_function("document.querySelector('.conteudo h1')?.textContent === 'Candidaturas'")
+    caso("Voltar à organização: volta a Candidaturas sem a faixa", pg.locator(".faixa-via").count() == 0)
+    caso("Partido: Nova candidatura no topo", pg.get_by_role("button", name="Nova candidatura").count() == 1)
+    pg.get_by_role("button", name="Nova candidatura").click()
+    caso("Partido: Nova candidatura pede o número de urna", pg.locator("dialog.janela[open] #nc-numero").count() == 1)
+    fechar_janela(pg)
+    caso("Partido sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Frente")
+    textos = {}
+    pg.get_by_role("button", name="Nova candidatura").click()
+    # o cargo "Eleição interna (partido, sindicato, associação)" é do catálogo do banco: as opções de cargo ficam fora da conferência
+    textos["nova candidatura"] = pg.evaluate("(() => { const d = document.querySelector('dialog.janela[open]').cloneNode(true); d.querySelectorAll('#nc-cargo option').forEach((o) => o.remove()); return d.textContent; })()")
+    fechar_janela(pg)
+    for rota in ("convites", "acessos", "marca", "historico"):
+        ir(pg, rota)
+        pg.wait_for_timeout(300)
+        textos[rota] = pg.locator(".conteudo").inner_text()
+    for nome, t in textos.items():
+        achado = PARTIDO_OU_NUMERO.findall(t)
+        caso(f"Frente: nenhum partido nem número em {nome}", not achado, str(achado))
+    ir(pg, "marca")
+    pg.get_by_label(re.compile("^O nome do responsável")).check()
+    pg.locator("#mc-resp").fill("Coordenação Exemplo")
+    pg.wait_for_function("document.querySelector('.previa-convite').innerText.includes('Coordenação Exemplo')")
+    caso("Marca: a prévia mostra o responsável enquanto digita", True)
+    caso("Frente sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Partido")
+    caso("Partido: Marca fora do menu (só a Frente tem)", pg.locator(".menu a[data-destino=marca]").count() == 0)
+    ctx.close()
+
+
+# ---------- onda D: plataforma ----------
+def teste_plataforma(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    pg.goto(apoio.BASE + "entrar.html")
+    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    pg.locator("#entrar-ok").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator(".cartao-acesso").first.wait_for()
+    caso("entrada: escolha do acesso numa janela no centro", d.locator(".cartao-acesso").count() == 2 and "Plataforma Multiplica" in d.inner_text())
+    d.locator(".cartao-acesso", has_text="Plataforma Multiplica").click()
+    esperar_tela(pg)
+    caso("Plataforma: abre em Organizações", pg.locator(".conteudo h1").inner_text() == "Organizações")
+    nums = pg.locator(".conteudo .numeros").first.locator("button.numero")
+    for i in range(nums.count()):
+        n = nums.nth(i)
+        valor, rotulo = int(n.get_attribute("data-valor")), n.locator(".nome").inner_text()
+        n.click()
+        total, soma = total_da_janela(pg)
+        caso(f"Plataforma: {rotulo} igual à soma da lista por candidatura", soma == valor, f"{valor} x {soma}")
+        fechar_janela(pg)
+    # criar Frente: sem partido; o primeiro acesso recebe a senha 1 vez
+    pg.get_by_role("button", name="Criar Frente").click()
+    d = pg.locator("dialog.janela[open]")
+    caso("Criar Frente: sem campo de partido nem número", d.locator("#og-partido").count() == 0 and not PARTIDO_OU_NUMERO.findall(d.inner_text()))
+    d.locator("#og-nome").fill("Frente Teste Nova")
+    d.locator("#og-adm-nome").fill("Pessoa Teste Frente")
+    d.locator("#og-adm-email").fill("frente.nova@exemplo.com.br")
+    d.get_by_role("button", name="Criar Frente").click()
+    senha = senha_da_janela(pg)
+    concluir_senha(pg)
+    pg.wait_for_function("document.querySelector('.conteudo').innerText.includes('Frente Teste Nova')")
+    caso("Criar Frente: a organização entra na lista e a senha some", senha not in pg.content())
+    # desativar com Desfazer
+    cartao = pg.locator("[data-organizacao]", has_text="Frente Teste Nova")
+    cartao.get_by_role("button", name=re.compile("^Desativar")).click()
+    pg.get_by_role("button", name="Desfazer").click()
+    pg.wait_for_timeout(300)
+    caso("Desativar organização: Desfazer mantém ativa", "Ativa" in cartao.inner_text())
+    # Partido pede a sigla na lista
+    pg.get_by_role("button", name="Criar Partido").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("#og-partido").press_sequentially("PS")
+    d.get_by_role("option").first.wait_for()
+    caso("Criar Partido: partido escolhido numa lista com busca", d.get_by_role("option").count() >= 1)
+    fechar_janela(pg)
+    # acessos: o último administrador não sai
+    ir(pg, "plataforma_acessos")
+    pg.locator(".administradores").get_by_role("button", name="Tirar").first.click()
+    caso("Acessos: o último administrador não sai", "1 administrador ou mais" in pg.locator(".avisos").inner_text())
+    pg.locator("#pa-alvo").press_sequentially("Partido")
+    pg.get_by_role("option").first.click()
+    pg.locator(".acessos-alvo [data-total]").wait_for()
+    caso("Acessos: lista do lugar escolhido", int(pg.locator(".acessos-alvo [data-total]").get_attribute("data-total")) >= 1)
+    ir(pg, "plataforma_historico")
+    pg.locator(".conteudo [data-total]").wait_for()
+    caso("Histórico da plataforma: linhas com a ação", int(pg.locator(".conteudo [data-total]").get_attribute("data-total")) >= 1)
+    # trocar de acesso pelo menu, na janela
+    pg.locator(".menu").get_by_role("button", name="Trocar de acesso").click()
+    d = pg.locator("dialog.janela[open]")
+    caso("Trocar de acesso: janela com o acesso atual marcado", d.locator(".cartao-acesso[aria-current=true]").count() == 1)
+    d.locator(".cartao-acesso", has_text="Frente").first.click()
+    esperar_tela(pg)
+    caso("Trocar de acesso: entra na Frente", pg.locator(".conteudo h1").inner_text() == "Candidaturas")
+    caso("Plataforma sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_trocar_celular(b):
+    # no celular, Trocar de acesso fica no Mais: o Mais fecha e a escolha abre na janela
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    pg.locator(".barra [data-mais]").click()
+    pg.locator("dialog.janela[open]").get_by_role("button", name="Trocar de acesso").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator(".cartao-acesso").first.wait_for()
+    caso("celular: Trocar de acesso no Mais abre a escolha", d.locator(".cartao-acesso").count() == 2 and d.locator(".cartao-acesso[aria-current=true]").count() == 1)
+    d.locator(".cartao-acesso:not([aria-current])").click()
+    esperar_tela(pg)
+    caso("celular: a escolha troca a candidatura", "Caio" in pg.locator("#topo").inner_text(), pg.locator("#topo").inner_text())
     ctx.close()
 
 
@@ -813,12 +1268,23 @@ def teste_acessibilidade(b):
     pequenos["entrar"] = pg.evaluate(ALVOS)
     entrar(pg, "Acesso total")
     pequenos["inicio-total"] = pg.evaluate(ALVOS)
-    for rota in ("pessoas", "pessoas?visao=rede", "pessoas?visao=liderancas", "pessoas?visao=pedidos", "mapa", "mapa?visao=regioes", "convites"):
+    for rota in ("pessoas", "pessoas?visao=rede", "pessoas?visao=liderancas", "pessoas?visao=pedidos", "mapa", "mapa?visao=regioes", "convites",
+                 "equipe", "gastos", "simular", "planilhas", "historico", "ajustes"):
         ir(pg, rota)
         pg.wait_for_timeout(400)
         pequenos[rota] = pg.evaluate(ALVOS)
     entrar(pg, "Liderança")
     pequenos["inicio-lideranca"] = pg.evaluate(ALVOS)
+    entrar(pg, "Frente")
+    for rota in ("candidaturas", "convites", "acessos", "marca", "historico"):
+        ir(pg, rota)
+        pg.wait_for_timeout(300)
+        pequenos["frente-" + rota] = pg.evaluate(ALVOS)
+    entrar(pg, "Plataforma", escolher=1)
+    for rota in ("organizacoes", "plataforma_acessos", "plataforma_historico"):
+        ir(pg, rota)
+        pg.wait_for_timeout(300)
+        pequenos[rota] = pg.evaluate(ALVOS)
     for tela, lista in pequenos.items():
         caso(f"alvo de toque de 44 px: {tela}", not lista, json.dumps(lista, ensure_ascii=False)[:300])
     ctx.close()
@@ -866,7 +1332,8 @@ if __name__ == "__main__":
         navegador = p.chromium.launch(channel="chrome")
         grupos = (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
-                  teste_estados, teste_acessibilidade)
+                  teste_estados, teste_equipe, teste_gastos, teste_simular, teste_planilhas, teste_historico, teste_ajustes,
+                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_acessibilidade)
         so = sys.argv[1:]
         for t in grupos:
             if so and t.__name__ not in so:

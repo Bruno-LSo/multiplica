@@ -54,15 +54,24 @@ function ultimas(linhas, ctx) {
   return ul;
 }
 
-// entradas em 30 dias: figura com a soma e o dia com mais entradas; a tabela fica para o leitor de tela
-function crescimento(dias) {
+// entradas em 30 dias: figura com a soma e o dia com mais entradas. Cada dia abre a lista de quem entrou nele.
+// A barra responde ao clique; o teclado e o leitor de tela usam a lista "Ver os dias", com os mesmos dias.
+function crescimento(dias, ctx) {
   const maior = Math.max(1, ...dias.map((x) => x.entradas));
   const total = dias.reduce((s, x) => s + x.entradas, 0);
   const pico = dias.reduce((a, x) => (x.entradas > a.entradas ? x : a), dias[0] || { entradas: 0 });
-  const f = html(`<figure class="crescimento cartao"><div class="dias" aria-hidden="true">${dias.map((x) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" style="--f:${(x.entradas / maior).toFixed(3)}" title="${esc(fDia(x.dia))}: ${esc(plural(x.entradas, 'entrada', 'entradas'))}"></span>`).join('')}</div>
+  const comEntrada = dias.filter((x) => x.entradas).reverse();
+  const f = html(`<figure class="crescimento cartao"><div class="dias" aria-hidden="true">${dias.map((x, i) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" data-i="${i}" style="--f:${(x.entradas / maior).toFixed(3)}" title="${esc(fDia(x.dia))}: ${esc(plural(x.entradas, 'entrada', 'entradas'))}"></span>`).join('')}</div>
     <div class="eixo" aria-hidden="true"><span>${esc(dias.length ? fDia(dias[0].dia) : '')}</span><span>${esc(dias.length ? fDia(dias.at(-1).dia) : '')}</span></div>
     <figcaption>${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${fNum.format(pico.entradas)}.` : ''}</figcaption>
-    <table class="so-leitor"><caption>Entradas por dia</caption><tbody>${dias.map((x) => `<tr><th scope="row">${esc(fDia(x.dia))}</th><td>${fNum.format(x.entradas)}</td></tr>`).join('')}</tbody></table></figure>`);
+    ${comEntrada.length ? `<details class="dias-link"><summary>Ver os dias</summary><ul class="linhas-simples">${comEntrada.map((x) => `<li><span>${esc(fDia(x.dia))}</span><button type="button" class="bt link num-bt" data-dia="${esc(x.dia)}" aria-label="Ver ${esc(plural(x.entradas, 'pessoa que entrou', 'pessoas que entraram'))} em ${esc(fDia(x.dia))}">${esc(plural(x.entradas, 'entrada', 'entradas'))}</button></li>`).join('')}</ul></details>` : ''}</figure>`);
+  const abrir = (dia, origem) => abrirListaPessoas({ ctx, filtro: { entrada_de: dia, entrada_ate: dia }, titulo: `Entradas em ${fDia(dia)}`, origem });
+  f.querySelector('.dias').addEventListener('click', (e) => {
+    const b = e.target.closest('.barra-dia');
+    const x = b && dias[+b.dataset.i];
+    if (x?.entradas) abrir(x.dia, b);
+  });
+  f.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.dia, b)));
   return f;
 }
 
@@ -74,7 +83,7 @@ export function urlDoLink(slug) {
 export function cartaoLink(slug) {
   const url = urlDoLink(slug);
   const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p>
-      <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(`Entre na rede pelo meu link: ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a>
+      <div class="acoes"><a class="bt" href="https://wa.me/?text=${encodeURIComponent(`Entre na rede pelo meu link: ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a>
       <button type="button" class="bt sec" data-copiar>Copiar link</button><button type="button" class="bt sec" data-qr>Mostrar QR</button></div></div>`);
   c.querySelector('[data-copiar]').addEventListener('click', async (e) => {
     const b = e.currentTarget;
@@ -112,7 +121,7 @@ export async function inicioTotal(alvo, ctx) {
   } else blocos.push(grade(d.numeros, ctx));
   partes.push(secao('A rede', AJUDAS.rede, ...blocos));
 
-  if (d.crescimento?.length) partes.push(secao('Entradas por dia', AJUDAS.crescimento, crescimento(d.crescimento)));
+  if (d.crescimento?.length) partes.push(secao('Entradas por dia', AJUDAS.crescimento, crescimento(d.crescimento, ctx)));
 
   const duas = html('<div class="grade-inicio duas"></div>');
   if (d.ultimas?.length) duas.append(secao('Quem entrou agora', AJUDAS.ultimas, ultimas(d.ultimas, ctx)));

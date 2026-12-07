@@ -22,37 +22,47 @@ export const NOME_MEDIDA = {
   campanhas: ['candidatura', 'candidaturas'],
 };
 export const textoMedida = (medida, n) => (NOME_MEDIDA[medida] || [medida, medida])[n === 1 ? 0 : 1];
-const igual = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+// palavras que já dizem a medida no rótulo ("Pessoas na rede", "Cidades com pessoas")
+const DIZ_A_MEDIDA = { pessoas: ['pessoa', 'pessoas'], 'municípios': ['municipio', 'municipios', 'cidade', 'cidades'],
+  liderancas: ['lideranca', 'liderancas'], pedidos: ['pedido', 'pedidos'], campanhas: ['candidatura', 'candidaturas'] };
+const palavras = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
 // a medida aparece só quando diz algo que o rótulo ainda não disse
-export const medidaVisivel = (rotulo, medida, n) => { const m = textoMedida(medida, n); return igual(m, rotulo) ? '' : m; };
+export const medidaVisivel = (rotulo, medida, n) => {
+  const m = textoMedida(medida, n);
+  const diz = DIZ_A_MEDIDA[medida] || palavras(m);
+  return palavras(rotulo).some((p) => diz.includes(p)) ? '' : m;
+};
 
-export function contar(alvo, valor, duracao = 600) {
-  if (semMovimento() || valor === 0) { alvo.textContent = fNum.format(valor); return; }
+export function contar(alvo, valor, duracao = 600, formatar = (n) => fNum.format(n)) {
+  if (semMovimento() || valor === 0) { alvo.textContent = formatar(valor); return; }
   const inicio = performance.now();
   const passo = (t) => {
     const p = Math.min(1, (t - inicio) / duracao);
-    alvo.textContent = fNum.format(Math.round(valor * (1 - (1 - p) ** 3)));
+    alvo.textContent = p < 1 ? formatar(Math.round(valor * (1 - (1 - p) ** 3))) : formatar(valor);
     if (p < 1) requestAnimationFrame(passo);
   };
-  alvo.textContent = '0';
+  alvo.textContent = formatar(0);
   requestAnimationFrame(passo);
 }
 
 // conta quando o cartão aparece na tela pela primeira vez
 const observador = typeof window !== 'undefined' && 'IntersectionObserver' in window ? new IntersectionObserver((itens) => {
-  for (const i of itens) if (i.isIntersecting) { observador.unobserve(i.target); contar(i.target.querySelector('.valor'), +i.target.dataset.valor); }
+  for (const i of itens) if (i.isIntersecting) { observador.unobserve(i.target); contar(i.target.querySelector('.valor'), +i.target.dataset.valor, 600, i.target.formatar); }
 }) : null;
 
-export function Numero({ rotulo, valor, medida, aoClicar, grande = false, extra = null, descricao = '' }) {
+// formatar: outro formato do valor (reais); o valor já leva a unidade e a medida não aparece
+export function Numero({ rotulo, valor, medida, aoClicar, grande = false, extra = null, descricao = '', formatar = null }) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'numero' + (grande ? ' grande' : '');
+  b.className = 'numero' + (grande ? ' grande' : '') + (formatar ? ' formatado' : '');
   b.dataset.valor = valor;
   b.dataset.medida = medida;
   b.style.setProperty('--cor-medida', CORES_MEDIDA[medida] || 'var(--linha)');
-  const med = medidaVisivel(rotulo, medida, valor);
-  b.setAttribute('aria-label', `${rotulo}: ${fNum.format(valor)}${med ? ' ' + med : ''}.${descricao ? ' ' + descricao : ''} Abrir a lista.`);
-  b.innerHTML = `<span class="nome">${esc(rotulo)}</span><span class="valor">${fNum.format(valor)}</span>${med ? `<span class="medida">${esc(med)}</span>` : ''}`;
+  const med = formatar ? '' : medidaVisivel(rotulo, medida, valor);
+  const f = formatar || ((n) => fNum.format(n));
+  b.formatar = f;
+  b.setAttribute('aria-label', `${rotulo}: ${f(valor)}${med ? ' ' + med : ''}.${descricao ? ' ' + descricao : ''} Abrir a lista.`);
+  b.innerHTML = `<span class="nome">${esc(rotulo)}</span><span class="valor">${f(valor)}</span>${med ? `<span class="medida">${esc(med)}</span>` : ''}`;
   if (extra) b.append(extra);
   b.addEventListener('click', () => aoClicar?.(b));
   if (observador) observador.observe(b);

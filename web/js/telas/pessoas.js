@@ -10,6 +10,7 @@ import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { icone } from '../componentes/icones.js';
 import { ListaPessoas } from './lista-pessoas.js';
+import { abrirListaPessoas } from './abrir-lista.js';
 import { abrirFicha } from './ficha.js';
 import { AJUDAS } from './ajudas.js';
 import { doEndereco, paraEndereco } from './filtros.js';
@@ -179,16 +180,21 @@ async function visaoLiderancas(area, ctx, nav) {
     return;
   }
   const redes = await emLotes(linhas, (l) => dados.rede_abrir(ctx.acesso, l.id).then((r) => r.numeros || {}).catch(() => ({})));
-  const itens = linhas.map((l, i) => ({ ...l, rede: redes[i].rede ?? 0, novos_7d: redes[i].novos_7d ?? 0 }))
-    .sort((a, b) => b.rede - a.rede || b.novos_7d - a.novos_7d || nomeCidade.compare(a.nome || '', b.nome || ''));
+  // mais ativas primeiro: entradas na rede em 14 dias, depois o tamanho da rede
+  const itens = linhas.map((l, i) => ({ ...l, rede: redes[i].rede ?? 0, novos_14d: redes[i].novos_14d ?? 0 }))
+    .sort((a, b) => b.novos_14d - a.novos_14d || b.rede - a.rede || nomeCidade.compare(a.nome || '', b.nome || ''));
   const tabela = html(`<div class="lista"><div class="lista-resumo"><span class="total" data-total="${total}">${fNum.format(total)}</span><span>${total === 1 ? 'liderança' : 'lideranças'}</span></div>
-    <table class="tabela"><thead><tr><th scope="col">Nome</th><th scope="col">Cidade</th><th scope="col" class="num">Na rede</th><th scope="col" class="num">Entraram em 7 dias</th></tr></thead><tbody></tbody></table></div>`);
+    <table class="tabela"><thead><tr><th scope="col">Nome</th><th scope="col">Cidade</th><th scope="col" class="num">Entraram em 14 dias</th><th scope="col" class="num">Na rede</th><th scope="col"><span class="so-leitor">Árvore</span></th></tr></thead><tbody></tbody></table></div>`);
   for (const l of itens) {
+    const nome = l.nome || 'esta pessoa';
     const tr = html(`<table><tr><td class="principal" data-rotulo="Nome"><button type="button" class="linha-abrir">${esc(l.nome || 'Pessoa')}</button></td><td data-rotulo="Cidade">${esc(l.municipio)} - ${esc(l.uf)}</td>
-      <td class="num" data-rotulo="Na rede"><button type="button" class="bt link" data-rede aria-label="Ver a rede de ${esc(l.nome || 'esta pessoa')}: ${fNum.format(l.rede)} pessoas">${fNum.format(l.rede)}</button></td>
-      <td class="num" data-rotulo="Entraram em 7 dias"><button type="button" class="bt link" data-rede aria-label="Ver a rede de ${esc(l.nome || 'esta pessoa')}: ${fNum.format(l.novos_7d)} entraram em 7 dias">${fNum.format(l.novos_7d)}</button></td></tr></table>`).querySelector('tr');
+      <td class="num" data-rotulo="Entraram em 14 dias"><button type="button" class="bt link" data-novos aria-label="Ver ${esc(plural(l.novos_14d, 'pessoa que entrou', 'pessoas que entraram'))} na rede de ${esc(nome)} em 14 dias">${fNum.format(l.novos_14d)}</button></td>
+      <td class="num" data-rotulo="Na rede"><button type="button" class="bt link" data-lista aria-label="Ver as ${fNum.format(l.rede)} pessoas da rede de ${esc(nome)}">${fNum.format(l.rede)}</button></td>
+      <td data-rotulo="Árvore"><button type="button" class="bt link" data-rede>Ver a rede</button></td></tr></table>`).querySelector('tr');
     tr.querySelector('.linha-abrir').addEventListener('click', (e) => abrirFicha({ ctx, id: l.id, origem: e.currentTarget }));
-    tr.querySelectorAll('[data-rede]').forEach((b) => b.addEventListener('click', () => nav.abrirRede(l.id)));
+    tr.querySelector('[data-lista]').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { sub_rede_de: l.id }, titulo: `Rede de ${nome}`, origem: e.currentTarget }));
+    tr.querySelector('[data-novos]').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { sub_rede_de: l.id, chave: 'novos_14d' }, titulo: `Rede de ${nome}: entradas em 14 dias`, origem: e.currentTarget }));
+    tr.querySelector('[data-rede]').addEventListener('click', () => nav.abrirRede(l.id));
     tabela.querySelector('tbody').append(tr);
   }
   area.replaceChildren(secao('Lideranças', AJUDAS.liderancas, tabela));

@@ -13,21 +13,30 @@ import { celularVisivel } from '../regras.js';
 const NOME_REDE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', youtube: 'YouTube', kwai: 'Kwai', linkedin: 'LinkedIn', threads: 'Threads' };
 const AUTORIZACAO = { cadastro: 'Guardar o cadastro', mensagens: 'Receber mensagens' };
 const dataHora = (iso) => fDataHora.format(new Date(iso));
+// países com o DDI, para o celular de fora do Brasil; carrega 1 vez
+let PAISES = [];
+let pedidoPaises = null;
+function paisesDaFicha() {
+  pedidoPaises ||= dados.listas_cadastro().then((l) => { PAISES = l.paises || []; }).catch(() => { pedidoPaises = null; });
+  return pedidoPaises;
+}
 const dataBr = (iso) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
 
 // linha "rótulo: valor" só quando há valor
 const item = (rotulo, valor) => (valor ? `<div><dt>${esc(rotulo)}</dt><dd>${valor}</dd></div>` : '');
 
-export function abrirFicha({ ctx, id, origem = null, aoMudar = null }) {
+// Aberta de uma lista que já está numa janela, a ficha troca o conteúdo da mesma janela, com "Voltar à lista".
+export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'Voltar à lista' }) {
   const caixa = html('<div class="ficha"></div>');
-  const j = abrirJanela({ titulo: 'Ficha da pessoa', conteudo: caixa, origem });
+  const j = abrirJanela({ titulo: 'Ficha da pessoa', conteudo: caixa, origem, voltar });
+  paisesDaFicha();
   const carregar = async () => {
     caixa.replaceChildren(Estado.carregando('lista'));
-    try { desenhar(await dados.pessoa_abrir(ctx.acesso, id)); } catch (e) { caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
+    try { const p = await dados.pessoa_abrir(ctx.acesso, id); await paisesDaFicha(); desenhar(p); } catch (e) { caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
   };
 
   function desenhar(p) {
-    j.el.querySelector('h2').textContent = p.nome || 'Ficha da pessoa';
+    j.titulo(p.nome || 'Ficha da pessoa');
     const celular = p.celular ? p.celular.replace(/\D/g, '') : '';
     const end = p.endereco ? [p.endereco.logradouro, p.endereco.sem_numero ? 'sem número' : p.endereco.numero, p.endereco.complemento, p.endereco.bairro, p.endereco.cep].filter(Boolean).join(', ') : '';
     const topo = html(`<div class="ficha-topo"><span class="situacao ${esc(p.situacao)}">${esc(textoDe(SITUACOES, p.situacao))}</span><span class="apoio">${esc(textoDe(PAPEIS, p.papel))}. ${esc(p.municipio)} - ${esc(p.uf)}</span></div>`);
@@ -47,7 +56,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null }) {
     }
 
     const dl = html(`<dl class="ficha-dados">${[
-      item('Celular', esc(celularVisivel(p.celular))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(dataBr(p.nascimento)) : ''),
+      item('Celular', esc(celularVisivel(p.celular, PAISES))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(dataBr(p.nascimento)) : ''),
       item('Segmento', esc(p.segmento)), item('Endereço', esc(end)),
       item('Título de eleitor', p.titulo ? esc(`${p.titulo.numero}, zona ${p.titulo.zona}, seção ${p.titulo.secao}`) : ''),
       item('Entrada', `${esc(dataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),
@@ -61,7 +70,8 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null }) {
       const ol = html('<ol class="trilha" aria-label="Quem trouxe esta pessoa, da fonte inicial até ela"></ol>');
       for (const a of p.trilha) {
         const li = html(`<li><button type="button" class="bt link">${esc(a.nome || `Nível ${a.nivel}`)}</button></li>`);
-        li.querySelector('button').addEventListener('click', () => { j.fechar(); abrirFicha({ ctx, id: a.id, aoMudar }); });
+        // a trilha troca a ficha na mesma janela
+        li.querySelector('button').addEventListener('click', () => { id = a.id; carregar(); });
         ol.append(li);
       }
       ol.append(html(`<li aria-current="true"><b>${esc(p.nome || 'Esta pessoa')}</b></li>`));

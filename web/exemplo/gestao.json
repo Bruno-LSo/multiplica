@@ -1,0 +1,106 @@
+{
+  "nota": "Dados fictícios do modo exemplo para as telas de Mais, Organização e Plataforma. Nomes e e-mails inventados.",
+  "contas": [
+    { "email": "plataforma@exemplo.com.br", "nome": "Administração da plataforma", "trocar_senha": false },
+    { "email": "coordenacao@exemplo.com.br", "nome": "Lia Martins", "trocar_senha": false },
+    { "email": "financeiro@exemplo.com.br", "nome": "Otávio Reis", "trocar_senha": false },
+    { "email": "regiao@exemplo.com.br", "nome": "Bruna Teles", "trocar_senha": false },
+    { "email": "antiga@exemplo.com.br", "nome": "Sílvia Nunes", "trocar_senha": false },
+    { "email": "numeros@exemplo.com.br", "nome": "Equipe de números", "trocar_senha": false },
+    { "email": "solo@exemplo.com.br", "nome": "Equipe Solo", "trocar_senha": false }
+  ],
+  "admins": [{ "conta": "plataforma@exemplo.com.br", "desde": "2026-09-10T11:00:00-03:00", "ativo": true }],
+  "perfis": [
+    { "id": "pf-renata-total", "campanha_id": "c-renata", "nome": "Acesso total", "tipo": "acesso_total", "fixo": true, "ver_dados_pessoais": true, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["inicio", "pessoas", "mapa", "convites", "equipe", "gastos", "simular", "planilhas", "historico", "ajustes"] },
+    { "id": "pf-renata-lider", "campanha_id": "c-renata", "nome": "Liderança", "tipo": "lideranca", "fixo": true, "ver_dados_pessoais": true, "editar": false, "financeiro": false, "so_propria_rede": true, "preso_a_regiao": false,
+      "destinos": ["inicio", "minha_rede", "convites", "planilhas"] },
+    { "id": "pf-renata-fin", "campanha_id": "c-renata", "nome": "Financeiro", "tipo": "personalizado", "fixo": false, "ver_dados_pessoais": false, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["inicio", "gastos", "planilhas"] },
+    { "id": "pf-renata-reg", "campanha_id": "c-renata", "nome": "Coordenação regional", "tipo": "personalizado", "fixo": false, "ver_dados_pessoais": true, "editar": true, "financeiro": false, "so_propria_rede": false, "preso_a_regiao": true,
+      "destinos": ["inicio", "pessoas", "mapa", "convites", "planilhas"] },
+    { "id": "pf-caio-total", "campanha_id": "c-caio", "nome": "Acesso total", "tipo": "acesso_total", "fixo": true, "ver_dados_pessoais": true, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["inicio", "pessoas", "mapa", "convites", "equipe", "gastos", "simular", "planilhas", "historico", "ajustes"] },
+    { "id": "pf-caio-lider", "campanha_id": "c-caio", "nome": "Liderança", "tipo": "lideranca", "fixo": true, "ver_dados_pessoais": true, "editar": false, "financeiro": false, "so_propria_rede": true, "preso_a_regiao": false,
+      "destinos": ["inicio", "minha_rede", "convites", "planilhas"] },
+    { "id": "pf-partido-total", "organizacao_id": "o-partido", "nome": "Acesso total", "tipo": "acesso_total", "fixo": true, "ver_dados_pessoais": true, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["candidaturas", "convites", "acessos", "historico"] },
+    { "id": "pf-partido-num", "organizacao_id": "o-partido", "nome": "Organização (só números)", "tipo": "organizacao", "fixo": true, "ver_dados_pessoais": false, "editar": false, "financeiro": false, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["candidaturas"] },
+    { "id": "pf-frente-total", "organizacao_id": "o-frente", "nome": "Acesso total", "tipo": "acesso_total", "fixo": true, "ver_dados_pessoais": true, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["candidaturas", "convites", "acessos", "marca", "historico"] },
+    { "id": "pf-frente-num", "organizacao_id": "o-frente", "nome": "Organização (só números)", "tipo": "organizacao", "fixo": true, "ver_dados_pessoais": false, "editar": false, "financeiro": false, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["candidaturas"] }
+  ],
+  "membros": [
+    { "id": "m-coord", "conta": "coordenacao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-total", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-10-08T11:00:00-03:00" },
+    { "id": "m-fin", "conta": "financeiro@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-fin", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-10-09T11:00:00-03:00" },
+    { "id": "m-reg", "conta": "regiao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-reg", "pessoa_id": "c-renata-2", "regiao_id": "r-campinas", "ativo": true, "criado_em": "2026-10-12T11:00:00-03:00" },
+    { "id": "m-antiga", "conta": "antiga@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-reg", "pessoa_id": null, "regiao_id": "r-litoral", "ativo": false, "criado_em": "2026-10-15T11:00:00-03:00" },
+    { "id": "m-partido-num", "conta": "numeros@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-partido", "perfil_id": "pf-partido-num", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-10-01T11:00:00-03:00" },
+    { "id": "m-frente-plat", "conta": "plataforma@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-frente", "perfil_id": "pf-frente-total", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-09-20T11:00:00-03:00" }
+  ],
+  "candidaturas_extra": [
+    { "id": "c-solo", "nome": "Ana Solano", "nome_urna": "Ana Solano", "cargo": "Vereadora", "numero": "99789", "partido_sigla": "PNX", "ufs": ["SP"], "municipio_cod": "3552205", "meta_pessoas": 40, "slug": "ana-solano",
+      "campos_cadastro": ["email", "nascimento"], "situacao": "ativa" }
+  ],
+  "membros_solo": [
+    { "id": "m-solo", "conta": "solo@exemplo.com.br", "campanha_id": "c-solo", "organizacao_id": null, "perfil_id": "pf-solo-total", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-11-02T11:00:00-03:00" }
+  ],
+  "perfis_solo": [
+    { "id": "pf-solo-total", "campanha_id": "c-solo", "nome": "Acesso total", "tipo": "acesso_total", "fixo": true, "ver_dados_pessoais": true, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
+      "destinos": ["inicio", "pessoas", "mapa", "convites", "equipe", "gastos", "simular", "planilhas", "historico", "ajustes"] },
+    { "id": "pf-solo-lider", "campanha_id": "c-solo", "nome": "Liderança", "tipo": "lideranca", "fixo": true, "ver_dados_pessoais": true, "editar": false, "financeiro": false, "so_propria_rede": true, "preso_a_regiao": false,
+      "destinos": ["inicio", "minha_rede", "convites", "planilhas"] }
+  ],
+  "textos_convite": { "c-renata": "Entre na rede da Renata e chame mais gente da sua cidade.", "c-caio": "Campinas mais viva começa com você." },
+  "metas": [
+    { "id": "mt-1", "campanha_id": "c-renata", "alvo_tipo": "regiao", "alvo_id": "r-campinas", "pessoas": 120, "ate": "2027-08-01" },
+    { "id": "mt-2", "campanha_id": "c-renata", "alvo_tipo": "municipio", "alvo_id": "3548500", "pessoas": 15, "ate": "2027-08-01" },
+    { "id": "mt-3", "campanha_id": "c-renata", "alvo_tipo": "pessoa", "alvo_id": "c-renata-1", "pessoas": 40, "ate": "2027-06-01" }
+  ],
+  "metas_campanha": { "c-renata": "2027-09-30", "c-caio": "2027-09-30" },
+  "gastos": [
+    { "id": "g-1", "campanha_id": "c-renata", "tipo_gasto": "coordenacao", "pessoa_id": "c-renata-1", "valor_combinado": 3000, "contrato_arquivo": null, "lancado_spce": false,
+      "registrado_por": "coordenacao@exemplo.com.br", "aprovado_por": "total@exemplo.com.br", "aprovado_em": "2026-11-05T11:00:00-03:00", "criado_em": "2026-11-03T11:00:00-03:00",
+      "pagamentos": [{ "id": "pg-1", "data": "2026-11-10", "valor": 1500, "forma": "pix", "comprovante_arquivo": null }, { "id": "pg-2", "data": "2026-12-01", "valor": 750, "forma": "transferencia", "comprovante_arquivo": null }] },
+    { "id": "g-2", "campanha_id": "c-renata", "tipo_gasto": "espaco", "pessoa_id": "c-renata-3", "valor_combinado": 1800, "contrato_arquivo": null, "lancado_spce": true,
+      "registrado_por": "financeiro@exemplo.com.br", "aprovado_por": "total@exemplo.com.br", "aprovado_em": "2026-11-12T11:00:00-03:00", "criado_em": "2026-11-11T11:00:00-03:00",
+      "pagamentos": [{ "id": "pg-3", "data": "2026-11-20", "valor": 1800, "forma": "boleto", "comprovante_arquivo": null }] },
+    { "id": "g-3", "campanha_id": "c-renata", "tipo_gasto": "impulsionamento", "pessoa_id": null, "valor_combinado": 1250.5, "contrato_arquivo": null, "lancado_spce": false,
+      "registrado_por": "financeiro@exemplo.com.br", "aprovado_por": null, "aprovado_em": null, "criado_em": "2026-12-02T11:00:00-03:00", "pagamentos": [] },
+    { "id": "g-4", "campanha_id": "c-renata", "tipo_gasto": "transporte", "pessoa_id": "c-renata-1", "valor_combinado": 600, "contrato_arquivo": null, "lancado_spce": false,
+      "registrado_por": "total@exemplo.com.br", "aprovado_por": "coordenacao@exemplo.com.br", "aprovado_em": "2026-11-28T11:00:00-03:00", "criado_em": "2026-11-27T11:00:00-03:00",
+      "pagamentos": [{ "id": "pg-4", "data": "2026-11-30", "valor": 200, "forma": "especie", "comprovante_arquivo": null }] },
+    { "id": "g-5", "campanha_id": "c-caio", "tipo_gasto": "material", "pessoa_id": null, "valor_combinado": 900, "contrato_arquivo": null, "lancado_spce": false,
+      "registrado_por": "total@exemplo.com.br", "aprovado_por": null, "aprovado_em": null, "criado_em": "2026-12-03T11:00:00-03:00", "pagamentos": [] }
+  ],
+  "aliados": [
+    { "id": "al-1", "campanha_id": "c-renata", "nome": "Vereador Exemplo do Centro", "cargo": "Vereador", "municipio_cod": "3509502", "base": 4000, "forca": "forte", "relacao": "mesmo_partido", "criado_em": "2026-12-01T10:00:00-03:00" },
+    { "id": "al-2", "campanha_id": "c-renata", "nome": "Associação de bairro Exemplo", "cargo": null, "municipio_cod": "3548500", "base": 2500, "forca": "media", "relacao": "sem_partido", "criado_em": "2026-12-02T10:00:00-03:00" },
+    { "id": "al-3", "campanha_id": "c-renata", "nome": "Liderança religiosa Exemplo", "cargo": null, "municipio_cod": null, "base": 1200, "forca": "fraca", "relacao": "outro_partido", "criado_em": "2026-12-03T10:00:00-03:00" }
+  ],
+  "cenarios": [
+    { "id": "cn-1", "campanha_id": "c-renata", "tipo": "quociente", "nome": "Quociente: cenário base", "criado_em": "2026-12-04T10:00:00-03:00",
+      "parametros": { "vagas": 94, "nossa": 2, "listas": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 950000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }] } },
+    { "id": "cn-2", "campanha_id": "c-renata", "tipo": "quociente", "nome": "Quociente: lista mais forte", "criado_em": "2026-12-03T10:00:00-03:00",
+      "parametros": { "vagas": 94, "nossa": 2, "listas": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 1100000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }] } },
+    { "id": "cn-3", "campanha_id": "c-renata", "tipo": "aliancas", "nome": "Alianças com as taxas padrão", "criado_em": "2026-12-02T10:00:00-03:00", "parametros": {} },
+    { "id": "cn-4", "campanha_id": "c-renata", "tipo": "meta", "nome": "Meta de 60 mil votos", "criado_em": "2026-12-01T10:00:00-03:00",
+      "parametros": { "votos": 60000, "votos_por_contato": 3, "contatos_por_lideranca": 25, "referencia": [{ "cod": "3509502", "votos": 30000 }, { "cod": "3548500", "votos": 8000 }, { "cod": "3537107", "votos": 6000 }] } },
+    { "id": "cn-5", "campanha_id": "c-renata", "tipo": "dobradinha", "nome": "Dobradinha com a candidatura federal", "criado_em": "2026-11-30T10:00:00-03:00",
+      "parametros": { "parceiro": "Candidatura federal Exemplo", "transferencia": 20, "municipios": [{ "cod": "3509502", "nossos": 12000, "parceiro": 9000, "eleitores": 850000 }, { "cod": "3548500", "nossos": 2000, "parceiro": 6000, "eleitores": 250000 }, { "cod": "3537107", "nossos": 1500, "parceiro": 3000, "eleitores": 70000 }, { "cod": "3519071", "nossos": 800, "parceiro": 2500, "eleitores": 160000 }] } }
+  ],
+  "auditoria": [
+    { "quando": "2026-12-05T18:20:00-03:00", "conta": "coordenacao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "gasto_incluir", "alvo_tipo": "gasto", "alvo_id": "g-3", "detalhe": { "valor_combinado": 1250.5 } },
+    { "quando": "2026-12-05T10:02:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "equipe_incluir", "alvo_tipo": "membro", "alvo_id": "m-reg", "detalhe": { "conta_nova": true } },
+    { "quando": "2026-12-04T16:45:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "link_desativar", "alvo_tipo": "link", "alvo_id": "festa-do-peao", "detalhe": {} },
+    { "quando": "2026-12-03T09:30:00-03:00", "conta": "financeiro@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "pagamento_incluir", "alvo_tipo": "gasto", "alvo_id": "g-1", "detalhe": { "valor": 750 } },
+    { "quando": "2026-12-02T14:10:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "planilha", "alvo_tipo": "planilha", "alvo_id": "pessoas", "detalhe": { "linhas": 161 } },
+    { "quando": "2026-12-01T11:00:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "pessoa_marcar_confirmado", "alvo_tipo": "pessoa", "alvo_id": null, "detalhe": { "afetadas": 1 } },
+    { "quando": "2026-12-04T12:00:00-03:00", "conta": "partido@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-partido", "acao": "organizacao_ajustar", "alvo_tipo": "organizacao", "alvo_id": "o-partido", "detalhe": {} },
+    { "quando": "2026-12-03T15:00:00-03:00", "conta": "frente@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-frente", "acao": "organizacao_ajustar", "alvo_tipo": "organizacao", "alvo_id": "o-frente", "detalhe": { "exibicao": "responsavel" } },
+    { "quando": "2026-12-02T08:40:00-03:00", "conta": "frente@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-frente", "acao": "equipe_incluir", "alvo_tipo": "membro", "alvo_id": "m-frente-plat", "detalhe": {} },
+    { "quando": "2026-12-01T17:00:00-03:00", "conta": "plataforma@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-partido", "acao": "plataforma_organizacao_mudar", "alvo_tipo": "organizacao", "alvo_id": "o-partido", "detalhe": { "ativo": true } }
+  ]
+}

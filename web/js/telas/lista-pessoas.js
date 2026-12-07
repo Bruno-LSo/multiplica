@@ -106,7 +106,7 @@ export function ListaPessoas({ ctx, fixo = {}, inicial = {}, opcoes = {}, nomes 
     if (opcoes.regioes?.length) filtros.unshift({ campo: 'regiao', nome: 'Região', todos: 'Todas', opcoes: opcoes.regioes });
     if (opcoes.cidades?.length) filtros.splice(opcoes.regioes?.length ? 1 : 0, 0, { campo: 'municipio', nome: 'Cidade', todos: 'Todas', opcoes: opcoes.cidades });
     if (opcoes.redes?.length) filtros.push({ campo: 'rede', nome: 'Rede social', todos: 'Todas', opcoes: opcoes.redes });
-    if (opcoes.chaves?.length && !fixo.chave) filtros.push({ campo: 'chave', nome: 'Número', todos: 'Todas as pessoas', opcoes: opcoes.chaves });
+    if (opcoes.chaves?.length && !fixo.chave) filtros.push({ campo: 'chave', nome: 'Grupo', todos: 'Todas as pessoas', opcoes: opcoes.chaves });
   }
   let lista;
   lista = Lista({
