@@ -39,6 +39,10 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 
 Sirva a pasta `web/` por HTTP. Módulo ES não abre por `file://`.
 
+No ar, a web fica em https://multiplica.bruno-ls.workers.dev (Worker da Cloudflare). O convite abre por `endereco/<slug>`; a entrada, por `/` ou `/entrar`; o app, por `/app`. Os endereços com `.html` continuam valendo. Esta pasta não vai inteira ao ar: `testes/`, `ferramentas/` e os LEIA-ME ficam fora. Publicação, rotas, cabeçalhos e palavras reservadas em `publicacao/LEIA-ME.md`.
+
+`js/config.js`: o modo padrão é `supabase`. `ENDERECO_PUBLICO` vazio usa o endereço em uso; com domínio próprio, fixe o domínio ali.
+
 ## Como testar
 
 ```
