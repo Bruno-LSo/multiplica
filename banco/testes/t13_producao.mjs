@@ -8,7 +8,7 @@ import { novoBanco, aplicar, arquivos, placar, como, acessoDe, erroDe } from './
 const p = placar()
 const migs = arquivos('migracoes')
 const antigas = migs.filter((f) => f < '202612061600')
-const novas = migs.filter((f) => f >= '202612061600' && f < '202612061700') // as 6 da onda A3; as da onda A4 ficam na prova 14
+const novas = migs.filter((f) => f >= '202612061600' && f < '202612061700') // as 6 da onda A3; as da onda A4 ficam na prova 16
 const cargasProd = ['0100_uf_municipio.sql', '0200_referencia.sql', '0300_partido.sql']
 const cargasNovas = arquivos('cargas').filter((f) => !cargasProd.includes(f))
 p.ok('estado de produção', antigas.length === 13 && novas.length === 6, `13 migrações em produção e ${novas.length} novas (${novas.map((f) => f.slice(8, 12)).join(', ')})`)

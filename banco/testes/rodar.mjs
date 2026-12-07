@@ -7,14 +7,17 @@ import { fileURLToPath } from 'node:url'
 const aqui = dirname(fileURLToPath(import.meta.url))
 const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs', 't4_permissao.mjs',
   't5_frente.mjs', 't6_numeros.mjs', 't7_rede.mjs', 't8_medicao.mjs', 't9_titular.mjs', 't10_referencia.mjs',
-  't11_login.mjs', 't12_contas_permissao.mjs', 't13_producao.mjs']
+  't11_login.mjs', 't12_contas_permissao.mjs', 't13_producao.mjs', 't14_telas_numeros.mjs', 't15_telas_permissao.mjs',
+  't16_producao_a4.mjs']
 const resumo = []
 for (const f of provas) {
   const t0 = Date.now()
   const r = spawnSync(process.execPath, [f], { cwd: aqui, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   process.stdout.write(r.stdout)
   if (r.stderr) process.stderr.write(r.stderr)
-  const total = (r.stdout.match(/TOTAL\s+(\d+)\/(\d+)/) || []).slice(1).join('/')
+  // Uma prova pode imprimir mais de um placar (t8): soma todos.
+  const placares = [...r.stdout.matchAll(/TOTAL\s+(\d+)\/(\d+)/g)]
+  const total = placares.length ? `${placares.reduce((s, m) => s + Number(m[1]), 0)}/${placares.reduce((s, m) => s + Number(m[2]), 0)}` : ''
   resumo.push([f, r.status === 0 ? 'passou' : 'FALHOU', total || '-', ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s'])
 }
 console.log('\nResumo')
