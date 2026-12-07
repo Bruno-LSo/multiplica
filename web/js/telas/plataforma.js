@@ -82,7 +82,7 @@ export async function telaOrganizacoes(alvo, ctx) {
   for (const o of r.organizacoes) {
     const card = html(`<article class="cartao candidatura-linha" data-organizacao="${esc(o.organizacao_id)}"><div class="cab"><b>${esc(o.nome)}</b><span class="apoio">${esc(TIPOS_ORG[o.tipo] || o.tipo)}. ${o.ativo ? 'Ativa' : 'Desativada'}. ${esc(plural(o.candidaturas.length, 'candidatura', 'candidaturas'))}.</span></div></article>`);
     if (o.candidaturas.length) card.append(numerosSomados(o.candidaturas, o.nome));
-    const det = html(`<details class="dias-link"><summary>Candidaturas: ${fNum.format(o.candidaturas.length)}</summary><ul class="linhas-simples"></ul></details>`);
+    const det = html(`<details class="dias-link"><summary>Ver as candidaturas</summary><ul class="linhas-simples"></ul></details>`);
     for (const c of o.candidaturas) det.querySelector('ul').append(linhaCandidatura(c, recarregar));
     if (o.candidaturas.length) card.append(det);
     const acoes = html(`<div class="acoes"><a class="bt sec" href="#/plataforma_acessos?alvo=${encodeURIComponent(o.organizacao_id)}">Ver acessos</a></div>`);

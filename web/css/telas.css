@@ -28,7 +28,10 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
 .consentimentos legend { font-weight: 600; padding: 0; margin-bottom: var(--espaco-1); }
 .consentimentos .caixa { padding: 4px 0; min-height: var(--alvo); }
-.consentimentos .ler { display: flex; width: fit-content; padding: 0 2px; min-width: 0; }
+/* a autorização e o "Ler o texto" na mesma linha: o texto ocupa o que sobra, o botão vem logo depois */
+.autorizacao > span { display: flex; align-items: center; gap: var(--espaco-2); }
+.autorizacao > span > [id$="-t"] { flex: 1; }
+.consentimentos .ler { display: inline-flex; flex: none; align-items: center; width: fit-content; padding: 0 2px; min-width: var(--alvo); }
 .erro-form { color: var(--critico); min-height: 0; }
 .link-proprio { display: grid; gap: var(--espaco-3); }
 .link-caixa { font: 600 15px/1.4 var(--mono); padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--multiplica-suave); color: var(--tinta); }

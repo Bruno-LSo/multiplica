@@ -142,6 +142,11 @@ def teste_convite(b):
     pg.locator(".rede-linha").nth(1).get_by_role("button", name="Tirar").click()
     pg.locator("form button[type=submit]").click()
     caso("autorização do cadastro é obrigatória", "marque a autorização" in pg.locator(".erro-form").inner_text())
+    # item 5 da onda D: "Ler o texto" na mesma linha da autorização, logo depois do texto
+    linha = pg.evaluate("""() => [...document.querySelectorAll('.autorizacao')].map((l) => {
+      const t = l.querySelector('[id$=-t]').getBoundingClientRect(), b = l.querySelector('.ler').getBoundingClientRect();
+      return b.top < t.bottom && b.bottom > t.top && b.left >= t.right - 1 && b.left - t.right < 24; })""")
+    caso("'Ler o texto' na mesma linha da autorização, logo depois", linha and all(linha), str(linha))
     pg.get_by_role("button", name="Ler o texto").first.click()
     caso("'Ler o texto' abre a janela do termo", pg.locator("dialog.janela[open]").count() == 1)
     pg.keyboard.press("Escape")
