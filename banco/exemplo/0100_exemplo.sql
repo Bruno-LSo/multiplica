@@ -10783,3 +10783,20 @@ insert into multiplica.contato_feito (campanha_id, pessoa_id, por_membro, tipo, 
   ('fb0c7b75-62f2-5662-9c16-04182cc5d4e6', '396671f0-6ffe-50e0-bf1c-6e062ca46c0e', 'e425f545-6277-5717-abec-49b9b9bed81c', 'mensagem', 'sem_resposta'),
   ('fb0c7b75-62f2-5662-9c16-04182cc5d4e6', '5d38900f-43f0-5356-86d3-dbe97ff2c6d3', 'e425f545-6277-5717-abec-49b9b9bed81c', 'mensagem', 'confirmou_apoio'),
   ('fb0c7b75-62f2-5662-9c16-04182cc5d4e6', '7ea29039-c16d-515c-ab26-f550e2f8da27', 'e425f545-6277-5717-abec-49b9b9bed81c', 'mensagem', 'confirmou_apoio');
+insert into multiplica.meta (campanha_id, alvo_tipo, alvo_id, pessoas, ate) values
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'regiao', '14f54701-cf75-59e5-a049-2c69aed7afb5', 900, '2026-09-30'),
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'regiao', '887dc742-f56d-53a0-a506-51fc7cf36085', 400, '2026-09-30'),
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'municipio', '3509502', 150, null),
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'pessoa', (select p.id::text from multiplica.pessoa p join multiplica.membro m on m.pessoa_id = p.id
+                       where m.id = '1f52a88a-e9db-52f0-88c2-56e50075ca0f'), 60, null);
+insert into multiplica.aliado (campanha_id, nome, cargo, municipio_cod, base, forca, relacao) values
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'Prefeita Aliada Exemplo A', 'Prefeito', '3509502', 42000, 'forte', 'mesmo_partido'),
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'Vereador Aliado Exemplo B', 'Vereador', '3550308', 18000, 'media', 'federacao'),
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'Liderança Local Exemplo C', 'Liderança comunitária', '3548500', 9500, 'fraca', 'outro_partido'),
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'Prefeito Aliado Exemplo D', 'Prefeito', '3552205', 3200, 'media', 'sem_partido'),
+  ('6709c941-b3be-50fa-9ff1-969b310bc161', 'Vereadora Aliada Exemplo E', 'Vereador', '3550308', 7600, 'forte', 'sem_partido'),
+  ('6709c941-b3be-50fa-9ff1-969b310bc161', 'Liderança Local Exemplo F', 'Liderança comunitária', '3518800', 2100, 'media', 'outro_partido');
+insert into multiplica.cenario (campanha_id, tipo, nome, parametros, criado_por) values
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'quociente', 'Federal em SP, votos fictícios', '{"vagas": 70, "nossa": 2, "listas": [{"nome": "Federação Norte (fictícia)", "votos": 4410000}, {"nome": "Lista Azul (fictícia)", "votos": 3360000}, {"nome": "Nossa lista (fictícia)", "votos": 2520000}, {"nome": "Lista Verde-água (fictícia)", "votos": 2310000}, {"nome": "Federação Sul (fictícia)", "votos": 2100000}, {"nome": "Lista Laranja (fictícia)", "votos": 1890000}, {"nome": "Lista Cinza (fictícia)", "votos": 1260000}, {"nome": "Lista Lilás (fictícia)", "votos": 735000}, {"nome": "Outras (soma, fictícia)", "votos": 1785000}]}'::jsonb, '209803e7-c2e3-5138-ab08-555c942395e9'),
+  ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'meta', 'Meta de 120 mil votos', '{"votos": 120000, "votos_por_contato": 3, "contatos_por_lideranca": 40, "referencia": [{"cod": "3550308", "votos": 61000}, {"cod": "3509502", "votos": 14000}, {"cod": "3548500", "votos": 6000}, {"cod": "3552205", "votos": 5200}, {"cod": "3543402", "votos": 4100}, {"cod": "3549904", "votos": 2600}]}'::jsonb, '209803e7-c2e3-5138-ab08-555c942395e9'),
+  ('6709c941-b3be-50fa-9ff1-969b310bc161', 'aliancas', 'Aliados da campanha', '{"taxas": {"forte": 25, "media": 15, "fraca": 5}}'::jsonb, '72fa83c8-f97e-54e7-bef4-bccad6077278');
