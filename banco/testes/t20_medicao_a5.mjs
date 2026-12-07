@@ -27,20 +27,24 @@ const casos = [
   ['inicio, Liderança c1', lid, 'select multiplica.inicio($1) r'],
 ]
 const fmt = (n) => n.toFixed(1).replace('.', ',')
-const mediana = async (base, a, sql) => {
-  const r = (b) => como(b, 'authenticated', a.usuario, (tx) => tx.query(sql, [a.id]))
-  await r(base)
-  const ms = []
-  for (let i = 0; i < 9; i++) { const t0 = performance.now(); await r(base); ms.push(performance.now() - t0) }
-  return ms.sort((x, y) => x - y)[4]
+// Estimador pareado: 61 pares de chamadas alternadas (antes, depois; depois, antes), mediana de cada lado.
+// A alternância 1 a 1 cancela a variação de carga da máquina, que no estimador por blocos mudou o caso que falha
+// a cada rodada (mesma configuração de -10% a +51%). O critério de 20% e a folga de 1 ms continuam os mesmos.
+const uma = async (base, a, sql) => { const t0 = performance.now(); await como(base, 'authenticated', a.usuario, (tx) => tx.query(sql, [a.id])); return performance.now() - t0 }
+const med = (v) => { const s = [...v].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] }
+const pareado = async (a, sql) => {
+  for (let i = 0; i < 3; i++) { await uma(dbAntes, a, sql); await uma(db, a, sql) }
+  const am = [], dm = []
+  for (let i = 0; i < 61; i++) {
+    if (i % 2) { am.push(await uma(dbAntes, a, sql)); dm.push(await uma(db, a, sql)) } else { dm.push(await uma(db, a, sql)); am.push(await uma(dbAntes, a, sql)) }
+  }
+  return [med(am), med(dm)]
 }
 const p = placar()
-console.log('\nAntes (25 migrações) e depois (com 1800 a 1803), menor mediana de 3 voltas alternadas (9 rodadas cada), ms:')
+console.log('\nAntes (25 migrações) e depois (com 1800 a 1803), mediana de 61 pares de chamadas alternadas, ms:')
 console.log('  ' + 'chamada'.padEnd(48) + 'antes'.padStart(9) + 'depois'.padStart(9) + 'variação'.padStart(10))
 for (const [nome, a, sql] of casos) {
-  const am = [], dm = []
-  for (let k = 0; k < 3; k++) { am.push(await mediana(dbAntes, a, sql)); dm.push(await mediana(db, a, sql)) }
-  const antes = Math.min(...am), depois = Math.min(...dm)
+  const [antes, depois] = await pareado(a, sql)
   const v = (depois / antes - 1) * 100
   console.log('  ' + nome.padEnd(48) + fmt(antes).padStart(9) + fmt(depois).padStart(9) + (fmt(v) + '%').padStart(10))
   p.ok('antes e depois', v <= 20 || depois - antes < 1, `${nome}: ${fmt(antes)} ms antes, ${fmt(depois)} ms depois (${fmt(v)}%)`)
