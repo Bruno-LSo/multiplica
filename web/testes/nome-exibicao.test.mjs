@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normNomeExibicao } from '../js/regras.js';
-import { organizacaoVisivel, textoQuemVe, textoOrganizacao, quemMudaDados, linhaNomeCompleto } from '../js/apresentacao.js';
+import { organizacaoVisivel, textoQuemVe, textoOrganizacao } from '../js/apresentacao.js';
+import { quemMudaDados, linhaNomeCompleto } from '../js/exibicao.js';
 
 const memoria = new Map();
 globalThis.sessionStorage = { getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => memoria.set(k, String(v)), removeItem: (k) => memoria.delete(k) };

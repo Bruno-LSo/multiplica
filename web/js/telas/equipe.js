@@ -13,7 +13,7 @@ import { avisar } from '../componentes/aviso.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
-import { linhaNomeCompleto } from '../apresentacao.js';
+import { linhaNomeCompleto } from '../exibicao.js';
 
 // destinos que um perfil pode abrir, com o nome da tela
 export const DESTINOS_CAMPANHA = [['inicio', 'Início'], ['pessoas', 'Pessoas'], ['minha_rede', 'Minha rede'], ['mapa', 'Mapa'], ['convites', 'Convites'],

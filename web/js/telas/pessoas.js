@@ -14,7 +14,7 @@ import { abrirListaPessoas } from './abrir-lista.js';
 import { abrirFicha } from './ficha.js';
 import { AJUDAS } from './ajudas.js';
 import { doEndereco, paraEndereco } from './filtros.js';
-import { nomeCompletoDiferente } from '../apresentacao.js';
+import { nomeCompletoDiferente } from '../exibicao.js';
 
 const nomeCidade = new Intl.Collator('pt-BR');
 

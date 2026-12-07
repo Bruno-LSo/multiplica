@@ -19,7 +19,7 @@ import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { ListaHistorico } from './historico.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
-import { linhaNomeCompleto, grupoExibicao } from '../apresentacao.js';
+import { linhaNomeCompleto, grupoExibicao } from '../exibicao.js';
 
 const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' };
 const TIPOS_ORG = { partido: 'Partido', frente: 'Frente' };

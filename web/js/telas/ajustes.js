@@ -17,7 +17,8 @@ import { ligarCombo } from '../campos/combo.js';
 import { lerInteiro, mascaraInteiro } from '../regras.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
-import { organizacaoVisivel, quemMudaDados } from '../apresentacao.js';
+import { organizacaoVisivel } from '../apresentacao.js';
+import { quemMudaDados } from '../exibicao.js';
 
 const ALVOS = [['campanha', 'A candidatura inteira'], ['regiao', 'Uma região'], ['municipio', 'Uma cidade'], ['pessoa', 'A rede de uma pessoa']];
 const LIMITE_NOME = 30;

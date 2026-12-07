@@ -9,7 +9,7 @@ import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, textoDe } from './filtros.js';
 import { escolher, gravarComAviso, CAMPOS_CONTATO } from './lista-pessoas.js';
 import { celularVisivel } from '../regras.js';
-import { linhaNomeCompleto } from '../apresentacao.js';
+import { linhaNomeCompleto } from '../exibicao.js';
 
 const NOME_REDE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', youtube: 'YouTube', kwai: 'Kwai', linkedin: 'LinkedIn', threads: 'Threads' };
 const AUTORIZACAO = { cadastro: 'Guardar o cadastro', mensagens: 'Receber mensagens' };

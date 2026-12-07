@@ -4,9 +4,8 @@
    escolheu "nada" (D21, D23); meus_acessos só traz o nome da organização para quem é membro dela.
    Na Frente, o banco não manda partido nem número de urna. Nome: o banco manda em nome o nome que aparece e, onde
    pode, nome_completo (D22). A web não monta nome.
+   O que só as telas internas usam fica em exibicao.js, para não pesar no convite.
    Sem dependência de tela: os testes do Node importam este arquivo. */
-import { esc } from './util.js';
-
 // "Deputada Estadual · SP · 99123 · PEX"
 export function linhaCandidatura(c = {}) {
   const lugar = c.municipio || (c.ufs || []).join(', ');
@@ -35,23 +34,3 @@ export function textoOrganizacao(a = {}) {
   if (!org) return '';
   return a.contexto === 'frente' ? `Com o apoio de ${org}` : org;
 }
-
-// O que aparece da organização (D21, D23): as escolhas de cada tipo, com o mesmo texto na Marca e ao criar.
-// A Frente nasce com "nada"; o Partido, com a marca.
-export const ROTULO_EXIBICAO = 'O que aparece para os candidatos e no convite';
-const TEXTO_NADA = 'Nada: a organização não aparece para os candidatos nem no convite';
-export const EXIBICOES = {
-  frente: [['marca', 'A marca da Frente'], ['responsavel', 'O nome do responsável'], ['nada', TEXTO_NADA]],
-  partido: [['marca', 'A marca do Partido'], ['nada', TEXTO_NADA]],
-};
-export const EXIBICAO_INICIAL = { frente: 'nada', partido: 'marca' };
-export const grupoExibicao = (tipo, atual = EXIBICAO_INICIAL[tipo]) => `<fieldset class="campo grupo-exibicao"><legend>${esc(ROTULO_EXIBICAO)}</legend><div class="caixas">${
-  EXIBICOES[tipo].map(([k, n]) => `<label class="caixa"><input type="radio" name="exibicao" value="${k}" ${k === atual ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>`;
-
-// Ajustes: quem muda partido, cargo, UF, município e número.
-export const quemMudaDados = (org) => (org ? 'Quem muda estes dados é a organização.' : 'Quem muda estes dados é a administração.');
-
-// Nome completo só quando é diferente do nome que aparece; o banco só manda a quem pode ver (D22).
-export const nomeCompletoDiferente = (l = {}) => (l.nome_completo && l.nome_completo !== l.nome ? l.nome_completo : null);
-// Linha "Nome completo" da ficha e das janelas.
-export const linhaNomeCompleto = (l = {}) => (nomeCompletoDiferente(l) ? `<div><dt>Nome completo</dt><dd>${esc(l.nome_completo)}</dd></div>` : '');
