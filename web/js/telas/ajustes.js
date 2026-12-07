@@ -81,7 +81,7 @@ export async function telaAjustes(alvo, ctx) {
   for (const m of metas) {
     const parte = m.pessoas ? Math.min(100, Math.round((m.atual / m.pessoas) * 100)) : 0;
     const nome = m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede';
-    const li = html(`<li class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(nome)}</b><span class="apoio">${esc(ALVOS.find(([k]) => k === m.alvo_tipo)?.[1] || '')}${m.ate ? `. Até ${esc(fDataCompleta(m.ate))}` : ''}</span></div>
+    const li = html(`<li class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(nome)}</b><span class="apoio">${esc([m.alvo_tipo === 'campanha' ? '' : ALVOS.find(([k]) => k === m.alvo_tipo)?.[1], m.ate ? `Até ${fDataCompleta(m.ate)}` : ''].filter(Boolean).join('. '))}</span></div>
       <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver as ${fNum.format(m.atual)} pessoas de ${esc(nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${parte}% da meta.</span></span>
       <span class="meta-barra${m.atual >= m.pessoas ? ' batida' : ''}" aria-hidden="true"><span style="--parte:${parte}%"></span></span><div class="acoes"></div></li>`);
     li.querySelector('.num-bt').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: m.filtro || {}, titulo: `Meta: ${nome}`, origem: e.currentTarget }));

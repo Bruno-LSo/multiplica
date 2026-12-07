@@ -123,7 +123,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .fazer li b { font-weight: 600; }
 @media (max-width: 520px) { .fazer li { grid-template-columns: minmax(0, 1fr); } }
 .meta { display: grid; gap: var(--espaco-3); }
-.meta-linha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espaco-1) var(--espaco-3); color: var(--tinta-2); }
+.meta-linha { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--espaco-1) var(--espaco-3); color: var(--tinta-2); }
 .crescimento { display: grid; gap: var(--espaco-2); }
 .crescimento .dias { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; align-items: end; height: 140px; }
 .crescimento .barra-dia { display: block; height: calc(var(--f) * 100%); min-height: 3px; border-radius: 4px 4px 1px 1px; background: var(--multiplica-vivo); }
@@ -335,8 +335,8 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 
 /* plataforma */
 .acessos-alvo { display: grid; gap: var(--espaco-3); }
-.administradores .acoes { flex: none; }
-@media (max-width: 560px) { .administradores li { flex-direction: column; align-items: stretch; } }
+.administradores .acoes, .aliados .acoes { flex: none; }
+@media (max-width: 560px) { .administradores li, .aliados li { flex-direction: column; align-items: stretch; } }
 .escolha-acesso { display: grid; gap: var(--espaco-3); }
 .escolha-acesso .grade { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .cartao-acesso[aria-current="true"] { outline: 2px solid var(--multiplica); outline-offset: -2px; }

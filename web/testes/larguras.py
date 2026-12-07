@@ -1,7 +1,7 @@
 # web/testes/larguras.py
 # Mede rolagem lateral, sobreposição, palavra quebrada e texto cortado em cada tela, de 280 a 2560 px, nos 2 temas.
 # Com --capturas <pasta>, salva as capturas em 390, 768, 1366 e 1920 px.
-# Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>]
+# Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
 import json
 import re
 import sys
@@ -73,6 +73,8 @@ MEDIR = r"""() => {
 
 TEMAS = [sys.argv[sys.argv.index("--tema") + 1]] if "--tema" in sys.argv else ["claro", "escuro"]
 SO_LARGURAS = [int(x) for x in sys.argv[sys.argv.index("--larguras") + 1].split(",")] if "--larguras" in sys.argv else list(LARGURAS)
+# --telas a,b: mede e captura só essas telas (as outras abrem, mas não entram na conta)
+SO_TELAS = set(sys.argv[sys.argv.index("--telas") + 1].split(",")) if "--telas" in sys.argv else None
 
 
 def main():
@@ -88,6 +90,8 @@ def main():
                 pg = ctx.new_page()
 
                 def registrar(tela, longa=False):
+                    if SO_TELAS and tela not in SO_TELAS:
+                        return
                     pg.wait_for_timeout(250)
                     m = pg.evaluate(MEDIR)
                     m.update(tela=tela, largura=largura, tema=tema)
@@ -337,7 +341,7 @@ def main():
         b.close()
 
     # rodada parcial (--tema, --larguras) grava num arquivo próprio, para juntar depois
-    sufixo = ("-" + "-".join(TEMAS) + "-" + "-".join(map(str, SO_LARGURAS))) if ("--tema" in sys.argv or "--larguras" in sys.argv) else ""
+    sufixo = ("-" + "-".join(TEMAS) + "-" + "-".join(map(str, SO_LARGURAS))) if ("--tema" in sys.argv or "--larguras" in sys.argv or SO_TELAS) else ""
     saida = Path(__file__).parent / f"larguras-resultado{sufixo}.json"
     if PASTA:
         saida = PASTA.parent / f"larguras-resultado{sufixo}.json"

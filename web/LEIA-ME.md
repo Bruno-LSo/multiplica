@@ -44,7 +44,7 @@ Sirva a pasta `web/` por HTTP. Módulo ES não abre por `file://`.
 ```
 node --test web/testes/
 py -3.12 web/testes/navegador.py [nome_do_grupo ...]
-py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--capturas <pasta>]
+py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes] [--capturas <pasta>]
 py -3.12 -I web/ferramentas/contraste.py web/css/tokens.css
 ```
 

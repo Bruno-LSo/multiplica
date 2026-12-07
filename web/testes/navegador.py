@@ -512,7 +512,7 @@ def teste_pessoas(b):
     lista = pg.locator(".conteudo .lista")
     lista.locator("[data-total]").wait_for()
     total = int(lista.locator("[data-total]").get_attribute("data-total"))
-    caso("Lista: filtros visíveis (busca, região, cidade, celular, papel, rede social, número)",
+    caso("Lista: filtros visíveis (busca, região, cidade, celular, papel, rede social, grupo)",
          all(lista.get_by_label(n, exact=True).count() == 1 for n in ("Buscar por nome ou celular", "Região", "Cidade", "Celular", "Papel", "Rede social", "Grupo")))
     caso("Lista: páginas de 50", "Página 1 de" in lista.locator(".paginas").inner_text() and lista.locator("tbody tr").count() == 50)
     lista.get_by_role("button", name="Próxima").click()
