@@ -1,9 +1,9 @@
 # banco/exemplo/gerar_exemplo.py
 # Gera 0100_exemplo.sql: dados fictícios SÓ PARA TESTE LOCAL (PGlite). Nunca aplicar no Supabase:
 # o SQL grava contas fictícias em multiplica.conta e para sozinho se encontrar o papel supabase_admin.
-# Conteúdo: 3 partidos fictícios, 1 Partido, 1 Frente (exibe o responsável), 4 campanhas, cerca de 3.000 pessoas
-# em rede de até 6 níveis abaixo do candidato, links nomeados, logins de equipe, contatos, regiões, gastos,
-# metas, aliados e cenários do Simular votos.
+# Conteúdo: 3 partidos fictícios, 2 Partidos (A com a marca, B sem aparecer), 2 Frentes (uma exibe o responsável,
+# a outra não aparece), 4 campanhas, cerca de 3.000 pessoas em rede de até 6 níveis abaixo do candidato, links
+# nomeados, logins de equipe, contatos, regiões, gastos, metas, aliados, cenários do Simular votos e nomes de exibição.
 # Telefones: DDD real e número inventado no formato 9 0XXX-XXXX. E-mails em example.com (RFC 2606).
 # Uso: py -3.12 -I banco/exemplo/gerar_exemplo.py
 import random
@@ -258,6 +258,39 @@ insert into multiplica.organizacao (id, tipo, nome, exibicao, marca_nome, respon
              f"  ({q(c1)}, 'meta', 'Meta de 120 mil votos', {q(meta)}::jsonb, {q(uid('m', 'c1', 'coordenacao'))}),\n"
              f"  ({q(c2)}, 'aliancas', 'Aliados da campanha', '{{\"taxas\": {{\"forte\": 25, \"media\": 15, \"fraca\": 5}}}}'::jsonb, "
              f"{q(uid('m', 'c2', 'coordenacao'))});")
+
+    # Onda A5: nome que aparece (1 pessoa em 10, sem o candidato, e 3 contas) e 2 organizações que escolheram não
+    # aparecer (Partido Exemplo B e Frente Discreta Exemplo, as 2 sobre c3), cada uma com 1 Acesso total.
+    # O bloco só roda com as migrações 26 e 27: o arquivo também é aplicado no estado de produção (provas 13, 16 e 17).
+    org_pb, org_fd = uid("org", "partido-b"), uid("org", "frente-discreta")
+    apelidos = ["Paulinha", "Zé do Bairro", "Dona Cida", "Tião", "Malu", "Nanda", "Professora Lu", "Seu Jorge"]
+    contas_a5 = [(uid("u", "partido-b-admin"), "partido-b-admin@example.com"), (uid("u", "frente-discreta-admin"), "frente-discreta-admin@example.com")]
+    s.append(f"""do $a5$
+begin
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'multiplica' and table_name = 'pessoa' and column_name = 'nome_exibicao') then
+    return;
+  end if;
+  update multiplica.pessoa set nome_exibicao = (array[{", ".join(q(a) for a in apelidos)}])[1 + seq % {len(apelidos)}]
+   where seq % 10 = 3 and papel <> 'candidato' and removido_em is null;
+  update multiplica.conta set nome_exibicao = x.n
+    from (values ('coordenacao.c1@example.com', 'Coordenação Ana'), ('lideranca1.c1@example.com', 'Paulinha da Leste'),
+                 ('frente-admin@example.com', 'Helena')) as x (e, n)
+   where conta.email = x.e;
+  insert into multiplica.organizacao (id, tipo, nome, partido_sigla, exibicao, marca_nome, marca_logo, slug) values
+    ({q(org_pb)}, 'partido', 'Partido Exemplo B', 'PEXB', 'nada', 'Marca Partido B Exemplo', 'https://example.com/logo-partido-b.png', 'partido-exemplo-b'),
+    ({q(org_fd)}, 'frente', 'Frente Discreta Exemplo', null, 'nada', 'Marca Frente Discreta', 'https://example.com/logo-frente-discreta.png', 'frente-discreta-exemplo');
+  insert into multiplica.organizacao_campanha (organizacao_id, campanha_id) values
+    ({q(org_pb)}, {q(uid('camp', 'c3'))}), ({q(org_fd)}, {q(uid('camp', 'c3'))});
+  insert into multiplica.conta (id, email, nome, senha_hash, trocar_senha)
+  select x.id::uuid, x.email, x.nome, extensions.crypt(encode(extensions.gen_random_bytes(16), 'hex'), extensions.gen_salt('bf', 10)), false
+    from (values {", ".join(f"({q(u)}, {q(e)}, {q('Conta de teste ' + e.split('@')[0])})" for u, e in contas_a5)}) as x (id, email, nome);
+  insert into multiplica.membro (id, usuario, organizacao_id, perfil_id) values
+    ({q(uid('m', 'partido-b-admin'))}, {q(contas_a5[0][0])}, {q(org_pb)},
+     (select id from multiplica.perfil where organizacao_id = {q(org_pb)} and nome = 'Acesso total')),
+    ({q(uid('m', 'frente-discreta-admin'))}, {q(contas_a5[1][0])}, {q(org_fd)},
+     (select id from multiplica.perfil where organizacao_id = {q(org_fd)} and nome = 'Acesso total'));
+end $a5$;""")
 
     (AQUI / "0100_exemplo.sql").write_text("\n".join(s) + "\n", encoding="utf-8")
     print(f"Pessoas: {total}; logins: {len(usuarios)}; campanhas: {len(CAMPANHAS)}")

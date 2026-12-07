@@ -10800,3 +10800,29 @@ insert into multiplica.cenario (campanha_id, tipo, nome, parametros, criado_por)
   ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'quociente', 'Federal em SP, votos fictícios', '{"vagas": 70, "nossa": 2, "listas": [{"nome": "Federação Norte (fictícia)", "votos": 4410000}, {"nome": "Lista Azul (fictícia)", "votos": 3360000}, {"nome": "Nossa lista (fictícia)", "votos": 2520000}, {"nome": "Lista Verde-água (fictícia)", "votos": 2310000}, {"nome": "Federação Sul (fictícia)", "votos": 2100000}, {"nome": "Lista Laranja (fictícia)", "votos": 1890000}, {"nome": "Lista Cinza (fictícia)", "votos": 1260000}, {"nome": "Lista Lilás (fictícia)", "votos": 735000}, {"nome": "Outras (soma, fictícia)", "votos": 1785000}]}'::jsonb, '209803e7-c2e3-5138-ab08-555c942395e9'),
   ('e7cc4481-38dd-58ce-aaa3-e740848e096b', 'meta', 'Meta de 120 mil votos', '{"votos": 120000, "votos_por_contato": 3, "contatos_por_lideranca": 40, "referencia": [{"cod": "3550308", "votos": 61000}, {"cod": "3509502", "votos": 14000}, {"cod": "3548500", "votos": 6000}, {"cod": "3552205", "votos": 5200}, {"cod": "3543402", "votos": 4100}, {"cod": "3549904", "votos": 2600}]}'::jsonb, '209803e7-c2e3-5138-ab08-555c942395e9'),
   ('6709c941-b3be-50fa-9ff1-969b310bc161', 'aliancas', 'Aliados da campanha', '{"taxas": {"forte": 25, "media": 15, "fraca": 5}}'::jsonb, '72fa83c8-f97e-54e7-bef4-bccad6077278');
+do $a5$
+begin
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'multiplica' and table_name = 'pessoa' and column_name = 'nome_exibicao') then
+    return;
+  end if;
+  update multiplica.pessoa set nome_exibicao = (array['Paulinha', 'Zé do Bairro', 'Dona Cida', 'Tião', 'Malu', 'Nanda', 'Professora Lu', 'Seu Jorge'])[1 + seq % 8]
+   where seq % 10 = 3 and papel <> 'candidato' and removido_em is null;
+  update multiplica.conta set nome_exibicao = x.n
+    from (values ('coordenacao.c1@example.com', 'Coordenação Ana'), ('lideranca1.c1@example.com', 'Paulinha da Leste'),
+                 ('frente-admin@example.com', 'Helena')) as x (e, n)
+   where conta.email = x.e;
+  insert into multiplica.organizacao (id, tipo, nome, partido_sigla, exibicao, marca_nome, marca_logo, slug) values
+    ('6c83b0e7-a780-5c06-9b36-426a882d9ebf', 'partido', 'Partido Exemplo B', 'PEXB', 'nada', 'Marca Partido B Exemplo', 'https://example.com/logo-partido-b.png', 'partido-exemplo-b'),
+    ('e1901fd0-177a-537e-97b9-7807a51e9a1a', 'frente', 'Frente Discreta Exemplo', null, 'nada', 'Marca Frente Discreta', 'https://example.com/logo-frente-discreta.png', 'frente-discreta-exemplo');
+  insert into multiplica.organizacao_campanha (organizacao_id, campanha_id) values
+    ('6c83b0e7-a780-5c06-9b36-426a882d9ebf', '43c189ee-be26-581e-b9a6-0681003883b9'), ('e1901fd0-177a-537e-97b9-7807a51e9a1a', '43c189ee-be26-581e-b9a6-0681003883b9');
+  insert into multiplica.conta (id, email, nome, senha_hash, trocar_senha)
+  select x.id::uuid, x.email, x.nome, extensions.crypt(encode(extensions.gen_random_bytes(16), 'hex'), extensions.gen_salt('bf', 10)), false
+    from (values ('b0b285df-af45-5e15-a409-2d2fb26a799a', 'partido-b-admin@example.com', 'Conta de teste partido-b-admin'), ('ffd5514c-f1bc-5fc8-801c-c374204a31db', 'frente-discreta-admin@example.com', 'Conta de teste frente-discreta-admin')) as x (id, email, nome);
+  insert into multiplica.membro (id, usuario, organizacao_id, perfil_id) values
+    ('94114b01-59a7-52c4-bfaf-c93c20a48c42', 'b0b285df-af45-5e15-a409-2d2fb26a799a', '6c83b0e7-a780-5c06-9b36-426a882d9ebf',
+     (select id from multiplica.perfil where organizacao_id = '6c83b0e7-a780-5c06-9b36-426a882d9ebf' and nome = 'Acesso total')),
+    ('687585fe-9eff-5110-ab1c-a97d9c95ff6a', 'ffd5514c-f1bc-5fc8-801c-c374204a31db', 'e1901fd0-177a-537e-97b9-7807a51e9a1a',
+     (select id from multiplica.perfil where organizacao_id = 'e1901fd0-177a-537e-97b9-7807a51e9a1a' and nome = 'Acesso total'));
+end $a5$;
