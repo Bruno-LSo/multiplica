@@ -64,12 +64,13 @@ a.marca { min-height: var(--alvo); }
 .campo { display: grid; gap: var(--espaco-1); min-width: 0; }
 .campo > label, .campo legend, .rotulo-campo { font-weight: 600; font-size: 14px; color: var(--tinta); padding: 0; }
 .campo .opc { font-weight: 400; color: var(--tinta-3); }
-.entrada, .campo select, .campo input:not([type="checkbox"]):not([type="radio"]) {
+.entrada, .campo select, .campo textarea, .campo input:not([type="checkbox"]):not([type="radio"]) {
   width: 100%; min-width: 0; min-height: var(--alvo); padding: 0 var(--espaco-3);
   border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--superficie); color: var(--tinta);
   font-size: 16px; transition-property: border-color, box-shadow; transition-duration: var(--t-rapido);
 }
 .campo select { padding-right: var(--espaco-2); }
+.campo textarea { padding: var(--espaco-2) var(--espaco-3); resize: vertical; line-height: 1.5; }
 .campo input:not([type="checkbox"]):not([type="radio"])[readonly] { background: var(--superficie-2); color: var(--tinta-2); }
 fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .campo [aria-invalid="true"] { border-color: var(--critico); }

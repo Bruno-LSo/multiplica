@@ -128,7 +128,7 @@ function faixaOrganizacao(escolhido, diretos) {
   const origem = diretos.find((a) => a.acesso === sessionStorage.getItem(CHAVE_ORIGEM))
     || diretos.find((a) => a.organizacao_id === escolhido.via_organizacao);
   const nomeOrg = escolhido.organizacao || origem?.nome || 'organização';
-  const faixa = html(`<div class="faixa-via" role="region" aria-label="Candidatura aberta pela organização"><p>Você está em <b>${esc(escolhido.nome)}</b>, pela <b>${esc(nomeOrg)}</b>.</p></div>`);
+  const faixa = html(`<div class="faixa-via" role="region" aria-label="Candidatura aberta pela organização"><p>Você está em <b>${esc(escolhido.nome)}</b>, pela organização <b>${esc(nomeOrg)}</b>.</p></div>`);
   if (origem) {
     const b = html('<button type="button" class="bt sec">Voltar à organização</button>');
     b.addEventListener('click', () => trocarPara(origem.acesso, '#/candidaturas'));

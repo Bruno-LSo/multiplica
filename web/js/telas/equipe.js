@@ -26,6 +26,8 @@ export const PERMISSOES = [
   ['so_propria_rede', 'Ver só a própria rede', 'A pessoa vê só quem entrou pela rede dela. Pede a pessoa da rede no acesso.'],
   ['preso_a_regiao', 'Ver só a própria região', 'A pessoa vê só as cidades da região do acesso. Pede a região no acesso.'],
 ];
+// "e-mail" nunca quebra no hífen
+const semQuebra = (t) => esc(t).replace(/e-mail/g, '<span class="nw">e-mail</span>');
 const TIPO_PERFIL = { acesso_total: 'Acesso total', lideranca: 'Liderança', organizacao: 'Só números', personalizado: 'Criado pela equipe' };
 
 function secao(titulo, ajuda, ...filhos) {
@@ -53,7 +55,7 @@ export async function telaEquipe(alvo, ctx) {
   });
   const topo = html(`<div class="secao-topo"><h1>${titulo}</h1></div>`);
   topo.append(incluir);
-  const criar = html('<button type="button" class="bt sec">Criar perfil</button>');
+  const criar = html('<button type="button" class="bt sec bt-topo">Criar perfil</button>');
   criar.addEventListener('click', () => janelaPerfil({ ctx, origem: criar, depois: recarregar }));
   alvo.replaceChildren(topo, html(`<p class="t-abertura">${org ? 'Quem entra na organização e com qual perfil.' : 'Quem entra na candidatura e com qual perfil.'}</p>`),
     secao('Acessos', AJUDAS.equipe, lista), secao('Perfis', AJUDAS.perfis, criar, cartoesPerfis(perfis, ctx, recarregar)));
@@ -64,7 +66,7 @@ function cartoesPerfis(perfis, ctx, recarregar) {
   for (const p of perfis) {
     const pode = PERMISSOES.filter(([k]) => p[k]).map(([, n]) => n);
     const c = html(`<article class="cartao perfil-cartao"><div class="cab"><b>${esc(p.nome)}</b><span class="apoio">${esc(TIPO_PERFIL[p.tipo] || p.tipo)}${p.fixo ? '. Perfil fixo' : ''}</span></div>
-      <p class="apoio">${pode.length ? esc(pode.join('. ')) + '.' : 'Sem permissão a mais: só olha os números.'}</p></article>`);
+      <p class="apoio">${pode.length ? semQuebra(pode.join('. ')) + '.' : 'Sem permissão a mais: só olha os números.'}</p></article>`);
     if (!p.fixo) {
       const b = html('<button type="button" class="bt sec">Mudar perfil</button>');
       b.addEventListener('click', () => janelaPerfil({ ctx, perfil: p, origem: b, depois: recarregar }));
@@ -135,7 +137,7 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
       <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Desativado'}</dd></div></dl>
     <form class="form-acesso" novalidate><div class="campo"><label for="ac-perfil">Perfil</label><select id="ac-perfil">${opcoesPerfil(perfis, m.perfil_id)}</select></div>
       ${org ? '' : `<div class="campo"><label for="ac-regiao">Região</label><select id="ac-regiao">${opcoesRegiao(regioes, m.regiao_id || '')}</select></div>`}
-      <p class="retorno erro" role="alert"></p><button type="submit" class="bt">Gravar o perfil</button></form>
+      <p class="retorno erro" role="alert"></p><button type="submit" class="bt">Gravar o acesso</button></form>
     <div class="acoes"><button type="button" class="bt sec" data-senha>Gerar senha nova</button><button type="button" class="bt sec" data-ativo>${m.ativo ? 'Desativar' : 'Reativar'}</button></div></div>`);
   const j = abrirJanela({ titulo: m.nome || m.email, conteudo: corpo, origem });
   const erro = corpo.querySelector('[role="alert"]');
@@ -186,7 +188,7 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
   const caixa = form.querySelector('.permissoes');
   for (const [k, nome, texto] of PERMISSOES) {
     if (ctx.tipo === 'organizacao' && ['so_propria_rede', 'preso_a_regiao'].includes(k)) continue;
-    const linha = html(`<div class="permissao"><label class="caixa"><input type="checkbox" name="${k}" ${tem(k) ? 'checked' : ''}><span>${esc(nome)}</span></label></div>`);
+    const linha = html(`<div class="permissao"><label class="caixa"><input type="checkbox" name="${k}" ${tem(k) ? 'checked' : ''}><span>${semQuebra(nome)}</span></label></div>`);
     linha.append(Ajuda(nome, [texto]));
     caixa.append(linha);
   }

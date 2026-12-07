@@ -1200,6 +1200,21 @@ def teste_plataforma(b):
     ctx.close()
 
 
+def teste_trocar_celular(b):
+    # no celular, Trocar de acesso fica no Mais: o Mais fecha e a escolha abre na janela
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    pg.locator(".barra [data-mais]").click()
+    pg.locator("dialog.janela[open]").get_by_role("button", name="Trocar de acesso").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator(".cartao-acesso").first.wait_for()
+    caso("celular: Trocar de acesso no Mais abre a escolha", d.locator(".cartao-acesso").count() == 2 and d.locator(".cartao-acesso[aria-current=true]").count() == 1)
+    d.locator(".cartao-acesso:not([aria-current])").click()
+    esperar_tela(pg)
+    caso("celular: a escolha troca a candidatura", "Caio" in pg.locator("#topo").inner_text(), pg.locator("#topo").inner_text())
+    ctx.close()
+
+
 ALVOS = r"""() => [...document.querySelectorAll('button, a[href], input, select, summary, [role=option]')].filter((e) => {
     const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[inert], details:not([open]) > :not(summary)');
   }).map((e) => { const alvo = e.type === 'checkbox' || e.type === 'radio' ? e.closest('label') || e : e; const r = alvo.getBoundingClientRect();
@@ -1287,7 +1302,7 @@ if __name__ == "__main__":
         grupos = (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_planilhas, teste_historico, teste_ajustes,
-                  teste_organizacao_d, teste_plataforma, teste_acessibilidade)
+                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_acessibilidade)
         so = sys.argv[1:]
         for t in grupos:
             if so and t.__name__ not in so:

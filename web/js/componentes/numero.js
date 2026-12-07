@@ -54,7 +54,7 @@ const observador = typeof window !== 'undefined' && 'IntersectionObserver' in wi
 export function Numero({ rotulo, valor, medida, aoClicar, grande = false, extra = null, descricao = '', formatar = null }) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'numero' + (grande ? ' grande' : '');
+  b.className = 'numero' + (grande ? ' grande' : '') + (formatar ? ' formatado' : '');
   b.dataset.valor = valor;
   b.dataset.medida = medida;
   b.style.setProperty('--cor-medida', CORES_MEDIDA[medida] || 'var(--linha)');

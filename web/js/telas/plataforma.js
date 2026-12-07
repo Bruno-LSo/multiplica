@@ -155,7 +155,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
   const [admins, resumo] = await Promise.all([dados.plataforma_acessos(null), dados.plataforma_resumo()]);
   const recarregar = () => telaAcessosPlataforma(alvo, ctx, params).catch((e) => alvo.replaceChildren(html('<h1>Acessos</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
   // administradores
-  const incluirAdm = html('<button type="button" class="bt sec">Incluir administrador</button>');
+  const incluirAdm = html('<button type="button" class="bt sec bt-topo">Incluir administrador</button>');
   incluirAdm.addEventListener('click', () => janelaIncluir({ titulo: 'Incluir administrador', perfis: [{ id: 'admin', nome: 'Administração da plataforma' }], origem: incluirAdm, depois: recarregar,
     incluir: ({ nome, email }) => dados.plataforma_admin_incluir(nome, email) }));
   const ul = html('<ul class="linhas-simples cartao administradores"></ul>');
@@ -184,7 +184,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
     try {
       const membros = await dados.plataforma_acessos(a.id);
       const perfis = [...new Map(membros.map((m) => [m.perfil_id, { id: m.perfil_id, nome: m.perfil, tipo: m.perfil_tipo }])).values()];
-      const incluir = html('<button type="button" class="bt sec">Incluir acesso</button>');
+      const incluir = html('<button type="button" class="bt sec bt-topo">Incluir acesso</button>');
       incluir.addEventListener('click', () => (perfis.length ? janelaIncluir({ titulo: `Incluir acesso em ${a.nome}`, perfis, origem: incluir, depois: () => mostrarAlvo(a),
         incluir: ({ nome, email, perfil }) => dados.plataforma_acesso_incluir(a.id, nome, email, perfil) }) : avisar('Este lugar ainda não tem perfil com acesso. Crie o primeiro acesso pela organização.')));
       const linhas = membros.map((m) => ({ ...m, id: m.acesso, situacao: m.ativo ? 'Ativo' : 'Tirado' }));

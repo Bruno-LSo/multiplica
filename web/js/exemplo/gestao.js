@@ -359,7 +359,8 @@ export function funcoesGestao(S) {
       const c = contexto(token, p_acesso); exigir(c, 'acesso_total');
       const h = B().auditoria.filter((a) => ((c.campanha_id && a.campanha_id === c.campanha_id) || (c.organizacao_id && a.organizacao_id === c.organizacao_id))
         && (!p_filtro.acao || a.acao === p_filtro.acao) && (!p_filtro.alvo_tipo || a.alvo_tipo === p_filtro.alvo_tipo)
-        && (!p_filtro.desde || a.quando.slice(0, 10) >= p_filtro.desde) && (!p_filtro.ate || a.quando.slice(0, 10) <= p_filtro.ate));
+        && (!p_filtro.desde || a.quando.slice(0, 10) >= p_filtro.desde) && (!p_filtro.ate || a.quando.slice(0, 10) <= p_filtro.ate))
+        .sort((x, y) => new Date(y.quando) - new Date(x.quando));
       const pg = Math.max(1, p_pagina || 1);
       return { total: h.length, pagina: pg, por_pagina: porPagina,
         linhas: h.slice((pg - 1) * porPagina, pg * porPagina).map((a) => ({ quando: a.quando, quem: a.conta, acao: a.acao, alvo_tipo: a.alvo_tipo, alvo_id: a.alvo_id, detalhe: structuredClone(a.detalhe) })) };
@@ -528,10 +529,11 @@ export function funcoesGestao(S) {
       const membroDe = (a) => B().membros.some((m) => m.conta === pc.conta.email && m.ativo !== false && ((a.campanha_id && m.campanha_id === a.campanha_id) || (a.organizacao_id && m.organizacao_id === a.organizacao_id)));
       const h = B().auditoria.filter((a) => (!p_filtro.acao || a.acao === p_filtro.acao) && (!p_filtro.alvo_tipo || a.alvo_tipo === p_filtro.alvo_tipo)
         && (!p_filtro.campanha || a.campanha_id === p_filtro.campanha) && (!p_filtro.organizacao || a.organizacao_id === p_filtro.organizacao)
-        && (!p_filtro.desde || a.quando.slice(0, 10) >= p_filtro.desde) && (!p_filtro.ate || a.quando.slice(0, 10) <= p_filtro.ate));
+        && (!p_filtro.desde || a.quando.slice(0, 10) >= p_filtro.desde) && (!p_filtro.ate || a.quando.slice(0, 10) <= p_filtro.ate))
+        .sort((x, y) => new Date(y.quando) - new Date(x.quando)); // como o banco: do mais novo ao mais antigo
       const pg = Math.max(1, p_pagina || 1);
       return { total: h.length, pagina: pg, por_pagina: 50, linhas: h.slice((pg - 1) * 50, pg * 50).map((a) => JSON.parse(JSON.stringify({ quando: a.quando, quem: a.conta,
-        campanha_id: a.campanha_id, organizacao_id: a.organizacao_id, acao: a.acao, alvo_tipo: a.alvo_tipo, alvo_id: a.alvo_id, detalhe: membroDe(a) ? a.detalhe : undefined }))) };
+        campanha_id: a.campanha_id, organizacao_id: a.organizacao_id, acao: a.acao, alvo_tipo: a.alvo_tipo, completo: membroDe(a), alvo_id: membroDe(a) ? a.alvo_id : undefined, detalhe: membroDe(a) ? a.detalhe : undefined }))) };
     },
   };
   return f;

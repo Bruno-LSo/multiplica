@@ -92,7 +92,7 @@ export async function telaSimular(alvo, ctx) {
     desenhar();
   }
 
-  const incluir = html('<button type="button" class="bt sec">Incluir aliado</button>');
+  const incluir = html('<button type="button" class="bt sec bt-topo">Incluir aliado</button>');
   incluir.addEventListener('click', () => janelaAliado({ ctx, origem: incluir, depois: recarregar }));
   const ul = html('<ul class="linhas-simples cartao aliados"></ul>');
   for (const a of aliados) {

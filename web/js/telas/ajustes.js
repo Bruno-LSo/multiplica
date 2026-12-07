@@ -41,7 +41,7 @@ export async function telaAjustes(alvo, ctx) {
       <textarea id="aj-texto" rows="3" maxlength="${LIMITE_TEXTO}" aria-describedby="aj-texto-d aj-texto-c">${esc(c.texto_convite || '')}</textarea><p class="retorno" id="aj-texto-c" aria-live="polite"></p></div>
     <fieldset class="campo"><legend>Campos a mais no convite</legend><p class="dica">Nome, celular e CEP são sempre pedidos. Os marcados aparecem em "Completar meu cadastro".</p>
       <div class="caixas">${Object.entries(NOMES_CAMPOS).map(([k, n]) => `<label class="caixa"><input type="checkbox" name="campo" value="${k}" ${(c.campos_cadastro || []).includes(k) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>
-    <div class="campo"><label for="aj-situacao">Situação</label><select id="aj-situacao"><option value="ativa" ${c.situacao === 'ativa' ? 'selected' : ''}>Ativa: o convite recebe cadastros</option><option value="suspensa" ${c.situacao === 'suspensa' ? 'selected' : ''}>Suspensa: o convite não recebe cadastros</option></select></div>
+    <div class="campo"><label for="aj-situacao">Situação</label><p class="dica" id="aj-situacao-d">Ativa recebe cadastros pelo convite. Suspensa não recebe.</p><select id="aj-situacao" aria-describedby="aj-situacao-d"><option value="ativa" ${c.situacao === 'ativa' ? 'selected' : ''}>Ativa</option><option value="suspensa" ${c.situacao === 'suspensa' ? 'selected' : ''}>Suspensa</option></select></div>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Gravar os ajustes</button></form>`);
   const previa = PreviaConvite();
   const texto = form.querySelector('#aj-texto'), contador = form.querySelector('#aj-texto-c');
@@ -69,7 +69,7 @@ export async function telaAjustes(alvo, ctx) {
   partes.push(secao('Candidatura e convite', AJUDAS.ajustes, duas));
 
   /* ---------- metas ---------- */
-  const incluir = html('<button type="button" class="bt sec">Incluir meta</button>');
+  const incluir = html('<button type="button" class="bt sec bt-topo">Incluir meta</button>');
   incluir.addEventListener('click', () => janelaMeta({ ctx, campanha: c, origem: incluir, depois: recarregar }));
   const ul = html('<ul class="metas"></ul>');
   for (const m of metas) {

@@ -28,7 +28,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
 .consentimentos legend { font-weight: 600; padding: 0; margin-bottom: var(--espaco-1); }
 .consentimentos .caixa { padding: 4px 0; min-height: var(--alvo); }
-.consentimentos .ler { display: inline-flex; vertical-align: middle; padding: 0 2px; min-width: 0; }
+.consentimentos .ler { display: flex; width: fit-content; padding: 0 2px; min-width: 0; }
 .erro-form { color: var(--critico); min-height: 0; }
 .link-proprio { display: grid; gap: var(--espaco-3); }
 .link-caixa { font: 600 15px/1.4 var(--mono); padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--multiplica-suave); color: var(--tinta); }
@@ -274,7 +274,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 /* senha inicial: aparece 1 vez, grande e copiável */
 .senha-inicial { display: grid; gap: var(--espaco-3); }
 .senha-caixa { padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--superficie-2); border: 1px solid var(--linha-forte); }
-.senha-caixa code { font: 600 20px/28px var(--mono); letter-spacing: 0.02em; overflow-wrap: anywhere; user-select: all; }
+.senha-caixa code { font: 600 clamp(15px, 5vw, 20px)/28px var(--mono); letter-spacing: 0.02em; overflow-wrap: anywhere; user-select: all; }
 
 /* valor em reais: o prefixo fica colado ao campo */
 .linha-campos.dinheiro { flex-wrap: nowrap; align-items: center; }
@@ -346,3 +346,5 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
   padding: var(--espaco-2) var(--espaco-4); background: var(--superficie-2); border-bottom: 1px solid var(--linha-forte); }
 .faixa-via p { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 899px) { .faixa-via { top: 56px; } }
+/* número com outro formato (reais): numa linha só, a fonte se ajusta à largura */
+.numero.formatado .valor { white-space: nowrap; font-size: clamp(17px, 4.6vw, 26px); }

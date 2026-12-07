@@ -46,7 +46,7 @@ export function abrirCandidatura(ctx, campanhaId) {
 export async function telaCandidaturas(alvo, ctx) {
   // a primeira visita usa o resumo que a casca já leu; as outras leem de novo
   const d = ctx.tomarResumo?.() || await dados.organizacao_resumo(ctx.acesso);
-  const nomeOrg = d.organizacao?.organizacao?.nome || ctx.nome;
+  const nomeOrg = ctx.nome || d.organizacao?.organizacao?.nome || 'Organização'; // na Frente, o nome do convite pode ser o do responsável
   const podeAbrir = ctx.perfilTipo !== 'organizacao';
   const recarregar = () => telaCandidaturas(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Candidaturas</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
   const lista = html('<div class="candidaturas"></div>');
