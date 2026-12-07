@@ -18,6 +18,7 @@ import { normSlug, slugDoNome, semAcento } from '../regras.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { ListaHistorico } from './historico.js';
 import { AJUDAS } from './ajudas.js';
+import { abrirMudarDados } from './mudar-dados.js';
 import { linhaNomeCompleto, grupoExibicao } from '../apresentacao.js';
 
 const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' };
@@ -62,7 +63,14 @@ function linhaCandidatura(c, depois) {
   b.setAttribute('aria-label', `${ativa ? 'Suspender' : 'Ativar'} a candidatura de ${c.nome_urna}`);
   b.addEventListener('click', () => trocarComDesfazer({ el: li, texto: `Candidatura de ${c.nome_urna} ${ativa ? 'suspensa' : 'ativada'}.`,
     gravar: () => dados.plataforma_candidatura_mudar(c.campanha_id, { situacao: ativa ? 'suspensa' : 'ativa' }), depois }));
-  li.append(b);
+  // a plataforma muda partido e número também na Frente; plataforma_resumo só traz o cargo
+  const m = html('<button type="button" class="bt sec">Mudar dados</button>');
+  m.setAttribute('aria-label', `Mudar os dados de ${c.nome_urna}`);
+  m.addEventListener('click', () => abrirMudarDados({ nome: c.nome_urna, origem: m, partido: 'editar', numero: true, inicial: { cargo: c.cargo },
+    dica: 'Campo em branco fica como está.', gravar: (p) => dados.plataforma_candidatura_mudar(c.campanha_id, p), depois }));
+  const acoes = html('<div class="acoes"></div>');
+  acoes.append(m, b);
+  li.append(acoes);
   return li;
 }
 

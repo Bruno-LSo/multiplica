@@ -1377,6 +1377,94 @@ def teste_nada(b):
     ctx.close()
 
 
+# ---------- D2: Mudar dados da candidatura ----------
+def abrir_mudar(pg, nome):
+    pg.get_by_role("button", name=f"Mudar os dados de {nome}").first.click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("#md-cargo").wait_for()
+    return d
+
+
+def gravar_dados(pg, d):
+    d.get_by_role("button", name="Gravar os dados").click()
+    pg.wait_for_function("document.querySelector('.avisos').innerText.includes('gravados')")
+
+
+def teste_mudar_dados(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Partido")
+    d = abrir_mudar(pg, "Renata Lobo")
+    caso("Mudar dados do Partido: janela no centro com cargo, estado e número", d.locator("#md-cargo").count() == 1 and d.locator("#md-uf").count() == 1 and d.locator("#md-numero").count() == 1)
+    caso("Mudar dados do Partido: partido só para ler", d.locator("#md-partido").count() == 0 and "PEX" in d.locator(".ficha-dados").inner_text())
+    caso("Mudar dados do Partido: começa com os dados de hoje", d.locator("#md-cargo").input_value() == "depest" and d.locator("#md-uf").input_value() == "SP" and d.locator("#md-numero").input_value() == "99123")
+    d.get_by_role("button", name="Gravar os dados").click()
+    caso("Mudar dados: sem mudança não grava", "Nenhum dado mudou" in d.inner_text())
+    d.locator("#md-numero").fill("99a12")
+    caso("Mudar dados: número só com algarismos", d.locator("#md-numero").input_value() == "9912")
+    d.locator("#md-numero").fill("99124")
+    gravar_dados(pg, d)
+    pg.wait_for_function("document.querySelector('[data-campanha=c-renata]').innerText.includes('99124')")
+    caso("Mudar dados do Partido: o número novo aparece na candidatura", pg.locator("dialog.janela[open]").count() == 0)
+    # Ajustes da candidatura aberta pela organização: os dados ficam só para ler
+    pg.get_by_role("button", name=re.compile("^Abrir a candidatura")).first.click()
+    pg.wait_for_selector(".faixa-via")
+    ir(pg, "ajustes")
+    form = pg.locator(".form-ajustes")
+    caso("Ajustes: partido, cargo, estado e número só para ler", form.locator(".ficha-dados input, .ficha-dados select").count() == 0 and "99124" in form.locator(".ficha-dados").inner_text())
+    caso("Ajustes: quem muda é a organização", "Quem muda estes dados é a organização." in form.inner_text())
+    caso("Mudar dados do Partido sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Frente")
+    d = abrir_mudar(pg, "Caio Prado")
+    # a lista de cargos tem "Eleição interna (partido, ...)": sai da conta, como na Nova candidatura
+    texto = pg.evaluate("(() => { const d = document.querySelector('dialog.janela[open]').cloneNode(true); d.querySelectorAll('#md-cargo option').forEach((o) => o.remove()); return d.innerText; })()")
+    caso("Mudar dados da Frente: sem partido nem número", d.locator("#md-partido, #md-numero").count() == 0 and not PARTIDO_OU_NUMERO.findall(texto), str(PARTIDO_OU_NUMERO.findall(texto)))
+    caso("Mudar dados da Frente: cidade porque o cargo pede", d.locator("[data-cidade]").is_visible())
+    d.locator("#md-cargo").select_option("prefeito")
+    gravar_dados(pg, d)
+    pg.wait_for_function("document.querySelector('[data-campanha=c-caio]').innerText.includes('Prefeito')")
+    caso("Mudar dados da Frente: o cargo novo aparece, a cidade continua", "Campinas" in pg.locator("[data-campanha=c-caio]").inner_text())
+    d = abrir_mudar(pg, "Caio Prado")
+    d.locator("#md-cargo").select_option("depest")
+    caso("Mudar dados: cargo de estado esconde a cidade", not d.locator("[data-cidade]").is_visible())
+    gravar_dados(pg, d)
+    pg.wait_for_function("document.querySelector('[data-campanha=c-caio]').innerText.includes('Deputado Estadual')")
+    caso("Mudar dados: cargo de estado sem cidade", "Campinas" not in pg.locator("[data-campanha=c-caio]").inner_text())
+    d = abrir_mudar(pg, "Caio Prado")
+    d.locator("#md-cargo").select_option("vereador")
+    d.get_by_role("button", name="Gravar os dados").click()
+    caso("Mudar dados: cargo de município pede a cidade", "Escolha a cidade na lista" in d.inner_text())
+    d.locator("#md-cidade").press_sequentially("Campinas")
+    d.locator("[role=option]", has_text=re.compile("^Campinas")).first.click()
+    gravar_dados(pg, d)
+    pg.wait_for_function("document.querySelector('[data-campanha=c-caio]').innerText.includes('Campinas')")
+    caso("Mudar dados: cidade escolhida na lista", True)
+    textos = pg.locator(".conteudo").inner_text()
+    caso("Frente: Candidaturas sem partido nem número depois de mudar", not PARTIDO_OU_NUMERO.findall(textos), str(PARTIDO_OU_NUMERO.findall(textos)))
+    caso("Mudar dados da Frente sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+    ctx, pg = nova_pagina(b, 1366, 900)
+    pg.goto(apoio.BASE + "entrar.html")
+    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    pg.locator("#entrar-ok").click()
+    pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma Multiplica").click()
+    esperar_tela(pg)
+    pg.locator("[data-organizacao=o-frente] summary").click()
+    d = abrir_mudar(pg, "Caio Prado")
+    caso("Mudar dados da plataforma: partido e número também na Frente", d.locator("#md-partido").count() == 1 and d.locator("#md-numero").count() == 1)
+    caso("Mudar dados da plataforma: em branco fica como está", "Campo em branco fica como está." in d.inner_text())
+    d.locator("#md-numero").fill("99457")
+    d.locator("#md-partido").press_sequentially("PSD")
+    d.locator("[role=option]").first.click()
+    gravar_dados(pg, d)
+    caso("Mudar dados da plataforma: grava partido e número", "Dados de Caio Prado gravados" in pg.locator(".avisos").inner_text())
+    caso("Mudar dados da plataforma sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
 # ---------- onda D: plataforma ----------
 def teste_plataforma(b):
     ctx, pg = nova_pagina(b, 1366, 900)
@@ -1546,7 +1634,7 @@ if __name__ == "__main__":
         grupos = (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_planilhas, teste_historico, teste_ajustes,
-                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_acessibilidade)
+                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_acessibilidade)
         so = sys.argv[1:]
         for t in grupos:
             if so and t.__name__ not in so:

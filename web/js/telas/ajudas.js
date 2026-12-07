@@ -40,7 +40,7 @@ export const AJUDAS = {
   },
   candidaturas: {
     oque: 'Uma linha por candidatura ligada à organização, com os números de cada uma.',
-    como: 'Toque em um número para ver a soma por cidade. Com Acesso total, Abrir candidatura entra nela e Voltar à organização traz você de volta.',
+    como: 'Toque em um número para ver a soma por cidade. Com Acesso total, Abrir candidatura entra nela e Voltar à organização traz você de volta. Mudar dados muda cargo, estado, cidade e, no Partido, o número de urna.',
     exemplo: 'Caio Prado: 40 pessoas na rede, em 3 municípios.',
   },
   lista: {
@@ -175,12 +175,12 @@ export const AJUDAS = {
   },
   organizacoes: {
     oque: 'Os Partidos e as Frentes da plataforma, com as candidaturas de cada um.',
-    como: 'Toque em Criar Frente ou Criar Partido. O primeiro acesso recebe a senha 1 vez. Desativar e suspender têm Desfazer.',
+    como: 'Toque em Criar Frente ou Criar Partido. O primeiro acesso recebe a senha 1 vez. Desativar e suspender têm Desfazer. Mudar dados muda partido, cargo, estado, cidade e número de urna, também da candidatura da Frente.',
     exemplo: 'Frente Exemplo, ativa, 1 candidatura.',
   },
   avulsas: {
     oque: 'Candidaturas que não estão ligadas a nenhuma organização.',
-    como: 'Toque em Suspender ou Ativar. O aviso traz Desfazer por alguns segundos.',
+    como: 'Toque em Suspender ou Ativar. O aviso traz Desfazer por alguns segundos. Mudar dados muda partido, cargo, estado, cidade e número de urna.',
     exemplo: 'Candidatura Solo, ativa.',
   },
   administradores: {

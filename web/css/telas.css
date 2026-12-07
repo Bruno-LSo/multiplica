@@ -146,6 +146,8 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .linhas-simples .quem-l span { font: var(--t-legenda); color: var(--tinta-3); }
 .linhas-simples > li > .t-legenda { white-space: nowrap; }
 .linhas-simples .bt { padding: 0 var(--espaco-3); }
+/* linha com 2 botões: os botões descem para a linha de baixo quando falta espaço */
+.linhas-simples li:has(> .acoes) { flex-wrap: wrap; }
 .link-lider { display: grid; gap: var(--espaco-3); background: var(--superficie); }
 .link-lider .acoes .bt { flex: 1 1 auto; }
 .nomes { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
@@ -323,6 +325,8 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 .previa-corpo .chamou { font: var(--t-subtitulo); color: var(--abraco); }
 .previa-corpo .candidatura .nome-c { font: var(--t-titulo); }
 .previa-corpo .organizacao { color: var(--tinta-2); font-weight: 600; }
+/* campos da candidatura: o mesmo espaço do formulário em volta */
+.campos-candidatura { display: grid; gap: var(--espaco-3); min-width: 0; }
 .form-ajustes, .form-marca, .form-vinculo, .form-meta, .form-gasto, .form-equipe, .form-perfil, .form-org, .form-cenario, .form-candidatura, .form-acesso, .form-conta { display: grid; gap: var(--espaco-3); min-width: 0; }
 /* Minha conta: dados para ler, o nome que aparece e a troca de senha */
 .minha-conta { display: grid; gap: var(--espaco-4); min-width: 0; }
