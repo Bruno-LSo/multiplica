@@ -74,7 +74,10 @@ function acaoComDetalhe(l) {
   if (!d || typeof d !== 'object') return base;
   switch (l.acao) {
     case 'gasto_incluir': return d.valor_combinado ? `${base} de ${fReais(d.valor_combinado)}` : base;
-    case 'gasto_mudar': return d.valor_combinado ? `${base}: valor combinado agora é ${fReais(d.valor_combinado)}` : base;
+    case 'gasto_mudar': { // versão 4: o banco grava antes e depois
+      const v = d.depois ? d.depois.valor_combinado : d.valor_combinado;
+      return typeof v === 'number' ? `${base}: valor combinado agora é ${fReais(v)}` : base;
+    }
     case 'pagamento_incluir': return d.valor ? `${base} de ${fReais(d.valor)}` : base;
     case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${fNum.format(d.linhas)} ${d.linhas === 1 ? 'linha' : 'linhas'}` : ''}`.replace(' ,', ',');
     case 'link_criar': case 'link_desativar': case 'link_reativar': return l.alvo_id ? `${base}: ${l.alvo_id}` : base;

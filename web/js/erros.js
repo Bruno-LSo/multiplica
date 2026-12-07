@@ -149,7 +149,7 @@ export const MENSAGENS = {
   ja_administrador: 'Esta conta já administra a plataforma.',
   nao_e_administrador: 'Esta conta não administra a plataforma.',
   ultimo_administrador: 'A plataforma precisa de 1 administrador ou mais. Inclua outro antes de tirar este.',
-  // telas do Mais (migrações 1700 a 1705 da A4)
+  // telas do Mais (migrações 1700 a 1705, versão 4)
   link_de_pessoa_removida: 'A pessoa dona deste link saiu da rede. O link não volta a valer.',
   alvo_invalido: 'Escolha o alvo da meta: candidatura, região, cidade ou pessoa.',
   meta_invalida: 'Informe a meta em pessoas, com número inteiro maior que 0, e uma data válida.',

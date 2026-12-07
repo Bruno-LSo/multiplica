@@ -9,7 +9,6 @@ import { montarChamada, lerResposta, chamar } from '../js/rpc.js';
 import { PARAMS, PUBLICAS, argumentos } from '../js/dados.js';
 import * as F from '../js/telas/filtros.js';
 import { textoQuemVe, linhaCandidatura, textoOrganizacao } from '../js/apresentacao.js';
-import { FUNCOES_A4, FILTROS_A4 } from './pendentes-a4.mjs';
 
 const MIGRACOES = new URL('../../banco/migracoes/', import.meta.url);
 const sql = readdirSync(MIGRACOES).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, MIGRACOES), 'utf8')).join('\n');
@@ -142,13 +141,9 @@ test('contrato: cada função de dados.js tem o mesmo nome e os mesmos parâmetr
   const diferentes = [];
   for (const [nome, params] of Object.entries(PARAMS)) {
     const banco = parametrosNoBanco(nome);
-    if (!banco && FUNCOES_A4.includes(nome)) continue; // ainda não publicada pela A4
     if (JSON.stringify(banco) !== JSON.stringify(params)) diferentes.push(`${nome}: tela ${params} banco ${banco}`);
   }
   assert.deepEqual(diferentes, []);
-});
-test('contrato: a lista de pendentes da A4 só tem função que a tela chama', () => {
-  assert.deepEqual(FUNCOES_A4.filter((n) => !(n in PARAMS)), []);
 });
 test('contrato: as públicas da tela são as públicas do banco, mais entrar', () => {
   assert.deepEqual([...PUBLICAS].sort(), ['convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir']);
@@ -174,9 +169,11 @@ test('filtros: rótulo do chip usa o nome que a tela sabe', () => {
   assert.equal(F.rotulo('texto', 'ana'), 'Nome ou celular: ana');
 });
 test('filtros: todo campo da tela é aceito pelo filtro do banco (filtro_validar)', () => {
-  const m = sql.match(/if k not in \(([^)]*)\)/);
+  // a última definição de filtro_validar é a que vale (versão 4: entrada_de, entrada_ate, sub_rede_de)
+  const m = [...sql.matchAll(/if k not in \(('chave'[^)]*)\)/g)].at(-1);
   const aceitos = [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
-  assert.deepEqual(F.CAMPOS.map((c) => c.campo).filter((c) => !aceitos.includes(c) && !FILTROS_A4.includes(c)), []);
+  assert.ok(aceitos.includes('sub_rede_de'));
+  assert.deepEqual(F.CAMPOS.map((c) => c.campo).filter((c) => !aceitos.includes(c)), []);
 });
 
 /* ---------- apresentação ---------- */

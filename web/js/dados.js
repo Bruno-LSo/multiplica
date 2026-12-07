@@ -74,7 +74,7 @@ export const PARAMS = {
   plataforma_admin_incluir: ['p_nome', 'p_email'],
   plataforma_admin_tirar: ['p_conta'],
   plataforma_historico: ['p_filtro', 'p_pagina'],
-  // da frente A4 (TAREFA-A4), ainda fora da produção
+  // versão 4 do banco (migrações 1700 a 1705)
   link_reativar: ['p_acesso', 'p_slug'],
   meta_listar: ['p_acesso'],
   meta_gravar: ['p_acesso', 'p_dados'],

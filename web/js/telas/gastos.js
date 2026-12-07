@@ -16,7 +16,6 @@ import { TIPOS_GASTO, FORMAS_PAGAMENTO, nomeDe } from '../referencias.js';
 import { AJUDAS } from './ajudas.js';
 
 const centavos = (n) => Math.round((n || 0) * 100) / 100;
-const soma = (linhas, k) => centavos(linhas.reduce((s, l) => s + Math.round((l[k] || 0) * 100), 0) / 100);
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
 function secao(titulo, ajuda, ...filhos) {
@@ -27,7 +26,7 @@ function secao(titulo, ajuda, ...filhos) {
 }
 
 // linha do gasto pronta para a lista: o que falta pagar e a situação
-const linhaGasto = (g) => ({ ...g, nome: g.pessoa || 'Sem pessoa', a_pagar: centavos(g.valor_combinado - g.pago), situacao: g.aprovado_em ? 'aprovado' : 'a_aprovar', tipo: g.tipo_gasto });
+const linhaGasto = (g) => ({ ...g, nome: g.pessoa || 'Sem pessoa', a_pagar: g.saldo, situacao: g.aprovado_em ? 'aprovado' : 'a_aprovar', tipo: g.tipo_gasto });
 
 function listaGastos(linhas, { valor = null, aoAbrir, inicial = {} } = {}) {
   return Lista({
@@ -46,7 +45,7 @@ function listaGastos(linhas, { valor = null, aoAbrir, inicial = {} } = {}) {
 
 export async function telaGastos(alvo, ctx) {
   const r = await dados.gasto_listar(ctx.acesso);
-  const gastos = (Array.isArray(r) ? r : r.gastos || []).map(linhaGasto);
+  const gastos = r.gastos.map(linhaGasto);
   const recarregar = () => telaGastos(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Gastos</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
   const abrir = (l, b) => janelaGasto({ ctx, gasto: l, origem: b, depois: recarregar });
   const incluir = html('<button type="button" class="bt bt-topo">Incluir gasto</button>');
@@ -57,11 +56,11 @@ export async function telaGastos(alvo, ctx) {
     alvo.replaceChildren(topo, Estado.vazio({ titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' }));
     return;
   }
-  // os 3 totais: cada um abre a lista que soma o total
-  const totais = [['Combinado', 'valor_combinado', 'Tudo o que a campanha combinou pagar.'], ['Pago', 'pago', 'Soma dos pagamentos registrados.'], ['A pagar', 'a_pagar', 'Combinado menos pago.']];
+  // os 3 totais vêm do banco (totais); cada um abre a lista das linhas que somam o mesmo valor
+  const totais = [['Combinado', 'valor_combinado', 'combinado', 'Tudo o que a campanha combinou pagar.'], ['Pago', 'pago', 'pago', 'Soma dos pagamentos registrados.'], ['A pagar', 'a_pagar', 'saldo', 'Combinado menos pago.']];
   const grade = html('<div class="numeros"></div>');
-  for (const [rotulo, k, descricao] of totais) {
-    grade.append(Numero({ rotulo, valor: soma(gastos, k), medida: 'reais', formatar: fReais, descricao,
+  for (const [rotulo, k, total, descricao] of totais) {
+    grade.append(Numero({ rotulo, valor: r.totais[total], medida: 'reais', formatar: fReais, descricao,
       aoClicar: (b) => abrirJanela({ titulo: `${rotulo}: gastos que somam o total`, conteudo: listaGastos(gastos.filter((g) => g[k] > 0), { valor: k, aoAbrir: abrir }), origem: b }) }));
   }
   // por pessoa: o que cada pessoa tem a receber

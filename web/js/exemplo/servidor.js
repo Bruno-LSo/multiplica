@@ -132,7 +132,7 @@ function filtradas(campanha, raiz, eu, f = {}) {
     && (!reg || reg.has(p.municipio_cod))
     && (!f.municipio || p.municipio_cod === f.municipio) && (!f.uf || p.uf === f.uf)
     && (!f.papel || p.papel === f.papel) && (!f.situacao || p.situacao === f.situacao)
-    && (!f.fonte || p.fonte_inicial === f.fonte) && (!f.indicado_por || p.indicado_por === f.indicado_por)
+    && (!f.fonte || (p.fonte_inicial === f.fonte && p.id !== f.fonte)) && (!f.indicado_por || p.indicado_por === f.indicado_por)
     && (!f.link || p.link_slug === f.link) && (!f.rede || p.redes.some((r) => r.rede === f.rede))
     && (!f.entrada_de || diaBr(t(p.entrada_em)) >= f.entrada_de) && (!f.entrada_ate || diaBr(t(p.entrada_em)) <= f.entrada_ate)
     && (!f.sub_rede_de || p.acima.includes(f.sub_rede_de))

@@ -1,7 +1,7 @@
 /* web/js/exemplo/gestao.js
    Servidor de exemplo das telas de Mais, Organização e Plataforma: Equipe e perfis, Gastos, Simular votos, Planilhas,
    Histórico, Ajustes e metas, organização (marca, candidatura nova, vínculo) e plataforma. Mesma entrada e mesma
-   saída das funções do banco (migrações 14 a 19 e TAREFA-A4). S traz a base e as regras de servidor.js.
+   saída das funções do banco (migrações 14 a 25, contrato da versão 4). S traz a base e as regras de servidor.js.
    A senha inicial sai só na resposta de quem cria: nunca em lista, histórico nem planilha. */
 import { CARGOS, TIPOS_GASTO, PARTIDOS, FORMAS_PAGAMENTO } from '../referencias.js';
 import { normEmail, normNome, normSlug } from '../regras.js';
@@ -47,9 +47,10 @@ export function funcoesGestao(S) {
   const perfilJson = ({ campanha_id, organizacao_id, ...p }) => ({ ...p });
 
   /* ---------- gastos ---------- */
+  const cent = (n) => Math.round(n * 100) / 100;
   const gastoJson = (g) => ({ id: g.id, tipo_gasto: g.tipo_gasto, tipo_nome: (TIPOS_GASTO.find((t) => t[0] === g.tipo_gasto) || [])[1],
     pessoa_id: g.pessoa_id, pessoa: g.pessoa_id ? S.B.porId.get(g.pessoa_id)?.nome ?? null : null, valor_combinado: g.valor_combinado,
-    pago: g.pagamentos.reduce((s, p) => s + p.valor, 0), contrato_arquivo: g.contrato_arquivo, lancado_spce: g.lancado_spce,
+    pago: cent(g.pagamentos.reduce((s, p) => s + p.valor, 0)), saldo: cent(g.valor_combinado - g.pagamentos.reduce((s, p) => s + p.valor, 0)), contrato_arquivo: g.contrato_arquivo, lancado_spce: g.lancado_spce,
     registrado_por: g.registrado_por, aprovado_por: g.aprovado_por, aprovado_em: g.aprovado_em, criado_em: g.criado_em,
     pagamentos: g.pagamentos.map((p) => ({ ...p })) });
   const gastoDa = (c, id) => { const g = B().gastos.find((x) => x.id === id && x.campanha_id === c.campanha_id); if (!g) erro('fora_do_escopo', 'Este gasto não é da campanha.'); return g; };
@@ -266,7 +267,12 @@ export function funcoesGestao(S) {
     /* ---------- gastos ---------- */
     gasto_listar({ p_acesso }, token) {
       const c = contexto(token, p_acesso); exigirFinanceiro(c);
-      return B().gastos.filter((g) => g.campanha_id === c.campanha_id).sort((a, b) => b.criado_em.localeCompare(a.criado_em)).map(gastoJson);
+      // versão 4: { gastos, totais }, com os totais tirados das mesmas linhas
+      const gastos = B().gastos.filter((g) => g.campanha_id === c.campanha_id).sort((a, b) => b.criado_em.localeCompare(a.criado_em)).map(gastoJson);
+      const somar = (ls, k) => cent(ls.reduce((s, g) => s + Math.round(g[k] * 100), 0) / 100);
+      const aprovados = gastos.filter((g) => g.aprovado_por), aAprovar = gastos.filter((g) => !g.aprovado_por);
+      return { gastos, totais: { gastos: gastos.length, combinado: somar(gastos, 'valor_combinado'), pago: somar(gastos, 'pago'), saldo: somar(gastos, 'saldo'),
+        aprovados: aprovados.length, combinado_aprovado: somar(aprovados, 'valor_combinado'), a_aprovar: aAprovar.length, combinado_a_aprovar: somar(aAprovar, 'valor_combinado') } };
     },
     gasto_incluir({ p_acesso, p_dados: d = {} }, token) {
       const c = contexto(token, p_acesso); exigirFinanceiro(c); exigir(c, 'editar');
@@ -283,15 +289,22 @@ export function funcoesGestao(S) {
     gasto_mudar({ p_acesso, p_gasto, p_dados: d = {} }, token) {
       const c = contexto(token, p_acesso); exigirFinanceiro(c); exigir(c, 'editar');
       const g = gastoDa(c, p_gasto);
-      if (g.aprovado_em) erro('gasto_ja_aprovado', 'Gasto aprovado não muda.');
-      if ('tipo_gasto' in d) { if (!TIPOS_GASTO.some((t) => t[0] === d.tipo_gasto)) erro('tipo_gasto_invalido'); g.tipo_gasto = d.tipo_gasto; }
+      // mesma ordem de recusas do banco (migração 1704)
+      if (g.aprovado_por) erro('gasto_ja_aprovado', 'Este gasto já foi aprovado e não muda mais.');
+      if (!d || typeof d !== 'object' || Array.isArray(d)) erro('dados_invalidos', 'Confira os dados do gasto.');
+      if (Object.keys(d).some((k) => !['valor_combinado', 'tipo_gasto'].includes(k))) erro('campo_nao_editavel', 'Só o valor combinado e o tipo mudam antes da aprovação.');
+      let v = g.valor_combinado, t = g.tipo_gasto;
       if ('valor_combinado' in d) {
-        if (!valorOk(d.valor_combinado)) erro('dados_invalidos', 'Informe o valor combinado em reais.');
-        if (d.valor_combinado < g.pagamentos.reduce((s, p) => s + p.valor, 0)) erro('pagamento_acima_do_combinado');
-        g.valor_combinado = d.valor_combinado;
+        v = d.valor_combinado;
+        if (!(v === 0 || valorOk(v))) erro('valor_invalido', 'Informe o valor combinado em reais, 0 ou mais.');
+        const pago = cent(g.pagamentos.reduce((s, p) => s + p.valor, 0));
+        if (v < pago) erro('combinado_abaixo_do_pago', `O valor combinado não fica abaixo do que já foi pago: R$ ${pago.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`);
       }
-      auditar(c, 'gasto_mudar', 'gasto', g.id, d);
-      return null;
+      if ('tipo_gasto' in d) { t = d.tipo_gasto; if (!TIPOS_GASTO.some((x) => x[0] === t)) erro('tipo_gasto_invalido', 'Escolha o tipo de gasto na lista.'); }
+      const antes = { valor_combinado: g.valor_combinado, tipo_gasto: g.tipo_gasto };
+      g.valor_combinado = v; g.tipo_gasto = t;
+      auditar(c, 'gasto_mudar', 'gasto', g.id, { antes, depois: { valor_combinado: v, tipo_gasto: t } });
+      return { gasto: g.id, valor_combinado: v, tipo_gasto: t };
     },
     pagamento_incluir({ p_acesso, p_gasto, p_dados: d = {} }, token) {
       const c = contexto(token, p_acesso); exigirFinanceiro(c); exigir(c, 'editar');
@@ -462,25 +475,28 @@ export function funcoesGestao(S) {
     planilha({ p_acesso, p_qual, p_filtro = {} }, token) {
       const c = contexto(token, p_acesso);
       let linhas;
-      if (c.organizacao_id) {
+      // versão 4: histórico, equipe e links valem para campanha e organização, cada um com a regra da própria lista
+      if (p_qual === 'historico') linhas = f.historico_listar({ p_acesso, p_pagina: 1, p_filtro }, token, 100000).linhas;
+      else if (p_qual === 'equipe') linhas = f.equipe_listar({ p_acesso }, token);
+      else if (p_qual === 'links') linhas = S.chamar('link_listar', { p_acesso }, token);
+      else if (c.organizacao_id) {
         if (p_qual === 'numeros') linhas = S.organizacaoResumo(p_acesso, token).candidaturas.flatMap((x) => x.numeros.map((n) => ({ candidatura: x.apresentacao.nome_urna, cargo: x.apresentacao.cargo, chave: n.chave, rotulo: n.rotulo, medida: n.medida, valor: n.valor })));
         else if (p_qual === 'pessoas') {
           if (!B().vinculos.some((v) => v.organizacao_id === c.organizacao_id && v.campanha_id === p_filtro.campanha)) erro('fora_do_escopo');
           if (!c.ver) erro('sem_permissao', 'Seu perfil não vê dados pessoais.');
           linhas = S.pessoasDe(p_filtro.campanha, null, null, { ...p_filtro, campanha: undefined }, true);
-        } else erro('planilha_invalida', 'A organização baixa números ou pessoas.');
+        } else if (p_qual === 'liderancas') {
+          if (!B().vinculos.some((v) => v.organizacao_id === c.organizacao_id && v.campanha_id === p_filtro.campanha)) erro('fora_do_escopo');
+          if (!c.ver) erro('sem_permissao', 'Seu perfil não vê dados pessoais.');
+          linhas = S.pessoasDe(p_filtro.campanha, null, null, { ...p_filtro, campanha: undefined, chave: 'liderancas' }, true);
+        } else erro('planilha_invalida', 'A organização baixa números, pessoas, lideranças, links, equipe ou histórico.');
       } else {
-        if (!PLANILHAS_CAMPANHA.includes(p_qual)) erro('planilha_invalida', 'Escolha a planilha na lista.');
-        if (['equipe', 'historico'].includes(p_qual)) exigir(c, 'acesso_total');
-        if (p_qual === 'gastos' && !c.financeiro) erro('sem_permissao', 'Seu perfil não vê gastos.');
+        if (!PLANILHAS_CAMPANHA.includes(p_qual)) erro('planilha_invalida', 'Escolha a planilha: pessoas, lideranças, números, links, gastos, equipe ou histórico.');
         linhas = {
           pessoas: () => S.pessoasDe(c.campanha_id, c.raiz, c.eu, p_filtro, c.ver),
           numeros: () => S.numerosDe(c),
           liderancas: () => S.pessoasDe(c.campanha_id, c.raiz, c.eu, { ...p_filtro, chave: 'liderancas' }, c.ver),
-          links: () => S.chamar('link_listar', { p_acesso }, token).map(({ dias, filtro, ...l }) => l),
-          gastos: () => f.gasto_listar({ p_acesso }, token).map(({ pagamentos, ...g }) => ({ ...g, saldo: g.valor_combinado - g.pago })),
-          equipe: () => f.equipe_listar({ p_acesso }, token),
-          historico: () => f.historico_listar({ p_acesso, p_pagina: 1, p_filtro: {} }, token, 100000).linhas,
+          gastos: () => f.gasto_listar({ p_acesso }, token).gastos,
         }[p_qual]();
       }
       auditar(c, 'planilha', 'planilha', p_qual, { filtro: p_filtro, linhas: linhas.length });

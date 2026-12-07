@@ -2,7 +2,6 @@
 // Regras puras das telas da onda C: faixas e taxa do mapa, medida do cartão, regra da senha, filtros e rótulos de
 // contato iguais aos do banco, link que quebra só depois de barra e hífen, e os textos do "?" no estilo da casa.
 // Uso: node --test web/testes/
-import { FILTROS_A4 } from './pendentes-a4.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -88,7 +87,7 @@ test('contato feito: tipos e resultados iguais aos que pessoa_acao aceita', () =
 });
 
 test('filtros: todo campo da tela existe no filtro do banco', () => {
-  const doBanco = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', ...FILTROS_A4];
+  const doBanco = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', 'entrada_de', 'entrada_ate', 'sub_rede_de'];
   for (const c of CAMPOS) assert.ok(doBanco.includes(c.campo), c.campo);
   const f = { municipio: '3509502', situacao: 'pendente', texto: ' Ana ' };
   assert.deepEqual(doEndereco(paraEndereco(f)), { municipio: '3509502', situacao: 'pendente', texto: 'Ana' });
