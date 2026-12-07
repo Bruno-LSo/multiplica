@@ -1,0 +1,4 @@
+node_modules/
+pacote/
+.wrangler/
+.dev.vars

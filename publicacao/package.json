@@ -1,0 +1,15 @@
+{
+  "name": "multiplica-publicacao",
+  "private": true,
+  "type": "module",
+  "description": "Publicação da web da Multiplica na Cloudflare (Workers com arquivos estáticos, plano grátis).",
+  "scripts": {
+    "montar": "node montar.mjs",
+    "local": "node montar.mjs && wrangler dev --port 8787",
+    "ensaiar": "node publicar.mjs",
+    "testar": "node --test ../web/testes/ testes/"
+  },
+  "devDependencies": {
+    "wrangler": "4.86.0"
+  }
+}

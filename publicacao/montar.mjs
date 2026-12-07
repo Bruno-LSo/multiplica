@@ -1,0 +1,87 @@
+/* publicacao/montar.mjs
+   Monta o pacote publicado em publicacao/pacote a partir de web/.
+   Entra só o que está na lista ENTRA. Testes, ferramentas, LEIA-ME e scripts Python ficam fora.
+   Acrescenta: index.html (cópia de entrar.html, para / abrir a entrada sem redirecionar), 404.html, erro.html e _headers.
+   Uso: node publicacao/montar.mjs */
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
+import { basename, dirname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { RESERVADAS } from './rotas.mjs';
+import { SCRIPTS_EMBUTIDOS, textoHeaders } from './cabecalhos.mjs';
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+export const WEB = join(AQUI, '..', 'web');
+export const PACOTE = join(AQUI, 'pacote');
+
+// O que vai ao ar, a partir de web/.
+export const ENTRA = ['entrar.html', 'app.html', 'convite.html', 'css', 'js', 'dados', 'fontes', 'vendor', 'exemplo'];
+// Dentro do que entra, fica fora: documentação, Python e cache do Python.
+export const FICA_FORA = (nome) => nome.endsWith('.md') || nome.endsWith('.py') || nome === '__pycache__' || nome.startsWith('.');
+
+export function listar(pasta, base = pasta) {
+  const saida = [];
+  for (const nome of readdirSync(pasta)) {
+    const p = join(pasta, nome);
+    if (statSync(p).isDirectory()) saida.push(...listar(p, base));
+    else saida.push('/' + relative(base, p).split(sep).join('/'));
+  }
+  return saida.sort();
+}
+
+const hashDe = (texto) => 'sha256-' + createHash('sha256').update(texto).digest('base64');
+export function scriptsEmbutidos(html) {
+  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => hashDe(m[1]));
+}
+
+export function montar({ silencioso = false } = {}) {
+  rmSync(PACOTE, { recursive: true, force: true });
+  mkdirSync(PACOTE, { recursive: true });
+  for (const item of ENTRA) {
+    cpSync(join(WEB, item), join(PACOTE, item), { recursive: true, filter: (origem) => !FICA_FORA(basename(origem)) });
+  }
+  copyFileSync(join(WEB, 'entrar.html'), join(PACOTE, 'index.html'));
+  copyFileSync(join(AQUI, 'paginas', '404.html'), join(PACOTE, '404.html'));
+  copyFileSync(join(AQUI, 'paginas', 'erro.html'), join(PACOTE, 'erro.html'));
+  writeFileSync(join(PACOTE, '_headers'), textoHeaders());
+
+  const arquivos = listar(PACOTE);
+  const problemas = [];
+  // CSP: todo script embutido precisa estar liberado pelo hash
+  for (const f of arquivos.filter((a) => a.endsWith('.html'))) {
+    for (const h of scriptsEmbutidos(readFileSync(join(PACOTE, f), 'utf8'))) {
+      if (!SCRIPTS_EMBUTIDOS[h]) problemas.push(`${f}: script embutido sem hash na CSP (${h}). Atualize SCRIPTS_EMBUTIDOS em cabecalhos.mjs.`);
+    }
+  }
+  // Rota: todo nome da raiz precisa ser palavra reservada, para nenhum slug cair num arquivo
+  for (const nome of readdirSync(PACOTE)) {
+    const trecho = nome.replace(/\.html$/, '');
+    if (nome !== '_headers' && !RESERVADAS.has(trecho)) problemas.push(`/${nome}: "${trecho}" não está nas palavras reservadas (rotas.mjs).`);
+  }
+  // Nada de teste, ferramenta ou documentação no pacote
+  for (const f of arquivos) {
+    if (/^\/(testes|ferramentas)\//.test(f) || /\.(md|py)$/.test(f) || f.includes('__pycache__')) problemas.push(`${f}: não devia ir ao ar.`);
+  }
+  if (problemas.length) {
+    throw new Error('Pacote recusado:\n' + problemas.join('\n'));
+  }
+
+  const tamanho = (fs) => fs.reduce((s, f) => s + statSync(join(PACOTE, f)).size, 0);
+  const resumo = {
+    arquivos: arquivos.length,
+    bytes: tamanho(arquivos),
+    exemplo: { arquivos: arquivos.filter((f) => /^\/(exemplo|js\/exemplo)\//.test(f)).length, bytes: tamanho(arquivos.filter((f) => /^\/(exemplo|js\/exemplo)\//.test(f))) },
+    maior: arquivos.map((f) => [f, statSync(join(PACOTE, f)).size]).sort((a, b) => b[1] - a[1])[0],
+  };
+  if (!silencioso) {
+    const kb = (n) => (n / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' KB';
+    console.log(`Pacote montado em ${PACOTE}`);
+    console.log(`  ${resumo.arquivos} arquivos, ${kb(resumo.bytes)}; maior: ${resumo.maior[0]} com ${kb(resumo.maior[1])}`);
+    console.log(`  modo exemplo: ${resumo.exemplo.arquivos} arquivos, ${kb(resumo.exemplo.bytes)} (só carrega com ?modo=exemplo)`);
+  }
+  return { arquivos, resumo };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  try { montar(); } catch (e) { console.error(e.message); process.exit(1); }
+}
