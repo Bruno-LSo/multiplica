@@ -180,18 +180,18 @@ begin
     vagas := cenario_inteiro(par -> 'vagas', 1, 'Informe as vagas em disputa: número inteiro, 1 ou mais.');
     if jsonb_typeof(par -> 'listas') <> 'array' or jsonb_array_length(par -> 'listas') = 0
        or jsonb_array_length(par -> 'listas') > 60 then
-      perform erro('cenario_invalido', 'Informe de 1 a 60 partidos ou federações, cada um com nome e votos.');
+      perform erro('cenario_invalido', 'Informe de 1 a 60 listas, cada uma com nome e votos.');
     end if;
     for e in select x from jsonb_array_elements(par -> 'listas') x loop
       if jsonb_typeof(e) <> 'object' or length(btrim(coalesce(e ->> 'nome', ''))) not between 1 and 80 then
-        perform erro('cenario_invalido', 'Cada partido ou federação tem nome de 1 a 80 caracteres.');
+        perform erro('cenario_invalido', 'Cada lista tem nome de 1 a 80 caracteres.');
       end if;
       nomes := nomes || btrim(e ->> 'nome');
-      votos := votos || cenario_inteiro(e -> 'votos', 0, 'Os votos de cada partido ou federação são número inteiro, 0 ou mais.');
+      votos := votos || cenario_inteiro(e -> 'votos', 0, 'Os votos de cada lista são número inteiro, 0 ou mais.');
     end loop;
-    nossa := coalesce(cenario_inteiro(coalesce(par -> 'nossa', '0'::jsonb), 0, 'Escolha o seu partido na lista.'), 0);
+    nossa := coalesce(cenario_inteiro(coalesce(par -> 'nossa', '0'::jsonb), 0, 'Escolha a sua lista.'), 0);
     if nossa >= cardinality(votos) then
-      perform erro('cenario_invalido', 'Escolha o seu partido na lista.');
+      perform erro('cenario_invalido', 'Escolha a sua lista.');
     end if;
     d := quociente_distribuir(votos, vagas);
     validos := (d ->> 'validos')::bigint;
