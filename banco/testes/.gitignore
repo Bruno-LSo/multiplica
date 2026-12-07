@@ -1,1 +1,4 @@
 node_modules/
+# Ferramentas de trabalho da geração de migrações (texto das funções extraído do banco local). Não são fonte nem prova.
+_dump*/
+_*.mjs
