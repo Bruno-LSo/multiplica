@@ -114,14 +114,14 @@ export const AJUDAS = {
     exemplo: 'Gráfica Exemplo: 2 gastos, R$ 5.000,00 combinados.',
   },
   cenarios: {
-    oque: 'Uma conta de votos para a eleição proporcional. Você diz as vagas, os votos de cada partido e a sua meta.',
-    como: 'Toque em Novo cenário e preencha os números. Escolha 2 cenários para comparar lado a lado. Número não informado aparece com um traço.',
+    oque: 'Uma conta de votos. Há 4 tipos: quociente eleitoral, alianças, dobradinha e meta de votos.',
+    como: 'Toque em Novo cenário, escolha o tipo e preencha os números. Escolha 2 cenários para comparar lado a lado. Número não informado aparece com um traço.',
     exemplo: '94 vagas, 2.000.000 de votos válidos. O quociente eleitoral fica em 21.277 votos.',
   },
   aliados: {
-    oque: 'Quem apoia a candidatura e quantos votos essa pessoa pode trazer.',
-    como: 'Toque em Incluir aliado. Diga a base de votos e a força do apoio. Apoio forte leva 25% da base para a conta.',
-    exemplo: 'Vereador de Campinas, base de 8.000 votos, apoio forte: 2.000 votos na conta.',
+    oque: 'Quem apoia a candidatura e quantos votos essa pessoa pode trazer. O cenário de alianças usa esta lista.',
+    como: 'Toque em Incluir aliado. Diga os votos na última eleição, a força do apoio e a relação com a candidatura. Apoio forte leva 25% da base para a conta.',
+    exemplo: 'Vereador de Campinas, 8.000 votos na última eleição, apoio forte: 2.000 votos na conta.',
   },
   planilhas: {
     oque: 'As planilhas que o seu perfil pode baixar, com o que cada uma traz e quantas linhas tem.',

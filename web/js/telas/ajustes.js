@@ -1,6 +1,7 @@
 /* web/js/telas/ajustes.js
-   Ajustes da candidatura (campanha_abrir, campanha_ajustar): nome de exibição, campos opcionais do convite,
-   texto curto (até 140 caracteres) e situação, com a prévia do convite ao lado na tela larga.
+   Ajustes da candidatura (campanha_abrir, campanha_ajustar, migração 1702): nome de exibição, campos opcionais
+   do convite, texto curto (convite_texto, até 140 caracteres) e situação, com a prévia do convite ao lado na tela larga.
+   Os dados fixos vêm em candidatura, a mesma apresentação do convite.
    Metas (meta_listar, meta_gravar, meta_tirar) da campanha, de região, de município e de pessoa, com a barra:
    cada meta abre a lista que soma o número atual. Organização: entrar numa organização pelo convite dela.
    Partido, cargo, estado e número mudam só pela organização ou pela plataforma. Na Frente, nem aparecem. */
@@ -17,7 +18,7 @@ import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 
 const ALVOS = [['campanha', 'A candidatura inteira'], ['regiao', 'Uma região'], ['municipio', 'Uma cidade'], ['pessoa', 'A rede de uma pessoa']];
-const LIMITE_TEXTO = 140;
+const LIMITE_NOME = 30;
 
 function secao(titulo, ajuda, ...filhos) {
   const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
@@ -32,23 +33,28 @@ export async function telaAjustes(alvo, ctx) {
   const partes = [html('<h1>Ajustes</h1>'), html('<p class="t-abertura">Dados da candidatura, o convite e as metas.</p>')];
 
   /* ---------- dados e convite, com a prévia ---------- */
-  const fixos = [['Cargo', c.cargo], ['Onde', c.municipio || (c.ufs || []).join(', ')], ['Número de urna', c.numero], ['Partido', c.partido?.sigla], ['Endereço do convite', c.slug]].filter(([, v]) => v);
+  const cand = c.candidatura || {};
+  const LIMITE_TEXTO = c.convite_texto_max || 140;
+  // só os campos que o convite pede hoje; um campo já ligado que o convite não pede fica como está
+  const opcionais = (c.campos_opcionais || []).filter((o) => NOMES_CAMPOS[o.chave]);
+  const guardados = (c.campos_cadastro || []).filter((k) => !NOMES_CAMPOS[k]);
+  const fixos = [['Cargo', cand.cargo], ['Onde', cand.municipio || (cand.ufs || []).join(', ')], ['Número de urna', cand.numero], ['Partido', cand.partido?.sigla], ['Endereço do convite', c.slug]].filter(([, v]) => v);
   const form = html(`<form class="form-ajustes" novalidate>
     <dl class="ficha-dados">${fixos.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     <p class="dica">Partido, cargo, estado e número mudam só pela organização ou pela plataforma.</p>
-    <div class="campo"><label for="aj-nome">Nome de exibição</label><input id="aj-nome" maxlength="60" autocomplete="off" value="${esc(c.nome_urna || '')}"></div>
+    <div class="campo"><label for="aj-nome">Nome de exibição</label><p class="dica" id="aj-nome-d">De 2 a ${LIMITE_NOME} caracteres.</p><input id="aj-nome" maxlength="${LIMITE_NOME}" autocomplete="off" aria-describedby="aj-nome-d" value="${esc(c.nome_urna || '')}"></div>
     <div class="campo"><label for="aj-texto">Texto curto do convite <span class="opc">(opcional)</span></label><p class="dica" id="aj-texto-d">Até ${LIMITE_TEXTO} caracteres, só texto.</p>
-      <textarea id="aj-texto" rows="3" maxlength="${LIMITE_TEXTO}" aria-describedby="aj-texto-d aj-texto-c">${esc(c.texto_convite || '')}</textarea><p class="retorno" id="aj-texto-c" aria-live="polite"></p></div>
+      <textarea id="aj-texto" rows="3" maxlength="${LIMITE_TEXTO}" aria-describedby="aj-texto-d aj-texto-c">${esc(c.convite_texto || '')}</textarea><p class="retorno" id="aj-texto-c" aria-live="polite"></p></div>
     <fieldset class="campo"><legend>Campos a mais no convite</legend><p class="dica">Nome, celular e CEP são sempre pedidos. Os marcados aparecem em "Completar meu cadastro".</p>
-      <div class="caixas">${Object.entries(NOMES_CAMPOS).map(([k, n]) => `<label class="caixa"><input type="checkbox" name="campo" value="${k}" ${(c.campos_cadastro || []).includes(k) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>
+      <div class="caixas">${opcionais.map((o) => `<label class="caixa"><input type="checkbox" name="campo" value="${esc(o.chave)}" ${o.ligado ? 'checked' : ''}><span>${esc(o.nome)}</span></label>`).join('')}</div></fieldset>
     <div class="campo"><label for="aj-situacao">Situação</label><p class="dica" id="aj-situacao-d">Ativa recebe cadastros pelo convite. Suspensa não recebe.</p><select id="aj-situacao" aria-describedby="aj-situacao-d"><option value="ativa" ${c.situacao === 'ativa' ? 'selected' : ''}>Ativa</option><option value="suspensa" ${c.situacao === 'suspensa' ? 'selected' : ''}>Suspensa</option></select></div>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Gravar os ajustes</button></form>`);
   const previa = PreviaConvite();
   const texto = form.querySelector('#aj-texto'), contador = form.querySelector('#aj-texto-c');
-  const camposMarcados = () => [...form.querySelectorAll('[name="campo"]:checked')].map((x) => x.value);
+  const camposMarcados = () => [...form.querySelectorAll('[name="campo"]:checked')].map((x) => x.value).concat(guardados);
   const atualizar = () => {
     contador.textContent = `${texto.value.length} de ${LIMITE_TEXTO} caracteres.`;
-    previa.mostrar({ a: { contexto: 'campanha', candidatura: { nome_urna: form.querySelector('#aj-nome').value, cargo: c.cargo, ufs: c.ufs, municipio: c.municipio, numero: c.numero, partido: c.partido } },
+    previa.mostrar({ a: { contexto: 'campanha', candidatura: { ...cand, nome_urna: form.querySelector('#aj-nome').value } },
       texto: texto.value.trim(), campos: camposMarcados() });
   };
   form.addEventListener('input', atualizar);
@@ -60,7 +66,7 @@ export async function telaAjustes(alvo, ctx) {
     const nome = form.querySelector('#aj-nome').value.trim();
     if (nome.length < 2) { erro.textContent = 'Digite o nome de exibição.'; return form.querySelector('#aj-nome').focus(); }
     try {
-      await dados.campanha_ajustar(ctx.acesso, { nome_urna: nome, texto_convite: texto.value.trim(), campos_cadastro: camposMarcados(), situacao: form.querySelector('#aj-situacao').value });
+      await dados.campanha_ajustar(ctx.acesso, { nome_urna: nome, convite_texto: texto.value.trim(), campos_cadastro: camposMarcados(), situacao: form.querySelector('#aj-situacao').value });
       avisar('Ajustes gravados.');
     } catch (ex) { erro.textContent = ex.message; }
   });
@@ -96,8 +102,7 @@ export async function telaAjustes(alvo, ctx) {
   partes.push(secao('Metas', AJUDAS.metas, incluir, metas.length ? ul : html('<p class="apoio">Nenhuma meta ainda. Inclua a meta da candidatura ou de uma região.</p>')));
 
   /* ---------- organização ---------- */
-  const orgs = c.organizacoes || [];
-  const vinculo = html(`<form class="form-vinculo" novalidate>${orgs.length ? `<p>A candidatura está ${orgs.length === 1 ? 'na organização' : 'nas organizações'} ${esc(orgs.map((o) => o.nome).join(', '))}.</p>` : '<p class="apoio">A candidatura não está em nenhuma organização.</p>'}
+  const vinculo = html(`<form class="form-vinculo" novalidate>
     <div class="campo"><label for="aj-org">Endereço do convite da organização</label><p class="dica" id="aj-org-d">A organização manda o link do convite dela. Cole o link ou só o final dele.</p><input id="aj-org" autocomplete="off" spellcheck="false" aria-describedby="aj-org-d" placeholder="frente-exemplo"></div>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt sec">Entrar na organização</button></form>`);
   vinculo.addEventListener('submit', async (e) => {
@@ -141,7 +146,7 @@ function janelaMeta({ ctx, campanha: c, meta = null, origem, depois }) {
     ligarCombo({
       input: escolha.querySelector('input'),
       buscar: tipo === 'municipio'
-        ? async (q) => (await dados.municipios_buscar(q, (c.ufs || []).length === 1 ? c.ufs[0] : null)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf }))
+        ? async (q) => (await dados.municipios_buscar(q, (c.candidatura?.ufs || []).length === 1 ? c.candidatura.ufs[0] : null)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf }))
         : async (q) => (await dados.pessoas_listar(ctx.acesso, { texto: q }, 1)).linhas.slice(0, 8).map((p) => ({ valor: p.id, texto: p.nome, extra: p.municipio })),
       aoEscolher: (it) => { alvoId = it?.valor || null; escolha.querySelector('.retorno').textContent = it ? `Escolhido: ${it.texto}.` : ''; },
     });

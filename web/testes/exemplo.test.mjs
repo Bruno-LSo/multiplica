@@ -61,16 +61,56 @@ test('gastos: combinado, pago e a pagar somam as linhas; quem registra não apro
   await assert.rejects(c('gasto_listar', { p_acesso: 'm-lider-c1' }, tk('lideranca@exemplo.com.br')), (e) => e.codigo === 'sem_permissao');
 });
 
-test('simular: quociente, cadeiras e a aliança pela regra do protótipo', async () => {
-  const [cn] = await c('cenario_listar', { p_acesso: 'm-total-c1' });
-  const r = await c('cenario_calcular', { p_acesso: 'm-total-c1', p_dados: cn });
+test('simular: quociente, sobras e falta para a próxima cadeira, como cenario_conta do banco', async () => {
+  const r = await c('cenario_calcular', { p_acesso: 'm-total-c1', p_dados: { cenario: 'cn-1' } });
+  assert.equal(r.tipo, 'quociente');
+  assert.equal(r.nome, 'Quociente: cenário base');
   assert.equal(r.validos, 5670000);
-  assert.equal(r.quociente, Math.round(5670000 / 94));
-  assert.equal(r.partidos.reduce((s, p) => s + p.cadeiras, 0), 94);
-  assert.equal(r.alianca.votos_esperados, 1000 + 375 + 60);
-  assert.equal(r.meta.contatos, 20000);
-  assert.equal(r.meta.liderancas, 800);
-  assert.ok(r.meu_partido.falta_proxima > 0);
+  assert.equal(r.quociente, 60319); // 5.670.000 / 94 = 60.319,1: arredonda para baixo
+  assert.equal(r.corte_sobras, Math.ceil(60319 * 0.8));
+  assert.equal(r.listas.reduce((s, l) => s + l.cadeiras, 0), 94);
+  assert.equal(r.listas[2].pelo_quociente, Math.floor(950000 / 60319));
+  assert.equal(r.nossa_cadeiras, r.listas[2].cadeiras);
+  // com a falta somada, a lista ganha 1 cadeira; com 1 voto a menos, não ganha
+  const com = (x) => c('cenario_calcular', { p_acesso: 'm-total-c1', p_dados: { tipo: 'quociente', parametros: { vagas: 94, nossa: 2,
+    listas: [2400000, 1800000, 950000 + x, 400000, 120000].map((votos, i) => ({ nome: `L${i}`, votos })) } } });
+  assert.equal((await com(r.falta_proxima)).nossa_cadeiras, r.nossa_cadeiras + 1);
+  assert.equal((await com(r.falta_proxima - 1)).nossa_cadeiras, r.nossa_cadeiras);
+});
+
+test('simular: alianças, dobradinha e meta pelas contas do banco', async () => {
+  const al = await c('cenario_calcular', { p_acesso: 'm-total-c1', p_dados: { cenario: 'cn-3' } });
+  assert.equal(al.total_esperado, 1000 + 375 + 60); // 25% de 4.000, 15% de 2.500, 5% de 1.200
+  assert.deepEqual(al.por_regiao.map((g) => [g.nome, g.valor]), [['Região de Campinas', 1000], ['Litoral', 375]]);
+  const db = await c('cenario_calcular', { p_acesso: 'm-total-c1', p_dados: { cenario: 'cn-5' } });
+  const santos = db.municipios_top.find((m) => m.cod === '3548500');
+  assert.equal(santos.ganho, Math.floor((6000 / 20500 - 2000 / 16300) * 20500 * 0.2 + 0.5));
+  assert.ok(db.correlacao >= -1 && db.correlacao <= 1);
+  const mt = await c('cenario_calcular', { p_acesso: 'm-total-c1', p_dados: { cenario: 'cn-4' } });
+  assert.equal(mt.contatos_necessarios, 20000);
+  assert.equal(mt.liderancas_necessarias, 800);
+  const camp = mt.por_regiao.find((g) => g.nome === 'Região de Campinas');
+  assert.equal(camp.meta, Math.round((60000 * 36000) / 44000)); // Campinas e Paulínia: 36.000 de 44.000 votos de referência
+  assert.equal(camp.falta, camp.contatos_meta - camp.contatos_hoje);
+});
+
+test('simular: o aliado pede a relação; cenário que não fecha a conta não é gravado', async () => {
+  await assert.rejects(c('aliado_gravar', { p_acesso: 'm-total-c1', p_dados: { nome: 'Aliado Sem Relação', base: 10, forca: 'forte' } }), (e) => e.codigo === 'dados_invalidos');
+  await assert.rejects(c('cenario_gravar', { p_acesso: 'm-total-c1', p_dados: { nome: 'Sem listas', tipo: 'quociente', parametros: { vagas: 10, listas: [] } } }), (e) => e.codigo === 'cenario_invalido');
+  await assert.rejects(c('cenario_listar', { p_acesso: 'm-lider-c1' }, tk('lideranca@exemplo.com.br')), (e) => e.codigo === 'sem_permissao');
+});
+
+test('ajustes: o texto curto gravado sai no convite; nome de 2 a 30 caracteres; partido não muda', async () => {
+  const a = await c('campanha_abrir', { p_acesso: 'm-total-c1' });
+  assert.equal(a.candidatura.nome_urna, 'Renata Lobo');
+  assert.equal(a.convite_texto_max, 140);
+  assert.ok(a.campos_opcionais.some((o) => o.chave === 'titulo'));
+  const r = await c('campanha_ajustar', { p_acesso: 'm-total-c1', p_dados: { convite_texto: '  Venha   com a gente  ' } });
+  assert.equal(r.convite_texto, 'Venha com a gente');
+  assert.equal((await chamar('convite_abrir', { p_slug: 'paula-souza' })).texto, 'Venha com a gente');
+  await assert.rejects(c('campanha_ajustar', { p_acesso: 'm-total-c1', p_dados: { nome_urna: 'N'.repeat(31) } }), (e) => e.codigo === 'dados_invalidos');
+  await assert.rejects(c('campanha_ajustar', { p_acesso: 'm-total-c1', p_dados: { partido_sigla: 'PNX' } }), (e) => e.codigo === 'campo_nao_editavel');
+  await assert.rejects(c('campanha_ajustar', { p_acesso: 'm-total-c1', p_dados: { texto_convite: 'x' } }), (e) => e.codigo === 'campo_nao_editavel');
 });
 
 test('metas: o atual de cada meta é o total da lista que o filtro abre', async () => {

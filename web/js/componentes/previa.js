@@ -5,7 +5,8 @@
 import { esc, html } from '../util.js';
 import { linhaCandidatura, textoOrganizacao } from '../apresentacao.js';
 
-export const NOMES_CAMPOS = { email: 'E-mail', cpf: 'CPF', nascimento: 'Data de nascimento', segmento: 'Segmento', endereco: 'Endereço', redes: 'Redes sociais' };
+// os campos que o convite pede hoje, com o nome do banco (campanha_abrir.campos_opcionais)
+export const NOMES_CAMPOS = { email: 'E-mail', cpf: 'CPF', nascimento: 'Data de nascimento', segmento: 'Área de atuação', endereco: 'Endereço', redes: 'Redes sociais' };
 
 export function PreviaConvite() {
   const el = html('<aside class="previa-convite" aria-label="Prévia do convite"><p class="rotulo">Prévia do convite</p><div class="previa-corpo"></div></aside>');

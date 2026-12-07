@@ -71,6 +71,7 @@ function passo1(conv, listas) {
       <h1 class="chamou">${esc(titulo)}</h1>
       <div class="candidatura"><span class="nome-c">${esc(c.nome_urna || c.nome || '')}</span><span class="cargo">${esc(linhaCandidatura(c))}</span></div>
       ${org ? `<p class="organizacao">${esc(org)}</p>` : ''}
+      ${conv.texto ? `<p class="apoio texto-convite">${esc(conv.texto)}</p>` : ''}
       ${conv.rotulo ? `<p class="apoio">${esc(conv.rotulo)}</p>` : ''}
     </section>`);
   const passos = html('<ol class="passos-lista"><li>Diga o seu nome, celular e cidade.</li><li>Receba o seu link.</li><li>Chame quem você conhece.</li></ol>');

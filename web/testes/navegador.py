@@ -1013,11 +1013,37 @@ def teste_simular(b):
     d.locator("[data-votos]").first.press_sequentially("2400000")
     caso("Simular: votos com ponto de milhar", d.locator("[data-votos]").first.input_value() == "2.400.000")
     d.get_by_role("button", name="Criar cenário").click()
+    caso("Simular: pede a sua lista antes de gravar", "Escolha a sua lista" in d.locator("[role=alert]").inner_text())
+    d.get_by_label("A sua lista").select_option(label="Partido A")
+    d.get_by_role("button", name="Criar cenário").click()
     pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
     pg.locator("#cn-a").select_option(label="Sem meta")
     pg.wait_for_function("document.querySelector('.lado-a-lado .resultado h3')?.textContent === 'Sem meta'")
     card = pg.locator(".lado-a-lado .resultado").first
+    # 1 lista com todas as vagas: não há próxima cadeira, o número aparece como traço
     caso("Simular: número não informado aparece com traço simples", " -" in card.inner_text() or "\n-" in card.inner_text(), card.inner_text()[:160].replace("\n", " | "))
+    # os 4 tipos do banco: cada cartão diz o tipo e mostra os números com medida e base
+    tipos = {}
+    for opcao in pg.locator("#cn-a option").all_inner_texts():
+        pg.locator("#cn-a").select_option(label=opcao)
+        pg.wait_for_function("(n) => document.querySelector('.lado-a-lado .resultado h3')?.textContent === n", arg=opcao)
+        card = pg.locator(".lado-a-lado .resultado").first
+        tipos[card.get_attribute("data-tipo")] = card.locator(".base").count()
+    caso("Simular: quociente, alianças, dobradinha e meta, cada um com medida e base", set(tipos) == {"quociente", "aliancas", "dobradinha", "meta"} and min(tipos.values()) >= 3, str(tipos))
+    pg.locator("#cn-a").select_option(label="Meta de 60 mil votos")
+    pg.wait_for_function("document.querySelector('.lado-a-lado .resultado h3')?.textContent === 'Meta de 60 mil votos'")
+    card = pg.locator(".lado-a-lado .resultado").first
+    card.locator("summary").first.click()
+    linha = [int(x.replace(".", "")) for x in card.locator("tbody tr").first.locator("td.num").all_inner_texts()]
+    caso("Simular: meta por região, falta = contatos para a meta menos contatos hoje", len(linha) == 4 and linha[3] == linha[1] - linha[2], str(linha))
+    pg.get_by_role("button", name="Incluir aliado").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Nome do aliado").fill("Aliada de Teste")
+    d.get_by_label("Votos na última eleição").press_sequentially("3000")
+    d.get_by_label("Relação com a candidatura").select_option("federacao")
+    d.get_by_role("button", name="Incluir aliado").click()
+    pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
+    caso("Simular: aliado com a relação na lista", "Aliada de Teste" in pg.locator(".aliados").inner_text() and "Federação" in pg.locator(".aliados").inner_text())
     caso("Simular sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 

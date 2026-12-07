@@ -149,6 +149,21 @@ export const MENSAGENS = {
   ja_administrador: 'Esta conta já administra a plataforma.',
   nao_e_administrador: 'Esta conta não administra a plataforma.',
   ultimo_administrador: 'A plataforma precisa de 1 administrador ou mais. Inclua outro antes de tirar este.',
+  // telas do Mais (migrações 1700 a 1705 da A4)
+  link_de_pessoa_removida: 'A pessoa dona deste link saiu da rede. O link não volta a valer.',
+  alvo_invalido: 'Escolha o alvo da meta: candidatura, região, cidade ou pessoa.',
+  meta_invalida: 'Informe a meta em pessoas, com número inteiro maior que 0, e uma data válida.',
+  meta_nao_existe: 'Esta meta não existe na candidatura.',
+  campo_nao_editavel: 'Partido, cargo, estado e número só mudam pela organização ou pela plataforma.',
+  campos_invalidos: 'Escolha os campos do convite na lista.',
+  texto_invalido: 'Use só texto simples no convite, sem os sinais < e >.',
+  texto_longo: 'O texto do convite tem até 140 caracteres.',
+  situacao_invalida: 'Escolha a situação: ativa ou suspensa. Para encerrar, fale com a plataforma.',
+  cenario_invalido: doBanco('Confira os números do cenário.'),
+  aliado_nao_existe: 'Este aliado não existe na candidatura.',
+  cenario_nao_existe: 'Este cenário não existe na candidatura.',
+  valor_invalido: 'Informe o valor combinado em reais, 0 ou mais.',
+  combinado_abaixo_do_pago: doBanco('O valor combinado não fica abaixo do que já foi pago.'),
 };
 
 export const GERAL = 'Não foi possível concluir agora. Tente de novo.';

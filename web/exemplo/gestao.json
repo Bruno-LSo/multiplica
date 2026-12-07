@@ -76,17 +76,20 @@
       "registrado_por": "total@exemplo.com.br", "aprovado_por": null, "aprovado_em": null, "criado_em": "2026-12-03T11:00:00-03:00", "pagamentos": [] }
   ],
   "aliados": [
-    { "id": "al-1", "campanha_id": "c-renata", "nome": "Vereador Exemplo do Centro", "base": 4000, "forca": "forte" },
-    { "id": "al-2", "campanha_id": "c-renata", "nome": "Associação de bairro Exemplo", "base": 2500, "forca": "media" },
-    { "id": "al-3", "campanha_id": "c-renata", "nome": "Liderança religiosa Exemplo", "base": 1200, "forca": "fraca" }
+    { "id": "al-1", "campanha_id": "c-renata", "nome": "Vereador Exemplo do Centro", "cargo": "Vereador", "municipio_cod": "3509502", "base": 4000, "forca": "forte", "relacao": "mesmo_partido", "criado_em": "2026-12-01T10:00:00-03:00" },
+    { "id": "al-2", "campanha_id": "c-renata", "nome": "Associação de bairro Exemplo", "cargo": null, "municipio_cod": "3548500", "base": 2500, "forca": "media", "relacao": "sem_partido", "criado_em": "2026-12-02T10:00:00-03:00" },
+    { "id": "al-3", "campanha_id": "c-renata", "nome": "Liderança religiosa Exemplo", "cargo": null, "municipio_cod": null, "base": 1200, "forca": "fraca", "relacao": "outro_partido", "criado_em": "2026-12-03T10:00:00-03:00" }
   ],
   "cenarios": [
-    { "id": "cn-1", "campanha_id": "c-renata", "nome": "Cenário base", "vagas": 94,
-      "partidos": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 950000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }],
-      "meu_partido": "Partido C", "votos_por_contato": 3, "contatos_por_lideranca": 25, "meta_votos": 60000 },
-    { "id": "cn-2", "campanha_id": "c-renata", "nome": "Cenário com aliança", "vagas": 94,
-      "partidos": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 1100000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }],
-      "meu_partido": "Partido C", "votos_por_contato": 3, "contatos_por_lideranca": 25, "meta_votos": 60000 }
+    { "id": "cn-1", "campanha_id": "c-renata", "tipo": "quociente", "nome": "Quociente: cenário base", "criado_em": "2026-12-04T10:00:00-03:00",
+      "parametros": { "vagas": 94, "nossa": 2, "listas": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 950000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }] } },
+    { "id": "cn-2", "campanha_id": "c-renata", "tipo": "quociente", "nome": "Quociente: lista mais forte", "criado_em": "2026-12-03T10:00:00-03:00",
+      "parametros": { "vagas": 94, "nossa": 2, "listas": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 1100000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }] } },
+    { "id": "cn-3", "campanha_id": "c-renata", "tipo": "aliancas", "nome": "Alianças com as taxas padrão", "criado_em": "2026-12-02T10:00:00-03:00", "parametros": {} },
+    { "id": "cn-4", "campanha_id": "c-renata", "tipo": "meta", "nome": "Meta de 60 mil votos", "criado_em": "2026-12-01T10:00:00-03:00",
+      "parametros": { "votos": 60000, "votos_por_contato": 3, "contatos_por_lideranca": 25, "referencia": [{ "cod": "3509502", "votos": 30000 }, { "cod": "3548500", "votos": 8000 }, { "cod": "3537107", "votos": 6000 }] } },
+    { "id": "cn-5", "campanha_id": "c-renata", "tipo": "dobradinha", "nome": "Dobradinha com a candidatura federal", "criado_em": "2026-11-30T10:00:00-03:00",
+      "parametros": { "parceiro": "Candidatura federal Exemplo", "transferencia": 20, "municipios": [{ "cod": "3509502", "nossos": 12000, "parceiro": 9000, "eleitores": 850000 }, { "cod": "3548500", "nossos": 2000, "parceiro": 6000, "eleitores": 250000 }, { "cod": "3537107", "nossos": 1500, "parceiro": 3000, "eleitores": 70000 }, { "cod": "3519071", "nossos": 800, "parceiro": 2500, "eleitores": 160000 }] } }
   ],
   "auditoria": [
     { "quando": "2026-12-05T18:20:00-03:00", "conta": "coordenacao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "gasto_incluir", "alvo_tipo": "gasto", "alvo_id": "g-3", "detalhe": { "valor_combinado": 1250.5 } },

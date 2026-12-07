@@ -42,7 +42,7 @@ function juntarGestao(G) {
     delete m.perfil;
   }
   B.membros.push(...G.membros, ...G.membros_solo);
-  for (const [id, texto] of Object.entries(G.textos_convite)) camp(id).texto_convite = texto;
+  for (const [id, texto] of Object.entries(G.textos_convite)) camp(id).convite_texto = texto;
   for (const [id, ate] of Object.entries(G.metas_campanha)) camp(id).meta_ate = ate;
   Object.assign(B, { admins: G.admins, metas: G.metas, gastos: G.gastos, aliados: G.aliados, cenarios: G.cenarios, auditoria: G.auditoria });
 }
@@ -212,7 +212,7 @@ const publicas = {
     return { ok: true, slug: l.slug, tipo: l.tipo, rotulo: l.tipo === 'nomeado' ? l.rotulo : undefined,
       quem_chamou: dono ? (dono.papel === 'candidato' ? c.nome_urna : dono.nome.split(' ')[0]) : undefined,
       trazidas: l.tipo === 'pessoal' ? diretasDe(dono.id) : undefined,
-      apresentacao: apresentacao(orgDoLink(l), l.campanha_id), campos: c?.campos_cadastro || [], termos: B.termos, exclusao: B.exclusao };
+      apresentacao: apresentacao(orgDoLink(l), l.campanha_id), campos: c?.campos_cadastro || [], texto: c?.convite_texto ?? null, termos: B.termos, exclusao: B.exclusao };
   },
   convite_cadastrar({ p_slug, p_dados: d = {} }) {
     const l = linkAtivo(p_slug);
@@ -544,6 +544,7 @@ function livreDe(base) {
 const S = {
   get B() { return B; }, get MUN() { return MUN; }, get AGORA() { return AGORA; },
   erro, contexto, exigir, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao,
+  municipiosDaRegiao, destinosPelaOrganizacao,
   organizacaoResumo: (p_acesso, token) => comSessao.organizacao_resumo({ p_acesso }, token),
   pessoasDe: (campanha, raiz, eu, f, ver) => filtradas(campanha, raiz, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).map((p) => pessoaJson(p, ver)),
   numerosDe: (c) => numeros(c.campanha_id, c.raiz, c.eu, c.tipo === 'lideranca' ? 'lideranca' : 'acesso_total').filter((n) => c.tipo === 'acesso_total' || n.chave !== 'pedidos_abertos'),
