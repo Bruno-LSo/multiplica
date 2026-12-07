@@ -34,7 +34,7 @@ const guardar = (nome, s) => saidas.push([nome, s])
 const saidaOuErro = async (prom) => { try { return await prom } catch (e) { return { erro: e.message } } }
 
 // Links em contexto de Frente: convite de candidatura da Frente e links nomeados da Frente em c2 (PEXA) e c3 (PEXB).
-const frente = (await q(`select id from multiplica.organizacao where tipo = 'frente'`))[0].id
+const frente = (await q(`select id from multiplica.organizacao where slug = 'frente-exemplo'`))[0].id
 await db.query(`insert into multiplica.link (slug, campanha_id, organizacao_id, tipo, rotulo) values
   ('frente-convite-c2', $1, $3, 'nomeado', 'Frente em c2'), ('frente-convite-c3', $2, $3, 'nomeado', 'Frente em c3')`, [camp.bruno, camp.carla, frente])
 guardar('convite_abrir frente-exemplo', await anon(`select multiplica.convite_abrir('frente-exemplo') r`))
@@ -146,6 +146,11 @@ guardarNova('historico_listar frente-admin depois', await chamar(db, admNova, 's
 // Planilhas novas no acesso da organização Frente (onda D).
 for (const qual of ['equipe', 'historico', 'links']) guardarNova(`frente-admin planilha ${qual}`, await chamar(db, admNova, `select multiplica.planilha($1, $2) r`, [qual]))
 for (const c of [camp.bruno, camp.carla]) guardarNova(`frente-admin planilha liderancas ${c.slice(0, 4)}`, await chamar(db, admNova, `select multiplica.planilha($1, 'liderancas', $2) r`, [{ campanha: c }]))
+// Onda A5: a Frente ajusta a candidatura (cargo e UF) e lê o histórico; a saída e o detalhe não trazem partido nem número.
+guardarNova('organizacao_candidatura_ajustar', await chamar(db, admNova, 'select multiplica.organizacao_candidatura_ajustar($1, $2, $3) r', [camp.bruno, { cargo: 'depest', ufs: ['SP'] }]))
+guardarNova('historico_listar frente-admin depois do ajuste', await chamar(db, admNova, 'select multiplica.historico_listar($1) r'))
+guardarNova('candidatura c2 historico_listar depois do ajuste', await chamar(db, { id: camp.bruno, usuario: admNova.usuario }, 'select multiplica.historico_listar($1) r'))
+guardarNova('organizacao_resumo frente-admin (onda A5)', await chamar(db, admNova, 'select multiplica.organizacao_resumo($1) r'))
 let limpasNovas = 0
 for (const [nome, s] of novas) {
   const a = partidoNoJson(s)
@@ -182,7 +187,7 @@ const part = await acessoDe(db, 'partido-admin@example.com')
 const partResumo = await chamar(db, part, 'select multiplica.organizacao_resumo($1) r')
 p.ok('contraprova', partidoNoJson(partResumo).length > 0, `contexto de Partido mostra a sigla (${partidoNoJson(partResumo).slice(0, 3).join(', ')})`)
 // A mesma campanha c2 vista pelo Partido mostra o partido; vista pela Frente, não.
-const c2Partido = (await q(`select multiplica.apresentacao(null, (select id from multiplica.organizacao where tipo = 'partido'), $1) r`, [camp.bruno]))[0].r
+const c2Partido = (await q(`select multiplica.apresentacao(null, (select id from multiplica.organizacao where slug = 'partido-exemplo-a'), $1) r`, [camp.bruno]))[0].r
 p.ok('contraprova', c2Partido.candidatura?.partido?.sigla === 'PEXA' && c2Partido.candidatura?.numero === '97123', 'c2 pelo Partido mostra sigla e número')
 
 process.exit(p.imprimir('Prova 6: Frente') ? 1 : 0)

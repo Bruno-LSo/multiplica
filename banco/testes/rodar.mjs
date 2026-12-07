@@ -8,7 +8,7 @@ const aqui = dirname(fileURLToPath(import.meta.url))
 const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs', 't4_permissao.mjs',
   't5_frente.mjs', 't6_numeros.mjs', 't7_rede.mjs', 't8_medicao.mjs', 't9_titular.mjs', 't10_referencia.mjs',
   't11_login.mjs', 't12_contas_permissao.mjs', 't13_producao.mjs', 't14_telas_numeros.mjs', 't15_telas_permissao.mjs',
-  't16_producao_a4.mjs']
+  't16_producao_a4.mjs', 't17_nome.mjs', 't18_exibicao.mjs', 't19_producao_a5.mjs', 't20_medicao_a5.mjs']
 const resumo = []
 for (const f of provas) {
   const t0 = Date.now()

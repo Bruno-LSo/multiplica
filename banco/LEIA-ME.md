@@ -2,13 +2,13 @@
 
 Banco da aplicação real, para o Supabase Arquivologia. O desenho está em `PROJETO.md`, seções 3.1 a 3.8 e 8.2 a 8.6, mantido pelo cérebro da operação. Este documento diz como aplicar, como voltar e o que cada função recebe e devolve.
 
-Autor: Bruno-LSO. Versão 4, de 06/12/2026.
+Autor: Bruno-LSO. Versão 5, de 07/12/2026.
 
 ## 1. Pastas
 
 | Pasta | Conteúdo |
 |---|---|
-| `migracoes/` | 25 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 19 primeiras estão em produção desde 06/12/2026; as 6 da versão 4 (`2026120617*`) esperam aplicação |
+| `migracoes/` | 29 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 25 primeiras estão em produção desde 06/12/2026; as 4 da versão 5 (`2026120618*`) esperam aplicação |
 | `voltas/` | A volta de cada migração, com o mesmo nome |
 | `cargas/` | Dados de referência: `gerar_cargas.py` gera `0100_uf_municipio.sql` e `0200_referencia.sql`; `partido_tse.py` gera `0300_partido.sql` a partir do arquivo de candidaturas do TSE; `gerar_palavras.py` gera `0400_palavra_senha.sql` a partir de `palavras_senha.txt` e `bloqueio_palavras.txt` |
 | `exemplo/` | `gerar_exemplo.py` gera `0100_exemplo.sql`: dados e contas fictícios só para teste local. Nunca aplicar no Supabase |
@@ -18,13 +18,24 @@ Autor: Bruno-LSO. Versão 4, de 06/12/2026.
 
 Banco novo, do zero:
 
-1. Aplicar as 25 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
+1. Aplicar as 29 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
 2. Aplicar as 4 cargas de `cargas/`, na ordem do nome (seções 4 e 8.4).
 3. Criar a chave do CPF no Vault (seção 3).
 4. No painel do Supabase, expor o schema na API (seção 6).
 5. Criar o primeiro administrador da plataforma (seção 8.5).
 
-Banco de produção, com as 19 primeiras e as 4 cargas já aplicadas (versão 4, telas da onda D):
+Banco de produção, com as 25 primeiras e as 4 cargas já aplicadas (versão 5, nome que aparece e organização que escolhe aparecer):
+
+| Passo | Arquivo | O que faz |
+|---|---|---|
+| 1 | `202612061800_nome_exibicao.sql` | colunas `conta.nome_exibicao` e `pessoa.nome_exibicao`; `norm_nome_exibicao`, `nome_mostrar`, gatilhos `pessoa_nome_exibicao` e `conta_nome_exibicao`; `conta_nome_mudar`; as saídas com nome passam por `nome_mostrar` (seção 8.7) |
+| 2 | `202612061801_exibicao_organizacao.sql` | troca a restrição `organizacao_regra_partido_frente` por `organizacao_regra_partido_frente_exibicao` (Partido com `marca` ou `nada`); `apresentacao`, `quem_ve`, `organizacao_ajustar`, `plataforma_organizacao_criar` (Frente nasce com `nada`), `organizacao_resumo` (seção 10) |
+| 3 | `202612061802_candidatura_ajustar.sql` | `candidatura_gravar` (interna), `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` com partido, cargo, UF, município e número; `historico_listar` sem partido e número para a Frente |
+| 4 | `202612061803_permissoes_a5.sql` | `revoke` de `public` em todo o schema e `grant` de `conta_nome_mudar` e `organizacao_candidatura_ajustar` para `anon` e `authenticated` |
+
+Nenhuma carga nova. A prova 19 monta o estado de produção (conferido por md5 com o catálogo do Arquivologia em 06/12/2026), grava dados (contas sem nome de exibição, organizações com cada exibição), aplica as 4, volta as 4 e aplica de novo.
+
+Banco de produção da versão 4, com as 19 primeiras e as 4 cargas já aplicadas (aplicado em 06/12/2026):
 
 | Passo | Arquivo | O que faz |
 |---|---|---|
@@ -52,7 +63,7 @@ Banco de produção da versão 3, com as 13 primeiras já aplicadas (aplicado em
 
 Não aplicar `exemplo/0100_exemplo.sql` no Supabase. O arquivo para sozinho quando encontra o papel `supabase_admin`.
 
-Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
+Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
 
 Migração futura que criar tabela ou função repete o padrão da 13ª e da 18ª: RLS ligado, `revoke` geral (inclusive de `public`: função criada nasce executável por `public`) e `grant execute` só no que a tela chama.
 
@@ -168,14 +179,15 @@ As colunas `digitos_min` e `digitos_max` saíram da tabela `pais`, da carga e de
 
 | Função | Quem | Devolve |
 |---|---|---|
-| `conta_minha()` | toda sessão, mesmo com troca pendente | `id`, `nome`, `email`, `trocar_senha`, `plataforma` |
+| `conta_minha()` | toda sessão, mesmo com troca pendente | `id`, `nome` (o nome que aparece), `nome_completo`, `nome_exibicao`, `email`, `trocar_senha`, `plataforma` |
+| `conta_nome_mudar(p_nome_exibicao text)` | todo login (com troca pendente: `trocar_senha`) | o mesmo de `conta_minha`. A conta da sessão muda o próprio nome de exibição; nulo ou vazio volta ao nome completo. Formato da seção 8.7 (`nome_exibicao_invalido`). Grava no histórico (`conta_nome_mudar`, antes e depois) só quando muda |
 | `senha_trocar(p_atual, p_nova)` | toda sessão, mesmo com troca pendente | `ok`, `sessoes_encerradas`. Encerra as outras sessões da conta |
 | `meus_acessos()` | todo login | [`acesso`, `tipo` (campanha ou organizacao), `campanha_id`, `organizacao_id`, `via_organizacao`, `organizacao`, `nome`, `cargo`, `perfil`, `perfil_tipo`, `destinos`]. Para Acesso total e perfil personalizado de organização, 1 linha a mais por candidatura ativa da organização, com `acesso` = id da campanha e `via_organizacao` = id da organização |
 | `metricas()` | todo login (antes, sem login) | registro dos números: [`chave`, `rotulo`, `medida`, `cor`, `lista`, `contextos`, `descricao`, `filtro`] |
 | `inicio(p_acesso)` | campanha e organização | campanha: `perfil`, `candidatura`, `meu_link`, `acoes` (até 3: `texto`, `chave`, `valor`), `numeros` [`chave`, `rotulo`, `medida`, `cor`, `lista`, `valor`], `meta` {`pessoas`, `valor`} (Acesso total), `crescimento` [`dia`, `entradas`] (30 dias), `ultimas` (5), `fontes` (Acesso total: `pessoa_id`, `nome`, `novos_14d`, `filtro`). Organização: o mesmo de `organizacao_resumo` |
 | `pessoas_listar(p_acesso, p_filtro jsonb, p_pagina int)` | campanha; organização com `campanha` no filtro | `total`, `pagina`, `por_pagina` (50), `filtro`, `linhas`. Filtro: `chave`, `regiao`, `municipio`, `uf`, `papel`, `situacao`, `fonte`, `indicado_por`, `link`, `rede`, `texto`, `consentimento`, `campanha`, `entrada_de` e `entrada_ate` (AAAA-MM-DD, dia no fuso de São Paulo, os 2 inclusos), `sub_rede_de` (id de pessoa: a rede abaixo dela, sem ela). `total` é o da lista filtrada. `fonte` conta quem veio pela rede da fonte, sem a própria fonte (a mesma conta de `fontes` no Início). Data ou id inválido: `filtro_invalido`. Organização com perfil que vê dado pessoal recebe todas as pessoas, sem depender de consentimento, na mesma linha da campanha; "Organização (só números)" recebe `sem_permissao` |
-| `pessoa_abrir(p_acesso, p_pessoa)` | campanha | ficha: dados da linha, `cpf_informado` (nunca o CPF), `nascimento`, `segmento`, `endereco`, `titulo`, `canal`, `entrou_pelo_link`, `meu_link`, `fonte_inicial`, `trilha`, `redes`, `consentimentos`, `contatos`, `rede` |
-| `pessoa_acao(p_acesso, p_ids uuid[], p_acao, p_valor jsonb)` | campanha | `acao`, `afetadas`, `linhas` (planilha). Ações: `registrar_contato` {`tipo`, `resultado`}, `marcar_confirmado`, `marcar_pendente`, `mudar_papel` {`papel`}, `remover`, `baixar_planilha` |
+| `pessoa_abrir(p_acesso, p_pessoa)` | campanha | ficha: dados da linha, `nome_completo` e `nome_exibicao` (só com `ver_dados`), `cpf_informado` (nunca o CPF), `nascimento`, `segmento`, `endereco`, `titulo`, `canal`, `entrou_pelo_link`, `meu_link`, `fonte_inicial`, `trilha`, `redes`, `consentimentos`, `contatos`, `rede` |
+| `pessoa_acao(p_acesso, p_ids uuid[], p_acao, p_valor jsonb)` | campanha | `acao`, `afetadas`, `linhas` (planilha). Ações: `registrar_contato` {`tipo`, `resultado`}, `marcar_confirmado`, `marcar_pendente`, `mudar_papel` {`papel`}, `nome_exibicao` {`nome_exibicao`} (com edição; vazio volta ao nome completo; sem a chave: `nome_exibicao_invalido`), `remover`, `baixar_planilha` |
 | `pessoa_trocar_indicador(p_acesso, p_pessoa, p_novo)` | Acesso total com edição | `pessoa`, `indicado_por`, `afetadas`. Recalcula caminho, nível e fonte da sub-rede e grava no histórico |
 | `rede_abrir(p_acesso, p_pessoa default null)` | campanha | `pessoa`, `meu_link`, `numeros` {`rede`, `diretas`, `novos_7d`, `novos_14d`, `cidades`}, `diretas` (cada uma com `rede` e `novos_14d`), `trilha`. Sem pessoa e sem nó do login: as raízes, cada uma com `rede` e `novos_14d`. `rede` e `novos_14d` são iguais ao total de `pessoas_listar` com `{"sub_rede_de": id}` e com `{"sub_rede_de": id, "chave": "novos_14d"}`, inclusive no perfil preso a uma região. Liderança ativa = `novos_14d` maior que 0 |
 | `mapa_dados(p_acesso, p_indicador default 'rede_total', p_campanha default null)` | campanha; organização informa a campanha | `indicador`, `total`, `municipios` [`cod`, `nome`, `uf`, `valor`] |
@@ -194,10 +206,11 @@ As colunas `digitos_min` e `digitos_max` saíram da tabela `pais`, da carga e de
 | `link_desativar(p_acesso, p_slug)` | dono do link ou Acesso total | nada |
 | `link_reativar(p_acesso, p_slug)` | as mesmas de `link_desativar` | nada. Link já ativo: nada muda. Link vencido: `link_vencido`. Link de pessoa que saiu da rede: `link_de_pessoa_removida`. Fora da área: `fora_do_escopo`. Grava no histórico |
 | `slug_livre(p_slug)` | todo login | `livre`, `slug`, `motivo`, `mensagem`, `sugestao` |
-| `equipe_listar(p_acesso)` | Acesso total | acessos da campanha ou organização, com nome e e-mail da conta |
-| `equipe_incluir(p_acesso, p_nome, p_email, p_perfil, p_regiao, p_pessoa)` | Acesso total com edição | `acesso`, `conta`, `conta_nova`, `senha_inicial` (só para conta nova, 1 vez). Cria a conta se o e-mail não existir. Mudou a assinatura: antes era `(p_acesso, p_email, p_perfil, p_pessoa, p_regiao)` |
+| `equipe_listar(p_acesso)` | Acesso total | acessos da campanha ou organização: `nome` (o nome que aparece), `nome_completo`, `email` da conta e `pessoa` (o nome que aparece da pessoa ligada) |
+| `equipe_incluir(p_acesso, p_nome, p_email, p_perfil, p_regiao, p_pessoa)` | Acesso total com edição | `acesso`, `conta`, `conta_nova`, `senha_inicial` (só para conta nova, 1 vez). Cria a conta se o e-mail não existir, sem nome de exibição: a própria pessoa escolhe depois (`conta_nome_mudar`). Mudou a assinatura: antes era `(p_acesso, p_email, p_perfil, p_pessoa, p_regiao)` |
 | `equipe_senha_nova(p_acesso, p_membro)` | Acesso total com edição | `conta`, `senha_inicial`. Encerra as sessões da conta. Recusa a própria conta (`nao_pode_a_si`) e conta com acesso em outro lugar ou da plataforma (`conta_em_outro_lugar`) |
-| `organizacao_candidatura_criar(p_acesso, p_dados, p_admin_nome, p_admin_email)` | Acesso total da organização | `campanha_id`, `slug`, `acesso`, `conta`, `conta_nova`, `senha_inicial`. Dados: `nome`, `nome_urna`, `cargo`, `numero`, `partido_sigla` (Frente), `eleicao_ano`, `ufs`, `municipio`, `slug`, `meta_pessoas`, `campos_cadastro`. No Partido, a candidatura é do partido dele. A resposta não traz partido nem número |
+| `organizacao_candidatura_criar(p_acesso, p_dados, p_admin_nome, p_admin_email)` | Acesso total da organização | `campanha_id`, `slug`, `acesso`, `conta`, `conta_nova`, `senha_inicial`. Dados: `nome`, `nome_urna`, `cargo`, `numero`, `partido_sigla` (Frente), `eleicao_ano`, `ufs`, `municipio`, `slug`, `meta_pessoas`, `campos_cadastro`. No Partido, a candidatura é do partido dele. A resposta não traz partido nem número. A conta nasce sem nome de exibição |
+| `organizacao_candidatura_ajustar(p_acesso, p_campanha, p_dados)` | Acesso total da organização com edição, numa candidatura ativa dela | `campanha_id`, `candidatura` (de `apresentacao`), `dados` {`cargo`, `ufs`, `municipio`, `numero`, `partido_sigla`}, `editaveis`. Muda `partido_sigla`, `cargo`, `ufs`, `municipio` e `numero` com as validações da criação. Na Frente, `partido_sigla` e `numero` dão `campo_nao_editavel` e a saída não traz os 2: a Frente pede a mudança à plataforma. No Partido, o partido continua o dele (`partido_diferente`). Grava no histórico da candidatura o antes e o depois, só o que mudou |
 | `equipe_mudar(p_acesso, p_membro, p_dados {perfil, regiao, pessoa, ativo})` | Acesso total | nada. Ninguém muda o próprio acesso |
 | `perfil_listar(p_acesso)`, `perfil_criar(p_acesso, p_dados)`, `perfil_mudar(p_acesso, p_perfil, p_dados)` | Acesso total | perfis; os fixos não mudam |
 | `gasto_listar(p_acesso)` | perfil com financeiro | Mudou na versão 4: `gastos` (cada um com `valor_combinado`, `pago`, `saldo` e `pagamentos`) e `totais` {`gastos`, `combinado`, `pago`, `saldo`, `aprovados`, `combinado_aprovado`, `a_aprovar`, `combinado_a_aprovar`}. Antes, a saída era só a lista. Os totais saem das mesmas linhas |
@@ -205,10 +218,10 @@ As colunas `digitos_min` e `digitos_max` saíram da tabela `pais`, da carga e de
 | `gasto_incluir(p_acesso, p_dados {pessoa, tipo_gasto, valor_combinado, contrato_arquivo, lancado_spce})` | financeiro | id do gasto |
 | `pagamento_incluir(p_acesso, p_gasto, p_dados {data, valor, forma, comprovante_arquivo})` | financeiro | id. A soma nunca passa do combinado |
 | `gasto_aprovar(p_acesso, p_gasto)` | financeiro; quem registrou não aprova | nada |
-| `organizacao_resumo(p_acesso)` | organização | `organizacao` (apresentação), `candidaturas` [`campanha_id`, `desde`, `apresentacao`, `numeros`] |
+| `organizacao_resumo(p_acesso)` | organização | `organizacao` (apresentação), `organizacao_nome` e `exibicao` (o membro vê o nome da organização mesmo com `nada`), `candidaturas` [`campanha_id`, `desde`, `apresentacao`, `numeros`] |
 | `organizacao_campanha_incluir(p_acesso, p_slug_organizacao)` | Acesso total da campanha | apresentação. A campanha entra na organização pelo convite de candidatura |
-| `organizacao_ajustar(p_acesso, p_dados {exibicao, marca_nome, marca_logo, responsavel_nome})` | Acesso total da organização | apresentação. Partido exibe sempre a marca |
-| `planilha(p_acesso, p_qual, p_filtro)` | campanha: `pessoas`, `liderancas`, `numeros`, `links`, `gastos` (financeiro), `equipe` e `historico` (Acesso total); organização: `numeros`, `pessoas` e `liderancas` (com `campanha` no filtro; perfil que vê dado pessoal), `links`, `equipe`, `historico` ("só números" baixa só `numeros`) | `qual`, `linhas`. `pessoas` e `liderancas` aceitam os filtros de `pessoas_listar`, inclusive os novos; `liderancas` traz `rede` em cada linha; `historico` usa o filtro de `historico_listar` e junta todas as páginas. As linhas são as mesmas da tela, no mesmo escopo: nenhuma traz hash, senha ou token, e na Frente nenhuma traz partido ou número. Grava no histórico |
+| `organizacao_ajustar(p_acesso, p_dados {exibicao, marca_nome, marca_logo, responsavel_nome})` | Acesso total da organização | apresentação. Partido: `marca` ou `nada` (`partido_exibe_marca` para `responsavel`). Frente: `marca`, `responsavel` ou `nada`. Liderança e perfil sem Acesso total: `sem_permissao` |
+| `planilha(p_acesso, p_qual, p_filtro)` | campanha: `pessoas`, `liderancas`, `numeros`, `links`, `gastos` (financeiro), `equipe` e `historico` (Acesso total); organização: `numeros`, `pessoas` e `liderancas` (com `campanha` no filtro; perfil que vê dado pessoal), `links`, `equipe`, `historico` ("só números" baixa só `numeros`) | `qual`, `linhas`. `pessoas` e `liderancas` aceitam os filtros de `pessoas_listar`, inclusive os novos; `liderancas` traz `rede` em cada linha; `historico` usa o filtro de `historico_listar` e junta todas as páginas. `pessoas` traz `nome_completo` ao lado de `nome` (só com `ver_dados`); `equipe` traz as colunas de `equipe_listar`, com `nome_completo`. As linhas são as mesmas da tela, no mesmo escopo: nenhuma traz hash, senha ou token, e na Frente nenhuma traz partido ou número. Grava no histórico |
 | `aliado_listar(p_acesso)` | perfil com o destino `simular` | [`id`, `nome`, `cargo`, `municipio_cod`, `municipio`, `uf`, `base`, `forca`, `relacao`, `criado_em`] |
 | `aliado_gravar(p_acesso, p_dados {id, nome, cargo, municipio, base, forca, relacao})` | `simular` com edição | `id`. Sem `id`, inclui; com `id`, muda. `forca`: `forte`, `media` (ou "média"), `fraca`. `relacao`: `mesmo_partido`, `federacao`, `outro_partido`, `sem_partido`. `base`: votos do aliado na última eleição, digitados por quem usa. Município fora das UFs da candidatura: `municipio_fora_da_campanha` |
 | `aliado_tirar(p_acesso, p_aliado)` | `simular` com edição | `id`, `removido`. Nada se apaga: o aliado ganha `removido_em` |
@@ -216,8 +229,8 @@ As colunas `digitos_min` e `digitos_max` saíram da tabela `pais`, da carga e de
 | `cenario_gravar(p_acesso, p_dados {id, tipo, nome, parametros})` | `simular` com edição | `id`. As entradas passam pela conta antes de gravar: cenário fora da regra não grava (`cenario_invalido`) |
 | `cenario_tirar(p_acesso, p_cenario)` | `simular` com edição | `id`, `removido` |
 | `cenario_calcular(p_acesso, p_dados)` | `simular` | a conta do cenário (seção 8.6), sem gravar. Entrada: `{tipo, parametros}` ou `{cenario: id}` de um cenário gravado (a saída ganha `cenario` e `nome`) |
-| `historico_listar(p_acesso, p_filtro {acao, alvo_tipo, desde, ate}, p_pagina)` | Acesso total | `total`, `pagina`, `por_pagina`, `linhas` |
-| `titular_listar(p_acesso)` | Acesso total da campanha | `total`, `linhas` [`pedido`, `tipo`, `pessoa_id`, `nome` (com `ver_dados`), `pedido_em`, `prazo_em`, `vencido`]: os pedidos sem atendimento, do prazo mais curto ao mais longo. Grava no histórico |
+| `historico_listar(p_acesso, p_filtro {acao, alvo_tipo, desde, ate}, p_pagina)` | Acesso total | `total`, `pagina`, `por_pagina`, `linhas`. Cada linha ganhou `nome`: o nome que aparece de quem fez. Para conta da Frente, `detalhe` sai sem `partido_sigla`, `partido` e `numero` |
+| `titular_listar(p_acesso)` | Acesso total da campanha | `total`, `linhas` [`pedido`, `tipo`, `pessoa_id`, `nome` e `nome_completo` (com `ver_dados`), `pedido_em`, `prazo_em`, `vencido`]: os pedidos sem atendimento, do prazo mais curto ao mais longo. Grava no histórico |
 | `titular_atender(p_acesso, p_pedido)` | Acesso total da campanha com edição | `pedido`, `tipo`, `atendido_em`. `excluir` anonimiza a pessoa (seção 8.1). Grava no histórico |
 
 Mudança de saída em `inicio`: para Acesso total, a 1ª ação de `acoes` é o pedido do titular com o prazo mais curto: `texto` ("Atenda o pedido de exclusão de um titular. Prazo até DD/MM às HH:MM."), `chave` = `pedidos_abertos`, `valor`, `pedido` e `prazo_em`. Os números de `inicio` e da planilha `numeros` só trazem `pedidos_abertos` para o perfil Acesso total.
@@ -227,6 +240,7 @@ Mudança de saída em `inicio`: para Acesso total, a 1ª ação de `acoes` é o 
 | Campo | Depois |
 |---|---|
 | `nome` | "Pessoa removida" |
+| `nome_exibicao` | nulo (gatilho `pessoa_nome_exibicao`) |
 | `celular_e164`, `email`, `cpf_cifrado`, `cpf_hash`, `nascimento` | nulos |
 | Endereço (`cep`, `logradouro`, `numero`, `complemento`, `bairro`) | nulos; `sem_numero` falso |
 | `titulo_eleitor`, `zona`, `secao` | nulos |
@@ -276,16 +290,16 @@ Administrador da plataforma: conta em `plataforma_admin`. Vê os números e o hi
 |---|---|
 | `plataforma_iniciar(p_nome, p_email)` | `conta`, `senha_inicial`. Sem `grant`: só o dono do banco, no editor SQL. A 2ª chamada levanta `plataforma_ja_iniciada` |
 | `plataforma_resumo()` | `organizacoes` [`organizacao_id`, `tipo`, `nome`, `slug`, `ativo`, `candidaturas` [`campanha_id`, `nome_urna`, `cargo`, `slug`, `situacao`, `numeros`, `desde`]], `avulsas` (candidaturas sem organização). Os mesmos números de `organizacao_resumo` |
-| `plataforma_organizacao_criar(p_dados, p_admin_nome, p_admin_email)` | `organizacao_id`, `slug`, `acesso`, `conta`, `conta_nova`, `senha_inicial`. Só a plataforma cria organização |
+| `plataforma_organizacao_criar(p_dados, p_admin_nome, p_admin_email)` | `organizacao_id`, `slug`, `acesso`, `conta`, `conta_nova`, `senha_inicial`. Só a plataforma cria organização. Sem `exibicao`: Frente nasce com `nada` (antes, `marca`) e Partido com `marca`. A conta nasce sem nome de exibição |
 | `plataforma_organizacao_mudar(p_organizacao, p_dados)` | `organizacao_id`, `nome`, `ativo` |
-| `plataforma_candidatura_mudar(p_campanha, p_dados)` | `campanha_id`, `nome_urna`, `situacao` |
-| `plataforma_acessos(p_alvo default null)` | sem alvo: os administradores; com organização ou campanha: os acessos de lá |
+| `plataforma_candidatura_mudar(p_campanha, p_dados)` | `campanha_id`, `nome_urna`, `situacao`, `cargo`, `ufs`, `municipio`, `numero`, `partido_sigla`. Desde a versão 5, muda também partido, cargo, UF, município e número, com as validações de `organizacao_candidatura_ajustar` (a mesma regra, `candidatura_gravar`). É a forma de mudar partido e número numa candidatura de Frente |
+| `plataforma_acessos(p_alvo default null)` | sem alvo: os administradores; com organização ou campanha: os acessos de lá. Cada linha com `nome` (o nome que aparece) e `nome_completo` |
 | `plataforma_acesso_incluir(p_alvo, p_nome, p_email, p_perfil)` | `acesso`, `conta`, `conta_nova`, `senha_inicial` |
 | `plataforma_acesso_tirar(p_membro)` | `acesso`, `ativo` |
 | `plataforma_senha_nova(p_conta)` | `conta`, `senha_inicial`. Encerra as sessões da conta |
 | `plataforma_admin_incluir(p_nome, p_email)` | `conta`, `conta_nova`, `senha_inicial` |
 | `plataforma_admin_tirar(p_conta)` | `conta`, `administradores`. O último não sai (`ultimo_administrador`) |
-| `plataforma_historico(p_filtro, p_pagina)` | `total`, `pagina`, `por_pagina` (50), `linhas` [`quando`, `quem` (e-mail da conta), `campanha_id`, `organizacao_id`, `acao`, `alvo_tipo`, `completo`, `alvo_id`, `detalhe`]. Filtro: `acao`, `alvo_tipo`, `campanha`, `organizacao`, `conta`, `desde`, `ate`. Desde a versão 4 (D16), `alvo_id` e `detalhe` só saem com `completo` = verdadeiro: linha sem campanha e sem organização (da própria plataforma), ou linha de campanha ou organização onde a conta da plataforma é membro ativo (inclusive pela organização da candidatura, com perfil diferente de "Organização (só números)"). Nas outras, a linha sai sem os 2 campos |
+| `plataforma_historico(p_filtro, p_pagina)` | `total`, `pagina`, `por_pagina` (50), `linhas` [`quando`, `quem` (e-mail da conta), `nome` (o nome que aparece de quem fez), `campanha_id`, `organizacao_id`, `acao`, `alvo_tipo`, `completo`, `alvo_id`, `detalhe`]. Filtro: `acao`, `alvo_tipo`, `campanha`, `organizacao`, `conta`, `desde`, `ate`. Desde a versão 4 (D16), `alvo_id` e `detalhe` só saem com `completo` = verdadeiro: linha sem campanha e sem organização (da própria plataforma), ou linha de campanha ou organização onde a conta da plataforma é membro ativo (inclusive pela organização da candidatura, com perfil diferente de "Organização (só números)"). Nas outras, a linha sai sem os 2 campos |
 
 ### 8.6 Simular votos (versão 4)
 
@@ -301,6 +315,24 @@ O banco não tem votos de eleição, eleitorado nem votos de referência por mun
 | `meta` | `votos`, `votos_por_contato` (padrão 3), `contatos_por_lideranca` (padrão 40), `referencia` [{`cod`, `votos`}] (opcional, digitada) | `contatos_necessarios`, `liderancas_necessarias`, `contatos_hoje` (pessoas na rede, sem o candidato), `liderancas_hoje`, `referencia_informada`, `por_regiao` [{`regiao_id`, `meta`, `contatos_meta`, `contatos_hoje`, `falta`, `liderancas_meta`, `liderancas_hoje`, `filtro`}]. Sem referência, `meta` por região sai nula |
 
 Os números de hoje (`contatos_hoje`, `liderancas_hoje`) saem da conta única, com o `filtro` que abre a lista. As chaves de saída não usam a palavra partido: na Frente, a tela mostra "listas".
+
+### 8.7 Nome que aparece (versão 5, D22)
+
+A pessoa e a conta têm o nome completo (`nome`, obrigatório, com nome e sobrenome) e, se quiserem, o nome que aparece (`nome_exibicao`): um apelido ou o nome social.
+
+| Item | Regra |
+|---|---|
+| Formato (`norm_nome_exibicao`, a regra única) | de 2 a 40 caracteres; letras (com acento), espaço, apóstrofo e hífen; cada palavra com 1 letra ou mais; sem número, sem `@`, ponto, barra ou dois-pontos (e-mail e site não passam); espaços repetidos viram 1; apóstrofo curvo vira reto; a caixa digitada fica; não exige sobrenome. Vazio vira nulo. Fora da regra: `nome_exibicao_invalido` |
+| Qual nome aparece (`nome_mostrar(nome, nome_exibicao)`, a função única) | o nome de exibição, quando existe; senão, o nome completo. Toda saída que traz o nome de uma pessoa ou de uma conta passa por ela, no campo `nome` (e em `indicado_por_nome`, `pessoa`, `dono_nome`, `alvo_nome`, `trilha`, `fontes`, `quem_chamou`) |
+| Onde sai `nome_completo` | `pessoa_abrir`, `equipe_listar`, `conta_minha`, `plataforma_acessos`, `titular_listar` e as planilhas `pessoas` e `equipe`. Só para quem vê o dado (`ver_dados`): a Liderança que não vê a ficha de alguém não recebe o nome completo dessa pessoa |
+| Busca | `nome_busca` guarda os 2 nomes sem acento, separados por barra vertical. O filtro `texto` de `pessoas_listar` acha a pessoa pelos 2, com o mesmo índice trigrama |
+| Entradas | `convite_cadastrar`: `nome_exibicao` opcional nos dados. `pessoa_acao`: ação `nome_exibicao`. `conta_nome_mudar`: a conta muda o próprio. `equipe_incluir`, `organizacao_candidatura_criar`, `plataforma_organizacao_criar`, `plataforma_acesso_incluir` e `plataforma_admin_incluir`: a conta nasce sem nome de exibição |
+| Celular repetido (D13) | o `link` só volta quando o primeiro nome do nome completo bate. O nome de exibição não conta: ele é escolhido pela pessoa e não confirma quem é |
+| Convite | `convite_abrir.quem_chamou`: o nome de exibição de quem convidou; sem ele, o primeiro nome do nome completo, como antes |
+| Histórico | `historico_listar` e `plataforma_historico` trazem `nome`, o nome que aparece de quem fez |
+| Anonimização | o nome de exibição vira nulo (seção 8.1) |
+
+`nome_mostrar` não tem `set search_path`, de propósito: com `set`, o Postgres não embute a função, e `pessoas_listar` ficou até 34% mais lenta na medição. Ela não é `security definer`, usa só `coalesce`, `nullif` e `pg_catalog.btrim` e não tem `grant`.
 
 ## 9. Números (registro em `metrica`)
 
@@ -326,9 +358,13 @@ Os outros números saem de `pessoas_filtradas`, a conta única. `inicio`, `organ
 
 `apresentacao(slug, organizacao, campanha)` é a única função que decide o que aparece. Ela devolve `contexto` (`frente`, `partido` ou `campanha`), `organizacao` e `candidatura`.
 
-1. Contexto de Frente: sem sigla, sem nome de partido e sem número de urna (o número começa pelo número do partido). A organização aparece pela `exibicao`: a marca, o nome do responsável ou nada.
-2. O contexto vem do link: link com `organizacao_id` de Frente. O link pessoal de quem entra por um link da Frente herda a Frente.
-3. Partido só reúne candidatura do próprio partido. A campanha fica sob 1 Partido ativo no máximo. A Frente aceita qualquer partido.
+1. Contexto de Frente: sem sigla, sem nome de partido e sem número de urna (o número começa pelo número do partido). A organização aparece pela `exibicao`: a marca, o nome do responsável ou nada. Frente criada sem `exibicao` nasce com `nada` (D23).
+2. Partido (versão 5, D21): `exibicao` = `marca` ou `nada`; criado sem `exibicao`, nasce com `marca`. Restrição `organizacao_regra_partido_frente_exibicao`: Partido com sigla e sem `responsavel`; Frente sem sigla.
+3. Com `nada`, igual para Partido e Frente: `apresentacao` devolve `organizacao` nulo, e `convite_abrir`, `quem_ve`, `inicio`, `campanha_abrir` e toda saída vista pela conta da candidatura ou pelo apoiador não trazem nome, marca nem logo da organização. `quem_ve` diz "a coordenação da candidatura" no lugar do nome: o aviso continua (D19). `meus_acessos` só traz o nome da organização para quem é membro dela. Quem é membro da organização (`organizacao_resumo`: `organizacao_nome`, `exibicao`) e a plataforma (`plataforma_resumo`) continuam vendo o nome.
+4. Partido com `nada`: o partido do candidato continua na candidatura (`candidatura.partido`, `numero`), porque é dado da candidatura. Só a organização some.
+5. Só o Acesso total da organização muda a escolha, por `organizacao_ajustar`.
+6. O contexto vem do link: link com `organizacao_id` de Frente. O link pessoal de quem entra por um link da Frente herda a Frente.
+7. Partido só reúne candidatura do próprio partido. A campanha fica sob 1 Partido ativo no máximo. A Frente aceita qualquer partido.
 
 ## 11. Testes locais
 
@@ -344,26 +380,42 @@ node rodar.mjs
 | Formato (nome, celular, e-mail, CPF, CEP, 9 redes, slug) | `t2_formato.mjs` | 116 |
 | Unicidade por campanha e funções públicas | `t3_unicidade_publicas.mjs` | 33 |
 | Permissão | `t4_permissao.mjs` | 77 |
-| Frente sem partido (inclui as saídas do pedido do titular, da organização que abre a candidatura e as 46 saídas novas da versão 4) | `t5_frente.mjs` | 142 |
+| Frente sem partido (inclui as saídas do pedido do titular, da organização que abre a candidatura, as 46 saídas novas da versão 4 e as 4 da versão 5) | `t5_frente.mjs` | 146 |
 | Números iguais à lista e ao SQL direto (inclui `pedidos_abertos`) | `t6_numeros.mjs` | 92 |
 | Rede em 6 níveis e troca de indicador | `t7_rede.mjs` | 26 |
-| Medição e planos; filtros novos; antes e depois da versão 4 no mesmo processo; `entrar` e `conta_atual()` com 50.000 sessões | `t8_medicao.mjs` | tempos e 9 casos |
+| Medição e planos; filtros novos; antes e depois da versão 4 no mesmo processo (61 pares de chamadas alternadas); `entrar` e `conta_atual()` com 50.000 sessões | `t8_medicao.mjs` | tempos e 9 casos |
 | Celular já cadastrado e pedido do titular | `t9_titular.mjs` | 56 |
 | Países (E.164) e partidos do TSE | `t10_referencia.mjs` | 20 |
 | Login, sessão, bloqueio, regra da senha, senha inicial (1.000 sorteios) | `t11_login.mjs` | 68 |
 | Permissão com o login próprio, organização, plataforma | `t12_contas_permissao.mjs` | 87 |
 | Ida e volta das 6 da versão 3 a partir do estado de produção da versão 2 | `t13_producao.mjs` | 18 |
-| Números das telas da versão 4 iguais à lista e a uma 2ª conta em JavaScript; Simular votos igual ao protótipo | `t14_telas_numeros.mjs` | 212 |
+| Números das telas da versão 4 iguais à lista e a uma 2ª conta em JavaScript; Simular votos igual ao protótipo | `t14_telas_numeros.mjs` | 216 |
 | Permissão das 14 funções novas, organização pela seção 8.3, `plataforma_historico`, planilhas sem senha | `t15_telas_permissao.mjs` | 82 |
 | Ida e volta das 6 da versão 4 a partir do estado de produção, conferido por md5 | `t16_producao_a4.mjs` | 21 |
+| Nome que aparece: formato, `nome_mostrar` nas 18 funções com nome, busca pelos 2 nomes, `nome_completo` só para quem pode, D13, `conta_nome_mudar`, anonimização | `t17_nome.mjs` | 90 |
+| Aparecer ou não: criação, escolha, 83 saídas com organização em `nada`, membro e plataforma veem; dados da candidatura pela organização e pela plataforma; permissão e `grant` | `t18_exibicao.mjs` | 165 |
+| Ida e volta das 4 da versão 5 a partir do estado de produção (md5), com dados gravados antes | `t19_producao_a5.mjs` | 29 |
+| Antes e depois da versão 5 com 3.000 pessoas (61 pares de chamadas alternadas) e plano da busca | `t20_medicao_a5.mjs` | tempos e 11 casos |
 
-Total: 16 provas, 1.065 casos (versão 3: 13 provas, 697 casos).
+Total: 20 provas, 1.368 casos (versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` conta 216 também na `main`: os 4 casos a mais não vêm da versão 5.
 
 O PGlite simula o mínimo do Supabase: schema `extensions`, papéis `anon`, `authenticated` e `service_role`, `auth.users` e `auth.uid()` (as 13 primeiras migrações citam `auth.users`, como em produção), cabeçalhos em `request.headers` e `vault.decrypted_secrets` com uma chave de teste. A sessão de teste é gravada direto em `multiplica.sessao`, só pelo hash, e o token vai no cabeçalho `x-multiplica-sessao`.
 
 Medição local (PGlite, 06/12/2026): `conta_atual()` custa 0,153 ms por chamada com 50.004 sessões, pelo índice `sessao_pkey`; `entrar` com a senha certa custa 101,5 ms (mediana de 7), quase todo no bcrypt.
 
-## 12. Códigos de erro novos na versão 4
+## 12. Códigos de erro novos na versão 5
+
+| Código | Onde | Quando |
+|---|---|---|
+| `nome_exibicao_invalido` | `conta_nome_mudar`, `convite_cadastrar`, `pessoa_acao` (`nome_exibicao`), gatilhos de `conta` e `pessoa` | nome de exibição fora da regra da seção 8.7; em `pessoa_acao`, falta a chave `nome_exibicao` |
+| `partido_exibe_marca` (mudou) | `organizacao_ajustar` | Partido com exibição diferente de `marca` e `nada` |
+| `campo_nao_editavel` (amplia) | `organizacao_candidatura_ajustar` | chave fora de `partido_sigla`, `cargo`, `ufs`, `municipio` e `numero`; na Frente, `partido_sigla` e `numero` |
+| `partido_diferente` | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` | candidatura de Partido com outro partido |
+| `partido_invalido`, `dados_invalidos`, `campanha_sem_municipio` e as outras da criação | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` | as mesmas validações da criação da candidatura |
+| `fora_do_escopo`, `sem_permissao` | `organizacao_candidatura_ajustar` | candidatura de outra organização; perfil sem Acesso total ou sem edição |
+| `partido_com_nada` | volta da migração 27 (`202612061801`) | algum Partido está com `nada` |
+
+### 12.0a Códigos de erro novos na versão 4
 
 | Código | Onde | Quando |
 |---|---|---|
@@ -426,4 +478,4 @@ Medição local (PGlite, 06/12/2026): `conta_atual()` custa 0,153 ms por chamada
 | 2 | 06/12/2026 | Bruno-LSO | Celular repetido só devolve o link com o primeiro nome; pedido do titular (`pedido_titular`, `titular_pedir`, `titular_listar`, `titular_atender`, número `pedidos_abertos`); celular de outro país pela regra E.164, sem `digitos_min` e `digitos_max`; carga de 30 partidos do arquivo de candidaturas de 2026 do TSE; provas 9 e 10. Migrações mudadas no lugar, antes da 1ª aplicação |
 | 3 | 06/12/2026 | Bruno-LSO | Login próprio (`conta`, `sessao`, `entrar`, `sair`, cabeçalho `x-multiplica-sessao`), sem `auth.uid()`; senha inicial de 4 palavras (carga `0400`); organização vê e edita tudo das candidaturas dela (seção 8.3); plataforma (D16); correção de `no_escopo`; migrações 14 a 19 só de acréscimo, com volta; provas 11, 12 e 13 |
 | 4 | 06/12/2026 | Bruno-LSO | Funções das telas da onda D, migrações 20 a 25 só de acréscimo, com volta: filtros por dia, link e sub-rede; `fonte` sem a própria fonte; `novos_14d` em `rede_abrir`; `link_listar` pela conta única e `link_reativar`; metas; ajustes da candidatura e texto do convite; Simular votos (aliados, cenários, `cenario_calcular`); `gasto_listar` com saldo e totais e `gasto_mudar`; planilhas de lideranças, equipe e histórico; `plataforma_historico` sem detalhe onde a plataforma não é membro. Correção do texto da sessão guardada (seção 5). Provas 14, 15 e 16; provas 5 e 8 ampliadas |
-
+| 5 | 07/12/2026 | Bruno-LSO | Nome que aparece (D22): `nome_exibicao` em `conta` e `pessoa`, `norm_nome_exibicao`, `nome_mostrar`, `conta_nome_mudar`, `nome_completo` nas saídas da seção 8.7, busca pelos 2 nomes. Organização escolhe aparecer ou não (D21 e D23): Partido com `marca` ou `nada`, Frente nasce com `nada`, com `nada` nenhuma saída de candidatura ou pública traz a organização. Dados da candidatura mudados pela organização (`organizacao_candidatura_ajustar`) e pela plataforma (`plataforma_candidatura_mudar` ampliada). Migrações 26 a 29 só de acréscimo, com volta. Provas 17 a 20; prova 5 ampliada |
