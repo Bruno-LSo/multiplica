@@ -163,7 +163,7 @@ function ir(acesso) {
 
 // mais de um acesso: a escolha abre numa janela; fechada, o botão abre de novo
 function telaEscolha(acessos) {
-  const sec = html('<section class="escolha cartao"><h1 class="t-titulo">Onde você quer entrar</h1><p class="apoio">O seu login tem mais de um acesso. Escolha um. Você pode trocar depois, no menu.</p></section>');
+  const sec = html('<section class="escolha cartao"><h1 class="t-titulo">Você tem mais de um acesso</h1><p class="apoio">Escolha um acesso para entrar.</p></section>');
   const escolher = html('<button type="button" class="bt cheio">Escolher o acesso</button>');
   const abrirEscolha = () => escolherAcesso({ acessos, origem: escolher, aoEscolher: ir });
   escolher.addEventListener('click', abrirEscolha);
