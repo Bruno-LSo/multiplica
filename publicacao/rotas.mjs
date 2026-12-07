@@ -23,12 +23,18 @@ export function ehSlug(texto) {
   return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) && !v.includes('--') && !RESERVADAS.has(v);
 }
 
+// Endereço curto de cada página. O endereço com .html é arquivo e sai direto, sem o Worker.
+export const PAGINAS = { '/': '/entrar.html', '/entrar': '/entrar.html', '/app': '/app.html' };
+
 /* Decide o que responder para um caminho (pathname, como chega na requisição).
    arquivos: conjunto de caminhos do pacote ("/css/base.css"); no Worker vem vazio, porque arquivo existente nem chega a ele.
-   Devolve { tipo: 'arquivo' | 'convite' | 'redirecionar' | 'nao-existe', destino? }. */
+   Devolve { tipo: 'arquivo' | 'pagina' | 'convite' | 'redirecionar' | 'nao-existe', destino? }. */
 export function decidirRota(caminho, arquivos = new Set()) {
   const bruto = String(caminho || '/');
-  if (bruto === '/' || arquivos.has(bruto)) return { tipo: 'arquivo' };
+  if (arquivos.has(bruto)) return { tipo: 'arquivo' };
+  if (PAGINAS[bruto]) return { tipo: 'pagina', destino: PAGINAS[bruto] };
+  // /entrar/ e /app/ quebrariam os caminhos relativos da página; voltam para o endereço sem barra
+  if (PAGINAS[bruto.replace(/\/$/, '')]) return { tipo: 'redirecionar', destino: bruto.replace(/\/$/, '') };
   let texto;
   try { texto = decodeURIComponent(bruto); } catch { return { tipo: 'nao-existe' }; }
   if (!texto.startsWith('/') || texto.includes('//')) return { tipo: 'nao-existe' };

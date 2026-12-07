@@ -9,12 +9,15 @@ import { CSP, SEGURANCA, SCRIPTS_EMBUTIDOS, textoHeaders, cabecalhosDoWorker } f
 import { montar, scriptsEmbutidos, WEB, PACOTE } from '../montar.mjs';
 import { SUPABASE_URL } from '../../web/js/config.js';
 
-const ARQUIVOS = new Set(['/entrar.html', '/app.html', '/convite.html', '/index.html', '/404.html', '/css/base.css', '/js/app.js', '/fontes/Geist-Variable.woff2']);
+const ARQUIVOS = new Set(['/entrar.html', '/app.html', '/convite.html', '/404.html', '/css/base.css', '/js/app.js', '/fontes/Geist-Variable.woff2']);
 const rota = (c) => decidirRota(c, ARQUIVOS).tipo;
 
 const CASOS = [
   // [caminho, tipo esperado, motivo]
-  ['/', 'arquivo', 'raiz abre a entrada'],
+  ['/', 'pagina', 'raiz abre a entrada'],
+  ['/entrar', 'pagina', 'endereço curto da entrada'],
+  ['/app', 'pagina', 'endereço curto do app'],
+  ['/index.html', 'nao-existe', 'não há index.html no pacote'],
   ['/css/base.css', 'arquivo', 'arquivo que existe'],
   ['/js/app.js', 'arquivo', 'módulo que existe'],
   ['/entrar.html', 'arquivo', 'endereço antigo com .html'],
@@ -29,8 +32,8 @@ const CASOS = [
   ['/removida-0123456789abcdef', 'convite', 'link de pessoa removida: o banco responde que não existe'],
   ['/' + 'a'.repeat(41), 'nao-existe', 'slug com 41 caracteres'],
   ['/ab', 'nao-existe', 'slug com 2 caracteres'],
-  ['/entrar', 'nao-existe', 'reservada (no pacote, /entrar é arquivo e nem chega ao Worker)'],
-  ['/app', 'nao-existe', 'reservada'],
+  ['/admin', 'nao-existe', 'reservada no banco'],
+  ['/convite', 'nao-existe', 'reservada: a página do convite só abre por /<slug> ou convite.html'],
   ['/css', 'nao-existe', 'pasta sem índice'],
   ['/fontes', 'nao-existe', 'reservada só na web'],
   ['/exemplo', 'nao-existe', 'reservada só na web'],
@@ -53,7 +56,7 @@ const CASOS = [
   ['/paula%2Fsouza', 'nao-existe', 'barra codificada vira 2 trechos'],
   ['/%E0%A4%A', 'nao-existe', 'codificação quebrada'],
   ['//paula-souza', 'nao-existe', 'barra dupla'],
-  ['', 'arquivo', 'vazio vira a raiz'],
+  ['', 'pagina', 'vazio vira a raiz'],
   ['/.well-known/security.txt', 'nao-existe', 'pasta com ponto'],
 ];
 
@@ -64,7 +67,15 @@ for (const [caminho, esperado, motivo] of CASOS) {
 test('rota /paula-souza/ volta para /paula-souza', () => {
   assert.deepEqual(decidirRota('/paula-souza/'), { tipo: 'redirecionar', destino: '/paula-souza' });
 });
-test('rota /entrar/ não vira convite', () => assert.equal(decidirRota('/entrar/').tipo, 'nao-existe'));
+test('rota /entrar/ e /app/ voltam para o endereço sem barra', () => {
+  assert.deepEqual(decidirRota('/entrar/'), { tipo: 'redirecionar', destino: '/entrar' });
+  assert.deepEqual(decidirRota('/app/'), { tipo: 'redirecionar', destino: '/app' });
+});
+test('rota das páginas: / e /entrar abrem entrar.html, /app abre app.html', () => {
+  assert.deepEqual(decidirRota('/'), { tipo: 'pagina', destino: '/entrar.html' });
+  assert.deepEqual(decidirRota('/entrar'), { tipo: 'pagina', destino: '/entrar.html' });
+  assert.deepEqual(decidirRota('/app'), { tipo: 'pagina', destino: '/app.html' });
+});
 test('rota /a/b/ com barra no fim continua 404', () => assert.equal(decidirRota('/a/b/').tipo, 'nao-existe'));
 
 test('ehSlug segue a regra de multiplica.norm_slug', () => {
@@ -119,9 +130,8 @@ test('_headers: regra geral primeiro, cache de arquivo depois', () => {
 
 test('pacote: fora testes, ferramentas, LEIA-ME e Python; raiz só com reservadas', () => {
   const { arquivos } = montar({ silencioso: true });
-  assert.ok(arquivos.includes('/index.html') && arquivos.includes('/404.html') && arquivos.includes('/erro.html') && arquivos.includes('/_headers'));
+  assert.ok(!arquivos.includes('/index.html') && arquivos.includes('/404.html') && arquivos.includes('/erro.html') && arquivos.includes('/_headers'));
   assert.ok(!arquivos.some((f) => /testes|ferramentas|\.md$|\.py$|__pycache__/.test(f)), 'arquivo que não devia ir ao ar');
-  assert.equal(readFileSync(join(PACOTE, 'index.html'), 'utf8'), readFileSync(join(WEB, 'entrar.html'), 'utf8'));
   for (const nome of readdirSync(PACOTE)) if (nome !== '_headers') assert.ok(RESERVADAS.has(nome.replace(/\.html$/, '')), nome);
   // todo arquivo do pacote é arquivo para a rota, nunca convite
   const conjunto = new Set(arquivos);

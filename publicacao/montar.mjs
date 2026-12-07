@@ -1,7 +1,7 @@
 /* publicacao/montar.mjs
    Monta o pacote publicado em publicacao/pacote a partir de web/.
    Entra só o que está na lista ENTRA. Testes, ferramentas, LEIA-ME e scripts Python ficam fora.
-   Acrescenta: index.html (cópia de entrar.html, para / abrir a entrada sem redirecionar), 404.html, erro.html e _headers.
+   Acrescenta: 404.html, erro.html e _headers. / abre a entrada pelo Worker (rotas.mjs, PAGINAS).
    Uso: node publicacao/montar.mjs */
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
@@ -35,12 +35,12 @@ export function scriptsEmbutidos(html) {
 }
 
 export function montar({ silencioso = false } = {}) {
-  rmSync(PACOTE, { recursive: true, force: true });
+  // esvazia sem apagar a pasta: o wrangler dev segura a pasta aberta
   mkdirSync(PACOTE, { recursive: true });
+  for (const nome of readdirSync(PACOTE)) rmSync(join(PACOTE, nome), { recursive: true, force: true });
   for (const item of ENTRA) {
     cpSync(join(WEB, item), join(PACOTE, item), { recursive: true, filter: (origem) => !FICA_FORA(basename(origem)) });
   }
-  copyFileSync(join(WEB, 'entrar.html'), join(PACOTE, 'index.html'));
   copyFileSync(join(AQUI, 'paginas', '404.html'), join(PACOTE, '404.html'));
   copyFileSync(join(AQUI, 'paginas', 'erro.html'), join(PACOTE, 'erro.html'));
   writeFileSync(join(PACOTE, '_headers'), textoHeaders());

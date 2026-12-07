@@ -19,10 +19,12 @@
     // Pacote montado por montar.mjs a partir de web/ (sem testes, ferramentas e LEIA-ME).
     "directory": "./pacote",
     "binding": "ASSETS",
-    // /entrar serve entrar.html e /app serve app.html; /entrar.html volta para /entrar (307); / serve index.html.
-    "html_handling": "auto-trailing-slash",
+    // O endereço é o nome do arquivo: /entrar.html, /app.html e /convite.html saem como estão, sem redirecionar.
+    // Assim o app segue com os próprios endereços (ele navega para entrar.html e app.html) sem 307 a cada troca.
+    // /, /entrar e /app abrem a página certa pelo Worker (rotas.mjs, PAGINAS).
+    "html_handling": "none",
     // Arquivo que existe sai direto dos arquivos estáticos, sem chamar o Worker e sem gastar a cota diária.
-    // O Worker só roda quando nenhum arquivo casa: slug do convite, 404 e /slug/.
+    // O Worker só roda quando nenhum arquivo casa: /, /entrar, /app, slug do convite, 404 e /slug/.
     "run_worker_first": false,
     "not_found_handling": "none"
   }

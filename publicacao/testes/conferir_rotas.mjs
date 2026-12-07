@@ -9,13 +9,16 @@ const ARQ = '-'; // sem a marca X-Multiplica-Worker: saiu direto dos arquivos, s
 
 // [caminho, código, título ou Location esperado, quem responde, cache esperado]
 const CASOS = [
-  ['/', 200, 'Entrar | Multiplica', ARQ, 'no-store'],
-  ['/entrar', 200, 'Entrar | Multiplica', ARQ, 'no-store'],
-  ['/app', 200, 'Multiplica', ARQ, 'no-store'],
-  ['/entrar.html', 307, '/entrar', ARQ],
-  ['/app.html', 307, '/app', ARQ],
-  ['/index.html', 307, '/', ARQ],
-  ['/convite.html?c=paula-souza', 307, '/convite?c=paula-souza', ARQ],
+  ['/', 200, 'Entrar | Multiplica', 'pagina', 'no-store'],
+  ['/entrar', 200, 'Entrar | Multiplica', 'pagina', 'no-store'],
+  ['/app', 200, 'Multiplica', 'pagina', 'no-store'],
+  ['/entrar/', 301, '/entrar', 'redirecionar'],
+  ['/entrar?sessao=terminou', 200, 'Entrar | Multiplica', 'pagina', 'no-store'],
+  ['/entrar.html', 200, 'Entrar | Multiplica', ARQ, 'no-store'],
+  ['/app.html', 200, 'Multiplica', ARQ, 'no-store'],
+  ['/convite.html?c=paula-souza', 200, 'Convite para a rede | Multiplica', ARQ, 'no-store'],
+  ['/index.html', 404, 'Página não encontrada | Multiplica', 'nao-existe', 'no-store'],
+  ['/convite', 404, 'Página não encontrada | Multiplica', 'nao-existe', 'no-store'],
   ['/paula-souza', 200, 'Convite para a rede | Multiplica', 'convite', 'no-store'],
   ['/Paula-Souza', 200, 'Convite para a rede | Multiplica', 'convite', 'no-store'],
   ['/paula-souza?meus-dados', 200, 'Convite para a rede | Multiplica', 'convite', 'no-store'],
