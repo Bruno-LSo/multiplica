@@ -7,6 +7,7 @@
 import { ErroDados } from '../erros.js';
 import { lerResposta } from '../rpc.js';
 import { semAcento, digitos, normCelular, normNome, normSlug, normRede, slugDoNome } from '../regras.js';
+import { funcoesGestao } from './gestao.js';
 
 const URL_BASE = new URL('../../exemplo/', import.meta.url);
 const ler = async (arquivo) => {
@@ -20,12 +21,32 @@ const SENHAS = 'multiplica.exemplo.senhas';
 
 async function carregar() {
   if (B) return;
-  [B, LISTAS, MUN] = await Promise.all([ler('base.json'), ler('listas.json'), ler('municipios.json')]);
+  let G;
+  [B, LISTAS, MUN, G] = await Promise.all([ler('base.json'), ler('listas.json'), ler('municipios.json'), ler('gestao.json')]);
   MUN = new Map(MUN.map(([cod, nome, uf]) => [cod, { cod, nome, uf, busca: semAcento(nome).toLowerCase() }]));
   AGORA = new Date(B.agora).getTime();
+  juntarGestao(G);
   B.porId = new Map(B.pessoas.map((p) => [p.id, p]));
   recalcularRede();
 }
+
+// gestao.json: perfis com id, equipe, plataforma, gastos, simulação, metas e histórico. Cada membro passa a apontar
+// para o perfil da campanha ou da organização, como na tabela membro do banco.
+function juntarGestao(G) {
+  B.contas.push(...G.contas);
+  B.campanhas.push(...G.candidaturas_extra);
+  B.perfis = [...G.perfis, ...G.perfis_solo];
+  for (const m of B.membros) {
+    const pf = B.perfis.find((p) => (p.campanha_id || null) === m.campanha_id && (p.organizacao_id || null) === m.organizacao_id && p.tipo === m.perfil.tipo && p.fixo);
+    Object.assign(m, { perfil_id: pf.id, regiao_id: null, ativo: true, criado_em: '2026-10-01T11:00:00-03:00' });
+    delete m.perfil;
+  }
+  B.membros.push(...G.membros, ...G.membros_solo);
+  for (const [id, texto] of Object.entries(G.textos_convite)) camp(id).texto_convite = texto;
+  for (const [id, ate] of Object.entries(G.metas_campanha)) camp(id).meta_ate = ate;
+  Object.assign(B, { admins: G.admins, metas: G.metas, gastos: G.gastos, aliados: G.aliados, cenarios: G.cenarios, auditoria: G.auditoria });
+}
+const perfilDe = (m) => B.perfis.find((p) => p.id === m.perfil_id);
 
 // caminho (ids de cima para baixo), nível e fonte inicial, como o gatilho do banco
 function recalcularRede() {
@@ -56,15 +77,31 @@ const contaDe = (token) => {
   const c = B.contas.find((x) => x.email === email);
   if (!c) erro('sessao_invalida');
   const s = senhas()[c.email];
-  return { ...c, senha: s?.senha ?? B.senha, trocar_senha: s ? false : c.trocar_senha };
+  return { ...c, senha: s?.senha ?? c.senha_inicial ?? B.senha, trocar_senha: s ? false : c.trocar_senha };
 };
+const esquecerSenha = (email) => { const t = senhas(); delete t[email]; sessionStorage.setItem(SENHAS, JSON.stringify(t)); };
+const frenteDa = (campanha) => B.vinculos.some((v) => v.campanha_id === campanha && org(v.organizacao_id).tipo === 'frente');
+// destinos de quem abre a candidatura pela organização (destinos_pela_organizacao)
+const destinosPelaOrganizacao = (pf, campanha) => B.perfis.find((p) => p.campanha_id === campanha && p.tipo === 'acesso_total' && p.fixo).destinos
+  .filter((d) => (d !== 'gastos' || pf.financeiro) && (pf.tipo === 'acesso_total' || !['equipe', 'ajustes', 'historico'].includes(d)));
+// membro da organização que abre a candidatura dela: Acesso total primeiro, como acesso_contexto
+const viaOrganizacao = (email, campanha) => B.membros.filter((x) => x.conta === email && x.ativo && x.organizacao_id && ['acesso_total', 'personalizado'].includes(perfilDe(x).tipo)
+  && org(x.organizacao_id).ativo !== false && B.vinculos.some((v) => v.organizacao_id === x.organizacao_id && v.campanha_id === campanha))
+  .sort((a, b) => (perfilDe(b).tipo === 'acesso_total') - (perfilDe(a).tipo === 'acesso_total'))[0];
 function contexto(token, acesso) {
   const conta = contaDe(token);
-  const m = B.membros.find((x) => x.id === acesso && x.conta === conta.email);
+  let m = B.membros.find((x) => x.id === acesso && x.conta === conta.email && x.ativo);
+  // a organização abre a candidatura dela passando o id da campanha como acesso (seção 8.6)
+  const via = m ? null : viaOrganizacao(conta.email, acesso);
+  if (via) m = via;
   if (!m) erro('sem_permissao', 'Você não tem acesso a esta área.');
-  const lider = m.perfil.tipo === 'lideranca';
-  return { m, conta, campanha_id: m.campanha_id, organizacao_id: m.organizacao_id, perfil: m.perfil, tipo: m.perfil.tipo,
-    ver: m.perfil.ver_dados, editar: m.perfil.editar, eu: m.pessoa_id, raiz: lider ? m.pessoa_id : null };
+  const pf = perfilDe(m);
+  const campanha_id = via ? acesso : m.campanha_id;
+  if (campanha_id && camp(campanha_id).situacao === 'encerrada') erro('sem_permissao', 'Você não tem acesso a esta área.');
+  if (m.organizacao_id && !via && org(m.organizacao_id).ativo === false) erro('sem_permissao', 'Você não tem acesso a esta área.');
+  const lider = pf.tipo === 'lideranca';
+  return { m, conta, campanha_id, organizacao_id: via ? null : m.organizacao_id, via_organizacao: via ? m.organizacao_id : null, perfil: pf, tipo: pf.tipo,
+    ver: pf.ver_dados_pessoais, editar: pf.editar, financeiro: pf.financeiro, eu: via ? null : m.pessoa_id, raiz: lider ? m.pessoa_id : null };
 }
 function exigir(c, o) {
   if (o === 'campanha' && !c.campanha_id) erro('sem_permissao', 'Esta área é da campanha.');
@@ -243,7 +280,7 @@ const publicas = {
 /* ---------- funções com sessão ---------- */
 const comSessao = {
   sair: () => ({ ok: true }),
-  conta_minha(_, token) { const c = contaDe(token); return { nome: c.nome, email: c.email, trocar_senha: c.trocar_senha, plataforma: false }; },
+  conta_minha(_, token) { const c = contaDe(token); return { id: c.email, nome: c.nome, email: c.email, trocar_senha: c.trocar_senha, plataforma: B.admins.some((a) => a.conta === c.email && a.ativo) }; },
   senha_trocar({ p_atual, p_nova }, token) {
     const c = contaDe(token);
     if (p_atual !== c.senha) erro('senha_atual_errada');
@@ -256,11 +293,17 @@ const comSessao = {
   },
   meus_acessos(_, token) {
     const c = contaDe(token);
-    return B.membros.filter((m) => m.conta === c.email).map((m) => {
-      const ca = camp(m.campanha_id), o = org(m.organizacao_id);
-      return { acesso: m.id, tipo: ca ? 'campanha' : 'organizacao', campanha_id: m.campanha_id, organizacao_id: m.organizacao_id,
-        nome: ca ? ca.nome_urna : o.nome, cargo: ca?.cargo ?? null, perfil: m.perfil.nome, perfil_tipo: m.perfil.tipo, destinos: m.perfil.destinos };
+    const diretos = B.membros.filter((m) => m.conta === c.email && m.ativo && (!m.campanha_id || camp(m.campanha_id).situacao !== 'encerrada') && (!m.organizacao_id || org(m.organizacao_id).ativo !== false)).map((m) => {
+      const ca = camp(m.campanha_id), o = org(m.organizacao_id), pf = perfilDe(m);
+      return { acesso: m.id, tipo: ca ? 'campanha' : 'organizacao', campanha_id: m.campanha_id, organizacao_id: m.organizacao_id, via_organizacao: null,
+        nome: ca ? ca.nome_urna : o.nome, cargo: ca?.cargo ?? null, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: pf.destinos };
     });
+    // as candidaturas que a organização abre: o acesso é o id da campanha
+    const vias = [...new Set(B.vinculos.map((v) => v.campanha_id))].filter((id) => camp(id).situacao !== 'encerrada').map((id) => [id, viaOrganizacao(c.email, id)]).filter(([, m]) => m)
+      .map(([id, m]) => { const ca = camp(id), pf = perfilDe(m);
+        return { acesso: id, tipo: 'campanha', campanha_id: id, organizacao_id: null, via_organizacao: m.organizacao_id, organizacao: org(m.organizacao_id).nome,
+          nome: ca.nome_urna, cargo: ca.cargo, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: destinosPelaOrganizacao(pf, id) }; });
+    return [...diretos, ...vias];
   },
   metricas: () => B.metricas.map((m) => ({ ...m, filtro: { chave: m.chave } })),
   organizacao_resumo({ p_acesso }, token) {
@@ -459,10 +502,7 @@ const comSessao = {
     l.ativo = true;
     return null;
   },
-  perfil_listar({ p_acesso }, token) {
-    const c = contexto(token, p_acesso); exigir(c, 'acesso_total');
-    return [{ id: 'p-total', nome: 'Acesso total', tipo: 'acesso_total', fixo: true }, { id: 'p-lider', nome: 'Liderança', tipo: 'lideranca', fixo: true }];
-  },
+
   titular_listar({ p_acesso }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'campanha'); exigir(c, 'acesso_total');
     const linhas = B.pedidos.filter((x) => x.campanha_id === c.campanha_id && !x.atendido_em).sort((a, b) => t(a.prazo_em) - t(b.prazo_em))
@@ -499,6 +539,18 @@ function livreDe(base) {
   while (linkDe(s)) s = `${base}-${n++}`;
   return s;
 }
+
+// as funções das telas de Mais, Organização e Plataforma (gestao.js) usam a mesma base e as mesmas regras
+const S = {
+  get B() { return B; }, get MUN() { return MUN; }, get AGORA() { return AGORA; },
+  erro, contexto, exigir, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao,
+  organizacaoResumo: (p_acesso, token) => comSessao.organizacao_resumo({ p_acesso }, token),
+  pessoasDe: (campanha, raiz, eu, f, ver) => filtradas(campanha, raiz, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).map((p) => pessoaJson(p, ver)),
+  numerosDe: (c) => numeros(c.campanha_id, c.raiz, c.eu, c.tipo === 'lideranca' ? 'lideranca' : 'acesso_total').filter((n) => c.tipo === 'acesso_total' || n.chave !== 'pedidos_abertos'),
+  numerosOrg: (campanha) => numeros(campanha, null, null, 'organizacao'),
+  chamar: (nome, args, token) => comSessao[nome](args, token),
+};
+Object.assign(comSessao, funcoesGestao(S));
 
 // Mesmo caminho de resposta do banco: público devolve { ok: false } (vira erro em lerResposta); com sessão levanta o erro.
 // Gancho de teste: sessionStorage 'multiplica.exemplo.falhar' = { "funcao": "codigo" } faz a função falhar com o código,
