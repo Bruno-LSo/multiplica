@@ -73,6 +73,9 @@ a.marca { min-height: var(--alvo); }
 .campo textarea { padding: var(--espaco-2) var(--espaco-3); resize: vertical; line-height: 1.5; }
 .campo input:not([type="checkbox"]):not([type="radio"])[readonly] { background: var(--superficie-2); color: var(--tinta-2); }
 fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
+/* rótulo do grupo com o "?" ao lado */
+.inteiro { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.grupo-exibicao legend { display: flex; align-items: center; gap: var(--espaco-2); }
 .campo [aria-invalid="true"] { border-color: var(--critico); }
 .linha-campos { display: flex; flex-wrap: wrap; gap: var(--espaco-2); min-width: 0; }
 .linha-campos > * { min-width: 0; }
@@ -113,6 +116,11 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 
 /* ---------- Numero ---------- */
 .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--espaco-3); }
+/* 7 cartões: 7 colunas quando cabem; senão 4 colunas (4 e 3), nunca 6 e 1. O clamp vale 0 abaixo da largura das 7
+   colunas e 1px a partir dela: abaixo, o mínimo de cada coluna é 1/4 da linha; a partir dela, 150px. */
+.numeros:has(> :nth-child(7):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(150px, calc((100% - 3 * var(--espaco-3)) / 4 - 100000 * clamp(0px, 100% - (1049px + 6 * var(--espaco-3)), 1px)))), 1fr));
+}
 .numero {
   position: relative; display: grid; align-content: start; gap: var(--espaco-1); text-align: left; width: 100%; min-height: 108px;
   padding: var(--espaco-4); padding-top: calc(var(--espaco-4) + 4px); border: 0; border-radius: var(--raio-g); background: var(--superficie);

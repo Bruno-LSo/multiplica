@@ -1,5 +1,5 @@
 /* web/js/componentes/icones.js
-   Ícones de traço feitos à mão, 1 por destino do menu, mais os da casca (tema, trocar, sair) e o do ramo da árvore. Grade de 24, traço de 1,75, ponta e canto redondos,
+   Ícones de traço feitos à mão, 1 por destino do menu, mais os da casca (tema, conta, trocar, sair) e o do ramo da árvore. Grade de 24, traço de 1,75, ponta e canto redondos,
    cor do texto (currentColor). Sempre com aria-hidden: o nome do destino vem escrito ao lado. */
 
 const TRACOS = {
@@ -19,6 +19,7 @@ const TRACOS = {
   marca: '<path d="M5 21V4"/><path d="M5 5h11l-2 3.5 2 3.5H5"/>',
   mais: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
   tema: '<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v15a7.5 7.5 0 0 0 0-15Z" fill="currentColor"/>',
+  conta: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
   trocar: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   ramo: '<path d="m9 6 6 6-6 6"/>',
   sair: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h9"/>',

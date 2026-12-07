@@ -3,10 +3,11 @@
    PROJETO.md, seção 8), sobre web/exemplo/base.json (dados fictícios). Só carrega no modo exemplo (?modo=exemplo).
    As contas seguem as do banco: uma conta única de pessoas (filtradas), da qual saem todo número e toda lista.
    O relógio é o "agora" da base, para os números não mudarem com o dia. Mudanças ficam na memória da página;
-   só a troca de senha fica guardada na aba, para o primeiro acesso seguir de uma página para outra. */
+   a troca de senha, o nome que aparece, a escolha da organização e os dados da candidatura ficam guardados na aba,
+   para seguir de uma página para outra (do app para o convite, de um acesso para outro). */
 import { ErroDados } from '../erros.js';
 import { lerResposta } from '../rpc.js';
-import { semAcento, digitos, normCelular, normNome, normSlug, normRede, slugDoNome } from '../regras.js';
+import { semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome } from '../regras.js';
 import { funcoesGestao } from './gestao.js';
 
 const URL_BASE = new URL('../../exemplo/', import.meta.url);
@@ -18,6 +19,21 @@ const ler = async (arquivo) => {
 let B = null, LISTAS = null, MUN = null, AGORA = null;
 const DIA = 86400000;
 const SENHAS = 'multiplica.exemplo.senhas';
+const MUDANCAS = 'multiplica.exemplo.mudancas';
+// guarda na aba o que mudou numa conta, organização ou candidatura; carregar() aplica de novo
+function guardar(tipo, id, campos) {
+  const m = JSON.parse(sessionStorage.getItem(MUDANCAS) || '{}');
+  m[tipo] = { ...m[tipo], [id]: { ...(m[tipo] || {})[id], ...campos } };
+  sessionStorage.setItem(MUDANCAS, JSON.stringify(m));
+}
+function aplicarMudancas() {
+  const m = JSON.parse(sessionStorage.getItem(MUDANCAS) || '{}');
+  for (const [email, v] of Object.entries(m.contas || {})) Object.assign(B.contas.find((c) => c.email === email) || {}, v);
+  for (const [id, v] of Object.entries(m.organizacoes || {})) Object.assign(org(id) || {}, v);
+  for (const [id, v] of Object.entries(m.campanhas || {})) Object.assign(camp(id) || {}, v);
+}
+// o nome que aparece (nome_mostrar do banco): o nome de exibição, quando existe; senão, o nome completo
+const nomeMostrar = (x) => (x ? x.nome_exibicao || x.nome : undefined);
 
 async function carregar() {
   if (B) return;
@@ -26,6 +42,7 @@ async function carregar() {
   MUN = new Map(MUN.map(([cod, nome, uf]) => [cod, { cod, nome, uf, busca: semAcento(nome).toLowerCase() }]));
   AGORA = new Date(B.agora).getTime();
   juntarGestao(G);
+  aplicarMudancas();
   B.porId = new Map(B.pessoas.map((p) => [p.id, p]));
   recalcularRede();
 }
@@ -43,6 +60,9 @@ function juntarGestao(G) {
   }
   B.membros.push(...G.membros, ...G.membros_solo);
   for (const [id, texto] of Object.entries(G.textos_convite)) camp(id).convite_texto = texto;
+  // nome que aparece (versão 5): algumas pessoas e contas fictícias escolheram um apelido
+  for (const [id, apelido] of Object.entries(G.nomes_exibicao.pessoas)) B.pessoas.find((p) => p.id === id).nome_exibicao = apelido;
+  for (const [email, apelido] of Object.entries(G.nomes_exibicao.contas)) B.contas.find((c) => c.email === email).nome_exibicao = apelido;
   for (const [id, ate] of Object.entries(G.metas_campanha)) camp(id).meta_ate = ate;
   Object.assign(B, { admins: G.admins, metas: G.metas, gastos: G.gastos, aliados: G.aliados, cenarios: G.cenarios, auditoria: G.auditoria });
 }
@@ -136,7 +156,7 @@ function filtradas(campanha, raiz, eu, f = {}) {
     && (!f.link || p.link_slug === f.link) && (!f.rede || p.redes.some((r) => r.rede === f.rede))
     && (!f.entrada_de || diaBr(t(p.entrada_em)) >= f.entrada_de) && (!f.entrada_ate || diaBr(t(p.entrada_em)) <= f.entrada_ate)
     && (!f.sub_rede_de || p.acima.includes(f.sub_rede_de))
-    && (!texto || semAcento(p.nome).toLowerCase().includes(texto) || (dig.length >= 4 && (p.celular || '').includes(dig)))
+    && (!texto || semAcento(`${p.nome}|${p.nome_exibicao || ''}`).toLowerCase().includes(texto) || (dig.length >= 4 && (p.celular || '').includes(dig)))
     && ({
       rede_total: true, cidades: true,
       diretas: p.indicado_por === eu,
@@ -169,9 +189,9 @@ const numeros = (campanha, raiz, eu, contextoNome) => B.metricas
 
 function pessoaJson(p, ver) {
   const pai = B.porId.get(p.indicado_por);
-  const o = { id: p.id, nome: ver ? p.nome : undefined, celular: ver ? p.celular : undefined, email: ver ? p.email : undefined,
+  const o = { id: p.id, nome: ver ? nomeMostrar(p) : undefined, celular: ver ? p.celular : undefined, email: ver ? p.email : undefined,
     municipio_cod: p.municipio_cod, municipio: munNome(p.municipio_cod), uf: p.uf, papel: p.papel, situacao: p.situacao, nivel: p.nivel,
-    entrada_em: p.entrada_em, indicado_por: p.indicado_por, indicado_por_nome: ver ? pai?.nome : undefined, diretas: diretasDe(p.id) };
+    entrada_em: p.entrada_em, indicado_por: p.indicado_por, indicado_por_nome: ver ? nomeMostrar(pai) : undefined, diretas: diretasDe(p.id) };
   return JSON.parse(JSON.stringify(o));
 }
 
@@ -181,7 +201,7 @@ function apresentacao(orgId, campId) {
   const c = campId && camp(campId);
   let s;
   if (o?.tipo === 'frente') s = { contexto: 'frente', organizacao: o.exibicao === 'marca' ? { nome: o.marca_nome } : o.exibicao === 'responsavel' ? { nome: o.responsavel_nome } : null };
-  else if (o?.tipo === 'partido') s = { contexto: 'partido', organizacao: { nome: o.marca_nome, sigla: o.partido_sigla } };
+  else if (o?.tipo === 'partido') s = { contexto: 'partido', organizacao: o.exibicao === 'nada' ? null : { nome: o.marca_nome, sigla: o.partido_sigla } };
   else s = { contexto: 'campanha', organizacao: null };
   if (c) {
     const frente = o?.tipo === 'frente';
@@ -192,6 +212,18 @@ function apresentacao(orgId, campId) {
 }
 // O link pessoal de quem entrou por um link da Frente herda a Frente: no exemplo, a Frente vale para a candidatura do Caio.
 const orgDoLink = (l) => l.organizacao_id || (l.campanha_id === 'c-caio' ? 'o-frente' : (l.campanha_id === 'c-renata' ? 'o-partido' : null));
+// quem_ve do banco: a candidatura e cada organização ativa dela, pela escolha de cada uma; com "nada", a coordenação
+function quemVe(l) {
+  const c = camp(l.campanha_id);
+  if (!c) return null;
+  const frente = org(orgDoLink(l))?.tipo === 'frente';
+  const itens = [...new Set(B.vinculos.filter((v) => v.campanha_id === c.id).map((v) => org(v.organizacao_id)).filter((o) => o.ativo !== false).map((o) =>
+    (o.tipo === 'partido' && !frente && o.exibicao !== 'nada' ? o.marca_nome
+      : o.tipo === 'frente' && o.exibicao === 'marca' ? o.marca_nome
+        : o.tipo === 'frente' && o.exibicao === 'responsavel' ? o.responsavel_nome : 'a coordenação da candidatura')))].sort();
+  const todos = [`a candidatura de ${c.nome_urna}`, ...itens];
+  return `Quem guarda e vê o seu cadastro: ${todos.length === 1 ? todos[0] : `${todos.slice(0, -1).join(', ')} e ${todos.at(-1)}`}.`;
+}
 
 /* ---------- funções públicas ---------- */
 function linkAtivo(slug) {
@@ -210,9 +242,9 @@ const publicas = {
     const d = B.link_dia.find((x) => x.slug === l.slug && x.dia === dia) || (B.link_dia.push({ slug: l.slug, dia, visitas: 0, cadastros: 0 }), B.link_dia.at(-1));
     d.visitas++;
     return { ok: true, slug: l.slug, tipo: l.tipo, rotulo: l.tipo === 'nomeado' ? l.rotulo : undefined,
-      quem_chamou: dono ? (dono.papel === 'candidato' ? c.nome_urna : dono.nome.split(' ')[0]) : undefined,
+      quem_chamou: dono ? (dono.papel === 'candidato' ? c.nome_urna : dono.nome_exibicao || dono.nome.split(' ')[0]) : undefined,
       trazidas: l.tipo === 'pessoal' ? diretasDe(dono.id) : undefined,
-      apresentacao: apresentacao(orgDoLink(l), l.campanha_id), campos: c?.campos_cadastro || [], texto: c?.convite_texto ?? null, termos: B.termos, exclusao: B.exclusao };
+      apresentacao: apresentacao(orgDoLink(l), l.campanha_id), campos: c?.campos_cadastro || [], texto: c?.convite_texto ?? null, termos: B.termos, quem_ve: quemVe(l), exclusao: B.exclusao };
   },
   convite_cadastrar({ p_slug, p_dados: d = {} }) {
     const l = linkAtivo(p_slug);
@@ -220,6 +252,7 @@ const publicas = {
     if (d.consentimentos?.cadastro !== true) erro('consentimento_obrigatorio');
     if (!d.municipio) erro('municipio_vazio');
     const nome = normNome(d.nome); if (nome.erro) erro('nome_incompleto', nome.erro);
+    const apelido = normNomeExibicao(d.nome_exibicao); if (apelido.erro) erro('nome_exibicao_invalido');
     const cel = normCelular(d.pais || 'BR', d.celular, LISTAS); if (cel.erro) erro('celular_tamanho', cel.erro);
     const c = camp(l.campanha_id);
     const existe = B.pessoas.find((p) => p.campanha_id === c.id && p.celular === cel.valor);
@@ -232,7 +265,7 @@ const publicas = {
     }
     const indicador = l.dono_pessoa || ativas(c.id).find((p) => p.papel === 'candidato').id;
     const id = `${c.id}-n${B.pessoas.length}`;
-    const p = { id, campanha_id: c.id, nome: nome.valor, celular: cel.valor, municipio_cod: d.municipio, uf: MUN.get(d.municipio)?.uf, papel: 'apoiador',
+    const p = { id, campanha_id: c.id, nome: nome.valor, nome_exibicao: apelido.valor, celular: cel.valor, municipio_cod: d.municipio, uf: MUN.get(d.municipio)?.uf, papel: 'apoiador',
       situacao: 'pendente', indicado_por: indicador, entrada_em: new Date(AGORA).toISOString(), canal: d.canal || 'link', link_slug: l.slug,
       redes: (d.redes || []).map((r) => ({ rede: r.rede, identificador: r.conta })), contatos: [],
       consentimentos: ['cadastro', 'mensagens'].filter((k) => d.consentimentos?.[k]).map((tipo) => ({ tipo, versao: 1, aceito_em: new Date(AGORA).toISOString(), revogado_em: null })) };
@@ -240,7 +273,7 @@ const publicas = {
     let slug = slugDoNome(p.nome), n = 2;
     while (linkDe(slug)) slug = `${slugDoNome(p.nome)}-${n++}`;
     B.links.push({ slug, campanha_id: c.id, dono_pessoa: id, tipo: 'pessoal', ativo: true, criado_em: p.entrada_em });
-    return { ok: true, slug, nome: p.nome, nivel: p.nivel, situacao: p.situacao };
+    return { ok: true, slug, nome: nomeMostrar(p), nivel: p.nivel, situacao: p.situacao };
   },
   listas_cadastro: () => ({ ...LISTAS }),
   municipios_buscar({ p_texto, p_uf }) {
@@ -273,14 +306,28 @@ const publicas = {
     const c = B.contas.find((x) => x.email === email);
     const s = c && contaDe('exemplo:' + email);
     if (!c || p_senha !== s.senha) return falha('entrada_recusada', 'E-mail ou senha não conferem.');
-    return { ok: true, token: 'exemplo:' + email, trocar_senha: s.trocar_senha, conta: { nome: c.nome, email } };
+    return { ok: true, token: 'exemplo:' + email, trocar_senha: s.trocar_senha, conta: { nome: nomeMostrar(c), email } };
   },
 };
 
 /* ---------- funções com sessão ---------- */
 const comSessao = {
   sair: () => ({ ok: true }),
-  conta_minha(_, token) { const c = contaDe(token); return { id: c.email, nome: c.nome, email: c.email, trocar_senha: c.trocar_senha, plataforma: B.admins.some((a) => a.conta === c.email && a.ativo) }; },
+  conta_minha(_, token) {
+    const c = contaDe(token);
+    return { id: c.email, nome: nomeMostrar(c), nome_completo: c.nome, nome_exibicao: c.nome_exibicao || null, email: c.email, trocar_senha: c.trocar_senha,
+      plataforma: B.admins.some((a) => a.conta === c.email && a.ativo) };
+  },
+  // a conta da sessão muda o próprio nome que aparece; vazio volta ao nome completo
+  conta_nome_mudar({ p_nome_exibicao }, token) {
+    const c = contaDe(token);
+    const r = normNomeExibicao(p_nome_exibicao);
+    if (r.erro) erro('nome_exibicao_invalido');
+    const conta = B.contas.find((x) => x.email === c.email);
+    conta.nome_exibicao = r.valor;
+    guardar('contas', c.email, { nome_exibicao: r.valor });
+    return comSessao.conta_minha({}, token);
+  },
   senha_trocar({ p_atual, p_nova }, token) {
     const c = contaDe(token);
     if (p_atual !== c.senha) erro('senha_atual_errada');
@@ -308,7 +355,8 @@ const comSessao = {
   metricas: () => B.metricas.map((m) => ({ ...m, filtro: { chave: m.chave } })),
   organizacao_resumo({ p_acesso }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'organizacao');
-    return { organizacao: apresentacao(c.organizacao_id, null), candidaturas: B.vinculos.filter((v) => v.organizacao_id === c.organizacao_id)
+    const o = org(c.organizacao_id);
+    return { organizacao: apresentacao(c.organizacao_id, null), organizacao_nome: o.nome, exibicao: o.exibicao, candidaturas: B.vinculos.filter((v) => v.organizacao_id === c.organizacao_id)
       .map((v) => ({ campanha_id: v.campanha_id, desde: v.desde, apresentacao: apresentacao(c.organizacao_id, v.campanha_id).candidatura,
         numeros: numeros(v.campanha_id, null, null, 'organizacao') })) };
   },
@@ -338,7 +386,7 @@ const comSessao = {
     const fontes = ctx === 'acesso_total' ? Object.entries(filtradas(c.campanha_id, c.raiz, c.eu, { chave: 'novos_14d' })
       .filter((p) => p.fonte_inicial !== p.id).reduce((a, p) => ({ ...a, [p.fonte_inicial]: (a[p.fonte_inicial] || 0) + 1 }), {}))
       .sort((a, b) => b[1] - a[1]).slice(0, 5)
-      .map(([id, n]) => ({ pessoa_id: id, nome: c.ver ? B.porId.get(id).nome : undefined, novos_14d: n, filtro: { fonte: id, chave: 'novos_14d' } })) : undefined;
+      .map(([id, n]) => ({ pessoa_id: id, nome: c.ver ? nomeMostrar(B.porId.get(id)) : undefined, novos_14d: n, filtro: { fonte: id, chave: 'novos_14d' } })) : undefined;
     const ca = camp(c.campanha_id);
     return { contexto: 'campanha', perfil: c.tipo, candidatura: apresentacao(null, c.campanha_id).candidatura, meu_link: linkPessoal(c.eu),
       acoes: acoes.slice(0, 3), numeros: nums, meta: ctx === 'acesso_total' && !c.raiz ? { pessoas: ca.meta_pessoas, valor: v('rede_total') } : undefined,
@@ -358,9 +406,10 @@ const comSessao = {
     const c = contexto(token, p_acesso); exigir(c, 'campanha');
     const p = escopo(c, p_pessoa);
     const seg = LISTAS.segmentos.find((s) => s.chave === p.segmento)?.nome;
-    return JSON.parse(JSON.stringify({ ...pessoaJson(p, c.ver), nascimento: c.ver ? p.nascimento : undefined, segmento: seg,
+    return JSON.parse(JSON.stringify({ ...pessoaJson(p, c.ver), nome_completo: c.ver ? p.nome : undefined, nome_exibicao: c.ver ? p.nome_exibicao || null : undefined,
+      nascimento: c.ver ? p.nascimento : undefined, segmento: seg,
       canal: p.canal === 'qr' ? 'QR do convite' : 'Link de convite', entrou_pelo_link: p.link_slug, meu_link: linkPessoal(p.id), fonte_inicial: p.fonte_inicial,
-      trilha: p.acima.filter((id) => !c.raiz || B.porId.get(id).acima.includes(c.raiz) || id === c.raiz).map((id) => { const a = B.porId.get(id); return { id, nome: c.ver ? a.nome : undefined, nivel: a.nivel, papel: a.papel }; }),
+      trilha: p.acima.filter((id) => !c.raiz || B.porId.get(id).acima.includes(c.raiz) || id === c.raiz).map((id) => { const a = B.porId.get(id); return { id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel, papel: a.papel }; }),
       redes: c.ver && p.redes.length ? p.redes.map((r) => { const x = normRede(r.rede, r.identificador, LISTAS); return { rede: r.rede, identificador: r.identificador, exibir: x.rotulo, link: x.link }; }) : undefined,
       consentimentos: p.consentimentos, contatos: p.contatos.length ? [...p.contatos].sort((a, b) => t(b.quando) - t(a.quando)) : undefined,
       rede: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em).length }));
@@ -403,7 +452,7 @@ const comSessao = {
         novos_14d: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em && t(d.entrada_em) >= AGORA - 14 * DIA).length,
         cidades: new Set(B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em).map((d) => d.municipio_cod)).size },
       diretas: B.pessoas.filter((x) => x.indicado_por === p.id && !x.removido_em).sort((a, b) => t(a.entrada_em) - t(b.entrada_em)).map((x) => ({ ...pessoaJson(x, c.ver), rede: sub(x) })),
-      trilha: p.acima.filter((id) => !c.raiz || id === c.raiz || B.porId.get(id).acima.includes(c.raiz)).map((id) => { const a = B.porId.get(id); return JSON.parse(JSON.stringify({ id, nome: c.ver ? a.nome : undefined, nivel: a.nivel })); }) };
+      trilha: p.acima.filter((id) => !c.raiz || id === c.raiz || B.porId.get(id).acima.includes(c.raiz)).map((id) => { const a = B.porId.get(id); return JSON.parse(JSON.stringify({ id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel })); }) };
   },
   mapa_dados({ p_acesso, p_indicador = 'rede_total', p_campanha }, token) {
     const c = contexto(token, p_acesso);
@@ -459,7 +508,7 @@ const comSessao = {
     return B.links.filter((l) => l.campanha_id === c.campanha_id && ((c.tipo === 'acesso_total' && l.tipo !== 'pessoal') || (c.eu && l.dono_pessoa === c.eu)))
       .sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || t(a.criado_em) - t(b.criado_em))
       .map((l) => JSON.parse(JSON.stringify({ slug: l.slug, tipo: l.tipo, rotulo: l.rotulo, ativo: l.ativo, validade: l.validade, dono: l.dono_pessoa,
-        dono_nome: c.ver ? B.porId.get(l.dono_pessoa)?.nome : undefined, perfil: l.perfil, vencido: !!l.validade && t(l.validade) < AGORA,
+        dono_nome: c.ver ? nomeMostrar(B.porId.get(l.dono_pessoa)) : undefined, perfil: l.perfil, vencido: !!l.validade && t(l.validade) < AGORA,
         visitas: soma(l.slug, 'visitas'), cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug }), filtro: { link: l.slug },
         dias: B.link_dia.filter((d) => d.slug === l.slug && d.dia >= desde).map(({ dia, visitas }) => ({ dia, visitas,
           cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug, entrada_de: dia, entrada_ate: dia }), filtro: { link: l.slug, entrada_de: dia, entrada_ate: dia } })) })));
@@ -506,7 +555,8 @@ const comSessao = {
   titular_listar({ p_acesso }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'campanha'); exigir(c, 'acesso_total');
     const linhas = B.pedidos.filter((x) => x.campanha_id === c.campanha_id && !x.atendido_em).sort((a, b) => t(a.prazo_em) - t(b.prazo_em))
-      .map((x) => JSON.parse(JSON.stringify({ pedido: x.id, tipo: x.tipo, pessoa_id: x.pessoa_id, nome: c.ver ? B.porId.get(x.pessoa_id).nome : undefined,
+      .map((x) => JSON.parse(JSON.stringify({ pedido: x.id, tipo: x.tipo, pessoa_id: x.pessoa_id, nome: c.ver ? nomeMostrar(B.porId.get(x.pessoa_id)) : undefined,
+        nome_completo: c.ver ? B.porId.get(x.pessoa_id).nome : undefined,
         pedido_em: x.pedido_em, prazo_em: x.prazo_em, vencido: t(x.prazo_em) < AGORA })));
     return { total: linhas.length, linhas };
   },
@@ -517,7 +567,7 @@ const comSessao = {
     if (x.atendido_em) erro('pedido_ja_atendido');
     if (x.tipo === 'excluir') {
       const p = B.porId.get(x.pessoa_id);
-      Object.assign(p, { nome: 'Pessoa removida', celular: null, email: null, nascimento: null, redes: [], removido_em: p.removido_em || new Date(AGORA).toISOString() });
+      Object.assign(p, { nome: 'Pessoa removida', nome_exibicao: null, celular: null, email: null, nascimento: null, redes: [], removido_em: p.removido_em || new Date(AGORA).toISOString() });
       B.links.filter((l) => l.dono_pessoa === p.id).forEach((l) => { l.ativo = false; });
     }
     x.atendido_em = new Date(AGORA).toISOString();
@@ -543,7 +593,7 @@ function livreDe(base) {
 // as funções das telas de Mais, Organização e Plataforma (gestao.js) usam a mesma base e as mesmas regras
 const S = {
   get B() { return B; }, get MUN() { return MUN; }, get AGORA() { return AGORA; },
-  erro, contexto, exigir, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao,
+  erro, contexto, exigir, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar,
   municipiosDaRegiao, destinosPelaOrganizacao,
   organizacaoResumo: (p_acesso, token) => comSessao.organizacao_resumo({ p_acesso }, token),
   pessoasDe: (campanha, raiz, eu, f, ver) => filtradas(campanha, raiz, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).map((p) => pessoaJson(p, ver)),

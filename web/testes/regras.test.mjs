@@ -25,6 +25,17 @@ const casos = [
   ['nome', 'só preposição como segunda palavra', () => R.normNome('Maria da'), { erro: /nome e sobrenome/ }],
   ['nome', 'acima de 80', () => R.normNome('Ana ' + 'b'.repeat(80)), { erro: /80/ }],
   ['nome', 'menos de 5', () => R.normNome('Al B'), { erro: /5 letras/ }],
+  // nome que aparece (10): mesma regra de norm_nome_exibicao do banco
+  ['nome_exibicao', 'apelido de 1 palavra, caixa digitada', () => R.normNomeExibicao('Tião'), 'Tião'],
+  ['nome_exibicao', 'espaços extras', () => R.normNomeExibicao('  Ana   Bia '), 'Ana Bia'],
+  ['nome_exibicao', 'apóstrofo curvo vira reto', () => R.normNomeExibicao('D’Ávila'), "D'Ávila"],
+  ['nome_exibicao', 'vazio volta ao nome completo', () => ({ valor: R.normNomeExibicao('   ').valor === null ? 'nulo' : 'x' }), 'nulo'],
+  ['nome_exibicao', '2 caracteres', () => R.normNomeExibicao('Lu'), 'Lu'],
+  ['nome_exibicao', 'curto demais', () => R.normNomeExibicao('L'), { erro: /2 caracteres/ }],
+  ['nome_exibicao', 'longo demais', () => R.normNomeExibicao('a'.repeat(41)), { erro: /40 caracteres/ }],
+  ['nome_exibicao', 'com número', () => R.normNomeExibicao('Ana 2'), { erro: /só letras/ }],
+  ['nome_exibicao', 'e-mail não passa', () => R.normNomeExibicao('ana@x.com'), { erro: /só letras/ }],
+  ['nome_exibicao', 'palavra sem letra', () => R.normNomeExibicao("Ana - Bia"), { erro: /só letras/ }],
   // celular (23)
   ['celular', 'Brasil com máscara', () => R.normCelular('BR', '(19) 9 9123-4567', listas), '+5519991234567'],
   ['celular', 'Brasil só dígitos', () => R.normCelular('BR', '11987654321', listas), '+5511987654321'],

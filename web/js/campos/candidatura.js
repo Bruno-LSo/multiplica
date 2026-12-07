@@ -1,0 +1,82 @@
+/* web/js/campos/candidatura.js
+   CamposCandidatura: partido, cargo, estado, cidade (quando o cargo pede) e número de urna, por lista ou máscara.
+   Serve à Nova candidatura e ao Mudar dados da organização e da plataforma.
+   id: prefixo dos ids ("nc" dá #nc-cargo). partido: 'editar', 'ler' ou false. numero: mostra o número de urna.
+   inicial: { partido_sigla, cargo (chave ou nome), ufs, municipio (código), municipio_nome, numero }.
+   parcial: Mudar dados. Campo em branco fica como está, e ler() devolve só o que mudou (o banco grava envio parcial).
+   ler(): { valor } pronto para p_dados, ou { erro, focar }. */
+import dados from '../dados.js';
+import { esc, html } from '../util.js';
+import { CARGOS, PARTIDOS } from '../referencias.js';
+import { semAcento } from '../regras.js';
+import { ligarCombo } from './combo.js';
+
+// o banco manda o nome do cargo; o exemplo guarda às vezes no feminino ("Deputada Estadual")
+const raiz = (t) => semAcento(String(t || '')).toLowerCase().split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
+export const chaveDoCargo = (t) => (CARGOS.find(([k, n]) => k === t || raiz(n) === raiz(t)) || [])[0] || '';
+
+export function CamposCandidatura({ id, partido = false, numero = true, inicial = {}, parcial = false }) {
+  const cargo0 = chaveDoCargo(inicial.cargo), uf0 = (inicial.ufs || [])[0] || '';
+  const opc = parcial ? '' : ' <span class="opc">(opcional)</span>';
+  const el = html(`<div class="campos-candidatura">
+    ${partido === 'editar' ? `<div class="campo"><label for="${id}-partido">Partido</label><input id="${id}-partido" placeholder="Digite a sigla ou o nome" value="${esc(inicial.partido_sigla || '')}"><p class="retorno" aria-live="polite"></p></div>` : ''}
+    ${partido === 'ler' && inicial.partido_sigla ? `<dl class="ficha-dados"><div><dt>Partido</dt><dd>${esc(inicial.partido_sigla)}</dd></div></dl><p class="dica">O Partido só reúne candidaturas do próprio partido.</p>` : ''}
+    <div class="campo"><label for="${id}-cargo">Cargo</label><select id="${id}-cargo"><option value="">Escolha o cargo</option>${CARGOS.map(([k, n]) => `<option value="${k}" ${k === cargo0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    <div class="campo"><label for="${id}-uf">Estado</label><select id="${id}-uf"><option value="">${parcial && !uf0 ? 'Fica como está' : 'Escolha o estado'}</option>${uf0 ? `<option value="${esc(uf0)}" selected>${esc(uf0)}</option>` : ''}</select></div>
+    <div class="campo" data-cidade hidden><label for="${id}-cidade">Cidade</label><input id="${id}-cidade" value="${esc(inicial.municipio_nome || '')}"><p class="retorno" aria-live="polite"></p></div>
+    ${numero ? `<div class="campo"><label for="${id}-numero">Número de urna${opc}</label><p class="dica" id="${id}-numero-d">De 2 a 5 algarismos.</p><input id="${id}-numero" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="${id}-numero-d" value="${esc(inicial.numero || '')}"></div>` : ''}
+  </div>`);
+  const $ = (s) => el.querySelector(s);
+  // estados por lista; o atual continua escolhido quando a lista chega
+  dados.listas_cadastro().then((l) => {
+    const sel = $(`#${id}-uf`);
+    const atual = sel.value;
+    sel.querySelectorAll('option[value]:not([value=""])').forEach((o) => o.remove());
+    sel.insertAdjacentHTML('beforeend', l.ufs.map((u) => `<option value="${u.sigla}" ${u.sigla === atual ? 'selected' : ''}>${esc(u.nome)}</option>`).join(''));
+  }).catch(() => {});
+
+  let sigla = inicial.partido_sigla || null;
+  if (partido === 'editar') {
+    const norm = (s) => semAcento(s).toLowerCase();
+    ligarCombo({ input: $(`#${id}-partido`), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => norm(`${s} ${n}`).includes(norm(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
+      aoEscolher: (it) => { sigla = it?.valor || null; $(`#${id}-partido`).closest('.campo').querySelector('.retorno').textContent = it ? `Partido: ${it.texto}.` : ''; } });
+  }
+  let cidade = inicial.municipio || null, cidadeTocada = false;
+  ligarCombo({ input: $(`#${id}-cidade`), buscar: async (q) => (await dados.municipios_buscar(q, $(`#${id}-uf`).value || null)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf })),
+    aoEscolher: (it) => { cidade = it?.valor || null; cidadeTocada = true; $('[data-cidade] .retorno').textContent = it ? `Cidade: ${it.texto}.` : ''; } });
+  $(`#${id}-cidade`).addEventListener('input', () => { cidade = null; cidadeTocada = true; });
+  const abrangencia = () => (CARGOS.find(([k]) => k === $(`#${id}-cargo`).value) || [])[2];
+  const mostrarCidade = () => { $('[data-cidade]').hidden = abrangencia() !== 'municipio'; };
+  $(`#${id}-cargo`).addEventListener('change', mostrarCidade);
+  // outro estado pede a cidade de novo
+  $(`#${id}-uf`).addEventListener('change', () => { if ($(`#${id}-uf`).value !== uf0 || cidadeTocada) { cidade = null; cidadeTocada = true; $(`#${id}-cidade`).value = ''; $('[data-cidade] .retorno').textContent = ''; } });
+  const num = $(`#${id}-numero`);
+  num?.addEventListener('input', () => { num.value = num.value.replace(/\D/g, '').slice(0, 5); });
+  mostrarCidade();
+
+  function ler() {
+    const falha = (erro, sel) => ({ erro, focar: () => $(sel).focus() });
+    const v = { cargo: $(`#${id}-cargo`).value, uf: $(`#${id}-uf`).value, numero: num ? num.value.trim() : '' };
+    if (!v.cargo) return falha('Escolha o cargo.', `#${id}-cargo`);
+    if (!v.uf && !parcial) return falha('Escolha o estado.', `#${id}-uf`);
+    const municipal = abrangencia() === 'municipio';
+    const mudouLugar = v.cargo !== cargo0 || (v.uf && v.uf !== uf0);
+    // de um cargo de município para outro, no mesmo estado, a cidade guardada continua
+    const eraMunicipal = (CARGOS.find(([k]) => k === cargo0) || [])[2] === 'municipio';
+    const precisaCidade = municipal && (!parcial || cidadeTocada || (v.uf && v.uf !== uf0) || !eraMunicipal);
+    if (precisaCidade && !cidade) return falha('Escolha a cidade na lista.', `#${id}-cidade`);
+    if (v.numero && !/^\d{2,5}$/.test(v.numero)) return falha('Digite o número de urna com 2 a 5 algarismos.', `#${id}-numero`);
+    if (partido === 'editar' && $(`#${id}-partido`).value.trim() && !sigla) return falha('Escolha o partido na lista.', `#${id}-partido`);
+    if (!parcial) return { valor: { cargo: v.cargo, ufs: [v.uf], municipio: municipal ? cidade : null, ...(v.numero ? { numero: v.numero } : {}) } };
+    // envio parcial: só o que mudou
+    const d = {};
+    if (v.cargo !== cargo0) d.cargo = v.cargo;
+    if (v.uf && v.uf !== uf0) d.ufs = [v.uf];
+    // cargo que não é de município não guarda cidade: o banco não limpa sozinho
+    if (precisaCidade) d.municipio = cidade; else if (!municipal && mudouLugar) d.municipio = null;
+    if (num && v.numero !== (inicial.numero || '') && (v.numero || inicial.numero)) d.numero = v.numero || null;
+    if (partido === 'editar' && sigla && sigla !== (inicial.partido_sigla || null)) d.partido_sigla = sigla;
+    return { valor: d };
+  }
+  return { el, ler, focar: () => $(`#${id}-cargo`).focus() };
+}

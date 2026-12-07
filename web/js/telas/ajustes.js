@@ -4,7 +4,8 @@
    Os dados fixos vêm em candidatura, a mesma apresentação do convite.
    Metas (meta_listar, meta_gravar, meta_tirar) da campanha, de região, de município e de pessoa, com a barra:
    cada meta abre a lista que soma o número atual. Organização: entrar numa organização pelo convite dela.
-   Partido, cargo, estado e número mudam só pela organização ou pela plataforma. Na Frente, nem aparecem. */
+   Partido, cargo, UF, município e número ficam só para ler: quem muda é a organização, quando ela aparece para a
+   candidatura, ou a administração (apresentacao.js). Na Frente, partido e número nem aparecem. */
 import dados from '../dados.js';
 import { esc, html, fNum, fDataCompleta, plural } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
@@ -16,6 +17,8 @@ import { ligarCombo } from '../campos/combo.js';
 import { lerInteiro, mascaraInteiro } from '../regras.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
+import { organizacaoVisivel } from '../apresentacao.js';
+import { quemMudaDados } from '../exibicao.js';
 
 const ALVOS = [['campanha', 'A candidatura inteira'], ['regiao', 'Uma região'], ['municipio', 'Uma cidade'], ['pessoa', 'A rede de uma pessoa']];
 const LIMITE_NOME = 30;
@@ -41,7 +44,7 @@ export async function telaAjustes(alvo, ctx) {
   const fixos = [['Cargo', cand.cargo], ['Onde', cand.municipio || (cand.ufs || []).join(', ')], ['Número de urna', cand.numero], ['Partido', cand.partido?.sigla], ['Endereço do convite', c.slug]].filter(([, v]) => v);
   const form = html(`<form class="form-ajustes" novalidate>
     <dl class="ficha-dados">${fixos.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-    <p class="dica">Partido, cargo, estado e número mudam só pela organização ou pela plataforma.</p>
+    <p class="dica">${esc(quemMudaDados(organizacaoVisivel({ acesso: ctx })))}</p>
     <div class="campo"><label for="aj-nome">Nome de exibição</label><p class="dica" id="aj-nome-d">De 2 a ${LIMITE_NOME} caracteres.</p><input id="aj-nome" maxlength="${LIMITE_NOME}" autocomplete="off" aria-describedby="aj-nome-d" value="${esc(c.nome_urna || '')}"></div>
     <div class="campo"><label for="aj-texto">Texto curto do convite <span class="opc">(opcional)</span></label><p class="dica" id="aj-texto-d">Até ${LIMITE_TEXTO} caracteres, só texto.</p>
       <textarea id="aj-texto" rows="3" maxlength="${LIMITE_TEXTO}" aria-describedby="aj-texto-d aj-texto-c">${esc(c.convite_texto || '')}</textarea><p class="retorno" id="aj-texto-c" aria-live="polite"></p></div>

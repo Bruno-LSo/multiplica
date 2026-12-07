@@ -13,6 +13,7 @@ import { avisar } from '../componentes/aviso.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
+import { linhaNomeCompleto } from '../exibicao.js';
 
 // destinos que um perfil pode abrir, com o nome da tela
 export const DESTINOS_CAMPANHA = [['inicio', 'Início'], ['pessoas', 'Pessoas'], ['minha_rede', 'Minha rede'], ['mapa', 'Mapa'], ['convites', 'Convites'],
@@ -132,7 +133,7 @@ export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, inclu
 function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
   const org = ctx.tipo === 'organizacao';
   const corpo = html(`<div class="secao">
-    <dl class="ficha-dados"><div><dt>E-mail</dt><dd>${esc(m.email || '')}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil || '')}</dd></div>
+    <dl class="ficha-dados">${linhaNomeCompleto(m)}<div><dt>E-mail</dt><dd>${esc(m.email || '')}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil || '')}</dd></div>
       ${m.pessoa ? `<div><dt>Pessoa da rede</dt><dd>${esc(m.pessoa)}</dd></div>` : ''}<div><dt>Desde</dt><dd>${esc(fDataCompleta(m.criado_em))}</dd></div>
       <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Desativado'}</dd></div></dl>
     <form class="form-acesso" novalidate><div class="campo"><label for="ac-perfil">Perfil</label><select id="ac-perfil">${opcoesPerfil(perfis, m.perfil_id)}</select></div>

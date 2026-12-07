@@ -34,6 +34,7 @@ export const ACOES = {
   pessoa_remover: 'tirou pessoas da rede',
   pessoa_baixar_planilha: 'baixou uma planilha de pessoas',
   pessoa_trocar_indicador: 'trocou quem trouxe uma pessoa',
+  pessoa_nome_exibicao: 'mudou o nome que aparece de uma pessoa',
   regiao_criar: 'criou uma região',
   regiao_mudar: 'mudou uma região',
   regiao_municipio_incluir: 'incluiu cidades numa região',
@@ -45,6 +46,8 @@ export const ACOES = {
   organizacao_ajustar: 'mudou o que aparece no convite',
   organizacao_campanha_incluir: 'ligou uma candidatura à organização',
   organizacao_candidatura_criar: 'criou uma candidatura',
+  organizacao_candidatura_ajustar: 'mudou os dados de uma candidatura',
+  conta_nome_mudar: 'mudou o nome que aparece',
   campanha_ajustar: 'mudou os ajustes da candidatura',
   meta_gravar: 'gravou uma meta',
   meta_tirar: 'tirou uma meta',
@@ -66,6 +69,9 @@ export const TIPOS = [['membro', 'Acesso da equipe'], ['perfil', 'Perfil'], ['ga
   ['organizacao', 'Organização'], ['campanha', 'Candidatura'], ['conta', 'Conta']];
 const PLANILHAS = { pessoas: 'de pessoas', numeros: 'de números', liderancas: 'de lideranças', links: 'de links', gastos: 'de gastos', equipe: 'da equipe', historico: 'do histórico' };
 const EXIBICAO = { marca: 'a marca', responsavel: 'o nome do responsável', nada: 'nada' };
+// versão 5: o banco grava antes e depois só do que mudou; na Frente, sem partido nem número
+const DADOS_CANDIDATURA = { partido_sigla: 'partido', cargo: 'cargo', ufs: 'estado', municipio: 'cidade', numero: 'número' };
+const mudados = (d) => Object.keys(d.depois || {}).map((k) => DADOS_CANDIDATURA[k]).filter(Boolean).join(', ');
 
 // a ação com o detalhe que ajuda a entender; sem detalhe, só a ação
 function acaoComDetalhe(l) {
@@ -90,7 +96,10 @@ function acaoComDetalhe(l) {
     case 'organizacao_candidatura_criar': return d.nome_urna ? `criou a candidatura de ${d.nome_urna}` : base;
     case 'plataforma_organizacao_criar': return d.nome ? `criou a organização ${d.nome}` : base;
     case 'plataforma_organizacao_mudar': return d.ativo === false ? 'desativou uma organização' : d.ativo === true ? 'ativou uma organização' : base;
-    case 'plataforma_candidatura_mudar': return d.situacao ? `mudou a situação de uma candidatura para ${d.situacao}` : base;
+    case 'plataforma_candidatura_mudar':
+      if (mudados(d)) return `mudou os dados de uma candidatura: ${mudados(d)}`;
+      return d.situacao ? `mudou a situação de uma candidatura para ${d.situacao}` : base;
+    case 'organizacao_candidatura_ajustar': return mudados(d) ? `${base}: ${mudados(d)}` : base;
     case 'pessoa_mudar_papel': return base;
     default: return base;
   }
@@ -98,7 +107,8 @@ function acaoComDetalhe(l) {
 
 // frase de uma linha: quem, o quê. O quando fica na coluna ao lado.
 export function fraseHistorico(l) {
-  const quem = l.quem || 'Uma conta sem login';
+  // o nome que aparece, como o banco devolve; sem ele, o e-mail
+  const quem = l.nome || l.quem || 'Uma conta sem login';
   return `${quem} ${acaoComDetalhe(l)}.`;
 }
 
@@ -125,7 +135,8 @@ export function ListaHistorico({ buscar, extras = [], rotuloExtra = null }) {
   return Lista({
     fonte, busca: false, medida: ['registro', 'registros'],
     colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(dataBr(l.quando)) },
-      { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)) }],
+      // endereço (palavras com hífen) desce inteiro para a linha de baixo, em vez de quebrar no hífen
+      { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)).replace(/[a-z0-9]+(?:-[a-z0-9]+){2,}\.?/g, '<span class="inteiro">$&</span>') }],
     filtros: [{ campo: 'acao', nome: 'Ação', todos: 'Todas', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
       { campo: 'alvo_tipo', nome: 'Tipo', todos: 'Todos', opcoes: TIPOS },
       { campo: 'periodo', nome: 'Período', todos: 'Todo o período', opcoes: PERIODOS }, ...extras],

@@ -12,6 +12,7 @@ import { Estado } from './componentes/estado.js';
 import { abrirJanela } from './componentes/janela.js';
 import { qrSvg } from './componentes/qr.js';
 import { CampoNome } from './campos/nome.js';
+import { CampoNomeExibicao } from './campos/nome-exibicao.js';
 import { CampoCelular } from './campos/celular.js';
 import { CampoCidade } from './campos/cidade.js';
 import { CampoEmail } from './campos/email.js';
@@ -42,9 +43,9 @@ function trocar(montar) {
   if (document.startViewTransition && !semMovimento()) document.startViewTransition(fazer); else fazer();
 }
 const topo = (passo, voltar = null) => {
-  const t = html(`<header class="convite-topo">${marcaHtml()}<span class="passo">${passo ? `Passo ${passo} de 3` : ''}</span></header>`);
+  const t = html(`<header class="convite-topo${passo ? '' : ' sem-passo'}">${marcaHtml()}<span class="passo">${passo ? `Passo ${passo} de 3` : ''}</span></header>`);
   if (voltar) {
-    const b = html('<button type="button" class="bt link">Voltar</button>');
+    const b = html('<button type="button" class="bt link voltar">Voltar</button>');
     b.addEventListener('click', voltar);
     t.querySelector('.passo').before(b);
   }
@@ -89,21 +90,19 @@ function passo2(conv, listas) {
   const cidade = CampoCidade({ listas, dados, comEndereco: opc.has('endereco') });
   form.append(nome.el, celular.el, cidade.el);
 
-  // opcionais que a campanha ligou, recolhidos
+  // recolhidos: o nome que aparece, sempre, e os opcionais que a campanha ligou
   const opcionais = [];
-  let completar = null;
-  if (opc.size) {
-    completar = html('<details class="completar"><summary>Completar meu cadastro</summary><div class="dentro"></div></details>');
-    const dentro = completar.querySelector('.dentro');
-    const juntar = (chave, campo) => { opcionais.push([chave, campo]); dentro.append(campo.el); };
-    if (opc.has('email')) juntar('email', CampoEmail());
-    if (opc.has('cpf')) juntar('cpf', CampoCpf());
-    if (opc.has('nascimento')) juntar('nascimento', CampoData());
-    if (opc.has('segmento')) juntar('segmento', CampoLista({ rotulo: 'Área de atuação', opcoes: listas.segmentos }));
-    if (opc.has('endereco')) dentro.append(cidade.endereco);
-    if (opc.has('redes')) juntar('redes', CampoRede({ listas }));
-    if (dentro.children.length) form.append(completar); else completar = null;
-  }
+  const completar = html('<details class="completar"><summary>Completar meu cadastro</summary><div class="dentro"></div></details>');
+  const dentro = completar.querySelector('.dentro');
+  const juntar = (chave, campo) => { opcionais.push([chave, campo]); dentro.append(campo.el); };
+  juntar('nome_exibicao', CampoNomeExibicao());
+  if (opc.has('email')) juntar('email', CampoEmail());
+  if (opc.has('cpf')) juntar('cpf', CampoCpf());
+  if (opc.has('nascimento')) juntar('nascimento', CampoData());
+  if (opc.has('segmento')) juntar('segmento', CampoLista({ rotulo: 'Área de atuação', opcoes: listas.segmentos }));
+  if (opc.has('endereco')) dentro.append(cidade.endereco);
+  if (opc.has('redes')) juntar('redes', CampoRede({ listas }));
+  form.append(completar);
 
   // uma caixa por finalidade, nunca já marcada; a do cadastro é obrigatória.
   // A autorização para a organização saiu: quem vê o cadastro fica escrito antes do botão.
@@ -135,7 +134,7 @@ function passo2(conv, listas) {
     const cel = celular.ler(); if (cel.erro) return falha('Confira o celular.', celular.focar);
     const cid = cidade.ler();
     if (cid.erro) {
-      if (cid.campoEndereco && completar) completar.open = true;
+      if (cid.campoEndereco) completar.open = true;
       return falha(cid.campoEndereco ? 'Confira o número do endereço.' : 'Confira o CEP ou a cidade.', cidade.focar);
     }
     const extra = {};
@@ -156,12 +155,14 @@ function passo2(conv, listas) {
         canal: busca.get('canal') === 'qr' ? 'qr' : 'link',
         consentimentos: Object.fromEntries(termos.map((t) => [t.tipo, marcado(t.tipo)])),
       });
-      trocar(() => passo3(conv, r, n.valor));
+      // o banco devolve o nome que aparece: com apelido, ele inteiro; sem apelido, o primeiro nome
+      const mostrado = r.nome || extra.nome_exibicao || n.valor;
+      trocar(() => passo3(conv, r, extra.nome_exibicao ? mostrado : mostrado.split(' ')[0]));
     } catch (ex) {
       enviar.disabled = false;
       enviar.textContent = 'Entrar na rede';
       // celular repetido: o link só aparece quando o banco manda (mesmo primeiro nome)
-      if (ex.codigo === 'celular_ja_na_rede' && ex.link) return trocar(() => passo3(conv, { slug: ex.link, repetido: true }, n.valor));
+      if (ex.codigo === 'celular_ja_na_rede' && ex.link) return trocar(() => passo3(conv, { slug: ex.link, repetido: true }, n.valor.split(' ')[0]));
       falha(ex.codigo === 'celular_ja_na_rede' ? ex.message : `Não foi possível enviar. ${ex.message}`);
     }
   });
@@ -170,8 +171,7 @@ function passo2(conv, listas) {
 }
 
 /* ---------- passo 3 ---------- */
-function passo3(conv, r, nome) {
-  const primeiro = nome.split(' ')[0];
+function passo3(conv, r, primeiro) {
   const url = enderecoDe(r.slug);
   const titulo = r.repetido ? `Você já está na rede, ${primeiro}` : `Agora é a sua vez, ${primeiro}`;
   const texto = r.repetido ? 'Este celular já está na rede. O seu link continua o mesmo.' : 'Mande o seu link para quem você conhece. Quem entrar por ele fica na sua rede.';

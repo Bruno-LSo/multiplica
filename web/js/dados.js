@@ -89,6 +89,9 @@ export const PARAMS = {
   cenario_tirar: ['p_acesso', 'p_cenario'],
   cenario_calcular: ['p_acesso', 'p_dados'],
   gasto_mudar: ['p_acesso', 'p_gasto', 'p_dados'],
+  // versão 5 do banco (migrações 1800 a 1803)
+  conta_nome_mudar: ['p_nome_exibicao'],
+  organizacao_candidatura_ajustar: ['p_acesso', 'p_campanha', 'p_dados'],
 };
 export const PUBLICAS = new Set(['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir', 'entrar']);
 

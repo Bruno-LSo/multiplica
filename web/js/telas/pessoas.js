@@ -14,6 +14,7 @@ import { abrirListaPessoas } from './abrir-lista.js';
 import { abrirFicha } from './ficha.js';
 import { AJUDAS } from './ajudas.js';
 import { doEndereco, paraEndereco } from './filtros.js';
+import { nomeCompletoDiferente } from '../exibicao.js';
 
 const nomeCidade = new Intl.Collator('pt-BR');
 
@@ -212,7 +213,8 @@ async function visaoPedidos(area, ctx) {
   }
   const ul = html('<ul class="fazer"></ul>');
   for (const p of linhas) {
-    const li = html(`<li><span class="txt"><b>${esc(p.nome || 'Titular')}</b><span class="apoio">Pediu a exclusão em ${esc(prazoTexto(p.pedido_em))}.</span>
+    const completo = nomeCompletoDiferente(p);
+    const li = html(`<li><span class="txt"><b>${esc(p.nome || 'Titular')}</b>${completo ? `<span class="apoio">Nome completo: ${esc(completo)}.</span>` : ''}<span class="apoio">Pediu a exclusão em ${esc(prazoTexto(p.pedido_em))}.</span>
       <span class="${p.vencido ? 'retorno erro' : 'apoio'}">${p.vencido ? 'Prazo vencido em' : 'Prazo até'} ${esc(prazoTexto(p.prazo_em))}.</span></span><button type="button" class="bt">Atender</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => confirmarAtender(ctx, p, e.currentTarget, () => visaoPedidos(area, ctx)));
     ul.append(li);
@@ -222,7 +224,8 @@ async function visaoPedidos(area, ctx) {
 
 function confirmarAtender(ctx, p, origem, depois) {
   const nome = p.nome || 'o titular';
-  const corpo = html(`<div class="secao"><p>Ao atender, o cadastro de <b>${esc(nome)}</b> é apagado.</p>
+  const completo = nomeCompletoDiferente(p);
+  const corpo = html(`<div class="secao"><p>Ao atender, o cadastro de <b>${esc(nome)}</b>${completo ? ` (${esc(completo)})` : ''} é apagado.</p>
     <ul class="lista-pontos"><li>Saem o nome, o celular, o <span class="nw">e-mail</span>, o CPF, o nascimento, o endereço, o título de eleitor e as redes sociais.</li>
     <li>O link pessoal é desligado e as autorizações são retiradas.</li><li>Quem esta pessoa trouxe continua na rede.</li></ul>
     <p class="apoio">Não dá para desfazer depois de confirmar.</p><p class="retorno erro" role="alert"></p></div>`);

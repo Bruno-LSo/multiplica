@@ -18,6 +18,8 @@ import { normSlug, slugDoNome, semAcento } from '../regras.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { ListaHistorico } from './historico.js';
 import { AJUDAS } from './ajudas.js';
+import { abrirMudarDados } from './mudar-dados.js';
+import { linhaNomeCompleto, grupoExibicao } from '../exibicao.js';
 
 const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' };
 const TIPOS_ORG = { partido: 'Partido', frente: 'Frente' };
@@ -61,7 +63,14 @@ function linhaCandidatura(c, depois) {
   b.setAttribute('aria-label', `${ativa ? 'Suspender' : 'Ativar'} a candidatura de ${c.nome_urna}`);
   b.addEventListener('click', () => trocarComDesfazer({ el: li, texto: `Candidatura de ${c.nome_urna} ${ativa ? 'suspensa' : 'ativada'}.`,
     gravar: () => dados.plataforma_candidatura_mudar(c.campanha_id, { situacao: ativa ? 'suspensa' : 'ativa' }), depois }));
-  li.append(b);
+  // a plataforma muda partido e número também na Frente; plataforma_resumo só traz o cargo
+  const m = html('<button type="button" class="bt sec">Mudar dados</button>');
+  m.setAttribute('aria-label', `Mudar os dados de ${c.nome_urna}`);
+  m.addEventListener('click', () => abrirMudarDados({ nome: c.nome_urna, origem: m, partido: 'editar', numero: true, inicial: { cargo: c.cargo },
+    dica: 'Campo em branco fica como está.', gravar: (p) => dados.plataforma_candidatura_mudar(c.campanha_id, p), depois }));
+  const acoes = html('<div class="acoes"></div>');
+  acoes.append(m, b);
+  li.append(acoes);
   return li;
 }
 
@@ -106,16 +115,16 @@ function janelaCriarOrg({ tipo, origem, depois }) {
   const frente = tipo === 'frente';
   const form = html(`<form class="secao form-org" novalidate>
     <div class="campo"><label for="og-nome">Nome ${frente ? 'da Frente' : 'do Partido'}</label><input id="og-nome" maxlength="80" autocomplete="off"></div>
-    ${frente ? `<fieldset class="campo"><legend>O que aparece no convite</legend><div class="caixas"><label class="caixa"><input type="radio" name="exibicao" value="marca" checked><span>A marca da Frente</span></label>
-      <label class="caixa"><input type="radio" name="exibicao" value="responsavel"><span>O nome do responsável</span></label><label class="caixa"><input type="radio" name="exibicao" value="nada"><span>Nada</span></label></div></fieldset>
-      <div class="campo" data-resp hidden><label for="og-resp">Nome do responsável</label><input id="og-resp" maxlength="80" autocomplete="off"></div>`
-    : `<div class="campo"><label for="og-partido">Partido</label><input id="og-partido" placeholder="Digite a sigla ou o nome"><p class="retorno" aria-live="polite"></p></div>`}
+    ${frente ? '' : '<div class="campo"><label for="og-partido">Partido</label><input id="og-partido" placeholder="Digite a sigla ou o nome"><p class="retorno" aria-live="polite"></p></div>'}
+    ${grupoExibicao(tipo)}
+    ${frente ? '<div class="campo" data-resp hidden><label for="og-resp">Nome do responsável</label><input id="og-resp" maxlength="80" autocomplete="off"></div>' : ''}
     <div class="campo"><label for="og-slug">Endereço do convite de candidatura</label><p class="dica">Letras sem acento, números e hífen.</p><input id="og-slug" maxlength="40" autocomplete="off" spellcheck="false"></div>
     <fieldset class="campo"><legend>Primeiro acesso</legend><p class="dica">Esta pessoa entra como Acesso total e recebe a senha inicial.</p>
       <div class="campo"><label for="og-adm-nome">Nome completo</label><input id="og-adm-nome" maxlength="80" autocomplete="off"></div>
       <div class="campo"><label for="og-adm-email">E-mail</label><input id="og-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Criar ${TIPOS_ORG[tipo]}</button></form>`);
   const $ = (s) => form.querySelector(s);
+  $('.grupo-exibicao legend').append(Ajuda(`O que aparece ${frente ? 'da Frente' : 'do Partido'}`, frente ? AJUDAS.exibicaoFrente : AJUDAS.exibicaoPartido));
   const j = abrirJanela({ titulo: `Criar ${TIPOS_ORG[tipo]}`, conteudo: form, origem });
   let partido = null;
   if (!frente) {
@@ -138,7 +147,9 @@ function janelaCriarOrg({ tipo, origem, depois }) {
     const admNome = $('#og-adm-nome').value.trim(), email = $('#og-adm-email').value.trim();
     if (!admNome || !email) { erro.textContent = 'Digite o nome e o e-mail do primeiro acesso.'; return $(admNome ? '#og-adm-email' : '#og-adm-nome').focus(); }
     const d = { tipo, nome, slug: s.valor, marca_nome: nome };
-    if (frente) { d.exibicao = form.querySelector('[name="exibicao"]:checked').value; if (d.exibicao === 'responsavel') d.responsavel_nome = $('#og-resp').value.trim(); } else d.partido_sigla = partido;
+    d.exibicao = form.querySelector('[name="exibicao"]:checked').value;
+    if (d.exibicao === 'responsavel') d.responsavel_nome = $('#og-resp').value.trim();
+    if (!frente) d.partido_sigla = partido;
     const ok = $('[type="submit"]');
     ok.disabled = true;
     try {
@@ -204,7 +215,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
 }
 
 function janelaAcesso({ m, origem, depois }) {
-  const corpo = html(`<div class="secao"><dl class="ficha-dados"><div><dt>E-mail</dt><dd>${esc(m.email)}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil)}</dd></div>
+  const corpo = html(`<div class="secao"><dl class="ficha-dados">${linhaNomeCompleto(m)}<div><dt>E-mail</dt><dd>${esc(m.email)}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil)}</dd></div>
     <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Tirado'}</dd></div></dl><div class="acoes"><button type="button" class="bt sec" data-senha>Gerar senha nova</button>${m.ativo ? '<button type="button" class="bt sec" data-tirar>Tirar o acesso</button>' : ''}</div></div>`);
   const j = abrirJanela({ titulo: m.nome || m.email, conteudo: corpo, origem });
   corpo.querySelector('[data-senha]').addEventListener('click', (e) => confirmarSenhaNova({ nome: m.nome || m.email, email: m.email, origem: e.currentTarget, gerar: () => dados.plataforma_senha_nova(m.conta) }));

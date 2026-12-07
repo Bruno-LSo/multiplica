@@ -32,7 +32,8 @@ function listaGastos(linhas, { valor = null, aoAbrir, inicial = {} } = {}) {
   return Lista({
     fonte: fonteLocal(valor ? linhas.map((l) => ({ ...l, valor: l[valor] })) : linhas), medida: ['gasto', 'gastos'], rotuloBusca: 'Buscar pela pessoa', inicial,
     somaTexto: valor ? (n) => `${fReais(centavos(n))} no total` : null,
-    colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true }, { campo: 'tipo_nome', nome: 'Tipo', formato: (l) => esc(l.tipo_nome || nomeDe(TIPOS_GASTO, l.tipo_gasto)) },
+    // gasto sem pessoa: "Sem pessoa" é texto simples e o gasto abre pelo tipo
+    colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) => !!l.pessoa_id }, { campo: 'tipo_nome', nome: 'Tipo', abrir: (l) => !l.pessoa_id, formato: (l) => esc(l.tipo_nome || nomeDe(TIPOS_GASTO, l.tipo_gasto)) },
       { campo: 'valor_combinado', nome: 'Combinado', num: true, formato: (l) => esc(fReais(l.valor_combinado)) },
       { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) },
       { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) },
@@ -72,7 +73,8 @@ export async function telaGastos(alvo, ctx) {
   }, {}));
   const pessoas = Lista({
     fonte: fonteLocal(porPessoa.sort((a, b) => b.a_pagar - a.a_pagar)), medida: ['pessoa', 'pessoas'], rotuloBusca: 'Buscar pela pessoa',
-    colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true }, { campo: 'gastos', nome: 'Gastos', num: true },
+    // "Sem pessoa" é texto simples; a lista desses gastos abre pelo número de gastos
+    colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) => l.id !== '-' }, { campo: 'gastos', nome: 'Gastos', num: true, abrir: (l) => l.id === '-' },
       { campo: 'valor_combinado', nome: 'Combinado', num: true, formato: (l) => esc(fReais(l.valor_combinado)) },
       { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) }, { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) }],
     aoAbrir: (l, b) => abrirJanela({ titulo: `Gastos de ${l.nome}`, conteudo: listaGastos(gastos.filter((g) => (g.pessoa_id || '-') === l.id), { aoAbrir: abrir }), origem: b }),

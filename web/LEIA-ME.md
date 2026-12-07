@@ -8,15 +8,21 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 |---|---|
 | `convite.html` | Link de convite em 3 passos e a tela Meus dados (pedido do titular). Em produção, `endereco/<slug>`. Em teste local, `convite.html?c=<slug>`. |
 | `entrar.html` | Login próprio: e-mail e senha, "Manter neste aparelho", troca obrigatória da senha inicial, "Esqueci a senha" e escolha do acesso numa janela no centro. |
-| `app.html` | Casca do app com o menu de cada perfil. Candidatura: Início, Pessoas (Lista, Quem trouxe quem, Lideranças, Pedidos), Minha rede, Mapa (Mapa e Regiões), Convites e, no Mais, Equipe, Gastos, Simular, Planilhas, Histórico e Ajustes. Organização: Início, Candidaturas (com Abrir candidatura e Nova candidatura), Convites, Acessos, Histórico e, só na Frente, Marca. Plataforma: Organizações, Acessos e Histórico. "Trocar de acesso" fica no menu. |
+| `app.html` | Casca do app com o menu de cada perfil. Candidatura: Início, Pessoas (Lista, Quem trouxe quem, Lideranças, Pedidos), Minha rede, Mapa (Mapa e Regiões), Convites e, no Mais, Equipe, Gastos, Simular, Planilhas, Histórico e Ajustes. Organização: Início, Candidaturas (com Abrir candidatura, Nova candidatura e Mudar dados), Convites, Acessos, Histórico e Marca, no Partido e na Frente. Plataforma: Organizações (com Mudar dados de cada candidatura), Acessos e Histórico. "Minha conta" abre pelo nome da pessoa no topo e no menu. "Trocar de acesso" fica no menu. |
 
 ## Modo dos dados
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 4 do banco (`banco/LEIA-ME.md`). Em 07/12/2026, as 71 funções de `js/dados.js` estão em produção com os mesmos nomes e parâmetros (conferido no `pg_proc`). O teste de contrato confere cada uma contra a última definição nas migrações. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 5 do banco (`banco/LEIA-ME.md`). Em 07/12/2026, as 73 funções de `js/dados.js` estão em produção com os mesmos nomes e parâmetros, na mesma ordem (conferido no `pg_proc` e em `information_schema.parameters`). O teste de contrato confere cada uma contra a última definição nas migrações. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
 
-No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: Acesso total, Liderança, Partido, Frente, Financeiro, Plataforma e Primeiro acesso. O exemplo das telas de gestão fica em `exemplo/gestao.json` e `js/exemplo/gestao.js`.
+Versão 5 na tela:
+
+- Nome que aparece (D22): o convite tem "Como quer aparecer" em "Completar meu cadastro"; Minha conta muda o nome (`conta_nome_mudar`) e troca a senha com o mesmo formulário da entrada (`js/componentes/senha.js`). A tela mostra o nome que o banco manda. A linha "Nome completo" aparece na ficha, na Equipe, nos Acessos da plataforma e nos pedidos de exclusão, só quando é diferente.
+- Aparecer ou não (D21, D23): o que aparece da organização no convite fica em `js/apresentacao.js`; as escolhas da Marca e do Criar ficam em `js/exibicao.js`, que o convite não baixa. A Frente nasce com "Nada"; o Partido, com a marca. Com "Nada", nenhuma tela da candidatura e nenhum convite mostram a organização. A faixa "Você está em" continua para quem entrou pela organização.
+- Dados da candidatura: "Mudar dados" (`js/telas/mudar-dados.js`, campos em `js/campos/candidatura.js`) chama `organizacao_candidatura_ajustar` ou `plataforma_candidatura_mudar` e manda só o que mudou. Na Frente, a organização não vê partido nem número; a plataforma muda os 2. Em Ajustes, esses dados ficam só para ler.
+
+No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: Acesso total, Liderança, Partido, Frente, Financeiro, Plataforma e Primeiro acesso. O exemplo das telas de gestão fica em `exemplo/gestao.json` e `js/exemplo/gestao.js`. No exemplo, as mudanças de nome, de exibição e de dados da candidatura ficam guardadas na aba, como a troca de senha.
 
 ## Pastas
 
@@ -28,7 +34,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. |
 | `js/campos/` | Um arquivo por campo de formulário. |
-| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Navegacao, Tema, Icones, QR, Escolha do acesso, Senha inicial e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
+| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Navegacao, Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha) e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
 | `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. |
