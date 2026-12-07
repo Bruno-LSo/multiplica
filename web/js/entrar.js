@@ -9,7 +9,8 @@ import { mensagemDe } from './erros.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
 import { campoTexto } from './campos/campo.js';
-import { normEmail, REGRA_SENHA, conferirSenha } from './regras.js';
+import { normEmail } from './regras.js';
+import { campoSenha, formSenha, ocupado, livre } from './componentes/senha.js';
 import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 
 export { CHAVE_ACESSO };
@@ -21,25 +22,6 @@ function topo() {
   t.append(botaoTema());
   return t;
 }
-
-// campo de senha com "Mostrar"; o retorno só ocupa espaço quando tem texto
-function campoSenha({ id, rotulo, autocomplete, dica = '' }) {
-  const el = html(`<div class="campo"><label for="${id}">${esc(rotulo)}</label>${dica ? `<p class="dica" id="${id}-d">${esc(dica)}</p>` : ''}<div class="senha-linha"><input id="${id}" type="password" autocomplete="${autocomplete}" maxlength="72" aria-describedby="${dica ? `${id}-d ` : ''}${id}-r"><button type="button" class="bt sec" aria-controls="${id}">Mostrar</button></div><p class="retorno" id="${id}-r" aria-live="polite"></p></div>`);
-  const input = el.querySelector('input');
-  el.querySelector('button').addEventListener('click', (e) => {
-    const ver = input.type === 'password';
-    input.type = ver ? 'text' : 'password';
-    e.currentTarget.textContent = ver ? 'Esconder' : 'Mostrar';
-  });
-  return { el, input, retorno: el.querySelector('.retorno') };
-}
-
-function ocupado(bt, texto) {
-  bt.disabled = true;
-  bt.dataset.texto = bt.textContent;
-  bt.innerHTML = `<span class="carrega" aria-hidden="true"></span>${esc(texto)}`;
-}
-function livre(bt) { bt.disabled = false; bt.textContent = bt.dataset.texto; }
 
 function telaLogin() {
   const form = html(`<form class="cartao form-entrar" novalidate>
@@ -103,43 +85,11 @@ function perfisTeste(email, senha, erro, ok) {
 
 // troca obrigatória da senha inicial. atual: a senha que a pessoa acabou de digitar (vazio pede de novo)
 function telaTrocarSenha({ atual = '', email = '' } = {}) {
-  const form = html(`<form class="cartao form-entrar" novalidate><h1>Crie a sua senha</h1>
-      <p class="apoio">Este é o seu primeiro acesso. Troque a senha inicial por uma senha só sua.</p></form>`);
-  const campoAtual = atual ? null : campoSenha({ id: 'senha-atual', rotulo: 'Senha atual', autocomplete: 'current-password' });
-  const nova = campoSenha({ id: 'senha-nova', rotulo: 'Senha nova', autocomplete: 'new-password', dica: REGRA_SENHA });
-  const repetir = campoSenha({ id: 'senha-repetir', rotulo: 'Repita a senha nova', autocomplete: 'new-password' });
-  const erro = html('<p class="retorno erro" role="alert"></p>');
-  const ok = html('<button type="submit" class="bt cheio">Trocar a senha</button>');
+  const form = formSenha({ atual, email, classe: 'cartao form-entrar', aoTrocar: async () => { anunciar('Senha trocada.'); await depoisDeEntrar(); } });
+  form.prepend(html('<h1>Crie a sua senha</h1>'), html('<p class="apoio">Este é o seu primeiro acesso. Troque a senha inicial por uma senha só sua.</p>'));
   const sair = html('<button type="button" class="bt link">Sair</button>');
-  if (campoAtual) form.append(campoAtual.el);
-  form.append(nova.el, repetir.el, erro, ok, sair);
-
-  // a regra responde enquanto a pessoa digita
-  nova.input.addEventListener('input', () => {
-    const c = conferirSenha(nova.input.value, email);
-    nova.retorno.className = 'retorno' + (c && nova.input.value ? ' erro' : '');
-    nova.retorno.textContent = !nova.input.value ? '' : c ? mensagemDe(c) : 'A senha nova segue a regra.';
-  });
   sair.addEventListener('click', async () => { await dados.sair(); telaLogin(); });
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    erro.textContent = '';
-    const senhaAtual = atual || campoAtual.input.value;
-    if (!senhaAtual) { erro.textContent = 'Digite a senha atual.'; return campoAtual.input.focus(); }
-    const c = conferirSenha(nova.input.value, email);
-    if (c) { erro.textContent = mensagemDe(c); return nova.input.focus(); }
-    if (nova.input.value !== repetir.input.value) { erro.textContent = 'As 2 senhas novas não são iguais. Digite de novo.'; return repetir.input.focus(); }
-    ocupado(ok, 'Trocando');
-    try {
-      await dados.senha_trocar(senhaAtual, nova.input.value);
-      anunciar('Senha trocada.');
-      await depoisDeEntrar();
-    } catch (ex) {
-      erro.textContent = ex.message;
-      (ex.codigo === 'senha_atual_errada' && campoAtual ? campoAtual.input : nova.input).focus();
-    } finally { if (ok.isConnected) livre(ok); }
-  });
+  form.append(sair);
   raiz.replaceChildren(topo(), form);
   form.querySelector('input').focus();
 }

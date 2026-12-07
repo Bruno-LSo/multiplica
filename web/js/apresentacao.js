@@ -39,6 +39,7 @@ export function textoOrganizacao(a = {}) {
 // Ajustes: quem muda partido, cargo, UF, município e número.
 export const quemMudaDados = (org) => (org ? 'Quem muda estes dados é a organização.' : 'Quem muda estes dados é a administração.');
 
-// Linha "Nome completo" da ficha e das janelas, só quando é diferente do nome que aparece.
-export const linhaNomeCompleto = (l = {}) => (l.nome_completo && l.nome_completo !== l.nome
-  ? `<div><dt>Nome completo</dt><dd>${esc(l.nome_completo)}</dd></div>` : '');
+// Nome completo só quando é diferente do nome que aparece; o banco só manda a quem pode ver (D22).
+export const nomeCompletoDiferente = (l = {}) => (l.nome_completo && l.nome_completo !== l.nome ? l.nome_completo : null);
+// Linha "Nome completo" da ficha e das janelas.
+export const linhaNomeCompleto = (l = {}) => (nomeCompletoDiferente(l) ? `<div><dt>Nome completo</dt><dd>${esc(l.nome_completo)}</dd></div>` : '');

@@ -4,6 +4,7 @@
    Acesso total: Início, Pessoas, Mapa, Convites, Mais. Organização: Candidaturas, Convites, Mais.
    Plataforma: Organizações, Acessos, Histórico. A permissão de cada destino vem de meus_acessos().
    A candidatura aberta pela organização mostra a faixa "Você está em" com a volta. Cada tela chega só quando a pessoa abre.
+   Minha conta abre pelo nome da pessoa no topo e no menu; o nome novo aparece sem recarregar.
    Endereço: #/destino?filtros. A tela muda os filtros com replaceState, sem recarregar. */
 import dados, { aoTerminarSessao } from './dados.js';
 import { $, esc, html, semMovimento } from './util.js';
@@ -167,30 +168,36 @@ async function iniciar() {
   const casca = CASCA[tipo];
   const ctx = { acesso: escolhido.acesso, tipo, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
     perfil: escolhido.perfil, perfilTipo: escolhido.perfil_tipo || null, destinos: escolhido.destinos, nome: escolhido.nome,
+    // nome da organização só para quem é membro dela (meus_acessos); com "nada", a candidatura não recebe
+    organizacao: escolhido.organizacao || null,
     // a tela troca os filtros do endereço sem recarregar
     mudarEndereco: (params) => { const q = params.toString(); history.replaceState(null, '', `#/${rotaAtual}${q ? '?' + q : ''}`); } };
-  // Marca é só da Frente: o resumo da organização diz o tipo e já serve à tela Candidaturas
-  let destinos = escolhido.destinos;
-  if (tipo === 'organizacao' && destinos.includes('marca')) {
+  // Marca vale para o Partido e para a Frente (D21); o resumo da organização já serve à tela Candidaturas
+  const destinos = escolhido.destinos;
+  if (tipo === 'organizacao') {
     try {
       let resumo = await dados.organizacao_resumo(escolhido.acesso);
       ctx.tomarResumo = () => { const r = resumo; resumo = null; return r; };
-      if (resumo.organizacao?.contexto !== 'frente') destinos = destinos.filter((k) => k !== 'marca');
-    } catch { destinos = destinos.filter((k) => k !== 'marca'); }
+    } catch { /* a tela Candidaturas pede de novo e mostra o erro */ }
   }
-  const acesso = { ...escolhido, destinos };
+  const acesso = escolhido;
   const item = (k) => ({ chave: k, ...DESTINOS[k] });
   const mais = casca.mais.filter((k) => destinos.includes(k)).map(item);
+  // Minha conta: o nome novo troca o texto do topo e do menu, sem recarregar
+  const mudarNome = (nome) => { conta.nome = nome; document.querySelectorAll('[data-nome-conta]').forEach((el) => { el.textContent = nome; }); };
+  const abrirConta = async (origem) => (await import('./telas/conta.js')).abrirMinhaConta({ conta, origem, aoMudarNome: mudarNome });
+  mais.push({ nome: 'Minha conta', icone: 'conta', aoClicar: (e) => abrirConta(e.currentTarget) });
   mais.push({ criar: (classe) => botaoTema(classe) });
   if (diretos.length > 1) mais.push({ nome: 'Trocar de acesso', icone: 'trocar', aoClicar: () => escolherAcesso({ acessos: diretos, atual: escolhido.via_organizacao ? null : escolhido.acesso, aoEscolher: (a) => trocarPara(a.acesso) }) });
   mais.push({ nome: 'Sair', icone: 'sair', aoClicar: sair });
 
   const detalhe = tipo === 'plataforma' ? 'Administração da plataforma' : tipo === 'organizacao' ? `${escolhido.perfil}. Organização` : `${escolhido.perfil}. ${escolhido.cargo || 'Candidatura'}`;
-  const contexto = { nome: escolhido.nome, detalhe };
+  const contexto = { nome: escolhido.nome, detalhe, conta: { nome: conta.nome, aoClicar: abrirConta } };
   const nav = Navegacao({ destinos: casca.destinos.filter((k) => destinos.includes(k)).map(item), mais, contexto });
   $('#app').prepend(nav.menu);
   document.body.append(nav.barra);
-  $('#topo').innerHTML = `${marcaHtml('#/')}<p class="contexto"><b>${esc(contexto.nome)}</b><span>${esc(escolhido.perfil)}</span></p>`;
+  $('#topo').innerHTML = `${marcaHtml('#/')}<button type="button" class="contexto" aria-haspopup="dialog" title="Minha conta"><b>${esc(contexto.nome)}</b><span><span data-nome-conta>${esc(conta.nome)}</span>. ${esc(escolhido.perfil)}</span></button>`;
+  $('#topo .contexto').addEventListener('click', (e) => abrirConta(e.currentTarget));
   document.documentElement.dataset.perfil = tipo;
   if (escolhido.via_organizacao) faixaOrganizacao(escolhido, diretos);
 

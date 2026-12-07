@@ -9,6 +9,7 @@ import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, textoDe } from './filtros.js';
 import { escolher, gravarComAviso, CAMPOS_CONTATO } from './lista-pessoas.js';
 import { celularVisivel } from '../regras.js';
+import { linhaNomeCompleto } from '../apresentacao.js';
 
 const NOME_REDE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', youtube: 'YouTube', kwai: 'Kwai', linkedin: 'LinkedIn', threads: 'Threads' };
 const AUTORIZACAO = { cadastro: 'Guardar o cadastro', mensagens: 'Receber mensagens' };
@@ -56,7 +57,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
     }
 
     const dl = html(`<dl class="ficha-dados">${[
-      item('Celular', esc(celularVisivel(p.celular, PAISES))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(dataBr(p.nascimento)) : ''),
+      linhaNomeCompleto(p), item('Celular', esc(celularVisivel(p.celular, PAISES))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(dataBr(p.nascimento)) : ''),
       item('Segmento', esc(p.segmento)), item('Endereço', esc(end)),
       item('Título de eleitor', p.titulo ? esc(`${p.titulo.numero}, zona ${p.titulo.zona}, seção ${p.titulo.secao}`) : ''),
       item('Entrada', `${esc(dataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),

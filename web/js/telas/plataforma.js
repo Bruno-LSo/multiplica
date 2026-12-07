@@ -18,6 +18,7 @@ import { normSlug, slugDoNome, semAcento } from '../regras.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { ListaHistorico } from './historico.js';
 import { AJUDAS } from './ajudas.js';
+import { linhaNomeCompleto } from '../apresentacao.js';
 
 const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' };
 const TIPOS_ORG = { partido: 'Partido', frente: 'Frente' };
@@ -204,7 +205,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
 }
 
 function janelaAcesso({ m, origem, depois }) {
-  const corpo = html(`<div class="secao"><dl class="ficha-dados"><div><dt>E-mail</dt><dd>${esc(m.email)}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil)}</dd></div>
+  const corpo = html(`<div class="secao"><dl class="ficha-dados">${linhaNomeCompleto(m)}<div><dt>E-mail</dt><dd>${esc(m.email)}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil)}</dd></div>
     <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Tirado'}</dd></div></dl><div class="acoes"><button type="button" class="bt sec" data-senha>Gerar senha nova</button>${m.ativo ? '<button type="button" class="bt sec" data-tirar>Tirar o acesso</button>' : ''}</div></div>`);
   const j = abrirJanela({ titulo: m.nome || m.email, conteudo: corpo, origem });
   corpo.querySelector('[data-senha]').addEventListener('click', (e) => confirmarSenhaNova({ nome: m.nome || m.email, email: m.email, origem: e.currentTarget, gerar: () => dados.plataforma_senha_nova(m.conta) }));
