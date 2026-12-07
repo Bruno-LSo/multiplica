@@ -109,7 +109,33 @@ for (const c of [camp.bruno, camp.carla]) {
     ['planilha gastos', `select multiplica.planilha($1, 'gastos') r`, []],
     ['historico_listar', 'select multiplica.historico_listar($1) r', []],
     ['titular_listar', 'select multiplica.titular_listar($1) r', []],
+    // Onda D (A4): metas, ajustes, Simular votos, gastos e planilhas novas, todos pela Frente.
+    ['campanha_abrir', 'select multiplica.campanha_abrir($1) r', []],
+    ['campanha_ajustar', 'select multiplica.campanha_ajustar($1, $2) r', [{ nome_urna: 'Nome Frente ' + c.slice(0, 2), convite_texto: 'Venha com a Frente.' }]],
+    ['meta_gravar', 'select multiplica.meta_gravar($1, $2) r', [{ alvo_tipo: 'campanha', pessoas: 500, ate: '2026-10-01' }]],
+    ['meta_gravar pessoa', 'select multiplica.meta_gravar($1, $2) r', [{ alvo_tipo: 'pessoa', alvo_id: pessoa, pessoas: 20 }]],
+    ['meta_listar', 'select multiplica.meta_listar($1) r', []],
+    ['regiao_listar com metas', 'select multiplica.regiao_listar($1) r', []],
+    ['aliado_gravar', 'select multiplica.aliado_gravar($1, $2) r', [{ nome: 'Aliado da Frente', municipio: '3550308', forca: 'forte', relacao: 'sem_partido', base: 1200 }]],
+    ['aliado_listar', 'select multiplica.aliado_listar($1) r', []],
+    ['cenario_gravar', 'select multiplica.cenario_gravar($1, $2) r', [{ nome: 'Meta da Frente', tipo: 'meta', parametros: { votos: 50000 } }]],
+    ['cenario_listar', 'select multiplica.cenario_listar($1) r', []],
+    ['cenario_calcular quociente', 'select multiplica.cenario_calcular($1, $2) r', [{ tipo: 'quociente', parametros: { vagas: 10, nossa: 0,
+      listas: [{ nome: 'Nossa lista', votos: 90000 }, { nome: 'Lista B', votos: 50000 }, { nome: 'Lista C', votos: 20000 }] } }]],
+    ['cenario_calcular aliancas', 'select multiplica.cenario_calcular($1, $2) r', [{ tipo: 'aliancas', parametros: {} }]],
+    ['cenario_calcular dobradinha', 'select multiplica.cenario_calcular($1, $2) r', [{ tipo: 'dobradinha', parametros: { parceiro: 'Parceiro',
+      municipios: [{ cod: '3550308', nossos: 100, parceiro: 300, eleitores: 900000 }, { cod: '3509502', nossos: 50, parceiro: 10, eleitores: 80000 }] } }]],
+    ['cenario_calcular meta', 'select multiplica.cenario_calcular($1, $2) r', [{ tipo: 'meta', parametros: { votos: 50000, referencia: [{ cod: '3550308', votos: 10 }] } }]],
+    ['gasto_listar com totais', 'select multiplica.gasto_listar($1) r', []],
+    ['planilha liderancas', `select multiplica.planilha($1, 'liderancas') r`, []],
+    ['planilha equipe', `select multiplica.planilha($1, 'equipe') r`, []],
+    ['planilha historico', `select multiplica.planilha($1, 'historico') r`, []],
+    ['planilha pessoas por sub-rede', `select multiplica.planilha($1, 'pessoas', $2) r`, [{ sub_rede_de: pessoa }]],
+    ['historico_listar depois', 'select multiplica.historico_listar($1) r', []],
   ]) guardarNova(`candidatura ${c.slice(0, 4)} ${nome}`, await chamar(db, ca, sql, args))
+  // gasto_mudar onde houver gasto sem aprovação (só c2 tem gastos no exemplo).
+  const g = (await q(`select id from multiplica.gasto where campanha_id = $1 and aprovado_por is null order by id limit 1`, [c]))[0]
+  if (g) guardarNova(`candidatura ${c.slice(0, 4)} gasto_mudar`, await chamar(db, ca, 'select multiplica.gasto_mudar($1, $2, $3) r', [g.id, { tipo_gasto: 'evento' }]))
   // O link criado pela Frente na candidatura abre em contexto de Frente.
   guardarNova(`convite_abrir frente-evento-${c.slice(0, 4)}`, await anon(`select multiplica.convite_abrir($1) r`, ['frente-evento-' + c.slice(0, 4)]))
 }
@@ -117,6 +143,9 @@ for (const c of [camp.bruno, camp.carla]) {
 guardarNova('organizacao_candidatura_criar', await chamar(db, admNova, `select multiplica.organizacao_candidatura_criar($1, $2::jsonb, 'Renata Vale Exemplo', 'renata.frente@example.com') r`,
   [{ nome: 'Renata Vale Exemplo', nome_urna: 'Renata Vale', cargo: 'depest', numero: '97777', partido_sigla: 'PEXA', ufs: ['SP'], slug: 'renata-vale-exemplo' }]))
 guardarNova('historico_listar frente-admin depois', await chamar(db, admNova, 'select multiplica.historico_listar($1) r'))
+// Planilhas novas no acesso da organização Frente (onda D).
+for (const qual of ['equipe', 'historico', 'links']) guardarNova(`frente-admin planilha ${qual}`, await chamar(db, admNova, `select multiplica.planilha($1, $2) r`, [qual]))
+for (const c of [camp.bruno, camp.carla]) guardarNova(`frente-admin planilha liderancas ${c.slice(0, 4)}`, await chamar(db, admNova, `select multiplica.planilha($1, 'liderancas', $2) r`, [{ campanha: c }]))
 let limpasNovas = 0
 for (const [nome, s] of novas) {
   const a = partidoNoJson(s)
@@ -128,6 +157,8 @@ console.log(`saídas novas varridas: ${novas.length}; sem partido: ${limpasNovas
 const partNova = await acessoDe(db, 'partido-admin@example.com')
 const inicioPart = await chamar(db, { id: camp.bruno, usuario: partNova.usuario }, 'select multiplica.inicio($1) r')
 p.ok('contraprova', partidoNoJson(inicioPart).length > 0, `c2 aberta pelo Partido mostra o partido no inicio (${partidoNoJson(inicioPart).slice(0, 3).join(', ')})`)
+const ajustesPart = await chamar(db, { id: camp.bruno, usuario: partNova.usuario }, 'select multiplica.campanha_abrir($1) r')
+p.ok('contraprova', partidoNoJson(ajustesPart).length > 0, `c2 aberta pelo Partido mostra partido e número em campanha_abrir (${partidoNoJson(ajustesPart).slice(0, 3).join(', ')})`)
 
 let limpas = 0
 for (const [nome, s] of saidas) {

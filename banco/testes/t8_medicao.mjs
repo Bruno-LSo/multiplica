@@ -1,7 +1,9 @@
 // Prova 9: medição com os 3.000 de exemplo. Tempo de inicio, pessoas_listar (1ª página), rede_abrir,
 // mapa_dados e organizacao_resumo, chamados como authenticated. Mediana de 5 rodadas.
 // Plano (auto_explain com analyze) das consultas internas das 3 chamadas mais lentas.
-import { bancoCompleto, como, acessoDe, placar, sessaoDe } from './base.mjs'
+// Onda D: pessoas_listar com os filtros novos (dia, link, sub-rede) e as funções que mudaram, medidas no mesmo
+// processo contra um banco sem as migrações 1700 a 1705 (antes e depois lado a lado), e o plano da sub-rede.
+import { bancoCompleto, novoBanco, aplicar, arquivos, como, acessoDe, placar, sessaoDe } from './base.mjs'
 
 const db = await bancoCompleto({ exemplo: true })
 const coord = await acessoDe(db, 'coordenacao.c1@example.com')
@@ -21,6 +23,19 @@ const casos = [
   ['organizacao_resumo, Partido (c1 e c2)', part, 'select multiplica.organizacao_resumo($1) r'],
   ['organizacao_resumo, Frente (c2 e c3)', frente, 'select multiplica.organizacao_resumo($1) r'],
 ]
+// Filtros novos da onda D: 1 dia, 1 link e a sub-rede de 1 liderança.
+const diaRecente = (await db.query(`select to_char((now() at time zone 'America/Sao_Paulo')::date - 3, 'YYYY-MM-DD') d`)).rows[0].d
+const lidNo = (await db.query(`select pessoa_id from multiplica.membro where id = $1`, [lid.id])).rows[0].pessoa_id
+const filtrosNovos = [
+  ['pessoas_listar entrada de 1 dia, Acesso total c1', coord, { entrada_de: diaRecente, entrada_ate: diaRecente }],
+  ['pessoas_listar 30 dias, Acesso total c1', coord, { entrada_de: '2026-11-06', entrada_ate: diaRecente }],
+  ['pessoas_listar link, Acesso total c1', coord, { link: 'zona-leste-c1' }],
+  ['pessoas_listar sub_rede_de, Acesso total c1', coord, { sub_rede_de: lidNo }],
+  ['pessoas_listar sub_rede_de + novos_14d, c1', coord, { sub_rede_de: lidNo, chave: 'novos_14d' }],
+  ['pessoas_listar sub_rede_de, Liderança c1', lid, { sub_rede_de: lidNo }],
+]
+for (const [nome, a, f] of filtrosNovos) casos.push([nome, a, `select multiplica.pessoas_listar($1, '${JSON.stringify(f)}'::jsonb, 1) r`])
+casos.push(['rede_abrir sub-rede de 1 liderança, c1', coord, `select multiplica.rede_abrir($1, '${lidNo}') r`])
 const rodar = (a, sql) => como(db, 'authenticated', a.usuario, (tx) => tx.query(sql, [a.id]))
 
 const tempos = []
@@ -35,6 +50,52 @@ const fmt = (n) => n.toFixed(1).replace('.', ',')
 console.log('\nMedição (PGlite 0.6.1, Postgres 19 em WebAssembly, 1 processo, ms):')
 console.log('  ' + 'chamada'.padEnd(46) + 'mediana'.padStart(9) + 'mínimo'.padStart(9) + 'máximo'.padStart(9))
 for (const t of tempos) console.log('  ' + t.nome.padEnd(46) + fmt(t.mediana).padStart(9) + fmt(t.min).padStart(9) + fmt(t.max).padStart(9))
+
+// Antes e depois da onda D, no mesmo processo: um banco com as 19 migrações de produção e o mesmo exemplo.
+const dbAntes = await novoBanco()
+await aplicar(dbAntes, 'migracoes', arquivos('migracoes').filter((f) => f < '202612061700'))
+await aplicar(dbAntes, 'cargas')
+await aplicar(dbAntes, 'exemplo')
+const comparaveis = [
+  ['inicio, Acesso total c1', coord, 'select multiplica.inicio($1) r'],
+  ['inicio, Liderança c1', lid, 'select multiplica.inicio($1) r'],
+  ['pessoas_listar 1ª página, Acesso total c1', coord, `select multiplica.pessoas_listar($1, '{}'::jsonb, 1) r`],
+  ['pessoas_listar 1ª página, Liderança c1', lid, `select multiplica.pessoas_listar($1, '{}'::jsonb, 1) r`],
+  ['pessoas_listar fonte + novos_14d, c1', coord, null],
+  ['rede_abrir, Acesso total c1', coord, 'select multiplica.rede_abrir($1) r'],
+  ['rede_abrir, Liderança c1', lid, 'select multiplica.rede_abrir($1) r'],
+  ['rede_abrir sub-rede de 1 liderança, c1', coord, `select multiplica.rede_abrir($1, '${lidNo}') r`],
+  ['link_listar, Acesso total c1', coord, 'select multiplica.link_listar($1) r'],
+  ['link_listar, Liderança c1', lid, 'select multiplica.link_listar($1) r'],
+  ['regiao_listar, Acesso total c1', coord, 'select multiplica.regiao_listar($1) r'],
+  ['gasto_listar, Acesso total c1', coord, 'select multiplica.gasto_listar($1) r'],
+  ['mapa_dados, Acesso total c1', coord, 'select multiplica.mapa_dados($1) r'],
+  ['planilha pessoas, Acesso total c1', coord, `select multiplica.planilha($1, 'pessoas') r`],
+]
+const fonte = (await db.query(`select fonte_inicial f from multiplica.pessoa where fonte_inicial <> id group by 1 order by count(*) desc limit 1`)).rows[0].f
+comparaveis[4][2] = `select multiplica.pessoas_listar($1, '{"fonte": "${fonte}", "chave": "novos_14d"}'::jsonb, 1) r`
+const mediana = async (base, a, sql) => {
+  const r = (b) => como(b, 'authenticated', a.usuario, (tx) => tx.query(sql, [a.id]))
+  await r(base)
+  const ms = []
+  for (let i = 0; i < 9; i++) { const t0 = performance.now(); await r(base); ms.push(performance.now() - t0) }
+  return ms.sort((x, y) => x - y)[4]
+}
+const pAD = placar()
+console.log('\nAntes (19 migrações) e depois (com 1700 a 1705), menor mediana de 3 voltas alternadas (9 rodadas cada), ms:')
+console.log('  ' + 'chamada'.padEnd(46) + 'antes'.padStart(9) + 'depois'.padStart(9) + 'variação'.padStart(10))
+for (const [nome, a, sql] of comparaveis) {
+  // Três voltas alternadas: a mediana menor de cada banco, para tirar o ruído da ordem e da máquina.
+  const am = [], dm = []
+  for (let k = 0; k < 3; k++) { am.push(await mediana(dbAntes, a, sql)); dm.push(await mediana(db, a, sql)) }
+  const antes = Math.min(...am), depois = Math.min(...dm)
+  const v = (depois / antes - 1) * 100
+  // Critério da tarefa (lentidão acima de 20% é defeito): pessoas_listar e rede_abrir. As outras saem para informação.
+  const criterio = /^(pessoas_listar|rede_abrir)/.test(nome)
+  console.log('  ' + nome.padEnd(46) + fmt(antes).padStart(9) + fmt(depois).padStart(9) + (fmt(v) + '%').padStart(10) + (criterio ? '' : '  (informação)'))
+  if (criterio) pAD.ok('antes e depois', v <= 20 || depois - antes < 1, `${nome}: ${fmt(antes)} ms antes, ${fmt(depois)} ms depois (${fmt(v)}%)`)
+}
+await dbAntes.close()
 
 // Login: entrar (custo do bcrypt) e conta_atual() por chamada, com 50.000 sessões gravadas.
 const p = placar()
@@ -97,5 +158,15 @@ for (const t of lentas) {
     console.log(f.texto.split('\n').filter((l) => /^\s*(->|Aggregate|Result|Seq Scan|Index|Bitmap|Filter|Recheck|SubPlan|InitPlan|Rows Removed|Hash|Nested|Sort|Limit)/.test(l)).slice(0, 40).join('\n'))
   }
 }
+// Plano da consulta da conta única com sub_rede_de (filtro novo da lista e de rede_abrir).
+{
+  const msgs = []
+  await como(db, 'authenticated', coord.usuario, (tx) => tx.query(`select multiplica.pessoas_listar($1, '${JSON.stringify({ sub_rede_de: lidNo })}'::jsonb, 1) r`, [coord.id], { onNotice: (n) => msgs.push(n.message) }))
+  const f = msgs.filter((m) => m.startsWith('duration') && /from pessoa p\s/.test(m))
+    .map((m) => ({ ms: parseFloat(m.match(/duration: ([\d.]+) ms/)[1]), texto: m })).sort((x, y) => y.ms - x.ms)[0]
+  console.log(`\n===== plano de pessoas_listar com sub_rede_de (conta única): ${fmt(f.ms)} ms`)
+  console.log(f.texto.split('\n').filter((l) => /^\s*(->|Aggregate|Result|Seq Scan|Index|Bitmap|Filter|Recheck|SubPlan|InitPlan|Rows Removed|Hash|Nested|Sort|Limit|Index Cond)/.test(l)).slice(0, 30).join('\n'))
+}
 await db.exec(`set client_min_messages = notice; set auto_explain.log_min_duration = -1;`)
-process.exit(p.imprimir('Prova 8: medição do login') ? 1 : 0)
+const falhaAD = pAD.imprimir('Prova 8: antes e depois da onda D')
+process.exit(p.imprimir('Prova 8: medição do login') || falhaAD ? 1 : 0)
