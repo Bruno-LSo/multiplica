@@ -43,9 +43,9 @@ function trocar(montar) {
   if (document.startViewTransition && !semMovimento()) document.startViewTransition(fazer); else fazer();
 }
 const topo = (passo, voltar = null) => {
-  const t = html(`<header class="convite-topo">${marcaHtml()}<span class="passo">${passo ? `Passo ${passo} de 3` : ''}</span></header>`);
+  const t = html(`<header class="convite-topo${passo ? '' : ' sem-passo'}">${marcaHtml()}<span class="passo">${passo ? `Passo ${passo} de 3` : ''}</span></header>`);
   if (voltar) {
-    const b = html('<button type="button" class="bt link">Voltar</button>');
+    const b = html('<button type="button" class="bt link voltar">Voltar</button>');
     b.addEventListener('click', voltar);
     t.querySelector('.passo').before(b);
   }

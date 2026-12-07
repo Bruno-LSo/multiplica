@@ -1465,6 +1465,54 @@ def teste_mudar_dados(b):
     ctx.close()
 
 
+# ---------- D2: achados da onda D ----------
+LINHAS_7 = """() => [...document.querySelectorAll('.conteudo .numeros')].filter((g) => g.children.length === 7).map((g) => {
+  const n = {}; [...g.children].forEach((c) => { const t = Math.round(c.getBoundingClientRect().top); n[t] = (n[t] || 0) + 1; }); return Object.values(n); })"""
+
+
+def teste_achados_d2(b):
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "gastos")
+    secao = pg.locator(".secao", has=pg.locator("h2", has_text=re.compile("^Gastos$")))
+    sem = secao.locator("td.principal", has_text="Sem pessoa")
+    caso("Gastos: Sem pessoa é texto simples, sem botão", sem.count() >= 1 and sem.locator("button").count() == 0)
+    linha = secao.locator("tr", has=pg.locator("td.principal", has_text="Sem pessoa")).first
+    linha.locator("button.linha-abrir").click()
+    caso("Gastos: o gasto sem pessoa abre pelo tipo", pg.locator("dialog.janela[open]").count() == 1)
+    fechar_janela(pg)
+    por = pg.locator(".secao", has=pg.locator("h2", has_text="Por pessoa")).locator("td.principal", has_text="Sem pessoa")
+    caso("Gastos por pessoa: Sem pessoa é texto simples", por.count() == 1 and por.locator("button").count() == 0)
+    caso("Gastos sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+    for largura in (768, 1366, 1920):
+        ctx, pg = nova_pagina(b, largura, 900)
+        pg.goto(apoio.BASE + "paula-souza?meus-dados=1")
+        pg.wait_for_selector("h1")
+        v = pg.evaluate("[Math.round(document.querySelector('.convite-topo .voltar').getBoundingClientRect().left), Math.round(document.querySelector('.convite h1').getBoundingClientRect().left)]")
+        caso(f"Meus dados em {largura}: Voltar na borda esquerda do conteúdo", v[0] == v[1], str(v))
+        ctx.close()
+    for perfil, rota in (("Partido", "candidaturas"), ("Frente", "candidaturas")):
+        ctx, pg = nova_pagina(b, 1366, 900)
+        entrar(pg, perfil)
+        grades = pg.evaluate(LINHAS_7)
+        caso(f"{perfil} em 1366: 7 cartões sem 1 sozinho na 2ª linha", grades and all(1 not in g for g in grades), str(grades))
+        ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 900)
+    pg.goto(apoio.BASE + "entrar.html")
+    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    pg.locator("#entrar-ok").click()
+    pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma Multiplica").click()
+    esperar_tela(pg)
+    grades = pg.evaluate(LINHAS_7)
+    caso("Organizações em 1366: 7 cartões sem 1 sozinho na 2ª linha", grades and all(1 not in g for g in grades), str(grades))
+    fonte = "getComputedStyle(document.querySelector('.numeros .numero .valor')).fontSize"
+    em1366 = pg.evaluate(fonte)
+    pg.set_viewport_size({"width": 1920, "height": 900})
+    caso("Organizações: a fonte do número em 1366 é a mesma de 1920", em1366 == pg.evaluate(fonte), em1366)
+    ctx.close()
+
+
 # ---------- onda D: plataforma ----------
 def teste_plataforma(b):
     ctx, pg = nova_pagina(b, 1366, 900)
@@ -1634,7 +1682,7 @@ if __name__ == "__main__":
         grupos = (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_planilhas, teste_historico, teste_ajustes,
-                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_acessibilidade)
+                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade)
         so = sys.argv[1:]
         for t in grupos:
             if so and t.__name__ not in so:

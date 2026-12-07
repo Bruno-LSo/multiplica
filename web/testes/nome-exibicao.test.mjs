@@ -142,3 +142,13 @@ test('Mudar dados pela plataforma: muda partido e número também da candidatura
   await assert.rejects(c('plataforma_candidatura_mudar', { p_campanha: 'c-caio', p_dados: { cargo: 'senador', ufs: ['SP', 'RJ'] } }, PLAT), codigo('campanha_uf_unica'));
   await c('plataforma_candidatura_mudar', { p_campanha: 'c-caio', p_dados: { numero: '99456', partido_sigla: 'PNX' } }, PLAT);
 });
+
+test('histórico: quem aparece pelo nome do banco; a mudança de dados diz o que mudou', async () => {
+  const { fraseHistorico } = await import('../js/telas/historico.js');
+  assert.equal(fraseHistorico({ quem: 'financeiro@exemplo.com.br', nome: 'Tavinho', acao: 'conta_nome_mudar' }), 'Tavinho mudou o nome que aparece.');
+  assert.equal(fraseHistorico({ nome: 'Lia Martins', acao: 'organizacao_candidatura_ajustar', detalhe: { antes: { cargo: 'vereador' }, depois: { cargo: 'prefeito' } } }),
+    'Lia Martins mudou os dados de uma candidatura: cargo.');
+  assert.equal(fraseHistorico({ nome: 'Administração', acao: 'plataforma_candidatura_mudar', detalhe: { numero: '99457', antes: { numero: '99456', partido_sigla: 'PNX' }, depois: { numero: '99457', partido_sigla: 'PSD' } } }),
+    'Administração mudou os dados de uma candidatura: número, partido.');
+  assert.equal(fraseHistorico({ nome: 'Administração', acao: 'plataforma_candidatura_mudar', detalhe: { situacao: 'suspensa' } }), 'Administração mudou a situação de uma candidatura para suspensa.');
+});

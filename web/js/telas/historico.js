@@ -69,6 +69,9 @@ export const TIPOS = [['membro', 'Acesso da equipe'], ['perfil', 'Perfil'], ['ga
   ['organizacao', 'Organização'], ['campanha', 'Candidatura'], ['conta', 'Conta']];
 const PLANILHAS = { pessoas: 'de pessoas', numeros: 'de números', liderancas: 'de lideranças', links: 'de links', gastos: 'de gastos', equipe: 'da equipe', historico: 'do histórico' };
 const EXIBICAO = { marca: 'a marca', responsavel: 'o nome do responsável', nada: 'nada' };
+// versão 5: o banco grava antes e depois só do que mudou; na Frente, sem partido nem número
+const DADOS_CANDIDATURA = { partido_sigla: 'partido', cargo: 'cargo', ufs: 'estado', municipio: 'cidade', numero: 'número' };
+const mudados = (d) => Object.keys(d.depois || {}).map((k) => DADOS_CANDIDATURA[k]).filter(Boolean).join(', ');
 
 // a ação com o detalhe que ajuda a entender; sem detalhe, só a ação
 function acaoComDetalhe(l) {
@@ -93,7 +96,10 @@ function acaoComDetalhe(l) {
     case 'organizacao_candidatura_criar': return d.nome_urna ? `criou a candidatura de ${d.nome_urna}` : base;
     case 'plataforma_organizacao_criar': return d.nome ? `criou a organização ${d.nome}` : base;
     case 'plataforma_organizacao_mudar': return d.ativo === false ? 'desativou uma organização' : d.ativo === true ? 'ativou uma organização' : base;
-    case 'plataforma_candidatura_mudar': return d.situacao ? `mudou a situação de uma candidatura para ${d.situacao}` : base;
+    case 'plataforma_candidatura_mudar':
+      if (mudados(d)) return `mudou os dados de uma candidatura: ${mudados(d)}`;
+      return d.situacao ? `mudou a situação de uma candidatura para ${d.situacao}` : base;
+    case 'organizacao_candidatura_ajustar': return mudados(d) ? `${base}: ${mudados(d)}` : base;
     case 'pessoa_mudar_papel': return base;
     default: return base;
   }

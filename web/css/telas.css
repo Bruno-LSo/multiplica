@@ -5,6 +5,12 @@
 .convite { width: 100%; max-width: 480px; display: grid; gap: var(--espaco-3); align-content: start; }
 .convite-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--espaco-2); min-height: var(--alvo); }
 .convite-topo .passo { font: var(--t-rotulo); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta-3); white-space: nowrap; }
+/* Meus dados e pedido enviado: na tela larga, Voltar desce para a linha de baixo, na borda esquerda do conteúdo */
+@media (min-width: 768px) {
+  .convite-topo.sem-passo { display: grid; justify-items: start; }
+  .convite-topo.sem-passo .passo:empty { display: none; }
+  .convite-topo.sem-passo .voltar { padding-inline: 0; justify-content: flex-start; text-align: left; }
+}
 .convite h1 { font: var(--t-titulo); letter-spacing: -0.015em; }
 .quem { display: grid; gap: var(--espaco-2); padding: var(--espaco-4); border-radius: var(--raio-g); background: var(--abraco-suave); }
 .quem .chamou { font: var(--t-subtitulo); color: var(--abraco); }
