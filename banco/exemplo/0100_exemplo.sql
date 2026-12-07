@@ -10806,7 +10806,7 @@ begin
                   where table_schema = 'multiplica' and table_name = 'pessoa' and column_name = 'nome_exibicao') then
     return;
   end if;
-  update multiplica.pessoa set nome_exibicao = (array['Paulinha', 'Zé do Bairro', 'Dona Cida', 'Tião', 'Malu', 'Nanda', 'Professora Lu', 'Seu Jorge'])[1 + seq % 8]
+  update multiplica.pessoa set nome_exibicao = (array['Paulinha', 'Zé do Bairro', 'Dona Cida', 'Tião', 'Malu', 'Nanda', 'Professora Lu', 'Seu Jorge'])[1 + (seq / 10) % 8]
    where seq % 10 = 3 and papel <> 'candidato' and removido_em is null;
   update multiplica.conta set nome_exibicao = x.n
     from (values ('coordenacao.c1@example.com', 'Coordenação Ana'), ('lideranca1.c1@example.com', 'Paulinha da Leste'),
