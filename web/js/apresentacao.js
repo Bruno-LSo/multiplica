@@ -36,6 +36,18 @@ export function textoOrganizacao(a = {}) {
   return a.contexto === 'frente' ? `Com o apoio de ${org}` : org;
 }
 
+// O que aparece da organização (D21, D23): as escolhas de cada tipo, com o mesmo texto na Marca e ao criar.
+// A Frente nasce com "nada"; o Partido, com a marca.
+export const ROTULO_EXIBICAO = 'O que aparece para os candidatos e no convite';
+const TEXTO_NADA = 'Nada: a organização não aparece para os candidatos nem no convite';
+export const EXIBICOES = {
+  frente: [['marca', 'A marca da Frente'], ['responsavel', 'O nome do responsável'], ['nada', TEXTO_NADA]],
+  partido: [['marca', 'A marca do Partido'], ['nada', TEXTO_NADA]],
+};
+export const EXIBICAO_INICIAL = { frente: 'nada', partido: 'marca' };
+export const grupoExibicao = (tipo, atual = EXIBICAO_INICIAL[tipo]) => `<fieldset class="campo grupo-exibicao"><legend>${esc(ROTULO_EXIBICAO)}</legend><div class="caixas">${
+  EXIBICOES[tipo].map(([k, n]) => `<label class="caixa"><input type="radio" name="exibicao" value="${k}" ${k === atual ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>`;
+
 // Ajustes: quem muda partido, cargo, UF, município e número.
 export const quemMudaDados = (org) => (org ? 'Quem muda estes dados é a organização.' : 'Quem muda estes dados é a administração.');
 

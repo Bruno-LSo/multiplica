@@ -3,7 +3,7 @@
    cada um abre a lista por município; "Abrir candidatura" entra nela como Acesso total, pela organização.
    Nova candidatura (organizacao_candidatura_criar) com o primeiro acesso e a senha 1 vez.
    Convites da organização: o link de candidatura, que a candidatura existente cola em Ajustes para entrar.
-   Marca (só Frente, organizacao_ajustar): a marca, o nome do responsável ou nada, com a prévia do convite.
+   Marca (Partido e Frente, organizacao_ajustar): a marca, o nome do responsável (só Frente) ou nada, com a prévia do convite.
    Na Frente, nenhum partido nem número de urna aparece. */
 import dados from '../dados.js';
 import { esc, html, fNum, plural, linkHtml, anunciar } from '../util.js';
@@ -18,7 +18,7 @@ import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { CARGOS } from '../referencias.js';
 import { normSlug, slugDoNome } from '../regras.js';
-import { linhaCandidatura } from '../apresentacao.js';
+import { linhaCandidatura, grupoExibicao } from '../apresentacao.js';
 import { abrirNumero } from './abrir-lista.js';
 import { urlDoLink } from './inicio.js';
 import { AJUDAS } from './ajudas.js';
@@ -154,33 +154,30 @@ export async function telaConvitesOrg(alvo, ctx) {
   alvo.replaceChildren(...partes);
 }
 
-/* ---------- Marca (só Frente) ---------- */
-const EXIBICOES = [['marca', 'A marca da Frente'], ['responsavel', 'O nome do responsável'], ['nada', 'Nada: o convite diz "a coordenação da candidatura"']];
-
+/* ---------- Marca (Partido e Frente, D21) ---------- */
 export async function telaMarca(alvo, ctx) {
   const d = await dados.organizacao_resumo(ctx.acesso);
   const a = d.organizacao || {};
-  if (a.contexto !== 'frente') {
-    alvo.replaceChildren(html('<h1>Marca</h1>'), Estado.semPermissao({ texto: 'Marca é só da Frente. O Partido aparece sempre com a marca do partido.' }));
-    return;
-  }
-  // o banco não devolve a escolha atual: sem nome é "nada"; nome igual ao da Frente é a marca; outro nome é o responsável
+  const tipo = a.contexto === 'frente' ? 'frente' : 'partido';
+  const daOrg = tipo === 'frente' ? 'da Frente' : 'do Partido';
+  // a escolha vem do banco (exibicao, versão 5); sem ela, o nome que o convite mostra diz qual é
   const nomeVisto = a.organizacao?.nome || '';
-  const atual = !nomeVisto ? 'nada' : nomeVisto === ctx.nome ? 'marca' : 'responsavel';
+  const atual = d.exibicao || (!nomeVisto ? 'nada' : nomeVisto === ctx.nome || tipo === 'partido' ? 'marca' : 'responsavel');
   const exemplo = d.candidaturas?.[0]?.apresentacao || { nome_urna: 'Nome da candidatura', cargo: 'Vereador' };
   const form = html(`<form class="form-marca" novalidate>
-    <fieldset class="campo"><legend>O que aparece no convite</legend><div class="caixas">${EXIBICOES.map(([k, n]) => `<label class="caixa"><input type="radio" name="exibicao" value="${k}" ${k === atual ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>
-    <div class="campo" data-marca><label for="mc-marca">Nome da marca</label><input id="mc-marca" maxlength="80" autocomplete="off" value="${esc(atual === 'marca' ? nomeVisto : ctx.nome || '')}"></div>
-    <div class="campo" data-responsavel><label for="mc-resp">Nome do responsável</label><input id="mc-resp" maxlength="80" autocomplete="off" value="${esc(atual === 'responsavel' ? nomeVisto : '')}"></div>
+    ${grupoExibicao(tipo, atual)}
+    <div class="campo" data-marca><label for="mc-marca">Nome da marca</label><input id="mc-marca" maxlength="80" autocomplete="off" value="${esc(atual === 'marca' && nomeVisto ? nomeVisto : d.organizacao_nome || ctx.nome || '')}"></div>
+    ${tipo === 'frente' ? `<div class="campo" data-responsavel><label for="mc-resp">Nome do responsável</label><input id="mc-resp" maxlength="80" autocomplete="off" value="${esc(atual === 'responsavel' ? nomeVisto : '')}"></div>` : ''}
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Gravar a marca</button></form>`);
   const previa = PreviaConvite();
   const escolha = () => form.querySelector('[name="exibicao"]:checked').value;
   const atualizar = () => {
     const e = escolha();
     form.querySelector('[data-marca]').hidden = e !== 'marca';
-    form.querySelector('[data-responsavel]').hidden = e !== 'responsavel';
+    const resp = form.querySelector('[data-responsavel]');
+    if (resp) resp.hidden = e !== 'responsavel';
     const nome = e === 'marca' ? form.querySelector('#mc-marca').value.trim() : e === 'responsavel' ? form.querySelector('#mc-resp').value.trim() : '';
-    previa.mostrar({ a: { contexto: 'frente', organizacao: nome ? { nome } : null, candidatura: exemplo } });
+    previa.mostrar({ a: { contexto: tipo, organizacao: nome ? { nome } : null, candidatura: exemplo } });
   };
   form.addEventListener('input', atualizar);
   form.addEventListener('change', atualizar);
@@ -197,6 +194,6 @@ export async function telaMarca(alvo, ctx) {
   });
   const duas = html('<div class="com-previa"></div>');
   duas.append(form, previa);
-  alvo.replaceChildren(html('<h1>Marca</h1>'), html('<p class="t-abertura">O que aparece da Frente no convite de cada candidatura.</p>'), secao('O que aparece', AJUDAS.marca, duas));
+  alvo.replaceChildren(html('<h1>Marca</h1>'), html(`<p class="t-abertura">O que aparece ${daOrg} para os candidatos e no convite de cada candidatura.</p>`), secao('O que aparece', AJUDAS.marca, duas));
 }
 

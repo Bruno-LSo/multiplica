@@ -18,7 +18,7 @@ import { normSlug, slugDoNome, semAcento } from '../regras.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { ListaHistorico } from './historico.js';
 import { AJUDAS } from './ajudas.js';
-import { linhaNomeCompleto } from '../apresentacao.js';
+import { linhaNomeCompleto, grupoExibicao } from '../apresentacao.js';
 
 const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' };
 const TIPOS_ORG = { partido: 'Partido', frente: 'Frente' };
@@ -107,16 +107,16 @@ function janelaCriarOrg({ tipo, origem, depois }) {
   const frente = tipo === 'frente';
   const form = html(`<form class="secao form-org" novalidate>
     <div class="campo"><label for="og-nome">Nome ${frente ? 'da Frente' : 'do Partido'}</label><input id="og-nome" maxlength="80" autocomplete="off"></div>
-    ${frente ? `<fieldset class="campo"><legend>O que aparece no convite</legend><div class="caixas"><label class="caixa"><input type="radio" name="exibicao" value="marca" checked><span>A marca da Frente</span></label>
-      <label class="caixa"><input type="radio" name="exibicao" value="responsavel"><span>O nome do responsável</span></label><label class="caixa"><input type="radio" name="exibicao" value="nada"><span>Nada</span></label></div></fieldset>
-      <div class="campo" data-resp hidden><label for="og-resp">Nome do responsável</label><input id="og-resp" maxlength="80" autocomplete="off"></div>`
-    : `<div class="campo"><label for="og-partido">Partido</label><input id="og-partido" placeholder="Digite a sigla ou o nome"><p class="retorno" aria-live="polite"></p></div>`}
+    ${frente ? '' : '<div class="campo"><label for="og-partido">Partido</label><input id="og-partido" placeholder="Digite a sigla ou o nome"><p class="retorno" aria-live="polite"></p></div>'}
+    ${grupoExibicao(tipo)}
+    ${frente ? '<div class="campo" data-resp hidden><label for="og-resp">Nome do responsável</label><input id="og-resp" maxlength="80" autocomplete="off"></div>' : ''}
     <div class="campo"><label for="og-slug">Endereço do convite de candidatura</label><p class="dica">Letras sem acento, números e hífen.</p><input id="og-slug" maxlength="40" autocomplete="off" spellcheck="false"></div>
     <fieldset class="campo"><legend>Primeiro acesso</legend><p class="dica">Esta pessoa entra como Acesso total e recebe a senha inicial.</p>
       <div class="campo"><label for="og-adm-nome">Nome completo</label><input id="og-adm-nome" maxlength="80" autocomplete="off"></div>
       <div class="campo"><label for="og-adm-email">E-mail</label><input id="og-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Criar ${TIPOS_ORG[tipo]}</button></form>`);
   const $ = (s) => form.querySelector(s);
+  $('.grupo-exibicao legend').append(Ajuda(`O que aparece ${frente ? 'da Frente' : 'do Partido'}`, frente ? AJUDAS.exibicaoFrente : AJUDAS.exibicaoPartido));
   const j = abrirJanela({ titulo: `Criar ${TIPOS_ORG[tipo]}`, conteudo: form, origem });
   let partido = null;
   if (!frente) {
@@ -139,7 +139,9 @@ function janelaCriarOrg({ tipo, origem, depois }) {
     const admNome = $('#og-adm-nome').value.trim(), email = $('#og-adm-email').value.trim();
     if (!admNome || !email) { erro.textContent = 'Digite o nome e o e-mail do primeiro acesso.'; return $(admNome ? '#og-adm-email' : '#og-adm-nome').focus(); }
     const d = { tipo, nome, slug: s.valor, marca_nome: nome };
-    if (frente) { d.exibicao = form.querySelector('[name="exibicao"]:checked').value; if (d.exibicao === 'responsavel') d.responsavel_nome = $('#og-resp').value.trim(); } else d.partido_sigla = partido;
+    d.exibicao = form.querySelector('[name="exibicao"]:checked').value;
+    if (d.exibicao === 'responsavel') d.responsavel_nome = $('#og-resp').value.trim();
+    if (!frente) d.partido_sigla = partido;
     const ok = $('[type="submit"]');
     ok.disabled = true;
     try {

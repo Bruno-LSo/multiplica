@@ -154,9 +154,19 @@ export const AJUDAS = {
     exemplo: 'A candidatura de Caio Prado cola o link e passa a aparecer em Candidaturas.',
   },
   marca: {
-    oque: 'O que o convite da Frente mostra: a marca, o nome do responsável ou nada.',
-    como: 'Escolha a opção. A prévia ao lado muda na hora. Toque em Gravar a marca.',
-    exemplo: 'Marca: Frente Exemplo. O convite diz: Frente Exemplo convida você.',
+    oque: 'O que os candidatos e o convite de cada candidatura mostram da organização. Frente: a marca, o nome do responsável ou nada. Partido: a marca ou nada.',
+    como: 'Escolha a opção. A prévia ao lado muda na hora. Toque em Gravar a marca. Com Nada, nenhuma tela da candidatura e nenhum convite mostram o nome da organização.',
+    exemplo: 'Com Nada, o convite diz "a coordenação da candidatura" no lugar do nome.',
+  },
+  exibicaoFrente: {
+    oque: 'O que os candidatos e o convite mostram da Frente: a marca, o nome do responsável ou nada.',
+    como: 'A Frente nasce com Nada. Quem administra a Frente pode mudar depois em Marca.',
+    exemplo: 'Com Nada, o convite diz "a coordenação da candidatura" no lugar do nome.',
+  },
+  exibicaoPartido: {
+    oque: 'O que os candidatos e o convite mostram do Partido: a marca ou nada.',
+    como: 'O Partido nasce com a marca. Quem administra o Partido pode mudar depois em Marca.',
+    exemplo: 'Com a marca, o convite mostra o nome do Partido.',
   },
   plataformaNumeros: {
     oque: 'Cada número soma todas as candidaturas da plataforma.',

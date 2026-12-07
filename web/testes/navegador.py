@@ -1275,6 +1275,108 @@ def teste_nome_exibicao(b):
     ctx.close()
 
 
+# ---------- D2: aparecer ou não (D21, D23) ----------
+ORGS = ("Partido Exemplo", "Frente Cidade Viva", "Marta Quintela")
+
+
+def gravar_marca(pg, opcao):
+    ir(pg, "marca")
+    pg.get_by_label(opcao).check()
+    pg.get_by_role("button", name="Gravar a marca").click()
+    pg.wait_for_function("document.querySelector('.avisos').innerText.includes('Marca gravada')")
+
+
+def teste_nada(b):
+    # criar: a Frente nasce com Nada, o Partido com a marca; os 2 com o rótulo e o "?"
+    ctx, pg = nova_pagina(b, 1366, 900)
+    pg.goto(apoio.BASE + "entrar.html")
+    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    pg.locator("#entrar-ok").click()
+    pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma Multiplica").click()
+    esperar_tela(pg)
+    pg.get_by_role("button", name="Criar Frente").click()
+    d = pg.locator("dialog.janela[open]")
+    grupo = d.locator(".grupo-exibicao")
+    caso("Criar Frente: rótulo do grupo", grupo.locator("legend").inner_text().startswith("O que aparece para os candidatos e no convite"))
+    caso("Criar Frente: Nada vem marcado", d.locator("[name=exibicao]:checked").get_attribute("value") == "nada")
+    caso("Criar Frente: 3 opções", d.locator("[name=exibicao]").count() == 3)
+    grupo.locator(".bt-ajuda").click()
+    caso("Criar Frente: o ? diz que muda depois em Marca", "pode mudar depois em Marca" in d.locator(".janela-pagina:not([hidden])").inner_text()
+         and pg.locator("dialog.janela[open]").count() == 1)
+    d.locator(".janela-pagina:not([hidden])").get_by_role("button", name="Voltar").click()
+    fechar_janela(pg)
+    pg.get_by_role("button", name="Criar Partido").click()
+    d = pg.locator("dialog.janela[open]")
+    opcoes = [d.locator("[name=exibicao]").nth(i).locator("xpath=..").inner_text() for i in range(d.locator("[name=exibicao]").count())]
+    caso("Criar Partido: a marca do Partido e Nada", opcoes == ["A marca do Partido", "Nada: a organização não aparece para os candidatos nem no convite"], str(opcoes))
+    caso("Criar Partido: a marca vem marcada", d.locator("[name=exibicao]:checked").get_attribute("value") == "marca")
+    d.locator("#og-nome").fill("Partido Teste Nada")
+    d.locator("#og-partido").press_sequentially("PSD")
+    d.get_by_role("option").first.click()
+    d.get_by_label(re.compile("^Nada")).check()
+    d.locator("#og-adm-nome").fill("Pessoa Teste Partido")
+    d.locator("#og-adm-email").fill("partido.nada@exemplo.com.br")
+    d.get_by_role("button", name="Criar Partido").click()
+    senha_da_janela(pg)
+    concluir_senha(pg)
+    pg.wait_for_function("document.querySelector('.conteudo').innerText.includes('Partido Teste Nada')")
+    caso("Criar Partido com Nada: entra na lista", True)
+    caso("criar organização sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+    # Marca do Partido: 2 opções, a prévia muda na hora; Frente: 3 opções. Os 2 gravam Nada.
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Partido")
+    ir(pg, "marca")
+    caso("Marca do Partido: 2 opções", pg.locator("[name=exibicao]").count() == 2)
+    caso("Marca do Partido: começa na marca", pg.locator("[name=exibicao]:checked").get_attribute("value") == "marca")
+    previa = pg.locator(".previa-convite")
+    caso("Marca do Partido: a prévia mostra a marca", "Partido Exemplo" in previa.inner_text())
+    pg.get_by_label(re.compile("^Nada")).check()
+    caso("Marca do Partido: com Nada a prévia tira a marca na hora", "Partido Exemplo" not in previa.inner_text())
+    pg.get_by_role("button", name="Gravar a marca").click()
+    pg.wait_for_function("document.querySelector('.avisos').innerText.includes('Marca gravada')")
+    ir(pg, "marca")
+    caso("Marca do Partido: Nada fica gravado", pg.locator("[name=exibicao]:checked").get_attribute("value") == "nada")
+    # quem entra pela organização continua vendo a faixa com o nome
+    ir(pg, "candidaturas")
+    pg.get_by_role("button", name=re.compile("^Abrir a candidatura")).first.click()
+    pg.wait_for_selector(".faixa-via")
+    esperar_tela(pg)
+    caso("Nada: a faixa continua para quem entrou pela organização", "Partido Exemplo" in pg.locator(".faixa-via").inner_text())
+    entrar(pg, "Frente")
+    ir(pg, "marca")
+    caso("Marca da Frente: 3 opções", pg.locator("[name=exibicao]").count() == 3)
+    gravar_marca(pg, re.compile("^Nada"))
+    caso("Marca sem erro de console", not pg.erros, "; ".join(pg.erros))
+
+    # com o Partido e a Frente em Nada: nenhuma tela da candidatura mostra a organização
+    entrar(pg, "Acesso total")
+    textos = {}
+    for rota in ("inicio", "pessoas", "mapa", "convites", "equipe", "gastos", "simular", "planilhas", "historico", "ajustes"):
+        ir(pg, rota)
+        pg.wait_for_timeout(150)
+        textos[rota] = pg.locator("#app").inner_text()
+    caso("Nada: Ajustes diz que a administração muda os dados", "Quem muda estes dados é a administração." in textos["ajustes"])
+    entrar(pg, "Liderança")
+    for rota in ("inicio", "minha_rede", "convites"):
+        ir(pg, rota)
+        pg.wait_for_timeout(150)
+        textos["liderança " + rota] = pg.locator("#app").inner_text()
+    pg.goto(apoio.BASE + "paula-souza")
+    pg.wait_for_selector("h1.chamou")
+    textos["convite passo 1"] = pg.locator("body").inner_text()
+    pg.get_by_role("button", name="Entrar na rede").click()
+    pg.wait_for_selector(".quem-ve")
+    textos["convite passo 2"] = pg.locator("body").inner_text()
+    caso("Nada: quem vê diz a coordenação da candidatura", "a coordenação da candidatura" in pg.locator(".quem-ve").inner_text(), pg.locator(".quem-ve").inner_text())
+    for nome, t in textos.items():
+        achado = [o for o in ORGS if o in t]
+        caso(f"Nada: nenhum nome da organização em {nome}", not achado, str(achado))
+    caso("Nada sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
 # ---------- onda D: plataforma ----------
 def teste_plataforma(b):
     ctx, pg = nova_pagina(b, 1366, 900)
@@ -1444,7 +1546,7 @@ if __name__ == "__main__":
         grupos = (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_planilhas, teste_historico, teste_ajustes,
-                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_acessibilidade)
+                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_acessibilidade)
         so = sys.argv[1:]
         for t in grupos:
             if so and t.__name__ not in so:
