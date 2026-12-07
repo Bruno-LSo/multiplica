@@ -34,6 +34,7 @@ export const ACOES = {
   pessoa_remover: 'tirou pessoas da rede',
   pessoa_baixar_planilha: 'baixou uma planilha de pessoas',
   pessoa_trocar_indicador: 'trocou quem trouxe uma pessoa',
+  pessoa_nome_exibicao: 'mudou o nome que aparece de uma pessoa',
   regiao_criar: 'criou uma região',
   regiao_mudar: 'mudou uma região',
   regiao_municipio_incluir: 'incluiu cidades numa região',
@@ -45,6 +46,8 @@ export const ACOES = {
   organizacao_ajustar: 'mudou o que aparece no convite',
   organizacao_campanha_incluir: 'ligou uma candidatura à organização',
   organizacao_candidatura_criar: 'criou uma candidatura',
+  organizacao_candidatura_ajustar: 'mudou os dados de uma candidatura',
+  conta_nome_mudar: 'mudou o nome que aparece',
   campanha_ajustar: 'mudou os ajustes da candidatura',
   meta_gravar: 'gravou uma meta',
   meta_tirar: 'tirou uma meta',
@@ -98,7 +101,8 @@ function acaoComDetalhe(l) {
 
 // frase de uma linha: quem, o quê. O quando fica na coluna ao lado.
 export function fraseHistorico(l) {
-  const quem = l.quem || 'Uma conta sem login';
+  // o nome que aparece, como o banco devolve; sem ele, o e-mail
+  const quem = l.nome || l.quem || 'Uma conta sem login';
   return `${quem} ${acaoComDetalhe(l)}.`;
 }
 

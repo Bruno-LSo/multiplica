@@ -24,7 +24,7 @@
     { "id": "pf-caio-lider", "campanha_id": "c-caio", "nome": "Liderança", "tipo": "lideranca", "fixo": true, "ver_dados_pessoais": true, "editar": false, "financeiro": false, "so_propria_rede": true, "preso_a_regiao": false,
       "destinos": ["inicio", "minha_rede", "convites", "planilhas"] },
     { "id": "pf-partido-total", "organizacao_id": "o-partido", "nome": "Acesso total", "tipo": "acesso_total", "fixo": true, "ver_dados_pessoais": true, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
-      "destinos": ["candidaturas", "convites", "acessos", "historico"] },
+      "destinos": ["candidaturas", "convites", "acessos", "marca", "historico"] },
     { "id": "pf-partido-num", "organizacao_id": "o-partido", "nome": "Organização (só números)", "tipo": "organizacao", "fixo": true, "ver_dados_pessoais": false, "editar": false, "financeiro": false, "so_propria_rede": false, "preso_a_regiao": false,
       "destinos": ["candidaturas"] },
     { "id": "pf-frente-total", "organizacao_id": "o-frente", "nome": "Acesso total", "tipo": "acesso_total", "fixo": true, "ver_dados_pessoais": true, "editar": true, "financeiro": true, "so_propria_rede": false, "preso_a_regiao": false,
@@ -53,6 +53,7 @@
     { "id": "pf-solo-lider", "campanha_id": "c-solo", "nome": "Liderança", "tipo": "lideranca", "fixo": true, "ver_dados_pessoais": true, "editar": false, "financeiro": false, "so_propria_rede": true, "preso_a_regiao": false,
       "destinos": ["inicio", "minha_rede", "convites", "planilhas"] }
   ],
+  "nomes_exibicao": { "pessoas": { "c-renata-8": "Cacá", "c-renata-10": "Lisa" }, "contas": { "financeiro@exemplo.com.br": "Tavinho" } },
   "textos_convite": { "c-renata": "Entre na rede da Renata e chame mais gente da sua cidade.", "c-caio": "Campinas mais viva começa com você." },
   "metas": [
     { "id": "mt-1", "campanha_id": "c-renata", "alvo_tipo": "regiao", "alvo_id": "r-campinas", "pessoas": 120, "ate": "2027-08-01" },

@@ -21,6 +21,22 @@ export function normNome(entrada) {
   return { valor, rotulo: valor };
 }
 
+/* ---------- nome que aparece (norm_nome_exibicao do banco, versão 5) ---------- */
+// De 2 a 40 caracteres; letras (com acento), espaço, apóstrofo e hífen; cada palavra com 1 letra ou mais.
+// A caixa digitada fica. Vazio vira nulo: aparece o nome completo.
+const LETRAS = 'A-Za-zÀ-ÖØ-öø-ÿĀ-ſ';
+export const REGRA_NOME_EXIBICAO = 'Apelido ou nome social. Se ficar vazio, aparece o nome completo.';
+export function normNomeExibicao(entrada) {
+  const v = String(entrada ?? '').replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim();
+  if (!v) return { valor: null };
+  if (v.length < 2) return { erro: 'Use 2 caracteres ou mais.' };
+  if (v.length > 40) return { erro: 'Use até 40 caracteres.' };
+  if (!new RegExp(`^[${LETRAS}' -]+$`).test(v) || v.split(' ').some((w) => !new RegExp(`[${LETRAS}]`).test(w))) {
+    return { erro: 'Use só letras, espaço, apóstrofo e hífen, sem número, e-mail ou site.' };
+  }
+  return { valor: v, rotulo: v };
+}
+
 /* ---------- celular ---------- */
 // Brasil: DDD da lista + 9 + 8 dígitos. Grava +55DDDNÚMERO.
 export function normCelular(paisIso, entrada, listas) {

@@ -125,7 +125,7 @@ export const MENSAGENS = {
   pagamento_acima_do_combinado: doBanco('A soma dos pagamentos passaria do valor combinado.'),
   planilha_invalida: 'Esta planilha não existe.',
   exibicao_invalida: 'Escolha o que aparece no convite: a marca, o nome do responsável ou nada.',
-  partido_exibe_marca: 'O Partido mostra sempre a marca.',
+  partido_exibe_marca: 'O Partido aparece com a marca ou não aparece. Escolha a marca ou nada.',
   partido_diferente: 'A candidatura é de outro partido.',
   campanha_ja_tem_partido: 'A candidatura já está sob um Partido.',
   organizacao_sem_vinculo: 'Esta candidatura não está na organização.',
@@ -164,6 +164,9 @@ export const MENSAGENS = {
   cenario_nao_existe: 'Este cenário não existe na candidatura.',
   valor_invalido: 'Informe o valor combinado em reais, 0 ou mais.',
   combinado_abaixo_do_pago: doBanco('O valor combinado não fica abaixo do que já foi pago.'),
+  // nome que aparece (versão 5)
+  nome_exibicao_invalido: 'Use de 2 a 40 caracteres, só letras, espaço, apóstrofo e hífen, sem número, e-mail ou site. Para aparecer com o nome completo, deixe em branco.',
+  escolha_uma: 'Escolha 1 pessoa para mudar o nome que aparece.',
 };
 
 export const GERAL = 'Não foi possível concluir agora. Tente de novo.';
