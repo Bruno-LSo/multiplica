@@ -2,13 +2,13 @@
 
 Banco da aplicação real, para o Supabase Arquivologia. O desenho está em `PROJETO.md`, seções 3.1 a 3.8 e 8.2 a 8.6, mantido pelo cérebro da operação. Este documento diz como aplicar, como voltar e o que cada função recebe e devolve.
 
-Autor: Bruno-LSO. Versão 3, de 06/12/2026.
+Autor: Bruno-LSO. Versão 4, de 06/12/2026.
 
 ## 1. Pastas
 
 | Pasta | Conteúdo |
 |---|---|
-| `migracoes/` | 19 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 13 primeiras estão em produção desde 06/12/2026 |
+| `migracoes/` | 25 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 19 primeiras estão em produção desde 06/12/2026; as 6 da versão 4 (`2026120617*`) esperam aplicação |
 | `voltas/` | A volta de cada migração, com o mesmo nome |
 | `cargas/` | Dados de referência: `gerar_cargas.py` gera `0100_uf_municipio.sql` e `0200_referencia.sql`; `partido_tse.py` gera `0300_partido.sql` a partir do arquivo de candidaturas do TSE; `gerar_palavras.py` gera `0400_palavra_senha.sql` a partir de `palavras_senha.txt` e `bloqueio_palavras.txt` |
 | `exemplo/` | `gerar_exemplo.py` gera `0100_exemplo.sql`: dados e contas fictícios só para teste local. Nunca aplicar no Supabase |
@@ -18,13 +18,26 @@ Autor: Bruno-LSO. Versão 3, de 06/12/2026.
 
 Banco novo, do zero:
 
-1. Aplicar as 19 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
+1. Aplicar as 25 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
 2. Aplicar as 4 cargas de `cargas/`, na ordem do nome (seções 4 e 8.4).
 3. Criar a chave do CPF no Vault (seção 3).
 4. No painel do Supabase, expor o schema na API (seção 6).
 5. Criar o primeiro administrador da plataforma (seção 8.5).
 
-Banco de produção, com as 13 primeiras já aplicadas:
+Banco de produção, com as 19 primeiras e as 4 cargas já aplicadas (versão 4, telas da onda D):
+
+| Passo | Arquivo | O que faz |
+|---|---|---|
+| 1 | `202612061700_filtros_rede_links.sql` | filtros `entrada_de`, `entrada_ate` e `sub_rede_de`; filtro `fonte` sem a própria fonte; `novos_14d` em `rede_abrir`; cadastros de `link_listar` pela conta única; `link_reativar` |
+| 2 | `202612061701_metas.sql` | colunas `meta.criado_por`, `meta.criado_em`, `meta.removido_em` e `campanha.meta_ate`; `meta_listar`, `meta_gravar`, `meta_tirar`; `regiao_listar` com meta e número atual |
+| 3 | `202612061702_ajustes_candidatura.sql` | coluna `campanha.convite_texto`; `campanha_abrir`, `campanha_ajustar`; `convite_abrir` devolve `texto` |
+| 4 | `202612061703_simular_votos.sql` | colunas `aliado.removido_em`, `cenario.mudado_em`, `cenario.removido_em`; aliados, cenários e `cenario_calcular` |
+| 5 | `202612061704_gastos_planilhas_historico.sql` | `gasto_listar` com saldo e totais; `gasto_mudar`; planilhas novas; `plataforma_historico` sem detalhe onde a plataforma não é membro |
+| 6 | `202612061705_permissoes_telas.sql` | `revoke` de `public` em todo o schema e `grant` das 14 funções novas da tela para `anon` e `authenticated` |
+
+Nenhuma carga nova. A prova 16 monta o estado de produção (conferido por md5 com o catálogo do Arquivologia em 06/12/2026), aplica as 6, volta as 6 e aplica de novo.
+
+Banco de produção da versão 3, com as 13 primeiras já aplicadas (aplicado em 06/12/2026):
 
 | Passo | Arquivo | O que faz |
 |---|---|---|
@@ -39,7 +52,7 @@ Banco de produção, com as 13 primeiras já aplicadas:
 
 Não aplicar `exemplo/0100_exemplo.sql` no Supabase. O arquivo para sozinho quando encontra o papel `supabase_admin`.
 
-Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 6 novas: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
+Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
 
 Migração futura que criar tabela ou função repete o padrão da 13ª e da 18ª: RLS ligado, `revoke` geral (inclusive de `public`: função criada nasce executável por `public`) e `grant execute` só no que a tela chama.
 
@@ -89,9 +102,10 @@ O script lê só as 3 colunas do partido, confere os 2 caminhos e para se houver
 3. Funções públicas devolvem `{"ok": true, ...}` ou `{"ok": false, "erro": "<código>", "mensagem": "<texto>"}`. O erro volta como resposta para o limite de tentativas ficar gravado.
 4. Funções com login levantam erro: o PostgREST devolve HTTP 400 com `message` = código e `details` = texto em português.
 5. `p_acesso` é o `acesso` de `meus_acessos()`: o id da linha em `membro` ou, para a organização que abre uma candidatura dela, o id da campanha. Toda função com login confere se o acesso é da conta da sessão e está ativo.
-6. Login próprio, sem o Supabase Auth. A tela chama `entrar(p_email, p_senha)`, guarda o `token` só na memória da aba e manda em toda chamada o cabeçalho `x-multiplica-sessao: <token>`. No supabase-js: `createClient(url, chave_anon, { global: { headers: { 'x-multiplica-sessao': token } } })`. A chave usada é a `anon`; quem decide é a sessão.
+6. Login próprio, sem o Supabase Auth. A tela chama `entrar(p_email, p_senha)`, guarda o `token` em `sessionStorage` (ou em `localStorage`, se a pessoa marcar "Manter neste aparelho", `PROJETO.md` seção 8.2) e manda em toda chamada o cabeçalho `x-multiplica-sessao: <token>`. No supabase-js: `createClient(url, chave_anon, { global: { headers: { 'x-multiplica-sessao': token } } })`. A chave usada é a `anon`; quem decide é a sessão.
 7. Sem cabeçalho, com token desconhecido, com sessão vencida ou encerrada, ou com a conta inativa, toda função com login levanta `sessao_invalida`: a tela volta para a entrada. Com `trocar_senha`, a tela abre a troca da senha inicial.
 8. Número clicável: cada número traz `chave`. A lista que soma o número é `pessoas_listar(p_acesso, {"chave": "<chave>"})`; para `cidades`, é `mapa_dados(p_acesso, 'rede_total')`.
+9. Desde a versão 4, os números novos trazem `filtro`: o filtro de `pessoas_listar` que abre a lista com o mesmo total. Valem para cada dia de `link_listar`, cada link, cada fonte do Início, cada meta e cada região. O dia do crescimento do Início abre com `{"entrada_de": dia, "entrada_ate": dia}`.
 
 ## 6. O que fazer no painel do Supabase
 
@@ -107,7 +121,7 @@ O script lê só as 3 colunas do partido, confere os 2 caminhos e para se houver
 |---|---|---|---|
 | `entrar(p_email text, p_senha text)` | e-mail (maiúsculas e espaços não importam) e senha | `ok`, `token` (64 caracteres hexadecimais, 1 vez), `expira_em`, `trocar_senha`, `nome`, `plataforma`. Recusa: `entrada_recusada`, a mesma resposta para e-mail inexistente, senha errada, conta inativa e conta bloqueada (seção 8.2) | 30 em 10 min |
 | `sair()` | o cabeçalho da sessão | `ok`. Encerra a sessão do cabeçalho. Sem sessão, responde `ok` igual | sem limite |
-| `convite_abrir(p_slug text)` | slug do link | `ok`, `slug`, `tipo` (pessoal, nomeado, equipe, candidatura), `rotulo` (nomeado), `quem_chamou` (primeiro nome; nome de urna quando é o candidato), `trazidas` (link pessoal: indicações diretas), `apresentacao` (seção 10), `campos` (opcionais ligados), `termos` [`tipo`, `versao`, `texto`, `obrigatorio`] (sem o termo `organizacao`), `quem_ve` (quem vê o cadastro: a candidatura e, se houver, a organização; na Frente, sem partido), `exclusao` ("Para parar as mensagens ou apagar o seu cadastro, use o seu link e escolha Meus dados."). Soma 1 visita em `link_dia` | 120 em 10 min |
+| `convite_abrir(p_slug text)` | slug do link | `ok`, `slug`, `tipo` (pessoal, nomeado, equipe, candidatura), `rotulo` (nomeado), `quem_chamou` (primeiro nome; nome de urna quando é o candidato), `trazidas` (link pessoal: indicações diretas), `apresentacao` (seção 10), `campos` (opcionais ligados), `termos` [`tipo`, `versao`, `texto`, `obrigatorio`] (sem o termo `organizacao`), `texto` (texto curto do convite que a campanha gravou em `campanha_ajustar`, ou nulo; versão 4), `quem_ve` (quem vê o cadastro: a candidatura e, se houver, a organização; na Frente, sem partido), `exclusao` ("Para parar as mensagens ou apagar o seu cadastro, use o seu link e escolha Meus dados."). Soma 1 visita em `link_dia` | 120 em 10 min |
 | `convite_cadastrar(p_slug text, p_dados jsonb)` | `nome`, `pais` (ISO2, padrão BR), `celular`, `municipio` (código IBGE), `canal` (`link` ou `qr`), `consentimentos` {`cadastro`, `mensagens`} (`organizacao` é ignorado); e, se a campanha ligou: `email`, `cpf`, `nascimento` (AAAA-MM-DD), `segmento`, `cep`, `logradouro`, `numero`, `sem_numero`, `complemento`, `bairro`, `titulo_eleitor`, `zona`, `secao`, `redes` [{`rede`, `conta`}] | `ok`, `slug` (link pessoal novo), `nome` (como ficou gravado), `nivel` (posição na rede), `situacao`. Celular repetido: `erro` = `celular_ja_na_rede`; `link` só quando o primeiro nome também bate (seção 7.1) | 20 em 10 min |
 | `listas_cadastro()` | | `ok`, `paises` [`iso2`, `nome`, `ddi`], `ddds` [`ddd`, `uf`], `ufs`, `redes` [`chave`, `nome`, `prefixo`, `dica`, `exemplo`, `regra`], `segmentos` | 60 em 10 min |
 | `municipios_buscar(p_texto text, p_uf text default null)` | texto (2 letras ou mais, sem acento ou com) e UF opcional | `ok`, `municipios` [`cod`, `nome`, `uf`], até 20, quem começa com o texto primeiro, depois pela população | 300 em 10 min |
@@ -159,20 +173,26 @@ As colunas `digitos_min` e `digitos_max` saíram da tabela `pais`, da carga e de
 | `meus_acessos()` | todo login | [`acesso`, `tipo` (campanha ou organizacao), `campanha_id`, `organizacao_id`, `via_organizacao`, `organizacao`, `nome`, `cargo`, `perfil`, `perfil_tipo`, `destinos`]. Para Acesso total e perfil personalizado de organização, 1 linha a mais por candidatura ativa da organização, com `acesso` = id da campanha e `via_organizacao` = id da organização |
 | `metricas()` | todo login (antes, sem login) | registro dos números: [`chave`, `rotulo`, `medida`, `cor`, `lista`, `contextos`, `descricao`, `filtro`] |
 | `inicio(p_acesso)` | campanha e organização | campanha: `perfil`, `candidatura`, `meu_link`, `acoes` (até 3: `texto`, `chave`, `valor`), `numeros` [`chave`, `rotulo`, `medida`, `cor`, `lista`, `valor`], `meta` {`pessoas`, `valor`} (Acesso total), `crescimento` [`dia`, `entradas`] (30 dias), `ultimas` (5), `fontes` (Acesso total: `pessoa_id`, `nome`, `novos_14d`, `filtro`). Organização: o mesmo de `organizacao_resumo` |
-| `pessoas_listar(p_acesso, p_filtro jsonb, p_pagina int)` | campanha; organização com `campanha` no filtro | `total`, `pagina`, `por_pagina` (50), `filtro`, `linhas`. Filtro: `chave`, `regiao`, `municipio`, `uf`, `papel`, `situacao`, `fonte`, `indicado_por`, `link`, `rede`, `texto`, `consentimento`, `campanha`. Organização com perfil que vê dado pessoal recebe todas as pessoas, sem depender de consentimento, na mesma linha da campanha; "Organização (só números)" recebe `sem_permissao` |
+| `pessoas_listar(p_acesso, p_filtro jsonb, p_pagina int)` | campanha; organização com `campanha` no filtro | `total`, `pagina`, `por_pagina` (50), `filtro`, `linhas`. Filtro: `chave`, `regiao`, `municipio`, `uf`, `papel`, `situacao`, `fonte`, `indicado_por`, `link`, `rede`, `texto`, `consentimento`, `campanha`, `entrada_de` e `entrada_ate` (AAAA-MM-DD, dia no fuso de São Paulo, os 2 inclusos), `sub_rede_de` (id de pessoa: a rede abaixo dela, sem ela). `total` é o da lista filtrada. `fonte` conta quem veio pela rede da fonte, sem a própria fonte (a mesma conta de `fontes` no Início). Data ou id inválido: `filtro_invalido`. Organização com perfil que vê dado pessoal recebe todas as pessoas, sem depender de consentimento, na mesma linha da campanha; "Organização (só números)" recebe `sem_permissao` |
 | `pessoa_abrir(p_acesso, p_pessoa)` | campanha | ficha: dados da linha, `cpf_informado` (nunca o CPF), `nascimento`, `segmento`, `endereco`, `titulo`, `canal`, `entrou_pelo_link`, `meu_link`, `fonte_inicial`, `trilha`, `redes`, `consentimentos`, `contatos`, `rede` |
 | `pessoa_acao(p_acesso, p_ids uuid[], p_acao, p_valor jsonb)` | campanha | `acao`, `afetadas`, `linhas` (planilha). Ações: `registrar_contato` {`tipo`, `resultado`}, `marcar_confirmado`, `marcar_pendente`, `mudar_papel` {`papel`}, `remover`, `baixar_planilha` |
 | `pessoa_trocar_indicador(p_acesso, p_pessoa, p_novo)` | Acesso total com edição | `pessoa`, `indicado_por`, `afetadas`. Recalcula caminho, nível e fonte da sub-rede e grava no histórico |
-| `rede_abrir(p_acesso, p_pessoa default null)` | campanha | `pessoa`, `meu_link`, `numeros` {`rede`, `diretas`, `novos_7d`, `cidades`}, `diretas` (cada uma com `rede`), `trilha`. Sem pessoa e sem nó do login: as raízes |
+| `rede_abrir(p_acesso, p_pessoa default null)` | campanha | `pessoa`, `meu_link`, `numeros` {`rede`, `diretas`, `novos_7d`, `novos_14d`, `cidades`}, `diretas` (cada uma com `rede` e `novos_14d`), `trilha`. Sem pessoa e sem nó do login: as raízes, cada uma com `rede` e `novos_14d`. `rede` e `novos_14d` são iguais ao total de `pessoas_listar` com `{"sub_rede_de": id}` e com `{"sub_rede_de": id, "chave": "novos_14d"}`, inclusive no perfil preso a uma região. Liderança ativa = `novos_14d` maior que 0 |
 | `mapa_dados(p_acesso, p_indicador default 'rede_total', p_campanha default null)` | campanha; organização informa a campanha | `indicador`, `total`, `municipios` [`cod`, `nome`, `uf`, `valor`] |
-| `regiao_listar(p_acesso)` | campanha | regiões com `municipios` e `pessoas` |
+| `regiao_listar(p_acesso)` | campanha | regiões com `municipios`, `pessoas` e `atual` (o mesmo número: pessoas na rede da região, no escopo de quem pede), `meta` {`id`, `pessoas`, `ate`} ou nulo, `filtro` (`{"regiao": id}`) |
+| `meta_listar(p_acesso)` | campanha | [`id`, `alvo_tipo` (`campanha`, `regiao`, `municipio`, `pessoa`), `alvo_id`, `alvo_nome`, `pessoas`, `ate`, `atual`, `filtro`]. A meta da campanha é `campanha.meta_pessoas` (a mesma do Início) e tem `id` = id da campanha. `atual` = total de `pessoas_listar` com `filtro`. Perfil preso à própria rede ou a uma região vê só as metas de pessoa da área dele |
+| `meta_gravar(p_acesso, p_dados {alvo_tipo, alvo_id, pessoas, ate})` | Acesso total com edição (a organização, pela seção 8.3) | `meta`, `alvo_tipo`, `alvo_id`, `pessoas`, `ate`. 1 meta vigente por alvo: gravar de novo troca a vigente. `alvo_id` vazio para `campanha`; id de região, código IBGE ou id de pessoa da campanha nos outros. Grava no histórico com o antes |
+| `meta_tirar(p_acesso, p_meta)` | Acesso total com edição | `meta`, `removida`. Nada se apaga: a meta ganha `removido_em`. Com o id da campanha, limpa a meta da campanha |
+| `campanha_abrir(p_acesso)` | Acesso total | `campanha_id`, `candidatura` (de `apresentacao`: na Frente, sem partido e sem número), `slug`, `eleicao_ano`, `nome_urna`, `situacao`, `situacoes` (`ativa`, `suspensa`), `campos_cadastro`, `campos_opcionais` [`chave`, `nome`, `ligado`], `convite_texto`, `convite_texto_max` (140), `meta` {`pessoas`, `ate`}, `editaveis` |
+| `campanha_ajustar(p_acesso, p_dados)` | Acesso total com edição | o mesmo de `campanha_abrir`. Muda só `nome_urna` (nome de exibição, 2 a 30 caracteres), `campos_cadastro`, `convite_texto` (1 a 140 caracteres, texto simples, sem `<`, `>` nem caractere de controle; nulo apaga) e `situacao` (`ativa` ou `suspensa`). Partido, cargo, UF, número e município: `campo_nao_editavel`. Grava no histórico o antes e o depois |
 | `regiao_criar(p_acesso, p_nome, p_nivel, p_pai, p_cor)` | Acesso total com edição | id da região |
 | `regiao_mudar(p_acesso, p_regiao, p_dados {nome, cor})` | Acesso total com edição | nada |
 | `regiao_municipio_incluir(p_acesso, p_regiao, p_municipios text[], p_excecao)` | Acesso total com edição | quantos entraram |
 | `regiao_municipio_tirar(p_acesso, p_regiao, p_municipios text[])` | Acesso total com edição | quantos saíram |
-| `link_listar(p_acesso)` | campanha e organização | links com `visitas`, `cadastros` e `dias` (30 dias). Acesso total vê os nomeados e de equipe; liderança vê os próprios |
+| `link_listar(p_acesso)` | campanha e organização | links com `visitas`, `cadastros`, `filtro`, `vencido` e `dias` (30 dias: `dia`, `visitas`, `cadastros`, `filtro`). Acesso total vê os nomeados e de equipe; liderança vê os próprios. Desde a versão 4, `cadastros` é a conta única: pessoas ativas que entraram pelo link, no escopo de quem pede, igual ao total de `pessoas_listar` com `filtro`. Quem saiu da rede deixa de contar (antes, a soma de `link_dia` seguia com ela) |
 | `link_criar(p_acesso, p_slug, p_tipo, p_rotulo, p_dono, p_perfil, p_validade)` | Acesso total (nomeado e equipe); liderança (nomeado em nome próprio) | `slug`, `tipo`, `rotulo` |
 | `link_desativar(p_acesso, p_slug)` | dono do link ou Acesso total | nada |
+| `link_reativar(p_acesso, p_slug)` | as mesmas de `link_desativar` | nada. Link já ativo: nada muda. Link vencido: `link_vencido`. Link de pessoa que saiu da rede: `link_de_pessoa_removida`. Fora da área: `fora_do_escopo`. Grava no histórico |
 | `slug_livre(p_slug)` | todo login | `livre`, `slug`, `motivo`, `mensagem`, `sugestao` |
 | `equipe_listar(p_acesso)` | Acesso total | acessos da campanha ou organização, com nome e e-mail da conta |
 | `equipe_incluir(p_acesso, p_nome, p_email, p_perfil, p_regiao, p_pessoa)` | Acesso total com edição | `acesso`, `conta`, `conta_nova`, `senha_inicial` (só para conta nova, 1 vez). Cria a conta se o e-mail não existir. Mudou a assinatura: antes era `(p_acesso, p_email, p_perfil, p_pessoa, p_regiao)` |
@@ -180,14 +200,22 @@ As colunas `digitos_min` e `digitos_max` saíram da tabela `pais`, da carga e de
 | `organizacao_candidatura_criar(p_acesso, p_dados, p_admin_nome, p_admin_email)` | Acesso total da organização | `campanha_id`, `slug`, `acesso`, `conta`, `conta_nova`, `senha_inicial`. Dados: `nome`, `nome_urna`, `cargo`, `numero`, `partido_sigla` (Frente), `eleicao_ano`, `ufs`, `municipio`, `slug`, `meta_pessoas`, `campos_cadastro`. No Partido, a candidatura é do partido dele. A resposta não traz partido nem número |
 | `equipe_mudar(p_acesso, p_membro, p_dados {perfil, regiao, pessoa, ativo})` | Acesso total | nada. Ninguém muda o próprio acesso |
 | `perfil_listar(p_acesso)`, `perfil_criar(p_acesso, p_dados)`, `perfil_mudar(p_acesso, p_perfil, p_dados)` | Acesso total | perfis; os fixos não mudam |
-| `gasto_listar(p_acesso)` | perfil com financeiro | gastos com `pago` e `pagamentos` |
+| `gasto_listar(p_acesso)` | perfil com financeiro | Mudou na versão 4: `gastos` (cada um com `valor_combinado`, `pago`, `saldo` e `pagamentos`) e `totais` {`gastos`, `combinado`, `pago`, `saldo`, `aprovados`, `combinado_aprovado`, `a_aprovar`, `combinado_a_aprovar`}. Antes, a saída era só a lista. Os totais saem das mesmas linhas |
+| `gasto_mudar(p_acesso, p_gasto, p_dados {valor_combinado, tipo_gasto})` | financeiro | `gasto`, `valor_combinado`, `tipo_gasto`. Só antes da aprovação (`gasto_ja_aprovado`); o combinado nunca fica abaixo do pago (`combinado_abaixo_do_pago`). Outra chave: `campo_nao_editavel`. Grava no histórico o antes e o depois |
 | `gasto_incluir(p_acesso, p_dados {pessoa, tipo_gasto, valor_combinado, contrato_arquivo, lancado_spce})` | financeiro | id do gasto |
 | `pagamento_incluir(p_acesso, p_gasto, p_dados {data, valor, forma, comprovante_arquivo})` | financeiro | id. A soma nunca passa do combinado |
 | `gasto_aprovar(p_acesso, p_gasto)` | financeiro; quem registrou não aprova | nada |
 | `organizacao_resumo(p_acesso)` | organização | `organizacao` (apresentação), `candidaturas` [`campanha_id`, `desde`, `apresentacao`, `numeros`] |
 | `organizacao_campanha_incluir(p_acesso, p_slug_organizacao)` | Acesso total da campanha | apresentação. A campanha entra na organização pelo convite de candidatura |
 | `organizacao_ajustar(p_acesso, p_dados {exibicao, marca_nome, marca_logo, responsavel_nome})` | Acesso total da organização | apresentação. Partido exibe sempre a marca |
-| `planilha(p_acesso, p_qual, p_filtro)` | campanha: `pessoas`, `numeros`, `links`, `gastos`; organização: `numeros` e `pessoas` (todas, com perfil que vê dado pessoal; "só números" baixa só `numeros`) | `qual`, `linhas`. Grava no histórico |
+| `planilha(p_acesso, p_qual, p_filtro)` | campanha: `pessoas`, `liderancas`, `numeros`, `links`, `gastos` (financeiro), `equipe` e `historico` (Acesso total); organização: `numeros`, `pessoas` e `liderancas` (com `campanha` no filtro; perfil que vê dado pessoal), `links`, `equipe`, `historico` ("só números" baixa só `numeros`) | `qual`, `linhas`. `pessoas` e `liderancas` aceitam os filtros de `pessoas_listar`, inclusive os novos; `liderancas` traz `rede` em cada linha; `historico` usa o filtro de `historico_listar` e junta todas as páginas. As linhas são as mesmas da tela, no mesmo escopo: nenhuma traz hash, senha ou token, e na Frente nenhuma traz partido ou número. Grava no histórico |
+| `aliado_listar(p_acesso)` | perfil com o destino `simular` | [`id`, `nome`, `cargo`, `municipio_cod`, `municipio`, `uf`, `base`, `forca`, `relacao`, `criado_em`] |
+| `aliado_gravar(p_acesso, p_dados {id, nome, cargo, municipio, base, forca, relacao})` | `simular` com edição | `id`. Sem `id`, inclui; com `id`, muda. `forca`: `forte`, `media` (ou "média"), `fraca`. `relacao`: `mesmo_partido`, `federacao`, `outro_partido`, `sem_partido`. `base`: votos do aliado na última eleição, digitados por quem usa. Município fora das UFs da candidatura: `municipio_fora_da_campanha` |
+| `aliado_tirar(p_acesso, p_aliado)` | `simular` com edição | `id`, `removido`. Nada se apaga: o aliado ganha `removido_em` |
+| `cenario_listar(p_acesso)` | `simular` | [`id`, `tipo`, `nome`, `parametros`, `criado_em`, `mudado_em`] |
+| `cenario_gravar(p_acesso, p_dados {id, tipo, nome, parametros})` | `simular` com edição | `id`. As entradas passam pela conta antes de gravar: cenário fora da regra não grava (`cenario_invalido`) |
+| `cenario_tirar(p_acesso, p_cenario)` | `simular` com edição | `id`, `removido` |
+| `cenario_calcular(p_acesso, p_dados)` | `simular` | a conta do cenário (seção 8.6), sem gravar. Entrada: `{tipo, parametros}` ou `{cenario: id}` de um cenário gravado (a saída ganha `cenario` e `nome`) |
 | `historico_listar(p_acesso, p_filtro {acao, alvo_tipo, desde, ate}, p_pagina)` | Acesso total | `total`, `pagina`, `por_pagina`, `linhas` |
 | `titular_listar(p_acesso)` | Acesso total da campanha | `total`, `linhas` [`pedido`, `tipo`, `pessoa_id`, `nome` (com `ver_dados`), `pedido_em`, `prazo_em`, `vencido`]: os pedidos sem atendimento, do prazo mais curto ao mais longo. Grava no histórico |
 | `titular_atender(p_acesso, p_pedido)` | Acesso total da campanha com edição | `pedido`, `tipo`, `atendido_em`. `excluir` anonimiza a pessoa (seção 8.1). Grava no histórico |
@@ -257,7 +285,22 @@ Administrador da plataforma: conta em `plataforma_admin`. Vê os números e o hi
 | `plataforma_senha_nova(p_conta)` | `conta`, `senha_inicial`. Encerra as sessões da conta |
 | `plataforma_admin_incluir(p_nome, p_email)` | `conta`, `conta_nova`, `senha_inicial` |
 | `plataforma_admin_tirar(p_conta)` | `conta`, `administradores`. O último não sai (`ultimo_administrador`) |
-| `plataforma_historico(p_filtro, p_pagina)` | `total`, `pagina`, `por_pagina` (50), `linhas` [`quando`, `quem` (e-mail da conta), `campanha_id`, `organizacao_id`, `acao`, `alvo_tipo`, `alvo_id`, `detalhe`]. Filtro: `acao`, `alvo_tipo`, `campanha`, `organizacao`, `conta`, `desde`, `ate` |
+| `plataforma_historico(p_filtro, p_pagina)` | `total`, `pagina`, `por_pagina` (50), `linhas` [`quando`, `quem` (e-mail da conta), `campanha_id`, `organizacao_id`, `acao`, `alvo_tipo`, `completo`, `alvo_id`, `detalhe`]. Filtro: `acao`, `alvo_tipo`, `campanha`, `organizacao`, `conta`, `desde`, `ate`. Desde a versão 4 (D16), `alvo_id` e `detalhe` só saem com `completo` = verdadeiro: linha sem campanha e sem organização (da própria plataforma), ou linha de campanha ou organização onde a conta da plataforma é membro ativo (inclusive pela organização da candidatura, com perfil diferente de "Organização (só números)"). Nas outras, a linha sai sem os 2 campos |
+
+### 8.6 Simular votos (versão 4)
+
+A conta é a do protótipo (`app/js/telas2.js`: `CIC.distribuir`, `cenQuociente`, `cenAliancas`, `cenDobradinha`, `cenMeta`), passada para o banco em ponto flutuante. O arredondamento segue o `Math.round` do JavaScript (metade para cima). Empate na maior média fica com a 1ª lista, como no protótipo. A prova 14 compara 26 cenários de quociente, 3 de alianças, 7 de dobradinha e 4 de meta com a cópia da regra em JavaScript.
+
+O banco não tem votos de eleição, eleitorado nem votos de referência por município. Esses números entram digitados por quem usa, nos `parametros`, e a saída nunca inventa o que falta.
+
+| Tipo | `parametros` | Saída |
+|---|---|---|
+| `quociente` | `vagas` (1 ou mais), `nossa` (posição da nossa lista), `listas` [{`nome`, `votos`}] (votos digitados) | `vagas`, `validos`, `quociente`, `corte_sobras` (80% do quociente, para cima), `nossa`, `nossa_cadeiras`, `proxima_cadeira`, `falta_proxima` (votos a mais para a próxima cadeira, ou nulo), `listas` [{`nome`, `votos`, `parte`, `pelo_quociente`, `pelas_sobras`, `cadeiras`, `abaixo_80`}] |
+| `aliancas` | `taxas` {`forte`, `media`, `fraca`} em % (padrão 25, 15 e 5). Os aliados vêm de `aliado_listar` | `total_esperado`, `aliados_fortes`, `base_somada`, `aliados` (com `esperado`), `por_regiao` [{`regiao_id`, `nome`, `valor`}] (regiões do nível 0, sem as de valor 0) |
+| `dobradinha` | `transferencia` em % (padrão 20), `parceiro` (nome), `municipios` [{`cod`, `nossos`, `parceiro`, `eleitores` (opcional)}] | `base_comum` (%), `correlacao` (nula se algum município vier sem eleitorado), `ganho`, `municipios_top` (10), `por_regiao` |
+| `meta` | `votos`, `votos_por_contato` (padrão 3), `contatos_por_lideranca` (padrão 40), `referencia` [{`cod`, `votos`}] (opcional, digitada) | `contatos_necessarios`, `liderancas_necessarias`, `contatos_hoje` (pessoas na rede, sem o candidato), `liderancas_hoje`, `referencia_informada`, `por_regiao` [{`regiao_id`, `meta`, `contatos_meta`, `contatos_hoje`, `falta`, `liderancas_meta`, `liderancas_hoje`, `filtro`}]. Sem referência, `meta` por região sai nula |
+
+Os números de hoje (`contatos_hoje`, `liderancas_hoje`) saem da conta única, com o `filtro` que abre a lista. As chaves de saída não usam a palavra partido: na Frente, a tela mostra "listas".
 
 ## 9. Números (registro em `metrica`)
 
@@ -301,21 +344,40 @@ node rodar.mjs
 | Formato (nome, celular, e-mail, CPF, CEP, 9 redes, slug) | `t2_formato.mjs` | 116 |
 | Unicidade por campanha e funções públicas | `t3_unicidade_publicas.mjs` | 33 |
 | Permissão | `t4_permissao.mjs` | 77 |
-| Frente sem partido (inclui as saídas do pedido do titular e da organização que abre a candidatura) | `t5_frente.mjs` | 95 |
+| Frente sem partido (inclui as saídas do pedido do titular, da organização que abre a candidatura e as 46 saídas novas da versão 4) | `t5_frente.mjs` | 142 |
 | Números iguais à lista e ao SQL direto (inclui `pedidos_abertos`) | `t6_numeros.mjs` | 92 |
 | Rede em 6 níveis e troca de indicador | `t7_rede.mjs` | 26 |
-| Medição e planos; `entrar` e `conta_atual()` com 50.000 sessões | `t8_medicao.mjs` | tempos e 3 casos |
+| Medição e planos; filtros novos; antes e depois da versão 4 no mesmo processo; `entrar` e `conta_atual()` com 50.000 sessões | `t8_medicao.mjs` | tempos e 9 casos |
 | Celular já cadastrado e pedido do titular | `t9_titular.mjs` | 56 |
 | Países (E.164) e partidos do TSE | `t10_referencia.mjs` | 20 |
 | Login, sessão, bloqueio, regra da senha, senha inicial (1.000 sorteios) | `t11_login.mjs` | 68 |
 | Permissão com o login próprio, organização, plataforma | `t12_contas_permissao.mjs` | 87 |
-| Ida e volta das 6 novas a partir do estado de produção | `t13_producao.mjs` | 18 |
+| Ida e volta das 6 da versão 3 a partir do estado de produção da versão 2 | `t13_producao.mjs` | 18 |
+| Números das telas da versão 4 iguais à lista e a uma 2ª conta em JavaScript; Simular votos igual ao protótipo | `t14_telas_numeros.mjs` | 212 |
+| Permissão das 14 funções novas, organização pela seção 8.3, `plataforma_historico`, planilhas sem senha | `t15_telas_permissao.mjs` | 82 |
+| Ida e volta das 6 da versão 4 a partir do estado de produção, conferido por md5 | `t16_producao_a4.mjs` | 21 |
+
+Total: 16 provas, 1.065 casos (versão 3: 13 provas, 697 casos).
 
 O PGlite simula o mínimo do Supabase: schema `extensions`, papéis `anon`, `authenticated` e `service_role`, `auth.users` e `auth.uid()` (as 13 primeiras migrações citam `auth.users`, como em produção), cabeçalhos em `request.headers` e `vault.decrypted_secrets` com uma chave de teste. A sessão de teste é gravada direto em `multiplica.sessao`, só pelo hash, e o token vai no cabeçalho `x-multiplica-sessao`.
 
 Medição local (PGlite, 06/12/2026): `conta_atual()` custa 0,153 ms por chamada com 50.004 sessões, pelo índice `sessao_pkey`; `entrar` com a senha certa custa 101,5 ms (mediana de 7), quase todo no bcrypt.
 
-## 12. Códigos de erro novos na versão 3
+## 12. Códigos de erro novos na versão 4
+
+| Código | Onde | Quando |
+|---|---|---|
+| `filtro_invalido` (amplia) | `pessoas_listar`, `planilha` | `entrada_de` ou `entrada_ate` fora de AAAA-MM-DD; `sub_rede_de` que não é id |
+| `link_vencido`, `link_de_pessoa_removida` | `link_reativar` | o link passou da validade; a dona do link saiu da rede |
+| `alvo_invalido`, `meta_invalida`, `meta_nao_existe` | `meta_gravar`, `meta_tirar` | alvo fora da lista ou de outra campanha; pessoas ou data fora da regra; meta que não existe na campanha |
+| `campo_nao_editavel` | `campanha_ajustar`, `gasto_mudar` | partido, cargo, UF, número, município ou outra chave fora da lista; no gasto, chave diferente de `valor_combinado` e `tipo_gasto` |
+| `campos_invalidos`, `texto_invalido`, `texto_longo`, `situacao_invalida` | `campanha_ajustar` | campo opcional fora da lista; texto com `<`, `>` ou controle; mais de 140 caracteres; situação diferente de `ativa` e `suspensa` |
+| `aliado_nao_existe`, `municipio_fora_da_campanha` | `aliado_gravar`, `aliado_tirar` | aliado que não existe na campanha; município fora das UFs da candidatura |
+| `cenario_nao_existe`, `cenario_invalido` | `cenario_*` | cenário que não existe na campanha; entrada fora da regra da conta |
+| `gasto_ja_aprovado`, `combinado_abaixo_do_pago`, `valor_invalido`, `tipo_gasto_invalido` | `gasto_mudar` | gasto aprovado; combinado menor que o pago; valor negativo ou inválido; tipo fora da lista |
+| `planilha_invalida` | `planilha` | tipo de planilha fora da lista do contexto |
+
+### 12.0 Códigos de erro novos na versão 3
 
 | Código | Onde | Quando |
 |---|---|---|
@@ -363,4 +425,5 @@ Medição local (PGlite, 06/12/2026): `conta_atual()` custa 0,153 ms por chamada
 | 1 | 06/12/2026 | Bruno-LSO | Criação: 13 migrações, cargas, exemplo, 8 provas |
 | 2 | 06/12/2026 | Bruno-LSO | Celular repetido só devolve o link com o primeiro nome; pedido do titular (`pedido_titular`, `titular_pedir`, `titular_listar`, `titular_atender`, número `pedidos_abertos`); celular de outro país pela regra E.164, sem `digitos_min` e `digitos_max`; carga de 30 partidos do arquivo de candidaturas de 2026 do TSE; provas 9 e 10. Migrações mudadas no lugar, antes da 1ª aplicação |
 | 3 | 06/12/2026 | Bruno-LSO | Login próprio (`conta`, `sessao`, `entrar`, `sair`, cabeçalho `x-multiplica-sessao`), sem `auth.uid()`; senha inicial de 4 palavras (carga `0400`); organização vê e edita tudo das candidaturas dela (seção 8.3); plataforma (D16); correção de `no_escopo`; migrações 14 a 19 só de acréscimo, com volta; provas 11, 12 e 13 |
+| 4 | 06/12/2026 | Bruno-LSO | Funções das telas da onda D, migrações 20 a 25 só de acréscimo, com volta: filtros por dia, link e sub-rede; `fonte` sem a própria fonte; `novos_14d` em `rede_abrir`; `link_listar` pela conta única e `link_reativar`; metas; ajustes da candidatura e texto do convite; Simular votos (aliados, cenários, `cenario_calcular`); `gasto_listar` com saldo e totais e `gasto_mudar`; planilhas de lideranças, equipe e histórico; `plataforma_historico` sem detalhe onde a plataforma não é membro. Correção do texto da sessão guardada (seção 5). Provas 14, 15 e 16; provas 5 e 8 ampliadas |
 
