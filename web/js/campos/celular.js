@@ -1,5 +1,5 @@
 /* web/js/campos/celular.js
-   CampoCelular: país (sigla, nome e DDI; Brasil já escolhido) e número.
+   CampoCelular: país (nome e DDI, como "Brasil +55"; Brasil já escolhido) e número.
    Brasil: máscara (19) 9 9999-9999, DDD conferido na lista de 67, exige o 9. Mostra o erro na hora.
    Grava em E.164: +5519991234567. */
 import { montarCampo } from './campo.js';
@@ -11,7 +11,7 @@ export function CampoCelular({ listas, rotulo = 'Celular com WhatsApp' }) {
   const linha = document.createElement('div');
   linha.className = 'linha-campos';
   const paises = listas.paises; // já vêm na ordem do banco, Brasil primeiro
-  linha.innerHTML = `<select class="estreito" aria-label="País do celular">${paises.map((p) => `<option value="${p.iso2}" ${p.iso2 === 'BR' ? 'selected' : ''}>${esc(p.iso2)} ${esc(p.nome)} +${esc(p.ddi)}</option>`).join('')}</select><input class="cresce" type="tel" inputmode="tel" autocomplete="tel-national">`;
+  linha.innerHTML = `<select class="estreito" aria-label="País do celular">${paises.map((p) => `<option value="${p.iso2}" ${p.iso2 === 'BR' ? 'selected' : ''}>${esc(p.nome)} +${esc(p.ddi)}</option>`).join('')}</select><input class="cresce" type="tel" inputmode="tel" autocomplete="tel-national">`;
   const pais = linha.querySelector('select'), input = linha.querySelector('input');
   c.ligar(input);
   c.el.querySelector('label').after(linha);

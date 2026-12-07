@@ -108,12 +108,18 @@ function passo2(conv, listas) {
   // A autorização para a organização saiu: quem vê o cadastro fica escrito antes do botão.
   const termos = (conv.termos || []).filter((t) => t.tipo !== 'organizacao');
   const cons = html('<fieldset class="consentimentos"><legend>Autorizações</legend></fieldset>');
+  // "Ler o texto" fica na mesma linha da autorização, logo depois dela
   for (const t of termos) {
-    cons.append(html(`<label class="caixa"><input type="checkbox" name="cons-${esc(t.tipo)}"><span>${esc(t.tipo === 'cadastro' ? 'Autorizo guardar o meu cadastro para a rede de apoio.' : 'Autorizo receber mensagens da campanha no meu celular.')}${t.obrigatorio ? ' <span class="opc">(obrigatório)</span>' : ''}</span></label>`));
-    const ler = html('<button type="button" class="bt link ler">Ler o texto</button>');
-    ler.addEventListener('click', () => abrirJanela({ titulo: t.tipo === 'cadastro' ? 'Texto da autorização do cadastro' : 'Texto da autorização de mensagens', estreita: true,
-      conteudo: `<div class="texto"><p>${esc(t.texto)}</p><p class="t-legenda">Versão ${esc(t.versao)}.</p></div>`, origem: ler }));
-    cons.append(ler);
+    const id = `cons-${esc(t.tipo)}`;
+    // o botão fica dentro do rótulo, mas o nome da caixa é só o texto da autorização
+    const linha = html(`<label class="caixa autorizacao"><input type="checkbox" name="${id}" aria-labelledby="${id}-t"><span><span id="${id}-t">${esc(t.tipo === 'cadastro' ? 'Autorizo guardar o meu cadastro para a rede de apoio.' : 'Autorizo receber mensagens da campanha no meu celular.')}${t.obrigatorio ? ' <span class="opc">(obrigatório)</span>' : ''}</span> <button type="button" class="bt link ler">Ler o texto</button></span></label>`);
+    const ler = linha.querySelector('.ler');
+    ler.addEventListener('click', (e) => {
+      e.preventDefault(); // não marca a caixa
+      abrirJanela({ titulo: t.tipo === 'cadastro' ? 'Texto da autorização do cadastro' : 'Texto da autorização de mensagens', estreita: true,
+        conteudo: `<div class="texto"><p>${esc(t.texto)}</p><p class="t-legenda">Versão ${esc(t.versao)}.</p></div>`, origem: ler });
+    });
+    cons.append(linha);
   }
   const quemVe = html(`<p class="quem-ve">${esc(textoQuemVe(conv))}</p>`);
   const erro = html('<p class="erro-form" role="alert"></p>');
@@ -170,7 +176,7 @@ function passo3(conv, r, nome) {
   const texto = r.repetido ? 'Este celular já está na rede. O seu link continua o mesmo.' : 'Mande o seu link para quem você conhece. Quem entrar por ele fica na sua rede.';
   const bloco = html(`<section class="link-proprio">
       <p class="link-caixa" id="meu-link">${linkHtml(url)}</p>
-      <div class="acoes"><a class="bt marca-bt" href="https://wa.me/?text=${encodeURIComponent(`${textoConvite(conv)} ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a><button type="button" class="bt sec" data-copiar>Copiar link</button></div>
+      <div class="acoes"><a class="bt" href="https://wa.me/?text=${encodeURIComponent(`${textoConvite(conv)} ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a><button type="button" class="bt sec" data-copiar>Copiar link</button></div>
       <div class="qr" aria-busy="true"></div></section>`);
   bloco.querySelector('[data-copiar]').addEventListener('click', async (e) => {
     const b = e.currentTarget;

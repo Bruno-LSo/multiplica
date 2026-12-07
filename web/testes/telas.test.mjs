@@ -2,6 +2,7 @@
 // Regras puras das telas da onda C: faixas e taxa do mapa, medida do cartão, regra da senha, filtros e rótulos de
 // contato iguais aos do banco, link que quebra só depois de barra e hífen, e os textos do "?" no estilo da casa.
 // Uso: node --test web/testes/
+import { FILTROS_A4 } from './pendentes-a4.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -61,7 +62,9 @@ test('cartão: a medida some quando repete o rótulo', () => {
   assert.equal(medidaVisivel('Lideranças', 'liderancas', 18), '');
   assert.equal(medidaVisivel('lideranças', 'liderancas', 2), '');
   assert.equal(medidaVisivel('Lideranças', 'pessoas', 18), 'pessoas');
-  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 1), 'município');
+  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 1), '');
+  assert.equal(medidaVisivel('Pessoas na rede', 'pessoas', 161), '');
+  assert.equal(medidaVisivel('Celular confirmado', 'pessoas', 40), 'pessoas');
   assert.equal(textoMedida('pedidos', 1), 'pedido');
 });
 
@@ -85,7 +88,7 @@ test('contato feito: tipos e resultados iguais aos que pessoa_acao aceita', () =
 });
 
 test('filtros: todo campo da tela existe no filtro do banco', () => {
-  const doBanco = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha'];
+  const doBanco = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', ...FILTROS_A4];
   for (const c of CAMPOS) assert.ok(doBanco.includes(c.campo), c.campo);
   const f = { municipio: '3509502', situacao: 'pendente', texto: ' Ana ' };
   assert.deepEqual(doEndereco(paraEndereco(f)), { municipio: '3509502', situacao: 'pendente', texto: 'Ana' });
@@ -111,8 +114,10 @@ test('ajuda: o que é, como usar e exemplo, no estilo da casa', () => {
   }
 });
 
-test('ficha: celular gravado aparece com DDD e hífen', () => {
-  assert.equal(celularVisivel('+5519909321030'), '+55 (19) 9 0932-1030');
+test('ficha: celular do Brasil com DDD e hífen, de outro país no formato internacional', () => {
+  assert.equal(celularVisivel('+5519909321030'), '(19) 90932-1030');
+  assert.equal(celularVisivel('+351912345678', [{ ddi: '55' }, { ddi: '351' }, { ddi: '1' }]), '+351 912345678');
+  assert.equal(celularVisivel('+12025550123', [{ ddi: '1' }, { ddi: '351' }]), '+1 2025550123');
   assert.equal(celularVisivel('+351912345678'), '+351912345678');
   assert.equal(celularVisivel(''), '');
 });

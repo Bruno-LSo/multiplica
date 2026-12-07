@@ -62,10 +62,13 @@ export function mascaraCelular(paisIso, entrada) {
   return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
 }
 
-// Celular gravado (+5519...) como a pessoa lê: +55 (19) 9 0932-1030. Outro país fica como veio.
-export function celularVisivel(gravado) {
+// Celular gravado como a pessoa lê. Brasil: (19) 90932-1030. Outro país: +DDI e o número, com o DDI da lista de países.
+export function celularVisivel(gravado, paises = []) {
   const t = String(gravado || '');
-  return /^\+55\d{11}$/.test(t) ? `+55 ${mascaraCelular('BR', t.slice(3))}` : t;
+  if (/^\+55\d{11}$/.test(t)) return `(${t.slice(3, 5)}) ${t.slice(5, 10)}-${t.slice(10)}`;
+  if (!/^\+\d{5,15}$/.test(t)) return t;
+  const ddi = paises.map((p) => String(p.ddi)).filter((d) => t.startsWith('+' + d)).sort((a, b) => b.length - a.length)[0];
+  return ddi ? `+${ddi} ${t.slice(ddi.length + 1)}` : t;
 }
 
 /* ---------- e-mail ---------- */

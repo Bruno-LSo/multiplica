@@ -22,9 +22,16 @@ export const NOME_MEDIDA = {
   campanhas: ['candidatura', 'candidaturas'],
 };
 export const textoMedida = (medida, n) => (NOME_MEDIDA[medida] || [medida, medida])[n === 1 ? 0 : 1];
-const igual = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+// palavras que já dizem a medida no rótulo ("Pessoas na rede", "Cidades com pessoas")
+const DIZ_A_MEDIDA = { pessoas: ['pessoa', 'pessoas'], 'municípios': ['municipio', 'municipios', 'cidade', 'cidades'],
+  liderancas: ['lideranca', 'liderancas'], pedidos: ['pedido', 'pedidos'], campanhas: ['candidatura', 'candidaturas'] };
+const palavras = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
 // a medida aparece só quando diz algo que o rótulo ainda não disse
-export const medidaVisivel = (rotulo, medida, n) => { const m = textoMedida(medida, n); return igual(m, rotulo) ? '' : m; };
+export const medidaVisivel = (rotulo, medida, n) => {
+  const m = textoMedida(medida, n);
+  const diz = DIZ_A_MEDIDA[medida] || palavras(m);
+  return palavras(rotulo).some((p) => diz.includes(p)) ? '' : m;
+};
 
 export function contar(alvo, valor, duracao = 600) {
   if (semMovimento() || valor === 0) { alvo.textContent = fNum.format(valor); return; }

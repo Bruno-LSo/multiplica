@@ -28,7 +28,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
 .consentimentos legend { font-weight: 600; padding: 0; margin-bottom: var(--espaco-1); }
 .consentimentos .caixa { padding: 4px 0; min-height: var(--alvo); }
-.consentimentos .ler { margin-left: 34px; justify-self: start; }
+.consentimentos .ler { display: inline-flex; vertical-align: middle; padding: 0 2px; min-width: 0; }
 .erro-form { color: var(--critico); min-height: 0; }
 .link-proprio { display: grid; gap: var(--espaco-3); }
 .link-caixa { font: 600 15px/1.4 var(--mono); padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--multiplica-suave); color: var(--tinta); }
@@ -160,7 +160,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .linha-abrir:hover { color: var(--multiplica); }
 .caminho ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--espaco-1); }
 .caminho li { display: inline-flex; align-items: center; gap: var(--espaco-1); min-width: 0; overflow-wrap: anywhere; }
-.caminho li + li::before { content: "/"; color: var(--tinta-3); }
+.caminho li:not(:last-child)::after { content: "/"; color: var(--tinta-3); }
 .caminho li[aria-current] { min-height: var(--alvo); }
 .arvore-caixa { display: grid; gap: var(--espaco-3); min-width: 0; }
 .no-aberto { display: grid; gap: var(--espaco-3); }
@@ -193,7 +193,8 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .ficha-bloco a { color: var(--multiplica); overflow-wrap: anywhere; text-align: right; }
 .trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--espaco-1); }
 .trilha li { display: inline-flex; align-items: center; gap: var(--espaco-1); }
-.trilha li + li::before { content: "/"; color: var(--tinta-3); }
+/* a quebra vem depois da barra: a barra fica no fim do nome de cima, nunca no começo da linha */
+.trilha li:not(:last-child)::after { content: "/"; color: var(--tinta-3); }
 .escolha-pessoa li > span { min-width: 0; overflow-wrap: anywhere; }
 .lista-pontos { display: grid; gap: var(--espaco-1); padding-left: var(--espaco-4); list-style: disc; }
 .bt.perigo { background: var(--critico); color: var(--fundo); }
@@ -262,3 +263,5 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 
 /* o slug vai inteiro para a linha de baixo e quebra só depois de cada hífen */
 .slug { display: inline-block; max-width: 100%; }
+.crescimento .barra-dia:not(.zero) { cursor: pointer; }
+.crescimento .barra-dia:not(.zero):hover { background: var(--multiplica); }

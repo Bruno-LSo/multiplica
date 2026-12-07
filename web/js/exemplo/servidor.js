@@ -82,6 +82,8 @@ function municipiosDaRegiao(id) {
 function eLideranca(p) {
   return p.papel !== 'candidato' && (p.papel === 'lideranca' || diretasDe(p.id) >= 3);
 }
+// dia no fuso de São Paulo, como o banco (dia_br)
+const diaBr = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 function filtradas(campanha, raiz, eu, f = {}) {
   const chave = f.chave || 'rede_total';
   const reg = f.regiao ? municipiosDaRegiao(f.regiao) : null;
@@ -95,6 +97,8 @@ function filtradas(campanha, raiz, eu, f = {}) {
     && (!f.papel || p.papel === f.papel) && (!f.situacao || p.situacao === f.situacao)
     && (!f.fonte || p.fonte_inicial === f.fonte) && (!f.indicado_por || p.indicado_por === f.indicado_por)
     && (!f.link || p.link_slug === f.link) && (!f.rede || p.redes.some((r) => r.rede === f.rede))
+    && (!f.entrada_de || diaBr(t(p.entrada_em)) >= f.entrada_de) && (!f.entrada_ate || diaBr(t(p.entrada_em)) <= f.entrada_ate)
+    && (!f.sub_rede_de || p.acima.includes(f.sub_rede_de))
     && (!texto || semAcento(p.nome).toLowerCase().includes(texto) || (dig.length >= 4 && (p.celular || '').includes(dig)))
     && ({
       rede_total: true, cidades: true,
@@ -109,11 +113,12 @@ function filtradas(campanha, raiz, eu, f = {}) {
     }[chave] ?? false));
 }
 function validarFiltro(f = {}) {
-  const ok = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha'];
+  const ok = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', 'entrada_de', 'entrada_ate', 'sub_rede_de'];
   for (const k of Object.keys(f)) if (!ok.includes(k)) erro('filtro_invalido', `Filtro desconhecido: ${k}.`);
   const m = f.chave && B.metricas.find((x) => x.chave === f.chave);
   if (f.chave && !m) erro('chave_invalida');
   if (m?.lista === 'pedidos') erro('chave_de_outra_lista');
+  for (const k of ['entrada_de', 'entrada_ate']) if (f[k] && !/^\d{4}-\d{2}-\d{2}$/.test(f[k])) erro('filtro_invalido', 'Data inválida no filtro. Use AAAA-MM-DD.');
   return f;
 }
 function valor(campanha, raiz, eu, chave, extra = {}) {
@@ -283,7 +288,6 @@ const comSessao = {
     if (v('novos_7d') > 0) acoes.push({ texto: `Dê boas-vindas a ${v('novos_7d')} ${pl(v('novos_7d'), 'pessoa', 'pessoas')} que ${pl(v('novos_7d'), 'entrou', 'entraram')} em 7 dias.`, chave: 'novos_7d', valor: v('novos_7d') });
     const todas = filtradas(c.campanha_id, c.raiz, c.eu, {});
     const hoje = new Date(new Date(AGORA).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
-    const diaBr = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
     const crescimento = Array.from({ length: 30 }, (_, i) => {
       const dia = diaBr(hoje.getTime() - (29 - i) * DIA + 3 * 3600000);
       return { dia, entradas: todas.filter((p) => diaBr(t(p.entrada_em)) === dia).length };
@@ -353,6 +357,7 @@ const comSessao = {
     const p = alvo === c.eu ? B.porId.get(alvo) : escopo(c, alvo);
     return { pessoa: pessoaJson(p, c.ver), meu_link: linkPessoal(p.id),
       numeros: { rede: sub(p), diretas: diretasDe(p.id), novos_7d: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em && t(d.entrada_em) >= AGORA - 7 * DIA).length,
+        novos_14d: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em && t(d.entrada_em) >= AGORA - 14 * DIA).length,
         cidades: new Set(B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em).map((d) => d.municipio_cod)).size },
       diretas: B.pessoas.filter((x) => x.indicado_por === p.id && !x.removido_em).sort((a, b) => t(a.entrada_em) - t(b.entrada_em)).map((x) => ({ ...pessoaJson(x, c.ver), rede: sub(x) })),
       trilha: p.acima.filter((id) => !c.raiz || id === c.raiz || B.porId.get(id).acima.includes(c.raiz)).map((id) => { const a = B.porId.get(id); return JSON.parse(JSON.stringify({ id, nome: c.ver ? a.nome : undefined, nivel: a.nivel })); }) };
@@ -411,8 +416,10 @@ const comSessao = {
     return B.links.filter((l) => l.campanha_id === c.campanha_id && ((c.tipo === 'acesso_total' && l.tipo !== 'pessoal') || (c.eu && l.dono_pessoa === c.eu)))
       .sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || t(a.criado_em) - t(b.criado_em))
       .map((l) => JSON.parse(JSON.stringify({ slug: l.slug, tipo: l.tipo, rotulo: l.rotulo, ativo: l.ativo, validade: l.validade, dono: l.dono_pessoa,
-        dono_nome: c.ver ? B.porId.get(l.dono_pessoa)?.nome : undefined, perfil: l.perfil, visitas: soma(l.slug, 'visitas'), cadastros: soma(l.slug, 'cadastros'),
-        dias: B.link_dia.filter((d) => d.slug === l.slug && d.dia >= desde).map(({ dia, visitas, cadastros }) => ({ dia, visitas, cadastros })) })));
+        dono_nome: c.ver ? B.porId.get(l.dono_pessoa)?.nome : undefined, perfil: l.perfil, vencido: !!l.validade && t(l.validade) < AGORA,
+        visitas: soma(l.slug, 'visitas'), cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug }), filtro: { link: l.slug },
+        dias: B.link_dia.filter((d) => d.slug === l.slug && d.dia >= desde).map(({ dia, visitas }) => ({ dia, visitas,
+          cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug, entrada_de: dia, entrada_ate: dia }), filtro: { link: l.slug, entrada_de: dia, entrada_ate: dia } })) })));
   },
   slug_livre({ p_slug }, token) {
     contaDe(token);
@@ -442,6 +449,14 @@ const comSessao = {
     const l = linkDe(String(p_slug || '').trim().toLowerCase());
     if (!l || l.campanha_id !== c.campanha_id || (c.tipo !== 'acesso_total' && l.dono_pessoa !== c.eu)) erro('fora_do_escopo', 'Este link não está na sua área.');
     l.ativo = false;
+    return null;
+  },
+  link_reativar({ p_acesso, p_slug }, token) {
+    const c = contexto(token, p_acesso);
+    const l = linkDe(String(p_slug || '').trim().toLowerCase());
+    if (!l || l.campanha_id !== c.campanha_id || (c.tipo !== 'acesso_total' && l.dono_pessoa !== c.eu)) erro('fora_do_escopo', 'Este link não está na sua área.');
+    if (l.validade && t(l.validade) < AGORA) erro('link_vencido', 'Este link venceu e não volta a valer. Crie um link novo.');
+    l.ativo = true;
     return null;
   },
   perfil_listar({ p_acesso }, token) {

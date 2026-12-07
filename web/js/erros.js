@@ -135,6 +135,20 @@ export const MENSAGENS = {
   campanha_uf_municipio: 'A cidade fica fora do estado da candidatura.',
   campanha_uf_unica: 'Este cargo pede 1 estado só.',
   auditoria_so_inclusao: 'O histórico só aceita registro novo.',
+  palavras_ausentes: 'A senha inicial não pode ser criada agora. Avise o suporte.',
+  email_obrigatorio: 'Informe o e-mail da pessoa.',
+  conta_em_outro_lugar: 'Esta conta tem acesso em outro lugar. Peça a senha nova à administração da plataforma.',
+  tipo_indisponivel: 'A organização da candidatura vê o cadastro, como diz o convite. Para sair, peça a exclusão do cadastro.',
+  plataforma_ja_iniciada: 'A plataforma já tem administrador. Peça a inclusão a ele.',
+  partido_invalido: 'Escolha o partido na lista.',
+  organizacao_nao_existe: 'Esta organização não existe.',
+  campanha_nao_existe: 'Esta candidatura não existe.',
+  alvo_nao_existe: 'Escolha uma organização ou uma candidatura.',
+  acesso_nao_existe: 'Este acesso não existe.',
+  conta_nao_existe: 'Esta conta não existe.',
+  ja_administrador: 'Esta conta já administra a plataforma.',
+  nao_e_administrador: 'Esta conta não administra a plataforma.',
+  ultimo_administrador: 'A plataforma precisa de 1 administrador ou mais. Inclua outro antes de tirar este.',
 };
 
 export const GERAL = 'Não foi possível concluir agora. Tente de novo.';

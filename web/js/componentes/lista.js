@@ -8,6 +8,7 @@
    medida: [singular, plural]. conta: 'linhas' ou 'soma' (lista de cidades com a soma de pessoas).
    inicial: filtros que já chegam ligados (do endereço). aoMudar(filtros): avisa a tela para guardar no endereço.
    aoAbrir(linha, botao): o nome vira botão que abre a ficha. rotuloFiltro(campo, valor): texto do filtro ativo.
+   Os filtros que não cabem na largura ficam atrás de "Mais filtros", com a contagem dos ativos.
    O elemento devolvido tem recarregar(), para depois de gravar uma ação. */
 import { esc, fNum, html, novoId, anunciar } from '../util.js';
 import { Estado } from './estado.js';
@@ -24,11 +25,43 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   for (const f of filtros) {
     caixaFiltros.append(html(`<div class="campo"><label for="${id}-${f.campo}">${esc(f.nome)}</label><select id="${id}-${f.campo}" data-campo="${f.campo}"><option value="">${esc(f.todos || 'Todas')}</option>${f.opcoes.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`));
   }
+  const maisBt = html(`<button type="button" class="bt sec mais-filtros-bt" aria-expanded="false" aria-controls="${id}-mais" hidden>Mais filtros</button>`);
+  const maisCaixa = html(`<div class="filtros filtros-mais" id="${id}-mais" hidden></div>`);
+  caixaFiltros.append(maisBt);
+  maisBt.addEventListener('click', () => { const abrir = maisCaixa.hidden; maisCaixa.hidden = !abrir; maisBt.setAttribute('aria-expanded', String(abrir)); });
+  // mesmo evento de mudança para os filtros que estão atrás de "Mais filtros"
+  maisCaixa.addEventListener('change', (e) => { if (e.target.dataset.campo) mudarFiltro(e.target.dataset.campo, e.target.value); });
   const chips = html('<div class="chips" aria-label="Filtros ativos"></div>');
   const corpo = html('<div class="lista-corpo"></div>');
   const barra = html('<div class="barra-acao" hidden><span class="quantas" aria-live="polite"></span></div>');
   const paginas = html(`<nav class="paginas" aria-label="Páginas"><button type="button" class="bt sec" data-p="-1">Anterior</button><span class="t-legenda"></span><button type="button" class="bt sec" data-p="1">Próxima</button></nav>`);
-  raiz.append(resumo, caixaFiltros, chips, corpo, barra, paginas);
+  raiz.append(resumo, caixaFiltros, maisCaixa, chips, corpo, barra, paginas);
+
+  // põe na linha os filtros que cabem; o resto vai para "Mais filtros"
+  const camposSelect = () => [...caixaFiltros.querySelectorAll('.campo:has(select)'), ...maisCaixa.querySelectorAll('.campo')];
+  const contarMais = () => {
+    const n = [...maisCaixa.querySelectorAll('select')].filter((x) => x.value).length;
+    maisBt.textContent = n ? `Mais filtros: ${n} ${n === 1 ? 'ativo' : 'ativos'}` : 'Mais filtros';
+  };
+  function arrumar() {
+    if (!raiz.isConnected || !raiz.offsetWidth) return;
+    const todos = camposSelect();
+    for (const c of todos) caixaFiltros.insertBefore(c, maisBt);
+    maisBt.hidden = true;
+    const primeiro = caixaFiltros.firstElementChild;
+    const quebrou = (el) => el.offsetTop > primeiro.offsetTop + 4;
+    if (todos.some(quebrou)) {
+      maisBt.hidden = false;
+      const naLinha = [...todos];
+      while (naLinha.length && (quebrou(maisBt) || naLinha.some(quebrou))) maisCaixa.prepend(naLinha.pop());
+    }
+    if (!maisCaixa.children.length) { maisCaixa.hidden = true; maisBt.setAttribute('aria-expanded', 'false'); }
+    contarMais();
+  }
+  let largura = 0;
+  if (filtros.length && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== largura) { largura = w; requestAnimationFrame(arrumar); } }).observe(raiz);
+  }
 
   for (const a of acoes) {
     const b = html(`<button type="button" class="bt">${esc(a.rotulo)}</button>`);
@@ -53,14 +86,16 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   function mudarFiltro(campo, valor) {
     if (valor) st.extra[campo] = valor; else delete st.extra[campo];
     st.pagina = 1;
+    contarMais();
     aoMudar?.({ ...st.extra });
     carregar();
   }
   function limparFiltros() {
     st.extra = {};
     busca.value = '';
-    caixaFiltros.querySelectorAll('select').forEach((s) => { s.value = ''; });
+    raiz.querySelectorAll('.filtros select').forEach((s) => { s.value = ''; });
     st.pagina = 1;
+    contarMais();
     aoMudar?.({});
     carregar();
   }
@@ -84,7 +119,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
       const c = html(`<span class="chip">${esc(textoFiltro(campo, valor))}<button type="button" aria-label="Tirar o filtro ${esc(textoFiltro(campo, valor))}">×</button></span>`);
       c.querySelector('button').addEventListener('click', () => {
         if (campo === 'texto') busca.value = '';
-        const sel = caixaFiltros.querySelector(`[data-campo="${campo}"]`);
+        const sel = raiz.querySelector(`.filtros [data-campo="${campo}"]`);
         if (sel) sel.value = '';
         mudarFiltro(campo, '');
       });

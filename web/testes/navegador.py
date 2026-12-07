@@ -74,6 +74,14 @@ def total_da_janela(pg):
     return total, (int(soma.get_attribute("data-soma")) if soma.count() else None)
 
 
+def filtro_da_lista(lista, rotulo):
+    # o filtro pode estar atrás de "Mais filtros": abre antes de usar
+    sel = lista.get_by_label(rotulo, exact=True)
+    if not sel.is_visible():
+        lista.locator(".mais-filtros-bt").click()
+    return sel
+
+
 def fechar_janela(pg):
     pg.locator("dialog.janela[open]").last.get_by_role("button", name="Fechar").click()
     pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
@@ -406,7 +414,7 @@ def teste_inicio_total(b):
         certos += total_da_janela(pg)[0] == esperado
         itens += 1
         fechar_janela(pg)
-    for bt in pg.locator(".linhas-simples .bt").all()[:3]:
+    for bt in pg.locator(".secao", has=pg.locator("h2", has_text="Fontes que mais cresceram")).locator(".linhas-simples .bt").all()[:3]:
         esperado = numero_do_texto(bt.inner_text())
         bt.click()
         obtido = total_da_janela(pg)[0]
@@ -416,6 +424,32 @@ def teste_inicio_total(b):
             print(f"   fonte {bt.inner_text()}: lista {obtido}")
         fechar_janela(pg)
     caso(f"Acesso total: ações e fontes abrem a lista com o total igual ({certos} de {itens})", itens > 0 and certos == itens)
+    # cada dia do crescimento abre quem entrou no dia, com o total igual
+    cresc = pg.locator("figure.crescimento")
+    cresc.locator("summary", has_text="Ver os dias").click()
+    certos, itens = 0, 0
+    for bt in cresc.locator("[data-dia]").all()[:4]:
+        esperado = numero_do_texto(bt.inner_text())
+        bt.click()
+        obtido = total_da_janela(pg)[0]
+        certos += obtido == esperado
+        itens += 1
+        fechar_janela(pg)
+    caso(f"Crescimento: cada dia abre a lista com o total igual ({certos} de {itens})", itens > 0 and certos == itens)
+    barra = cresc.locator(".barra-dia:not(.zero)").last
+    esperado = int(re.search(r": (\d+) entrada", barra.get_attribute("title")).group(1))
+    barra.click()
+    caso("Crescimento: a barra do dia abre a lista com o total igual", total_da_janela(pg)[0] == esperado)
+    # ficha aberta da lista na janela: troca o conteúdo da mesma janela, com "Voltar à lista"
+    d = pg.locator("dialog.janela[open]")
+    nome = d.locator("tbody .linha-abrir").first.inner_text()
+    d.locator("tbody .linha-abrir").first.click()
+    d.locator(".ficha-dados").wait_for()
+    caso("Ficha da lista na janela: 1 janela só, com 'Voltar à lista'", pg.locator("dialog.janela").count() == 1
+         and d.get_by_role("button", name="Voltar à lista").is_visible() and d.locator("h2:visible").inner_text() == nome)
+    d.get_by_role("button", name="Voltar à lista").click()
+    caso("Voltar à lista: a lista volta na mesma janela", d.locator("[data-total]").is_visible() and pg.locator("dialog.janela").count() == 1)
+    fechar_janela(pg)
     pg.locator(".fazer li").first.get_by_role("button").click()
     pg.wait_for_url(re.compile(r"visao=pedidos"))
     esperar_tela(pg)
@@ -477,19 +511,23 @@ def teste_pessoas(b):
     lista.locator("[data-total]").wait_for()
     total = int(lista.locator("[data-total]").get_attribute("data-total"))
     caso("Lista: filtros visíveis (busca, região, cidade, celular, papel, rede social, número)",
-         all(lista.get_by_label(n, exact=True).count() == 1 for n in ("Buscar por nome ou celular", "Região", "Cidade", "Celular", "Papel", "Rede social", "Número")))
+         all(lista.get_by_label(n, exact=True).count() == 1 for n in ("Buscar por nome ou celular", "Região", "Cidade", "Celular", "Papel", "Rede social", "Grupo")))
     caso("Lista: páginas de 50", "Página 1 de" in lista.locator(".paginas").inner_text() and lista.locator("tbody tr").count() == 50)
     lista.get_by_role("button", name="Próxima").click()
     pg.wait_for_function("document.querySelector('.conteudo .paginas span').textContent.startsWith('Página 2')")
     caso("Lista: Próxima leva à página 2", True)
-    lista.get_by_label("Cidade", exact=True).select_option(label="Campinas - SP")
+    caso("Lista: filtros que não cabem ficam atrás de 'Mais filtros'", lista.locator(".mais-filtros-bt").is_visible() and lista.locator(".filtros-mais .campo").count() > 0)
+    filtro_da_lista(lista, "Cidade").select_option(label="Campinas - SP")
     pg.wait_for_function(r"/de \d/.test(document.querySelector('.conteudo .lista-resumo').innerText)")
     caso("Lista: filtro de cidade vai para o endereço", "cidade=3509502" in pg.url, pg.url)
     caso("Lista: chip da cidade", "Cidade: Campinas - SP" in lista.locator(".chips").inner_text())
-    lista.get_by_label("Celular", exact=True).select_option("pendente")
+    filtro_da_lista(lista, "Celular").select_option("pendente")
     lista.locator("[data-total]").wait_for()
     pg.wait_for_timeout(300)
     pendentes = int(lista.locator("[data-total]").get_attribute("data-total"))
+    mais = [f for f in ("Cidade", "Celular") if lista.locator(".filtros-mais").get_by_label(f, exact=True).count()]
+    caso("Lista: 'Mais filtros' mostra quantos filtros dele estão ativos",
+         not mais or lista.locator(".mais-filtros-bt").inner_text() == f"Mais filtros: {len(mais)} {'ativo' if len(mais) == 1 else 'ativos'}", lista.locator(".mais-filtros-bt").inner_text())
     caso("Lista: 2 filtros mostram 'x de y'", f"de {total}" in lista.locator(".lista-resumo").inner_text().replace(".", ""), lista.locator(".lista-resumo").inner_text())
     caso("Visão troca sem recarregar a página", pg.evaluate("window.marca === 1"))
     lista.locator("tbody input[type=checkbox]").nth(0).check()
@@ -514,7 +552,7 @@ def teste_pessoas(b):
     caso("Ficha: 'Abrir no WhatsApp' em nova aba", wa.get_attribute("target") == "_blank" and wa.get_attribute("href").startswith("https://wa.me/"))
     caso("Ficha: trilha de quem trouxe", f.locator(".trilha li").count() >= 2)
     cel = f.locator(".ficha-dados").inner_text()
-    caso("Ficha: celular com DDD e hífen", re.search(r"\+55 \(\d{2}\) 9 \d{4}-\d{4}", cel) is not None, cel[:80])
+    caso("Ficha: celular do Brasil no formato (19) 90932-1030", re.search(r"(?<!\+55 )\(\d{2}\) 9\d{4}-\d{4}", cel) is not None and "+55" not in cel, cel[:80])
     caso("Ficha: autorizações e contatos", "Autorizações" in f.inner_text() and "Contatos feitos" in f.inner_text())
     f.get_by_role("button", name="Registrar contato feito").click()
     e = pg.locator("dialog.janela[open]").last
@@ -554,18 +592,26 @@ def teste_pessoas(b):
     # Lideranças
     pg.locator(".visao", has_text="Lideranças").click()
     pg.locator(".conteudo table.tabela tbody tr").first.wait_for()
-    redes_lider = [int(x.replace(".", "")) for x in pg.locator(".conteudo tbody td[data-rotulo='Na rede'] button").all_inner_texts()]
-    caso("Lideranças: em ordem de rede", redes_lider == sorted(redes_lider, reverse=True) and len(redes_lider) > 0, str(redes_lider[:6]))
+    num_col = lambda rot: [int(x.replace(".", "")) for x in pg.locator(f".conteudo tbody td[data-rotulo='{rot}'] button").all_inner_texts()]
+    novos_lider, redes_lider = num_col("Entraram em 14 dias"), num_col("Na rede")
+    pares = list(zip(novos_lider, redes_lider))
+    caso("Lideranças: as mais ativas primeiro (entradas em 14 dias, depois a rede)", pares == sorted(pares, reverse=True) and len(pares) > 0, str(pares[:6]))
     pg.set_viewport_size({"width": 390, "height": 844})
-    pg.wait_for_function("getComputedStyle(document.querySelector('.conteudo tbody td.num'), '::before').content.includes('Na rede')")
+    pg.wait_for_function("getComputedStyle(document.querySelector('.conteudo tbody td.num'), '::before').content.includes('Entraram em 14 dias')")
     fontes_rotulo = pg.evaluate("[...document.querySelectorAll('.conteudo tbody td.num')].map((td) => getComputedStyle(td, '::before').fontFamily.split(',')[0])")
     pg.set_viewport_size({"width": 1366, "height": 900})
     caso("Lideranças no celular: rótulo do número na fonte do texto, não na mono", fontes_rotulo and all("Mono" not in f for f in fontes_rotulo), str(fontes_rotulo[:2]))
     primeiro = pg.locator(".conteudo tbody tr").first
     nome_l = primeiro.locator(".linha-abrir").inner_text()
-    primeiro.locator("td[data-rotulo='Na rede'] button").click()
+    certos = 0
+    for rot, esperado in (("Na rede", redes_lider[0]), ("Entraram em 14 dias", novos_lider[0])):
+        primeiro.locator(f"td[data-rotulo='{rot}'] button").click()
+        certos += total_da_janela(pg)[0] == esperado
+        fechar_janela(pg)
+    caso("Lideranças: cada número abre a lista com o total igual (rede e entradas em 14 dias)", certos == 2)
+    primeiro.get_by_role("button", name="Ver a rede").click()
     pg.wait_for_selector(".no-aberto")
-    caso("Lideranças: o número abre a sub-rede", pg.locator(".caminho [aria-current]").inner_text() == nome_l
+    caso("Lideranças: 'Ver a rede' abre a sub-rede na árvore", pg.locator(".caminho [aria-current]").inner_text() == nome_l
          and pg.locator(".no-aberto dd").nth(1).inner_text().replace(".", "") == str(redes_lider[0]))
     # Pedidos
     pg.locator(".visao", has_text="Pedidos").click()
@@ -666,12 +712,20 @@ def teste_convites(b):
     secoes = pg.locator(".conteudo h2").all_inner_texts()
     caso("Convites: link da campanha, nomeados e equipe", secoes == ["Link da campanha", "Links nomeados", "Links de equipe"], str(secoes))
     c = pg.locator(".link-cartao", has_text="feira-de-campinas")
-    esperado = numero_do_texto(c.locator(".num-bt").inner_text())
-    c.locator(".num-bt").click()
+    esperado = numero_do_texto(c.locator(".mini-numeros .num-bt").inner_text())
+    c.locator(".mini-numeros .num-bt").click()
     caso("Convites: cadastros abre as pessoas do link com o total igual", total_da_janela(pg)[0] == esperado)
     fechar_janela(pg)
     c.locator("summary", has_text="Ver por dia").click()
     caso("Convites: visitas e cadastros por dia", c.locator("table tbody tr").count() > 0)
+    certos, itens = 0, 0
+    for bt in c.locator("[data-dia]").all()[:3]:
+        esperado = numero_do_texto(bt.inner_text())
+        bt.click()
+        certos += total_da_janela(pg)[0] == esperado
+        itens += 1
+        fechar_janela(pg)
+    caso(f"Convites: o cadastro de cada dia abre a lista com o total igual ({certos} de {itens})", itens > 0 and certos == itens)
     pg.get_by_role("button", name="Criar link").click()
     j = pg.locator("dialog.janela[open]")
     j.get_by_label("Nome do link").press_sequentially("Festa do Bairro")
@@ -699,6 +753,14 @@ def teste_convites(b):
     card.get_by_role("button", name="Desativar").click()
     pg.locator(".aviso").last.get_by_role("button", name="Desfazer").click()
     caso("desativar com Desfazer: o link continua ativo", card.get_by_role("button", name="Desativar").is_enabled())
+    card.get_by_role("button", name="Desativar").click()
+    pg.wait_for_selector("details.desativados .link-cartao:has-text('festa-do-bairro')", state="attached", timeout=12000)
+    parado = pg.locator("details.desativados .link-cartao", has_text="festa-do-bairro")
+    pg.locator("details.desativados summary").click()
+    caso("link desativado vai para Links desativados, com 'Reativar'", parado.get_by_role("button", name="Reativar").is_visible())
+    parado.get_by_role("button", name="Reativar").click()
+    pg.wait_for_function("!document.querySelector('details.desativados')?.innerText.includes('festa-do-bairro')")
+    caso("Reativar: o link volta aos ativos", pg.locator(".link-cartao:not(.parado)", has_text="festa-do-bairro").get_by_role("button", name="Desativar").count() == 1)
     pg.get_by_role("button", name="Criar link").click()
     j = pg.locator("dialog.janela[open]")
     j.get_by_text("Equipe: dá acesso").click()

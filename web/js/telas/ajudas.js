@@ -20,7 +20,7 @@ export const AJUDAS = {
   },
   crescimento: {
     oque: 'Pessoas que entraram em cada um dos últimos 30 dias.',
-    como: 'Cada barra é um dia, do mais antigo à esquerda até hoje à direita. Quanto mais alta, mais entradas. A legenda embaixo traz o total e o dia com mais entradas.',
+    como: 'Cada barra é um dia, do mais antigo à esquerda até hoje à direita. Quanto mais alta, mais entradas. A legenda embaixo traz o total e o dia com mais entradas. Toque numa barra ou em Ver os dias para ver quem entrou no dia.',
     exemplo: '42 entradas em 30 dias. Dia com mais entradas: 02/12, com 6.',
   },
   ultimas: {
@@ -54,9 +54,9 @@ export const AJUDAS = {
     exemplo: 'Renata Lobo trouxe Paula Souza. Paula trouxe 6 pessoas diretas e tem 14 na rede.',
   },
   liderancas: {
-    oque: 'Pessoas com 3 indicações diretas ou mais, ou marcadas como liderança. A ordem é pelo tamanho da rede e depois pelas entradas em 7 dias.',
-    como: 'Toque no número para ver a rede da liderança na árvore. Toque no nome para abrir a ficha.',
-    exemplo: 'Paula Souza: 14 na rede, 3 entraram em 7 dias.',
+    oque: 'Pessoas com 3 indicações diretas ou mais, ou marcadas como liderança. As mais ativas vêm primeiro: mais entradas na rede em 14 dias.',
+    como: 'Toque num número para ver a lista que soma o número. Toque em Ver a rede para abrir a árvore. Toque no nome para abrir a ficha.',
+    exemplo: 'Paula Souza: 3 entraram em 14 dias, 14 na rede.',
   },
   pedidos: {
     oque: 'Pedidos de exclusão feitos pelo próprio titular, pelo link pessoal. A lei dá um prazo para atender.',

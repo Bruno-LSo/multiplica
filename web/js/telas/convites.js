@@ -2,7 +2,8 @@
    Convites da candidatura (Acesso total e Liderança), com link_listar:
    Seu link (copiar, WhatsApp, QR); links nomeados com endereço próprio (slug_livre enquanto digita, link_criar);
    links de equipe com perfil (só Acesso total); visitas e cadastros de cada link, com a conta de cada dia.
-   O número de cadastros abre as pessoas que entraram pelo link. Desativar espera o aviso: "Desfazer" cancela. */
+   O número de cadastros abre as pessoas que entraram pelo link; cada dia abre as que entraram naquele dia.
+   Desativar espera o aviso: "Desfazer" cancela. Link desativado e ainda no prazo tem "Reativar" (link_reativar). */
 import dados from '../dados.js';
 import { esc, html, fNum, fDia, plural, linkHtml } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
@@ -57,11 +58,12 @@ function grupo(links, ctx, recarregar, vazio) {
 }
 
 function cartaoDoLink(l, ctx, recarregar) {
+  const vencido = l.vencido ?? (!!l.validade && new Date(l.validade) < new Date());
   const detalhes = [
     l.dono_nome ? `Dono: ${l.dono_nome}` : (l.tipo === 'nomeado' ? 'Dono: a campanha' : ''),
     l.perfil ? `Perfil: ${l.perfil}` : '',
     l.validade ? `Vale até ${fData.format(new Date(l.validade))}` : 'Sem prazo',
-    l.ativo ? '' : 'Desativado',
+    l.ativo ? '' : (vencido ? 'Vencido' : 'Desativado'),
   ].filter(Boolean).join('. ');
   const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}"><div class="cab"><b>${esc(l.rotulo || l.slug)}</b><span class="link-endereco">${linkHtml(urlDoLink(l.slug))}</span><span class="apoio">${esc(detalhes)}.</span></div>
     <dl class="mini-numeros"><div><dt>Visitas</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div><div><dt>Cadastros</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" aria-label="Ver ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum.format(l.cadastros)}</button>` : '0'}</dd></div></dl></article>`);
@@ -69,7 +71,10 @@ function cartaoDoLink(l, ctx, recarregar) {
   const dias = (l.dias || []).filter((d) => d.visitas || d.cadastros);
   if (dias.length) {
     const det = html(`<details class="dias-link"><summary>Ver por dia</summary><table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Cadastros</th></tr></thead>
-      <tbody>${[...dias].reverse().map((d) => `<tr><td data-rotulo="Dia">${esc(fDia(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum.format(d.visitas)}</td><td class="num" data-rotulo="Cadastros">${fNum.format(d.cadastros)}</td></tr>`).join('')}</tbody></table></details>`);
+      <tbody>${[...dias].reverse().map((d) => `<tr><td data-rotulo="Dia">${esc(fDia(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum.format(d.visitas)}</td><td class="num" data-rotulo="Cadastros">${d.cadastros ? `<button type="button" class="bt link num-bt" data-dia="${esc(d.dia)}" aria-label="Ver ${esc(plural(d.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)} em ${esc(fDia(d.dia))}">${fNum.format(d.cadastros)}</button>` : '0'}</td></tr>`).join('')}</tbody></table></details>`);
+    // cada dia abre as pessoas que entraram pelo link naquele dia
+    det.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => abrirListaPessoas({ ctx, filtro: { link: l.slug, entrada_de: b.dataset.dia, entrada_ate: b.dataset.dia },
+      titulo: `Cadastros pelo link ${l.slug} em ${fDia(b.dataset.dia)}`, origem: b })));
     c.append(det);
   }
   if (l.ativo) {
@@ -81,6 +86,16 @@ function cartaoDoLink(l, ctx, recarregar) {
         aoConfirmar: () => dados.link_desativar(ctx.acesso, l.slug).then(recarregar).catch((e) => { c.classList.remove('saindo'); b.disabled = false; avisar(`Não foi possível gravar. ${e.message}`); }),
         aoDesfazer: () => { c.classList.remove('saindo'); b.disabled = false; },
       });
+    });
+    const acoes = html('<div class="acoes"></div>');
+    acoes.append(b);
+    c.append(acoes);
+  } else if (!vencido) {
+    // link vencido não volta a valer; o resto reativa
+    const b = html('<button type="button" class="bt sec">Reativar</button>');
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await dados.link_reativar(ctx.acesso, l.slug); avisar(`Link ${l.slug} reativado.`); recarregar(); } catch (e) { b.disabled = false; avisar(`Não foi possível gravar. ${e.message}`); }
     });
     const acoes = html('<div class="acoes"></div>');
     acoes.append(b);
