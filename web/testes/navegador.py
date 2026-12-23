@@ -57,7 +57,7 @@ def esperar_tela(pg):
 
 
 def entrar(pg, perfil, escolher=0):
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste").filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
     pg.locator("#entrar-ok").click()
     pg.wait_for_selector(".cartao-acesso, .conteudo h1, .form-entrar h1:text('Crie a sua senha')")
@@ -67,7 +67,7 @@ def entrar(pg, perfil, escolher=0):
 
 
 def ir(pg, rota):
-    pg.goto(apoio.BASE + "app.html#/" + rota)
+    pg.goto(apoio.BASE + "app/app.html#/" + rota)
     esperar_tela(pg)
 
 
@@ -344,7 +344,7 @@ def teste_convite_cabe(b):
 # ---------- entrada ----------
 def teste_entrada(b):
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.wait_for_selector(".form-entrar")
     # sem espaço vazio entre Senha e Entrar: a linha de erro só ocupa lugar quando tem texto
     folga = pg.evaluate("""() => { const s = document.querySelector('#senha').closest('.campo').getBoundingClientRect();
@@ -366,7 +366,7 @@ def teste_entrada(b):
     pg.wait_for_function("document.querySelector('.form-entrar [role=alert]').textContent.includes('acesso')")
     caso("login sem acesso: mensagem própria", "não tem acesso" in pg.locator(".form-entrar [role=alert]").inner_text())
     # perfis para testar só preenchem o formulário
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Acesso total").click()
     caso("perfil para testar só preenche o formulário", pg.get_by_label("E-mail").input_value() == "total@exemplo.com.br" and "entrar.html" in pg.url)
     pg.get_by_label("Manter neste aparelho").check()
@@ -378,7 +378,7 @@ def teste_entrada(b):
     esperar_tela(pg)
     # sessão terminada no meio do uso volta à entrada com o aviso
     apoio.falhar(pg, pessoas_listar="sessao_invalida")
-    pg.goto(apoio.BASE + "app.html#/rede")
+    pg.goto(apoio.BASE + "app/app.html#/rede")
     pg.wait_for_url(re.compile(r"entrar\.html\?sessao=terminou"))
     pg.wait_for_selector(".form-entrar")
     caso("sessão terminada: volta à entrada com 'A sua sessão terminou. Entre de novo.'", "A sua sessão terminou. Entre de novo." in pg.locator(".form-entrar").inner_text())
@@ -401,7 +401,7 @@ def teste_entrada(b):
 
     # primeiro acesso: troca obrigatória da senha inicial
     ctx, pg = nova_pagina(b, 390, 844)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Primeiro acesso").click()
     pg.locator("#entrar-ok").click()
     pg.wait_for_selector(".form-entrar h1:text('Crie a sua senha')")
@@ -423,7 +423,7 @@ def teste_entrada(b):
     caso("primeiro acesso: depois da troca, entra no app", titulo(pg) == "Hoje")
     # a senha nova vale na entrada seguinte
     pg.evaluate("localStorage.removeItem('multiplica.sessao'); sessionStorage.removeItem('multiplica.sessao')")
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.get_by_label("E-mail").fill("novo@exemplo.com.br")
     pg.locator("#senha").fill("campanha2026")
     pg.locator("#entrar-ok").click()
@@ -436,7 +436,7 @@ def teste_entrada(b):
     ctx = apoio.novo_contexto(b, 390, 844, modo="supabase")
     apoio.preparar(ctx)
     pg = ctx.new_page()
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.wait_for_selector(".form-entrar")
     caso("modo padrão (banco): sem 'Perfis para testar'", pg.locator(".perfis-teste").count() == 0)
     ctx.close()
@@ -636,7 +636,7 @@ def teste_pessoas(b):
     fechar_janela(pg)
     # ficha com redes sociais abre em nova aba
     com_rede = next(p for p in BASE_EX["pessoas"] if p["campanha_id"] == "c-renata" and p["redes"])
-    pg.goto(apoio.BASE + "app.html#/pessoas?visao=lista&busca=" + com_rede["nome"].replace(" ", "+"))
+    pg.goto(apoio.BASE + "app/app.html#/pessoas?visao=lista&busca=" + com_rede["nome"].replace(" ", "+"))
     esperar_tela(pg)
     pg.locator(".conteudo tbody .linha-abrir").first.wait_for()
     pg.locator(".conteudo tbody .linha-abrir").first.click()
@@ -961,7 +961,7 @@ def teste_lideranca(b):
     caso("Rede da Liderança: sem caminho que só repete o nome do cartão", pg.locator(".caminho").count() == 0)
     ir(pg, "convites")
     caso("Liderança em Convites: só o seu link e os seus links", pg.locator(".link-cartao .cab b").first.inner_text() == "Seu link" and pg.locator(".link-cartao .situacao").count() == contagem(pg)[0] and pg.locator(".link-cartao", has_text="Dono: a campanha").count() == 0)
-    pg.goto(apoio.BASE + "app.html#/gastos")
+    pg.goto(apoio.BASE + "app/app.html#/gastos")
     pg.wait_for_selector("[data-estado=sem-permissao]")
     caso("Liderança em Gastos: estado sem permissão", True)
     ir(pg, "planilhas")
@@ -1022,7 +1022,7 @@ def teste_estados(b):
                                   ("planilhas", "Planilhas", "planilha"), ("historico", "Histórico", "historico_listar"), ("ajustes", "Ajustes", "campanha_abrir")):
         if funcao != "planilha":
             apoio.falhar(pg, **{funcao: "servidor"})
-            pg.goto(apoio.BASE + "app.html#/" + destino); pg.reload()
+            pg.goto(apoio.BASE + "app/app.html#/" + destino); pg.reload()
             pg.wait_for_selector("[data-estado=erro]")
             caso(f"{nome}: estado de erro com o nome certo", titulo(pg) == nome and pg.get_by_role("button", name="Tentar de novo").count() == 1)
             apoio.falhar(pg, **{funcao: "segurar"})
@@ -1035,7 +1035,7 @@ def teste_estados(b):
     ctx.close()
     # vazio: a candidatura nova não tem gasto, cenário nem histórico
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.get_by_label("E-mail").fill("solo@exemplo.com.br"); pg.locator("#senha").fill("exemplo-2026"); pg.locator("#entrar-ok").click()
     esperar_tela(pg)
     for destino, nome in (("gastos", "Gastos"), ("simular", "Cenários"), ("aliados", "Aliados"), ("historico", "Histórico")):
@@ -1485,7 +1485,7 @@ def teste_gestao_cartoes(b):
             caso("Acesso total: o cartão Gastos mostra o mesmo valor a pagar da tela", pg.locator(".numero", has_text=re.compile("a pagar", re.I)).locator(".valor").inner_text() == v, v)
             # falha num número: o cartão continua abrindo
             apoio.falhar(pg, perfil_listar="servidor")
-            pg.goto(apoio.BASE + "app.html?f=9#/gestao")
+            pg.goto(apoio.BASE + "app/app.html?f=9#/gestao")
             pg.wait_for_function("document.querySelector('[data-cartao=perfis]')?.innerText.includes('não carregou')")
             caso("Gestão: 1 número que falha não derruba os outros", pg.locator("[data-cartao=metas] .valor").count() == 1 and pg.locator("[data-estado=erro]").count() == 0)
             apoio.falhar(pg)
@@ -1519,7 +1519,7 @@ def teste_rede_grande(b):
     # a base grande entra depois do login: a carga da página seguinte abre direto na árvore
     ctx.route(apoio.BASE + "exemplo/base.json", lambda r: r.fulfill(status=200, body=json.dumps(base), content_type="application/json"))
     pg.set_default_timeout(90000)
-    pg.goto(apoio.BASE + "app.html?grande=1#/rede?visao=rede")
+    pg.goto(apoio.BASE + "app/app.html?grande=1#/rede?visao=rede")
     esperar_tela(pg)
     esperar_rede(pg)
     pg.locator(".arvore .arvore").wait_for()
@@ -1622,7 +1622,7 @@ def teste_ajustes(b):
     ctx.close()
     # ligar de verdade: a candidatura sem organização cola o convite da Frente
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.get_by_label("E-mail").fill("solo@exemplo.com.br"); pg.locator("#senha").fill("exemplo-2026"); pg.locator("#entrar-ok").click()
     esperar_tela(pg)
     ir(pg, "frente")
@@ -1824,7 +1824,7 @@ def gravar_marca(pg, opcao):
 def teste_nada(b):
     # criar: a Frente nasce com Nada, o Partido com a marca; os 2 com o rótulo e o "?"
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma Multiplica").click()
@@ -1983,7 +1983,7 @@ def teste_mudar_dados(b):
     ctx.close()
 
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma Multiplica").click()
@@ -2035,7 +2035,7 @@ def teste_achados_d2(b):
         caso(f"{perfil} em 1366: 7 cartões sem 1 sozinho na 2ª linha", grades and all(1 not in g for g in grades), str(grades))
         ctx.close()
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma Multiplica").click()
@@ -2055,7 +2055,7 @@ def teste_achados_d2(b):
 # ---------- onda D: plataforma ----------
 def teste_plataforma(b):
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     d = pg.locator("dialog.janela[open]")
@@ -2205,7 +2205,7 @@ def teste_acessibilidade(b):
     pg.goto(apoio.BASE + "paula-souza"); pg.wait_for_selector("h1.chamou")
     pg.locator("details.completar summary").click()
     pequenos["convite"] = pg.evaluate(ALVOS)
-    pg.goto(apoio.BASE + "entrar.html"); pg.wait_for_selector(".perfil-teste")
+    pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector(".perfil-teste")
     pequenos["entrar"] = pg.evaluate(ALVOS)
     entrar(pg, "Acesso total")
     pequenos["inicio-total"] = pg.evaluate(ALVOS)
@@ -2321,7 +2321,7 @@ def teste_casca_organizacao(b):
 def teste_casca_primeiro_acesso(b):
     # Primeiro acesso: troca a senha e cai na casca do perfil
     ctx, pg = nova_pagina(b, 390, 844)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Primeiro acesso").click()
     pg.locator("#entrar-ok").click()
     pg.wait_for_selector(".form-entrar h1:text('Crie a sua senha')")
@@ -2335,7 +2335,7 @@ def teste_casca_primeiro_acesso(b):
     ctx.add_init_script("sessionStorage.setItem('multiplica.modo', 'exemplo')")
     apoio.preparar(ctx)
     pg = ctx.new_page()
-    pg.goto(apoio.BASE + "entrar.html"); pg.wait_for_selector(".form-entrar")
+    pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector(".form-entrar")
     caso("tema: claro é o padrão com o aparelho no escuro", pg.evaluate("document.documentElement.dataset.tema") == "claro")
     pg.get_by_role("button", name="Usar tema escuro").click()
     pg.reload(); pg.wait_for_selector(".form-entrar")
@@ -2363,7 +2363,7 @@ def teste_enderecos_antigos(b):
         "historico": ("#/historico", "Histórico", None), "ajustes": ("#/ajustes", "Ajustes", None),
     }
     for i, (antigo, (novo, titulo, visao)) in enumerate(lugares.items()):
-        pg.goto(apoio.BASE + f"app.html?x={i}#/" + antigo)  # carga inteira: o endereço salvo pela pessoa
+        pg.goto(apoio.BASE + f"app/app.html?x={i}#/" + antigo)  # carga inteira: o endereço salvo pela pessoa
         esperar_tela(pg)
         marcada = pg.locator(".visao[data-visao][aria-pressed=true]")
         caso(f"endereço #/{antigo} abre o lugar certo", pg.evaluate("location.hash") == novo and pg.locator(".tela h1").first.text_content().split(":")[0] == titulo
@@ -2383,7 +2383,7 @@ def teste_enderecos_antigos(b):
     pg.locator(".visao", has_text="Quem trouxe quem").click()
     pg.locator(".arvore").first.wait_for(); pg.wait_for_timeout(500)
     caso("Rede: 2 toques seguidos mostram só a última visão", pg.locator(".mapa-svg").count() == 0 and pg.locator(".arvore").count() > 0)
-    pg.goto(apoio.BASE + "app.html#/nao-existe")
+    pg.goto(apoio.BASE + "app/app.html#/nao-existe")
     pg.wait_for_function("location.hash === '#/hoje'")
     caso("endereço que não existe volta à tela inicial", True)
     caso("endereços antigos sem erro de console", not pg.erros, "; ".join(pg.erros))
@@ -2513,7 +2513,7 @@ def contagem(pg):
 
 
 def abrir_rede(pg, params=""):
-    pg.goto(apoio.BASE + "app.html#/rede" + ("?" + params if params else ""))
+    pg.goto(apoio.BASE + "app/app.html#/rede" + ("?" + params if params else ""))
     esperar_tela(pg)
     esperar_rede(pg)
 
@@ -2794,7 +2794,7 @@ def teste_rede_filtros(b):
 def teste_rede_perfis(b):
     # perfil criado, com pessoa ligada: Minha rede é um filtro que liga e desliga; a fila de pedidos não aparece
     ctx, pg = nova_pagina(b, 1366, 900)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.get_by_label("E-mail").fill("regiao@exemplo.com.br"); pg.locator("#senha").fill("exemplo-2026"); pg.locator("#entrar-ok").click()
     esperar_tela(pg)
     abrir_rede(pg)
@@ -2805,7 +2805,7 @@ def teste_rede_perfis(b):
     toque(pg, "minha")
     caso("Minha rede: desliga", contagem(pg)[0] == len(pessoas_do_exemplo()))
     caso("Perfil criado: sem Pedidos de exclusão, que só o Acesso total abre", pg.locator("[data-toque=pedidos]").count() == 0)
-    pg.goto(apoio.BASE + "app.html#/rede?visao=lista&pedidos=1")
+    pg.goto(apoio.BASE + "app/app.html#/rede?visao=lista&pedidos=1")
     pg.wait_for_selector("[data-estado=sem-permissao]")
     caso("Perfil criado no endereço dos pedidos: sem permissão", True)
     abrir_rede(pg, "visao=rede")
@@ -2830,7 +2830,7 @@ def teste_rede_perfis(b):
     caso("Liderança: sem Região, sem Pedidos, sem Mapa", pg.locator("[data-abre-escolha=regiao], [data-toque=pedidos], [data-visao=mapa]").count() == 0)
     caso("Liderança: a contagem diz de quem é", "da sua rede" in pg.locator(".rede-topo h1").inner_text())
     for alvo in ("rede?visao=mapa", "rede?visao=lista&pedidos=1"):
-        pg.goto(apoio.BASE + "app.html#/" + alvo)
+        pg.goto(apoio.BASE + "app/app.html#/" + alvo)
         pg.wait_for_selector("[data-estado=sem-permissao]")
         caso(f"Liderança em {alvo}: sem permissão", True)
         abrir_rede(pg)
@@ -2928,7 +2928,7 @@ def teste_rede_lideres(b):
     entrar(pg, "Acesso total")
     for v, funcao in (("lista", "pessoas_listar"), ("rede", "rede_abrir"), ("mapa", "mapa_dados"), ("lista&pedidos=1", "titular_listar")):
         apoio.falhar(pg, **{funcao: "servidor"})
-        pg.goto(apoio.BASE + "app.html?e=" + funcao + "#/rede?visao=" + v)
+        pg.goto(apoio.BASE + "app/app.html?e=" + funcao + "#/rede?visao=" + v)
         pg.wait_for_selector(".visao-area [data-estado=erro]")
         caso(f"Rede, {v}: erro com 'Tentar de novo', e o cabeçalho continua", pg.locator(".rede-topo .visao").count() == 3)
         apoio.falhar(pg)
@@ -3309,7 +3309,7 @@ def teste_fundo(b):
     for tema in ("claro", "escuro"):
         for largura, altura in ((280, 800), (390, 844), (768, 1024), (1366, 768), (1920, 1080), (2560, 1440)):
             ctx = apoio.novo_contexto(b, largura, altura, tema, movimento="no-preference"); apoio.preparar(ctx); pg = ctx.new_page()
-            pg.goto(apoio.BASE + "entrar.html"); pg.wait_for_selector(".form-entrar")
+            pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector(".form-entrar")
             pg.evaluate("document.querySelector('.entrar').style.visibility = 'hidden'")
             # a menor razão do texto sobre o vidro, no pior pixel do fundo, contra o que contraste.py mede
             t = temas[tema]
@@ -3933,7 +3933,7 @@ def teste_acoes_organizacao(b):
 
 def teste_acoes_plataforma(b):
     ctx, pg, _ = pagina_espiada(b)
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator(".perfil-teste", has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator(".cartao-acesso", has_text="Plataforma Multiplica").click()

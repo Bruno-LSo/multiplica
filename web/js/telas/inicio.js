@@ -165,7 +165,7 @@ function fontes(linhas, ctx) {
 }
 
 export function urlDoLink(slug) {
-  return `${(ENDERECO_PUBLICO || location.origin + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '')}/${slug}`;
+  return `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
 }
 
 // cartão do link pessoal, com WhatsApp, copiar e QR: o alto da tela Hoje da Liderança

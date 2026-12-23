@@ -12,6 +12,8 @@ import { campoTexto } from './campos/campo.js';
 import { normEmail } from './regras.js';
 import { campoSenha, formSenha, ocupado, livre } from './componentes/senha.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
+import { ligarServico, limparAparelho } from './servico.js';
+import { botaoInstalar, voltarFechaJanela } from './componentes/instalar.js';
 import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 
 export { CHAVE_ACESSO };
@@ -35,7 +37,7 @@ function telaLogin() {
   const ok = html('<button type="submit" class="bt cheio" id="entrar-ok">Entrar</button>');
   const esqueci = html('<button type="button" class="bt link" aria-expanded="false" aria-controls="esqueci-t">Esqueci a senha</button>');
   const esqueciTexto = html('<p class="nota" id="esqueci-t" hidden>Peça uma senha nova a quem administra a sua equipe.</p>');
-  form.append(email.el, senha.el, manter, erro, ok, esqueci, esqueciTexto);
+  form.append(email.el, senha.el, manter, erro, ok, esqueci, esqueciTexto, botaoInstalar());
 
   esqueci.addEventListener('click', () => {
     const abrir = esqueciTexto.hidden;
@@ -90,7 +92,7 @@ function telaTrocarSenha({ atual = '', email = '' } = {}) {
   const form = formSenha({ atual, email, classe: 'cartao form-entrar', aoTrocar: async () => { anunciar('Senha trocada.'); await depoisDeEntrar(); } });
   form.prepend(html('<h1>Crie a sua senha</h1>'), html('<p class="apoio">Este é o seu primeiro acesso. Troque a senha inicial por uma senha só sua.</p>'));
   const sair = html('<button type="button" class="bt link">Sair</button>');
-  sair.addEventListener('click', async () => { await dados.sair(); telaLogin(); });
+  sair.addEventListener('click', async () => { await dados.sair(); await limparAparelho(); telaLogin(); });
   form.append(sair);
   raiz.replaceChildren(topo(), form);
   form.querySelector('input').focus();
@@ -101,6 +103,7 @@ async function depoisDeEntrar() {
   const acessos = acessosDaConta(conta, todos);
   if (!acessos.length) {
     await dados.sair();
+    await limparAparelho();
     throw new Error('Este login ainda não tem acesso a nenhuma candidatura nem organização. Peça o acesso a quem administra a sua equipe.');
   }
   if (acessos.length === 1) return ir(acessos[0]);
@@ -120,7 +123,7 @@ function telaEscolha(acessos) {
   const abrirEscolha = () => escolherAcesso({ acessos, origem: escolher, aoEscolher: ir });
   escolher.addEventListener('click', abrirEscolha);
   const sair = html('<button type="button" class="bt link">Sair e entrar com outro login</button>');
-  sair.addEventListener('click', async () => { await dados.sair(); telaLogin(); });
+  sair.addEventListener('click', async () => { await dados.sair(); await limparAparelho(); telaLogin(); });
   sec.append(escolher, sair);
   raiz.replaceChildren(topo(), sec);
   abrirEscolha();
@@ -139,4 +142,6 @@ async function abrir() {
 }
 fundoVivo();
 luzDoPonteiro();
+voltarFechaJanela();
+ligarServico();
 abrir();

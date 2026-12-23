@@ -1,10 +1,11 @@
 /* publicacao/montar.mjs
    Monta o pacote publicado em publicacao/pacote a partir de web/.
    Entra só o que está na lista ENTRA. Testes, ferramentas, LEIA-ME e scripts Python ficam fora.
-   Acrescenta: 404.html, erro.html e _headers. / abre a entrada pelo Worker (rotas.mjs, PAGINAS).
+   Acrescenta: 404.html, erro.html e _headers. / leva à entrada pelo Worker (rotas.mjs, LEVA).
+   Escreve a versão do pacote (resumo do conteúdo) e a lista da casca em sw.js e em app/versao.json.
    Uso: node publicacao/montar.mjs */
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RESERVADAS } from './rotas.mjs';
@@ -15,9 +16,11 @@ export const WEB = join(AQUI, '..', 'web');
 export const PACOTE = join(AQUI, 'pacote');
 
 // O que vai ao ar, a partir de web/.
-export const ENTRA = ['entrar.html', 'app.html', 'convite.html', 'css', 'js', 'dados', 'fontes', 'vendor', 'exemplo'];
+export const ENTRA = ['app', 'convite.html', 'css', 'js', 'dados', 'fontes', 'vendor', 'exemplo', 'imagens', 'manifest.webmanifest', 'sw.js', 'favicon.svg', 'favicon.ico'];
+// Entra só quando existir: assetlinks.json, que a loja do Android pede (web/LEIA-ME.md, Aplicativo instalável).
+export const SE_EXISTIR = ['.well-known'];
 // Dentro do que entra, fica fora: documentação, Python e cache do Python.
-export const FICA_FORA = (nome) => nome.endsWith('.md') || nome.endsWith('.py') || nome === '__pycache__' || nome.startsWith('.');
+export const FICA_FORA = (nome) => nome.endsWith('.md') || nome.endsWith('.py') || nome === '__pycache__' || (nome.startsWith('.') && !SE_EXISTIR.includes(nome));
 
 export function listar(pasta, base = pasta) {
   const saida = [];
@@ -29,6 +32,27 @@ export function listar(pasta, base = pasta) {
   return saida.sort();
 }
 
+// O que o service worker guarda: o que as telas de /app/ usam. Fora: convite, modo exemplo, malha, imagens e licença.
+export const daCasca = (arquivos) => arquivos.filter((f) => /^\/(css|js|vendor|fontes)\/|^\/app\/.*\.html$/.test(f) && !/^\/js\/exemplo\/|^\/js\/convite\.js$|\.(txt|md)$/.test(f));
+
+// Versão = resumo de todo o conteúdo do pacote. Pacote igual, versão igual: publicar de novo sem mudança não avisa ninguém.
+function carimbar(arquivos) {
+  const resumo = createHash('sha256');
+  for (const f of arquivos) resumo.update(f).update(readFileSync(join(PACOTE, f)));
+  const versao = resumo.digest('hex').slice(0, 12);
+  const trocar = (arquivo, pares) => {
+    let texto = readFileSync(join(PACOTE, arquivo), 'utf8');
+    for (const [de, para] of pares) {
+      if (!de.test(texto)) throw new Error(`Pacote recusado:\n${arquivo}: não achei ${de} para escrever a versão.`);
+      texto = texto.replace(de, () => para);
+    }
+    writeFileSync(join(PACOTE, arquivo), texto);
+  };
+  trocar('sw.js', [[/^const VERSAO = .*$/m, `const VERSAO = '${versao}';`], [/^const CASCA = .*$/m, `const CASCA = ${JSON.stringify(daCasca(arquivos))};`]]);
+  trocar('app/versao.json', [[/"versao": "[^"]*"/, `"versao": "${versao}"`]]);
+  return versao;
+}
+
 const hashDe = (texto) => 'sha256-' + createHash('sha256').update(texto).digest('base64');
 export function scriptsEmbutidos(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => hashDe(m[1]));
@@ -38,7 +62,7 @@ export function montar({ silencioso = false } = {}) {
   // esvazia sem apagar a pasta: o wrangler dev segura a pasta aberta
   mkdirSync(PACOTE, { recursive: true });
   for (const nome of readdirSync(PACOTE)) rmSync(join(PACOTE, nome), { recursive: true, force: true });
-  for (const item of ENTRA) {
+  for (const item of [...ENTRA, ...SE_EXISTIR.filter((x) => existsSync(join(WEB, x)))]) {
     cpSync(join(WEB, item), join(PACOTE, item), { recursive: true, filter: (origem) => !FICA_FORA(basename(origem)) });
   }
   copyFileSync(join(AQUI, 'paginas', '404.html'), join(PACOTE, '404.html'));
@@ -47,6 +71,7 @@ export function montar({ silencioso = false } = {}) {
 
   const arquivos = listar(PACOTE);
   const problemas = [];
+  const versao = carimbar(arquivos);
   // CSP: todo script embutido precisa estar liberado pelo hash
   for (const f of arquivos.filter((a) => a.endsWith('.html'))) {
     for (const h of scriptsEmbutidos(readFileSync(join(PACOTE, f), 'utf8'))) {
@@ -55,8 +80,8 @@ export function montar({ silencioso = false } = {}) {
   }
   // Rota: todo nome da raiz precisa ser palavra reservada, para nenhum slug cair num arquivo
   for (const nome of readdirSync(PACOTE)) {
-    const trecho = nome.replace(/\.html$/, '');
-    if (nome !== '_headers' && !RESERVADAS.has(trecho)) problemas.push(`/${nome}: "${trecho}" não está nas palavras reservadas (rotas.mjs).`);
+    const trecho = nome.replace(/\.[a-z]+$/, '');
+    if (nome !== '_headers' && !SE_EXISTIR.includes(nome) && !RESERVADAS.has(trecho)) problemas.push(`/${nome}: "${trecho}" não está nas palavras reservadas (rotas.mjs).`);
   }
   // Nada de teste, ferramenta ou documentação no pacote
   for (const f of arquivos) {
@@ -68,6 +93,7 @@ export function montar({ silencioso = false } = {}) {
 
   const tamanho = (fs) => fs.reduce((s, f) => s + statSync(join(PACOTE, f)).size, 0);
   const resumo = {
+    versao,
     arquivos: arquivos.length,
     bytes: tamanho(arquivos),
     exemplo: { arquivos: arquivos.filter((f) => /^\/(exemplo|js\/exemplo)\//.test(f)).length, bytes: tamanho(arquivos.filter((f) => /^\/(exemplo|js\/exemplo)\//.test(f))) },
@@ -75,7 +101,7 @@ export function montar({ silencioso = false } = {}) {
   };
   if (!silencioso) {
     const kb = (n) => (n / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' KB';
-    console.log(`Pacote montado em ${PACOTE}`);
+    console.log(`Pacote montado em ${PACOTE}, versão ${versao}`);
     console.log(`  ${resumo.arquivos} arquivos, ${kb(resumo.bytes)}; maior: ${resumo.maior[0]} com ${kb(resumo.maior[1])}`);
     console.log(`  modo exemplo: ${resumo.exemplo.arquivos} arquivos, ${kb(resumo.exemplo.bytes)} (só carrega com ?modo=exemplo)`);
   }

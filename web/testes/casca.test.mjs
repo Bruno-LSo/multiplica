@@ -121,7 +121,7 @@ test('iniciais: primeira e última parte do nome', () => {
 });
 
 test('visual: cor só em tokens.css; animação só em efeitos.js, fora o giro de espera', () => {
-  for (const f of ['css/base.css', 'css/telas.css', 'css/app.css']) {
+  for (const f of ['css/base.css', 'css/telas.css', 'css/app.css', 'css/aplicativo.css']) {
     const css = ler(f).replace(/\/\*[\s\S]*?\*\//g, '');
     const cores = (css.match(/#[0-9a-f]{3,8}\b|rgba?\(/gi) || []).filter((c) => c !== '#ffffff'); // o QR precisa de fundo branco nos 2 temas
     assert.deepEqual(cores, [], f);
@@ -133,6 +133,6 @@ test('visual: cor só em tokens.css; animação só em efeitos.js, fora o giro d
 });
 
 test('visual: nenhuma página chama fonte, script ou imagem de fora', () => {
-  for (const f of ['app.html', 'entrar.html', 'convite.html', 'css/tokens.css', 'css/base.css', 'css/telas.css', 'css/app.css']) assert.ok(!/https?:\/\//.test(ler(f)), f);
+  for (const f of ['app/app.html', 'app/entrar.html', 'app/sem-conexao.html', 'convite.html', 'css/aplicativo.css', 'css/tokens.css', 'css/base.css', 'css/telas.css', 'css/app.css']) assert.ok(!/https?:\/\//.test(ler(f)), f);
   assert.ok(!ler('css/tokens.css').includes('Geist Mono'));
 });

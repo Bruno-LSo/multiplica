@@ -18,7 +18,7 @@ TIPOS = {".html": "HTML", ".css": "CSS", ".js": "JavaScript", ".mjs": "JavaScrip
 
 
 def arquivo_de(url):
-    caminho = urlparse(url).path.lstrip("/") or "entrar.html"
+    caminho = urlparse(url).path.lstrip("/") or "app/entrar.html"
     f = apoio.RAIZ / caminho
     return f if f.is_file() else apoio.RAIZ / "convite.html"
 
@@ -46,7 +46,7 @@ def medir(b, abrir):
 
 
 def entrar(pg, vistos):
-    pg.goto(apoio.BASE + "entrar.html")
+    pg.goto(apoio.BASE + "app/entrar.html")
     pg.wait_for_selector(".perfil-teste")
 
 

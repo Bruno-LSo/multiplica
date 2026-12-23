@@ -23,18 +23,21 @@ export function ehSlug(texto) {
   return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) && !v.includes('--') && !RESERVADAS.has(v);
 }
 
-// Endereço curto de cada página. O endereço com .html é arquivo e sai direto, sem o Worker.
-export const PAGINAS = { '/': '/entrar.html', '/entrar': '/entrar.html', '/app': '/app.html' };
+/* O aplicativo inteiro mora em /app/: a entrada e a casca. É o alcance (scope) do aplicativo instalado e do service worker.
+   O convite, em /<slug>, fica fora dos 2 e abre no navegador. Endereço curto e endereço antigo levam ao lugar certo.
+   O endereço com .html é arquivo e sai direto, sem o Worker. */
+const ENTRADA = '/app/entrar.html', CASCA = '/app/app.html';
+export const LEVA = { '/': ENTRADA, '/entrar': ENTRADA, '/entrar.html': ENTRADA, '/app/entrar': ENTRADA, '/app': CASCA, '/app.html': CASCA };
 
 /* Decide o que responder para um caminho (pathname, como chega na requisição).
    arquivos: conjunto de caminhos do pacote ("/css/base.css"); no Worker vem vazio, porque arquivo existente nem chega a ele.
-   Devolve { tipo: 'arquivo' | 'pagina' | 'convite' | 'redirecionar' | 'nao-existe', destino? }. */
+   Devolve { tipo: 'arquivo' | 'convite' | 'redirecionar' | 'nao-existe', destino?, codigo? }. */
 export function decidirRota(caminho, arquivos = new Set()) {
   const bruto = String(caminho || '/');
   if (arquivos.has(bruto)) return { tipo: 'arquivo' };
-  if (PAGINAS[bruto]) return { tipo: 'pagina', destino: PAGINAS[bruto] };
-  // /entrar/ e /app/ quebrariam os caminhos relativos da página; voltam para o endereço sem barra
-  if (PAGINAS[bruto.replace(/\/$/, '')]) return { tipo: 'redirecionar', destino: bruto.replace(/\/$/, '') };
+  // 302: o navegador não decora, e o lugar pode mudar de novo
+  const lugar = LEVA[bruto] || LEVA[bruto.replace(/\/$/, '')];
+  if (lugar) return { tipo: 'redirecionar', destino: lugar, codigo: 302 };
   let texto;
   try { texto = decodeURIComponent(bruto); } catch { return { tipo: 'nao-existe' }; }
   if (!texto.startsWith('/') || texto.includes('//')) return { tipo: 'nao-existe' };
@@ -42,6 +45,6 @@ export function decidirRota(caminho, arquivos = new Set()) {
   const trechos = texto.split('/').filter(Boolean);
   if (trechos.length !== 1 || !ehSlug(trechos[0])) return { tipo: 'nao-existe' };
   // /slug/ quebraria os caminhos relativos da página; volta para /slug
-  if (barraNoFim) return { tipo: 'redirecionar', destino: '/' + trechos[0] };
+  if (barraNoFim) return { tipo: 'redirecionar', destino: '/' + trechos[0], codigo: 301 };
   return { tipo: 'convite' };
 }

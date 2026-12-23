@@ -1,7 +1,7 @@
 /* publicacao/worker.mjs
    Worker da Multiplica. Só roda quando nenhum arquivo do pacote casa com o endereço:
-   arquivo estático e página com .html (entrar.html, app.html, convite.html) saem direto, sem chamar o Worker.
-   Aqui chegam: /, /entrar e /app (endereço curto da página), /<slug> (convite), o que não existe (404)
+   arquivo estático e página com .html (/app/entrar.html, /app/app.html, /convite.html) saem direto, sem chamar o Worker.
+   Aqui chegam: /, /entrar, /app, /entrar.html e /app.html (levam para /app/), /<slug> (convite), o que não existe (404)
    e /slug/ (volta para /slug).
    Toda resposta daqui leva X-Multiplica-Worker com a rota: é como se confere quem respondeu. */
 import { decidirRota } from './rotas.mjs';
@@ -25,10 +25,9 @@ export default {
     const url = new URL(request.url);
     try {
       const rota = decidirRota(url.pathname);
-      if (rota.tipo === 'pagina') return await pagina(env, url, rota.destino, 200, 'pagina');
       if (rota.tipo === 'convite') return await pagina(env, url, '/convite.html', 200, 'convite');
       if (rota.tipo === 'redirecionar') {
-        return new Response(null, { status: 301, headers: cabecalhos({ Location: rota.destino + url.search }, 'redirecionar') });
+        return new Response(null, { status: rota.codigo, headers: cabecalhos({ Location: rota.destino + url.search }, 'redirecionar') });
       }
       return await pagina(env, url, '/404.html', 404, 'nao-existe');
     } catch (e) {

@@ -10,8 +10,7 @@ export const CEP = 'https://viacep.com.br';
 
 // Hash do script embutido em cada página (tema antes de pintar). O montar.mjs recusa página com outro script.
 export const SCRIPTS_EMBUTIDOS = {
-  'sha256-Kl0dcAJPfUrX4DQIVsHEbPDQT3c/GfV2A5XCZnAfm5g=': 'tema (entrar, app, convite)',
-  'sha256-Mihy/lgDFNyfDqCToC3CZP3nGypy6n+KIzKIJj1R0XE=': 'tema (404, erro)',
+  'sha256-JZckkfp46dirQ9WS5Q5sIwgo78K8mmX7vp02YQ4ncFA=': 'tema e cor da barra (todas as páginas)',
 };
 
 const hashes = Object.keys(SCRIPTS_EMBUTIDOS).map((h) => `'${h}'`).join(' ');
@@ -28,6 +27,7 @@ export const CSP = [
   "font-src 'self'",
   `connect-src 'self' ${SUPABASE_URL} ${CEP}`,
   "manifest-src 'self'",
+  "worker-src 'self'", // sw.js
   "base-uri 'none'",
   "form-action 'self'",
   "object-src 'none'",
@@ -51,7 +51,17 @@ export const CACHE = [
   ['/exemplo/*', 'public, max-age=0, must-revalidate'],
   ['/fontes/*', 'public, max-age=2592000'],
   ['/dados/*', 'public, max-age=86400'],
+  ['/imagens/*', 'public, max-age=86400'],
+  ['/favicon.ico', 'public, max-age=86400'],
+  ['/favicon.svg', 'public, max-age=86400'],
+  // o navegador confere a cada abertura: é por eles que a versão nova chega
+  ['/sw.js', 'no-cache'],
+  ['/manifest.webmanifest', 'no-cache'],
+  ['/app/versao.json', 'no-cache'],
+  ['/.well-known/*', 'no-cache'],
 ];
+// Tipo que o servidor pode não conhecer.
+export const TIPOS = { '/manifest.webmanifest': 'application/manifest+json; charset=utf-8' };
 
 // Cabeçalhos da resposta do Worker.
 export function cabecalhosDoWorker(base = new Headers()) {
@@ -66,6 +76,9 @@ export function textoHeaders() {
   const linhas = ['# Gerado por publicacao/montar.mjs a partir de publicacao/cabecalhos.mjs. Não edite à mão.', '/*'];
   for (const [k, v] of Object.entries(SEGURANCA)) linhas.push(`  ${k}: ${v}`);
   linhas.push(`  Cache-Control: ${SEM_CACHE}`);
-  for (const [padrao, valor] of CACHE) linhas.push(padrao, '  ! Cache-Control', `  Cache-Control: ${valor}`);
+  for (const [padrao, valor] of CACHE) {
+    linhas.push(padrao, '  ! Cache-Control', `  Cache-Control: ${valor}`);
+    if (TIPOS[padrao]) linhas.push(`  Content-Type: ${TIPOS[padrao]}`);
+  }
   return linhas.join('\n') + '\n';
 }
