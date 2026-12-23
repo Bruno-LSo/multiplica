@@ -16,11 +16,30 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
 - **Barra**: no topo, a partir de 900 px. Abaixo disso, fixa no rodapé.
 - **Hoje** (`#/hoje`): a rede e a meta, Fazer agora, todos os números de `inicio`, entradas por dia, quem entrou agora e as fontes que mais cresceram.
-- **Rede** (`#/rede?visao=`): `lista`, `rede` (Quem trouxe quem) e `mapa`; em 1 toque, `liderancas`, `regioes` e `pedidos`. Os filtros da Lista voltam depois de passar por outra visão. Quem trouxe quem e Mapa ainda não usam esses filtros.
-- **Gestão** (`#/gestao`): 1 cartão por tela. Candidatura: Equipe, Gastos, Simular votos, Ajustes, Histórico e Planilhas. Organização: Acessos, Marca e Histórico. Plataforma: Acessos e Histórico. Cada tela tem "Voltar para Gestão". A Liderança não tem Gestão: Planilhas fica no alto da Rede.
+- **Rede** (`#/rede?visao=`): 1 cabeçalho fixo e 3 visões, `lista`, `rede` (Quem trouxe quem) e `mapa`, com os mesmos filtros. Detalhe em "Tela Rede".
+- **Gestão** (`#/gestao`): 1 cartão por tela. Candidatura: Equipe, Gastos, Simular votos, Ajustes, Histórico e Planilhas. Organização: Acessos, Marca e Histórico. Plataforma: Acessos e Histórico. Cada tela tem "Voltar para Gestão". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
 - **Conta**: o botão com o nome abre Minha conta, tema, Trocar de acesso e Sair.
-- **Busca** (`js/componentes/busca.js`): telas, visões, ações e pessoas. Pessoa só aparece para quem abre a Lista. A ação abre a tela e aciona o botão com o `data-acao` dela.
-- **Endereços antigos**: `#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa` abrem o lugar novo, com os parâmetros. Os outros não mudaram.
+- **Busca** (`js/componentes/busca.js`): telas, visões, ações, pessoas e cidades. Pessoa só aparece para quem abre a Lista. Cidade vem da lista de municípios do filtro e abre a Rede com ele; a malha do mapa não é baixada. A ação abre a tela e aciona o botão com o `data-acao` dela.
+- **Endereços antigos**: `#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa` abrem o lugar novo, com os parâmetros. Na Rede, `visao=liderancas`, `visao=pedidos`, `visao=regioes`, `pessoa=` e `indicador=` viram o filtro ou a janela de hoje.
+
+## Tela Rede
+
+`js/telas/rede.js` tem o cabeçalho: contagem, visão, busca, filtros e Baixar planilha. O estado inteiro mora em `js/telas/rede-estado.js` e vai no endereço. Cada mudança é 1 passo do Voltar do navegador.
+
+| Filtro | Lista | Quem trouxe quem | Mapa |
+|---|---|---|---|
+| Grupo: Lideranças, Entraram em 7 dias, Falta chamar e os de Mais filtros (1 por vez) | sim | sim | sim |
+| Celular | sim | sim | sim, sem outro grupo |
+| Cidade | sim | sim | sim |
+| Região, Papel, Rede social, busca, Minha rede, Rede de, Fonte, Link, datas | sim | sim | não |
+| Indicada por | sim | não | não |
+| Pedidos de exclusão (sozinho) | sim | não | não |
+
+- **Filtro que não vale na visão**: o controle fica desligado, com o motivo escrito nele. Se já estava ligado, a visão diz qual é e não mostra número.
+- **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, entram as colunas de `liderancas.js`. Os números vêm de `rede_abrir`, só da página à vista, até 4 chamadas ao mesmo tempo. Célula que falha diz "não carregou".
+- **Quem trouxe quem** (`arvore.js`): os ramos vêm de `rede_abrir`. Com filtro, cada número vem de `pessoas_listar`, por `sub_rede_de` e `indicado_por`.
+- **Mapa** (`mapa.js`): `mapa_dados` com o grupo do filtro. As medidas "Entraram em 7 dias" e "Lideranças" ligam o filtro do mesmo nome. Tocar no município liga o filtro Cidade. Regiões abre em janela (`regioes.js`).
+- **Contagens guardadas** (`rede-dados.js`): a mesma conta não vai 2 vezes ao banco. Uma gravação ou uma visita nova à tela limpa tudo.
 
 ## Visual
 
@@ -53,9 +72,9 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/efeitos.js` | Todos os efeitos de movimento. |
 | `js/regras.js` | Normalização dos campos, máscaras de reais e de inteiro e regra da senha nova, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
-| `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. |
+| `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. |
-| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Navegacao, Busca, Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha) e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
+| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha) e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
 | `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. |
