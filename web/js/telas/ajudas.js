@@ -73,20 +73,10 @@ export const AJUDAS = {
     como: 'Crie a região, dê um nome e inclua os municípios pela busca. Uma região pode ficar dentro de outra.',
     exemplo: 'Região Litoral com Santos, Guarujá e São Vicente.',
   },
-  seuLink: {
-    oque: 'O seu link pessoal. Quem entra por ele fica na sua rede.',
-    como: 'Copie, mande pelo WhatsApp ou mostre o QR.',
-    exemplo: 'Mande o link no grupo do bairro. Quem entrar aparece em Rede.',
-  },
   links: {
-    oque: 'Links com nome próprio para um evento, um lugar ou uma pessoa da equipe. Cada link conta as visitas e os cadastros.',
-    como: 'Crie o link com um nome curto. O endereço final aparece enquanto você digita. Toque no número para ver quem entrou pelo link.',
-    exemplo: 'festa-do-peao: 120 visitas e 18 cadastros. O 18 abre as 18 pessoas.',
-  },
-  equipeLinks: {
-    oque: 'Links de equipe dão acesso ao app com um perfil. Quem entra por eles vira parte da equipe.',
-    como: 'Escolha o perfil e mande o link só para quem vai trabalhar na campanha.',
-    exemplo: 'equipe-renata com o perfil Liderança.',
+    oque: 'Os seus convites. O nomeado serve a um evento, um lugar ou uma pessoa. O de equipe cadastra na rede quem vai trabalhar na campanha e não dá acesso ao app.',
+    como: 'Toque em Criar convite e dê um nome curto. Copie o link, mande no WhatsApp ou mostre o QR. Pausar tira o link do ar e tem Desfazer. Toque no número para ver na Rede quem entrou. O acesso ao app nasce em Gestão, Equipe.',
+    exemplo: 'festa-do-peao: 120 visitas e 18 pessoas que entraram. O 18 abre as 18 pessoas na Rede.',
   },
   equipe: {
     oque: 'Quem entra no app da candidatura, com o perfil de cada pessoa. A senha não aparece aqui.',
@@ -95,7 +85,7 @@ export const AJUDAS = {
   },
   perfis: {
     oque: 'Cada perfil diz as telas que a pessoa abre e o que ela pode fazer.',
-    como: 'Toque em Criar perfil. Marque as telas e as permissões. Toque no ? de cada permissão para ler o que ela libera.',
+    como: 'Toque em Criar perfil. Marque as telas e as permissões. A tela com Acesso total entre parênteses só abre para esse perfil. Toque no ? de cada permissão para ler o que ela libera.',
     exemplo: 'Financeiro: abre Hoje, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
   },
   gastosTotais: {
@@ -130,7 +120,7 @@ export const AJUDAS = {
   },
   historico: {
     oque: 'Quem fez o quê e quando, do mais novo ao mais antigo. Senha nunca aparece aqui.',
-    como: 'Filtre pela ação, pelo tipo e pelo período. Cada linha diz a ação numa frase.',
+    como: 'Filtre pela ação, pelo tipo e pelo período. Baixar planilha leva o filtro ligado, com até 20.000 linhas por arquivo.',
     exemplo: 'Lia Martins incluiu o acesso de Otávio Reis, em 02/12 às 10:15.',
   },
   ajustes: {
@@ -149,8 +139,8 @@ export const AJUDAS = {
     exemplo: 'O Partido Exemplo manda o convite. Depois de ligada, a candidatura aparece para o partido.',
   },
   convitesOrg: {
-    oque: 'O convite que liga uma candidatura que já existe a esta organização.',
-    como: 'Copie o link e mande a quem coordena a candidatura. A pessoa cola o link em Ajustes.',
+    oque: 'O convite que liga uma candidatura que já existe a esta organização. Aberto no navegador, o link só mostra um aviso.',
+    como: 'Copie o link e mande a quem coordena a candidatura. A pessoa entra na Multiplica e cola o link em Gestão, Frente.',
     exemplo: 'A candidatura de Caio Prado cola o link e passa a aparecer em Candidaturas.',
   },
   marca: {
@@ -171,7 +161,7 @@ export const AJUDAS = {
   plataformaNumeros: {
     oque: 'Cada número soma todas as candidaturas da plataforma.',
     como: 'Toque em um número para ver a lista por candidatura, com o mesmo total.',
-    exemplo: 'Pessoas na rede: 200. A lista mostra 160 da Renata e 40 do Caio.',
+    exemplo: 'Pessoas na rede: 200. A lista mostra 160 da Renata e 40 do Caio. A cidade com pessoas em 2 candidaturas conta 2 vezes na soma de cidades.',
   },
   organizacoes: {
     oque: 'Os Partidos e as Frentes da plataforma, com as candidaturas de cada um.',
@@ -190,7 +180,7 @@ export const AJUDAS = {
   },
   acessosPlataforma: {
     oque: 'Quem entra em cada organização e em cada candidatura.',
-    como: 'Digite o nome da organização ou da candidatura e toque na opção. Toque no nome da pessoa para gerar senha nova ou tirar o acesso.',
+    como: 'Toque na organização ou na candidatura. Depois, toque no nome da pessoa para gerar senha nova ou tirar o acesso.',
     exemplo: 'Partido Exemplo: 2 acessos.',
   },
   historicoPlataforma: {

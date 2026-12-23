@@ -6,14 +6,13 @@
    candidaturas (fim do arquivo): uma linha por candidatura da organização, com os números; nunca nomes de pessoas. */
 import dados from '../dados.js';
 import { ENDERECO_PUBLICO } from '../config.js';
-import { esc, html, linkHtml, fNum, fDia, fDataHora, plural, anunciar, iniciais } from '../util.js';
+import { esc, html, linkHtml, fNum, fDia, fDataHora, plural, iniciais } from '../util.js';
 import { parteDaMeta, fParte, previsaoDaMeta } from '../regras.js';
 import { contar, desenharAnel, encherFaixa, crescerBarras, pulsar } from '../efeitos.js';
 import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
-import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
-import { qrSvg } from '../componentes/qr.js';
+import { acoesDoLink } from '../componentes/acoes-link.js';
 import { abrirListaPessoas, abrirNumero } from './abrir-lista.js';
 import { abrirFicha } from './ficha.js';
 import { linhaCandidatura } from '../apresentacao.js';
@@ -75,11 +74,11 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
   if (convida) acoes.append(html('<a class="bt" href="#/convites">Convidar pessoas</a>'));
   if (veRede) acoes.append(html('<a class="bt sec" href="#/rede">Ver a rede</a>'));
   // sem meta gravada: quem muda os ajustes grava daqui
-  if (d.meta && !meta && ctx.casca.gestao.includes('ajustes')) {
+  if (d.meta && !meta && ctx.casca.gestao.includes('metas') && ctx.perfilTipo === 'acesso_total') {
     const b = html('<button type="button" class="bt sec">Gravar a meta</button>');
     b.addEventListener('click', async () => {
       try {
-        const [{ janelaMeta }, campanha] = await Promise.all([import('./ajustes.js'), dados.campanha_abrir(ctx.acesso)]);
+        const [{ janelaMeta }, campanha] = await Promise.all([import('./metas.js'), dados.campanha_abrir(ctx.acesso)]);
         janelaMeta({ ctx, campanha, alvo: 'campanha', origem: b, depois: recarregar });
       } catch (e) { avisar(`Não foi possível abrir a meta. ${e.message}`); }
     });
@@ -169,22 +168,11 @@ export function urlDoLink(slug) {
   return `${(ENDERECO_PUBLICO || location.origin + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '')}/${slug}`;
 }
 
-// cartão do link pessoal: copiar, WhatsApp e QR. Usado na tela Hoje da Liderança e em Convites.
+// cartão do link pessoal, com WhatsApp, copiar e QR: o alto da tela Hoje da Liderança
 export function cartaoLink(slug) {
   const url = urlDoLink(slug);
-  const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p>
-      <div class="acoes"><a class="bt" href="https://wa.me/?text=${encodeURIComponent(`Entre na rede pelo meu link: ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a>
-      <button type="button" class="bt sec" data-copiar>Copiar link</button><button type="button" class="bt sec" data-qr>Mostrar QR</button></div></div>`);
-  c.querySelector('[data-copiar]').addEventListener('click', async (e) => {
-    const b = e.currentTarget;
-    try { await navigator.clipboard.writeText(url); b.textContent = 'Link copiado'; anunciar('Link copiado.'); } catch { b.textContent = 'Copie o link acima'; }
-  });
-  c.querySelector('[data-qr]').addEventListener('click', async (e) => {
-    const j = abrirJanela({ titulo: 'QR do seu link', estreita: true, conteudo: '<div class="qr" aria-busy="true"></div>', origem: e.currentTarget });
-    const q = j.corpo.querySelector('.qr');
-    q.innerHTML = `${await qrSvg(url, `QR do link ${url}`)}<p class="t-legenda">Mostre o QR para quem está perto.</p>`;
-    q.removeAttribute('aria-busy');
-  });
+  const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p><div class="acoes"></div></div>`);
+  c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Entre na rede pelo meu link:' }));
   return c;
 }
 
@@ -201,7 +189,12 @@ export async function telaHoje(alvo, ctx) {
   if (rede) topo.append(cartaoDaRede(d, ctx, rede, recarregar));
   if (d.acoes?.length) topo.append(cartao('Fazer agora', AJUDAS.fazer, fazerAgora(d.acoes, ctx)));
   if (topo.children.length) partes.push(topo);
-  partes.push(grade(d.numeros.filter((n) => n !== rede), ctx));
+  // no celular, os números secundários ficam em 1 faixa que desliza de lado, dentro do próprio quadro
+  const outros = grade(d.numeros.filter((n) => n !== rede), ctx);
+  outros.classList.add('faixa-numeros');
+  outros.setAttribute('role', 'group');
+  outros.setAttribute('aria-label', 'Mais números');
+  if (outros.children.length) partes.push(outros);
 
   const base = html('<div class="hoje-base"></div>');
   if (d.crescimento?.length) { const c = cartao('Entradas por dia', AJUDAS.crescimento, crescimento(d.crescimento, ctx)); c.classList.add('larga'); base.append(c); }

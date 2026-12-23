@@ -3,17 +3,19 @@
    cada um abre a lista por município; "Abrir candidatura" entra nela como Acesso total, pela organização.
    Nova candidatura (organizacao_candidatura_criar) com o primeiro acesso e a senha 1 vez. Mudar dados
    (organizacao_candidatura_ajustar): cargo, estado, cidade e, no Partido, o número; na Frente, sem partido nem número.
-   Convites da organização: o link de candidatura, que a candidatura existente cola em Ajustes para entrar.
+   Convites da organização: o link de candidatura, que a candidatura existente cola em Gestão, Frente, para entrar.
    Marca (Partido e Frente, organizacao_ajustar): a marca, o nome do responsável (só Frente) ou nada, com a prévia do convite.
    Na Frente, nenhum partido nem número de urna aparece. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural, linkHtml, anunciar } from '../util.js';
+import { esc, html, fNum, plural, linkHtml } from '../util.js';
 import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
-import { qrSvg } from '../componentes/qr.js';
+import { Painel } from '../componentes/cabecalho.js';
+import { acoesDoLink } from '../componentes/acoes-link.js';
+import { Passos } from '../componentes/passos.js';
 import { PreviaConvite } from '../componentes/previa.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { CamposCandidatura } from '../campos/candidatura.js';
@@ -91,35 +93,27 @@ export async function telaCandidaturas(alvo, ctx) {
 
 /* ---------- Nova candidatura ---------- */
 function janelaNova({ ctx, frente, origem, depois }) {
-  const form = html(`<form class="secao form-candidatura" novalidate>
-    <div class="campo"><label for="nc-nome">Nome completo de quem concorre</label><input id="nc-nome" maxlength="80" autocomplete="off"></div>
-    <div class="campo"><label for="nc-urna">Nome de urna</label><input id="nc-urna" maxlength="60" autocomplete="off"></div>
-    <div data-campos></div>
-    <div class="campo"><label for="nc-slug">Endereço do convite</label><p class="dica" id="nc-slug-d">Letras sem acento, números e hífen.</p><input id="nc-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="nc-slug-d nc-slug-r"><p class="retorno" id="nc-slug-r" aria-live="polite"></p></div>
-    <fieldset class="campo"><legend>Primeiro acesso da candidatura</legend><p class="dica">Esta pessoa entra como Acesso total e recebe a senha inicial.</p>
-      <div class="campo"><label for="nc-adm-nome">Nome completo</label><input id="nc-adm-nome" maxlength="80" autocomplete="off"></div>
-      <div class="campo"><label for="nc-adm-email">E-mail</label><input id="nc-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>
-    <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Criar candidatura</button></form>`);
-  const j = abrirJanela({ titulo: 'Nova candidatura', conteudo: form, origem });
+  const form = html('<form class="secao form-candidatura" novalidate></form>');
   const $ = (s) => form.querySelector(s);
-  const erro = $('[role="alert"]');
+  const erro = html('<p class="retorno erro" role="alert"></p>');
   const campos = CamposCandidatura({ id: 'nc', numero: !frente });
-  $('[data-campos]').replaceWith(campos.el);
+  const vazio = (lista) => { const f = lista.find(([s]) => !$(s).value.trim()); return f ? [f[1], $(f[0])] : null; };
+  Passos(form, { erro, enviar: html('<button type="submit" class="bt">Criar candidatura</button>'), passos: [
+    { nome: 'Quem concorre', els: [html('<div class="campo"><label for="nc-nome">Nome completo de quem concorre</label><input id="nc-nome" maxlength="80" autocomplete="off"></div>'), html('<div class="campo"><label for="nc-urna">Nome de urna</label><input id="nc-urna" maxlength="60" autocomplete="off"></div>')],
+      conferir: () => vazio([['#nc-nome', 'Digite o nome completo de quem concorre.'], ['#nc-urna', 'Digite o nome de urna.']]) },
+    { nome: 'Cargo e lugar', els: [campos.el], conferir: () => { const c = campos.ler(); return c.erro ? [c.erro, { focus: () => c.focar() }] : null; } },
+    { nome: 'Convite e primeiro acesso', els: [html('<div class="campo"><label for="nc-slug">Endereço do convite</label><p class="dica" id="nc-slug-d">Letras sem acento, números e hífen.</p><input id="nc-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="nc-slug-d"></div>'),
+      html(`<fieldset class="campo"><legend>Primeiro acesso da candidatura</legend><p class="dica">Esta pessoa entra como Acesso total e recebe a senha inicial.</p>
+      <div class="campo"><label for="nc-adm-nome">Nome completo</label><input id="nc-adm-nome" maxlength="80" autocomplete="off"></div>
+      <div class="campo"><label for="nc-adm-email">E-mail</label><input id="nc-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>`)],
+      conferir: () => { const s = normSlug($('#nc-slug').value); return s.erro ? [s.erro, $('#nc-slug')] : vazio([['#nc-adm-nome', 'Digite o nome do primeiro acesso.'], ['#nc-adm-email', 'Digite o e-mail do primeiro acesso.']]); } }] });
+  const j = abrirJanela({ titulo: 'Nova candidatura', conteudo: form, origem });
   let slugTocado = false;
   $('#nc-slug').addEventListener('input', () => { slugTocado = true; });
   $('#nc-urna').addEventListener('input', () => { if (!slugTocado) $('#nc-slug').value = $('#nc-urna').value.trim() ? slugDoNome($('#nc-urna').value) : ''; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    erro.textContent = '';
-    const falta = [['#nc-nome', 'Digite o nome completo de quem concorre.'], ['#nc-urna', 'Digite o nome de urna.']].find(([s]) => !$(s).value.trim());
-    if (falta) { erro.textContent = falta[1]; return $(falta[0]).focus(); }
-    const c = campos.ler();
-    if (c.erro) { erro.textContent = c.erro; return c.focar(); }
-    const s = normSlug($('#nc-slug').value);
-    if (s.erro) { erro.textContent = s.erro; return $('#nc-slug').focus(); }
-    const adm = [['#nc-adm-nome', 'Digite o nome do primeiro acesso.'], ['#nc-adm-email', 'Digite o e-mail do primeiro acesso.']].find(([x]) => !$(x).value.trim());
-    if (adm) { erro.textContent = adm[1]; return $(adm[0]).focus(); }
-    const d = { nome: $('#nc-nome').value.trim(), nome_urna: $('#nc-urna').value.trim(), ...c.valor, slug: s.valor };
+    const d = { nome: $('#nc-nome').value.trim(), nome_urna: $('#nc-urna').value.trim(), ...campos.ler().valor, slug: normSlug($('#nc-slug').value).valor };
     const ok = $('[type="submit"]');
     ok.disabled = true;
     try {
@@ -133,31 +127,21 @@ function janelaNova({ ctx, frente, origem, depois }) {
 }
 
 /* ---------- Convites da organização ---------- */
-export async function telaConvitesOrg(alvo, ctx) {
+export async function telaConvitesOrg(alvo, ctx, params) {
   const links = await dados.link_listar(ctx.acesso);
-  const partes = [html('<h1>Convites</h1>'), html('<p class="t-abertura">O link de candidatura da organização. Mande o link a uma candidatura que já existe.</p>')];
-  if (!links.length) { alvo.replaceChildren(...partes, Estado.vazio({ titulo: 'Nenhum link de candidatura', texto: 'Peça o link de candidatura à administração da plataforma.' })); return; }
-  const g = html('<div class="links"></div>');
-  for (const l of links) {
-    const url = urlDoLink(l.slug);
-    const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}"><div class="cab"><b>${esc(l.rotulo || 'Convite de candidatura')}</b><span class="link-endereco">${linkHtml(url)}</span>
-      <span class="apoio">${l.ativo ? 'A candidatura abre o link, ou cola o endereço em Ajustes, e entra na organização.' : 'Desativado.'}</span></div>
-      <dl class="mini-numeros"><div><dt>Visitas</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div></dl>
-      <div class="acoes"><button type="button" class="bt" data-copiar>Copiar link</button><button type="button" class="bt sec" data-qr>Mostrar QR</button></div></article>`);
-    c.querySelector('[data-copiar]').addEventListener('click', async (e) => {
-      const b = e.currentTarget;
-      try { await navigator.clipboard.writeText(url); b.textContent = 'Link copiado'; anunciar('Link copiado.'); } catch { b.textContent = 'Copie o link acima'; }
-    });
-    c.querySelector('[data-qr]').addEventListener('click', async (e) => {
-      const j = abrirJanela({ titulo: 'QR do convite de candidatura', estreita: true, conteudo: '<div class="qr" aria-busy="true"></div>', origem: e.currentTarget });
-      const q = j.corpo.querySelector('.qr');
-      q.innerHTML = await qrSvg(url, `QR do link ${url}`);
-      q.removeAttribute('aria-busy');
-    });
-    g.append(c);
-  }
-  partes.push(secao('Link de candidatura', AJUDAS.convitesOrg, g));
-  alvo.replaceChildren(...partes);
+  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.convitesOrg, medida: ['convite', 'convites'], busca: 'Buscar por nome ou endereço',
+    linhas: links.map((l) => ({ ...l, id: l.slug, nome: `${l.rotulo || 'Convite de candidatura'} ${l.slug}`, situacao: l.ativo ? 'ativo' : 'pausado' })),
+    toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' }],
+    cartao: (l) => {
+      const url = urlDoLink(l.slug);
+      const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(l.rotulo || 'Convite de candidatura')}</b><span class="situacao ${l.situacao}">${l.ativo ? 'Ativo' : 'Pausado'}</span><span class="link-endereco">${linkHtml(url)}</span>
+        <span class="apoio">De candidatura. Dono: ${esc(ctx.nome || 'a organização')}. O link não liga a candidatura sozinho: aberto no navegador, só mostra um aviso.</span>
+        <span class="apoio">Para ligar, quem coordena a candidatura entra na Multiplica e cola o endereço em Gestão, Frente.</span></div>
+        <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
+      if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Para ligar a sua candidatura, entre na Multiplica e cole este link em Gestão, Frente:', tituloQr: 'QR do convite de candidatura' }));
+      return c;
+    },
+    vazio: { titulo: 'Nenhum convite de candidatura', texto: 'Peça o convite de candidatura à administração da plataforma.' } }));
 }
 
 /* ---------- Marca (Partido e Frente, D21) ---------- */

@@ -515,7 +515,7 @@ export function funcoesGestao(S) {
       const c = contexto(token, p_acesso);
       let linhas;
       // versão 4: histórico, equipe e links valem para campanha e organização, cada um com a regra da própria lista
-      if (p_qual === 'historico') linhas = f.historico_listar({ p_acesso, p_pagina: 1, p_filtro }, token, 100000).linhas;
+      if (p_qual === 'historico') linhas = f.historico_listar({ p_acesso, p_pagina: 1, p_filtro }, token, 20000).linhas; // o banco para em 400 páginas de 50
       else if (p_qual === 'equipe') linhas = f.equipe_listar({ p_acesso }, token);
       else if (p_qual === 'links') linhas = S.chamar('link_listar', { p_acesso }, token);
       else if (c.organizacao_id) {

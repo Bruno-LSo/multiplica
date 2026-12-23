@@ -3,11 +3,10 @@
    mesmas listas da tela, antes de baixar. O arquivo é CSV com ";", UTF-8 com BOM e identificadores como texto.
    Só as colunas listadas aqui saem: senha, hash e token nunca entram. Na Frente, nem partido nem número. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural } from '../util.js';
-import { Ajuda } from '../componentes/ajuda.js';
-import { Estado } from '../componentes/estado.js';
+import { esc, html, plural } from '../util.js';
+import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { avisar } from '../componentes/aviso.js';
-import { montarCsv, baixar } from '../csv.js';
+import { LIMITE_HISTORICO, gravarArquivo, notaDoCorte } from './baixar-lista.js';
 import { PESSOAS, LIDERANCAS } from './planilha-pessoas.js';
 import { AJUDAS } from './ajudas.js';
 
@@ -37,37 +36,35 @@ export const PLANILHAS = [
     colunas: [{ campo: 'quando', nome: 'Quando', tipo: 'data' }, { campo: 'quem', nome: 'Quem' }, { campo: 'acao', nome: 'Ação' }, { campo: 'alvo_tipo', nome: 'Tipo' }] },
 ];
 
-// O perfil baixa a planilha quando abre a tela que ela resume. A de pessoas e a de lideranças saem da Rede, com os
-// filtros; aqui ficam só para o perfil que não abre a Lista.
+// O perfil baixa a planilha quando abre a tela que ela resume: equipe e histórico, só Acesso total no banco.
+// A de pessoas e a de lideranças saem da Rede, com os filtros; aqui ficam só para o perfil que não abre a Lista.
 const temLista = (ctx) => !!ctx.casca?.visoes.some((v) => v.chave === 'lista');
 export const planilhasDoPerfil = (ctx) => PLANILHAS.filter((p) => !p.precisa || (ctx.destinos || []).includes(p.precisa))
   .filter((p) => ctx.tipo === 'total' || !['equipe', 'historico', 'gastos'].includes(p.qual))
+  .filter((p) => !(ctx.casca?.negadas || []).includes(p.qual))
   .filter((p) => !p.daRede || !temLista(ctx));
 
-export async function telaPlanilhas(alvo, ctx) {
+export async function telaPlanilhas(alvo, ctx, params) {
   const lista = planilhasDoPerfil(ctx);
   const contas = await Promise.all(lista.map((p) => p.contar(ctx).catch(() => null)));
-  const topo = html('<div class="secao-topo"><h1>Planilhas</h1></div>');
-  topo.append(Ajuda('Planilhas', AJUDAS.planilhas));
-  if (!lista.length) { alvo.replaceChildren(topo, Estado.vazio({ titulo: 'Nenhuma planilha no seu perfil', texto: 'Peça o acesso a quem coordena a campanha.' })); return; }
-  const ul = html('<ul class="planilhas"></ul>');
-  lista.forEach((p, i) => {
-    const n = contas[i];
-    const li = html(`<li class="cartao planilha-item" data-planilha="${p.qual}"><span class="txt"><b>${esc(p.nome)}</b><span class="apoio">${esc(p.traz)}</span>
-      <span class="t-legenda" data-linhas="${n ?? ''}">${n === null ? 'Contagem indisponível agora.' : esc(plural(n, 'linha', 'linhas'))}</span></span><button type="button" class="bt sec" ${n === 0 ? 'disabled' : ''}>Baixar</button></li>`);
-    li.querySelector('button').addEventListener('click', async (e) => {
-      const b = e.currentTarget;
-      b.disabled = true;
-      try {
-        const r = await dados.planilha(ctx.acesso, p.qual, {});
-        const linhas = r.linhas || [];
-        const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-        baixar(`multiplica-${p.qual}-${dia}.csv`, montarCsv(p.colunas, linhas));
-        avisar(`Planilha ${p.nome} baixada, com ${fNum.format(linhas.length)} ${linhas.length === 1 ? 'linha' : 'linhas'}.`);
-      } catch (ex) { avisar(`Não foi possível baixar. ${ex.message}`); } finally { b.disabled = false; }
-    });
-    ul.append(li);
-  });
-  alvo.replaceChildren(topo, html('<p class="t-abertura">Planilhas que o seu perfil pode baixar. Abrem no Excel com acento e zero à esquerda.</p>'),
-    ...(temLista(ctx) ? [html('<p class="apoio">A planilha de pessoas e a de lideranças saem da tela Rede, com os filtros que você ligar. <a class="bt link" href="#/rede">Abrir a Rede</a></p>')] : []), ul);
+  const antes = temLista(ctx) ? html('<p class="apoio">A planilha de pessoas e a de lideranças saem da tela Rede, com os filtros que você ligar. <a class="bt link" href="#/rede">Abrir a Rede</a></p>') : null;
+  alvo.replaceChildren(Painel({ ctx, params, nome: 'Planilhas', ajuda: AJUDAS.planilhas, medida: ['planilha', 'planilhas'], classe: 'planilhas', antes,
+    linhas: lista.map((p, i) => ({ ...p, n: contas[i] })),
+    cartao: (p) => {
+      const corta = p.qual === 'historico' && p.n > LIMITE_HISTORICO;
+      const li = html(`<article class="cartao planilha-item" data-planilha="${p.qual}"><span class="txt"><b>${esc(p.nome)}</b><span class="apoio">${esc(p.traz)}</span>
+        <span class="t-legenda" data-linhas="${p.n ?? ''}">${p.n === null ? 'Contagem indisponível agora.' : esc(plural(p.n, 'linha', 'linhas'))}</span>${corta ? notaDoCorte(p.n) : ''}</span></article>`);
+      const b = botaoAcao('Baixar', '', async () => {
+        b.disabled = true;
+        try {
+          const r = await dados.planilha(ctx.acesso, p.qual, {});
+          gravarArquivo({ nome: p.qual, titulo: p.nome, colunas: p.colunas, linhas: r.linhas || [], total: corta ? p.n : undefined });
+        } catch (ex) { avisar(`Não foi possível baixar. ${ex.message}`); } finally { b.disabled = false; }
+      }, 'bt sec');
+      b.setAttribute('aria-label', `Baixar a planilha ${p.nome}`);
+      b.disabled = p.n === 0;
+      li.append(b);
+      return li;
+    },
+    vazio: { titulo: 'Nenhuma planilha no seu perfil', texto: 'Peça o acesso a quem coordena a campanha.' } }));
 }

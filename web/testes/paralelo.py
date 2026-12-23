@@ -2,7 +2,7 @@
 # Roda a bateria em partes ao mesmo tempo, com 1 Chrome só. O servidor de navegador do Playwright (launch-server) dá a
 # cada parte os próprios contextos, isolados: preferência, armazenamento e rotas de uma parte não passam para outra.
 # Uso: py -3.12 web/testes/paralelo.py navegador [grupo ...]
-#      py -3.12 web/testes/paralelo.py larguras [--capturas <pasta>]
+#      py -3.12 web/testes/paralelo.py larguras [--capturas <pasta>] [--larguras 390,768] [--telas simular,ajustes]
 #      opções: --partes 8 (partes ao mesmo tempo); --servidor 127.0.0.1:8787 (com navegador: roda a bateria de
 #      publicacao/testes/navegador_publicado.py contra o wrangler dev, com a CSP ligada)
 # A saída mostra só as falhas e a soma. O texto inteiro de cada parte fica em <pasta temporária>/multiplica-testes.
@@ -20,7 +20,7 @@ AQUI = Path(__file__).resolve().parent
 PORTA = 9337
 LARGURAS = (280, 320, 390, 768, 1366, 1920, 2560)
 # os grupos mais longos saem primeiro
-LONGOS = ["teste_rede_contas_mais", "teste_rede_contas_toques", "teste_rede_contas_lugar", "teste_rede_filtros", "teste_rede_lideres", "teste_acessibilidade", "teste_casca_candidatura", "teste_casca_equipe", "teste_casca_organizacao", "teste_busca", "teste_fundo", "teste_nada", "teste_estados", "teste_pessoas"]
+LONGOS = ["teste_rede_grande", "teste_rede_contas_mais", "teste_rede_contas_toques", "teste_rede_contas_lugar", "teste_rede_filtros", "teste_rede_lideres", "teste_acessibilidade", "teste_casca_candidatura", "teste_casca_equipe", "teste_casca_organizacao", "teste_busca", "teste_fundo", "teste_nada", "teste_estados", "teste_pessoas"]
 
 SOZINHOS = {"teste_efeitos"}
 
@@ -39,10 +39,12 @@ def main():
     partes = int(opcao(args, "--partes", 8))
     servidor = opcao(args, "--servidor")
     capturas = opcao(args, "--capturas")
+    telas = opcao(args, "--telas")
+    larguras = [int(x) for x in opcao(args, "--larguras", ",".join(map(str, LARGURAS))).split(",")]
     qual, so = args[0], args[1:]
     if qual == "larguras":
         # (nome da parte, arquivo, opções)
-        lotes = [(f"{t}-{w}", "larguras.py", ["--tema", t, "--larguras", str(w)] + (["--capturas", capturas] if capturas else [])) for w in reversed(LARGURAS) for t in ("claro", "escuro")]
+        lotes = [(f"{t}-{w}", "larguras.py", ["--tema", t, "--larguras", str(w)] + (["--capturas", capturas] if capturas else []) + (["--telas", telas] if telas else [])) for w in reversed(larguras) for t in ("claro", "escuro")]
     else:
         grupos = so or subprocess.run([sys.executable, str(AQUI / "navegador.py"), "--grupos"], capture_output=True, text=True, encoding="utf-8").stdout.split()
         alvo, extra = ("../../publicacao/testes/navegador_publicado.py", ["--servidor", servidor]) if servidor else ("navegador.py", [])

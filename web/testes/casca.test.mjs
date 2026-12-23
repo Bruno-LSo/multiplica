@@ -18,7 +18,7 @@ const TOTAL = ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'gastos', 'sim
 test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
   const total = cascaDe('total', TOTAL, 'acesso_total');
   assert.deepEqual(total.barra, ['hoje', 'rede', 'convites', 'gestao']);
-  assert.deepEqual(total.gestao, ['equipe', 'gastos', 'simular', 'ajustes', 'historico', 'planilhas']);
+  assert.deepEqual(total.gestao, ['equipe', 'perfis', 'metas', 'simular', 'aliados', 'gastos', 'planilhas', 'historico', 'ajustes', 'frente']);
   assert.deepEqual(total.visoes.map((v) => v.chave), ['lista', 'rede', 'mapa']);
   assert.deepEqual(total.atalhos.map((v) => v.chave), ['liderancas', 'regioes', 'pedidos']);
   // titular_listar recusa quem não é Acesso total: o perfil criado não vê a fila
@@ -30,7 +30,7 @@ test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
   assert.deepEqual(lider.atalhos.map((v) => v.chave), ['liderancas']);
   assert.deepEqual(cascaDe('total', ['inicio', 'gastos', 'planilhas']).barra, ['hoje', 'gestao']);
   assert.deepEqual(cascaDe('organizacao', ['candidaturas']).barra, ['candidaturas']); // só números: sem Gestão vazia
-  assert.deepEqual(cascaDe('organizacao', ['candidaturas', 'convites', 'acessos', 'marca', 'historico']).gestao, ['acessos', 'marca', 'historico']);
+  assert.deepEqual(cascaDe('organizacao', ['candidaturas', 'convites', 'acessos', 'marca', 'historico']).gestao, ['acessos', 'perfis', 'marca', 'historico']);
   assert.deepEqual(cascaDe('plataforma', ['organizacoes', 'plataforma_acessos', 'plataforma_historico']).barra, ['organizacoes', 'gestao']);
 });
 
@@ -73,8 +73,8 @@ test('endereços antigos: cada um vai ao lugar novo com os parâmetros', () => {
 });
 
 test('busca: cada ação aponta para um botão que existe no código da tela', () => {
-  const telas = arquivos('js/telas/').map(ler).join('\n').replaceAll('data-acao="criar-${tipo}"', 'data-acao="criar-frente" data-acao="criar-partido"');
-  for (const a of ACOES.filter((x) => x.botao)) assert.ok(telas.includes(`data-acao="${a.botao}"`), a.nome);
+  const telas = arquivos('js/telas/').map(ler).join('\n').replaceAll('`criar-${tipo}`', "'criar-frente' 'criar-partido'");
+  for (const a of ACOES.filter((x) => x.botao)) assert.ok(telas.includes(`data-acao="${a.botao}"`) || telas.includes(`'${a.botao}'`), a.nome);
 });
 
 test('busca: a ação só aparece para quem abre a tela', () => {
@@ -83,7 +83,7 @@ test('busca: a ação só aparece para quem abre a tela', () => {
   assert.ok(!nomes('total', ['pessoas']).includes('Criar região'));
   assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'organizacao').includes('Nova candidatura'));
   assert.ok(nomes('organizacao', ['candidaturas'], 'acesso_total').includes('Nova candidatura'));
-  assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'acesso_total').includes('Criar link'));
+  assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'acesso_total').includes('Criar convite'));
 });
 
 test('busca: sem acento, sem ordem, todas as palavras', () => {

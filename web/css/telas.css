@@ -1,38 +1,40 @@
 /* web/css/telas.css: arranjo do convite, da entrada e das páginas de erro. O app usa junto com app.css.
    Cor e medida vêm de tokens.css. */
 
-/* ---------- convite ---------- */
-.pagina-convite { display: grid; justify-items: center; align-content: start; padding: var(--espaco-3) var(--espaco-4) var(--espaco-6); }
+/* ---------- convite: 1 tela, com o botão à vista em 390 x 844 ---------- */
+.pagina-convite { display: grid; justify-items: center; align-content: start; padding: var(--espaco-2) var(--espaco-4) var(--espaco-6); }
 .convite { width: 100%; max-width: 480px; display: grid; gap: var(--espaco-3); align-content: start; }
-.convite-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--espaco-2); min-height: var(--alvo); }
-.convite-topo .passo { font: var(--t-rotulo); letter-spacing: var(--espaco-rotulo); text-transform: uppercase; color: var(--tinta-3); white-space: nowrap; }
-/* Meus dados e pedido enviado: na tela larga, Voltar desce para a linha de baixo, na borda esquerda do conteúdo */
-@media (min-width: 768px) {
-  .convite-topo.sem-passo { display: grid; justify-items: start; }
-  .convite-topo.sem-passo .passo:empty { display: none; }
-  .convite-topo.sem-passo .voltar { padding-inline: 0; justify-content: flex-start; text-align: left; }
-}
+.convite-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--espaco-2); min-height: 32px; }
+.convite-topo:has(.voltar) { display: grid; justify-items: start; }
+.convite-topo .voltar, .rodape-convite .bt.link { padding-inline: 0; justify-content: flex-start; text-align: left; }
 .convite h1 { font: var(--t-titulo); letter-spacing: -0.015em; }
-.quem { display: grid; gap: var(--espaco-2); padding: var(--espaco-4); border-radius: var(--raio-g); background: var(--abraco-suave); }
-.quem .chamou { font: var(--t-subtitulo); color: var(--abraco); }
-.quem .chamou::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--abraco-vivo); margin-right: var(--espaco-2); vertical-align: 1px; }
-.candidatura { display: grid; gap: var(--espaco-1); }
-.candidatura .nome-c { font: var(--t-display); letter-spacing: -0.02em; }
-.candidatura .cargo { color: var(--tinta-2); font-size: 16px; }
-.organizacao { color: var(--tinta-2); }
-.passos-lista { display: grid; gap: var(--espaco-2); counter-reset: p; }
-.passos-lista li { display: flex; gap: var(--espaco-3); align-items: baseline; color: var(--tinta-2); }
-.passos-lista li::before { counter-increment: p; content: counter(p); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--cheio); color: var(--tinta); font: 600 12px/1 var(--sans); }
+.convite-grade { display: grid; gap: var(--espaco-3); min-width: 0; }
+.quem { display: grid; gap: 6px; padding-block: var(--espaco-3); }
+.quem .chamou { justify-self: start; font: 600 14px/20px var(--sans); letter-spacing: 0; padding: 3px var(--espaco-3); border-radius: var(--raio-pilula); background: var(--abraco-suave); color: var(--abraco); }
+.quem .chamou::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--abraco-vivo); margin-right: var(--espaco-2); }
+.quem p, .candidatura .cargo { color: var(--tinta-2); font-size: 14px; line-height: 19px; }
+.candidatura { display: grid; }
+.candidatura .nome-c { font: var(--t-display); font-size: 34px; line-height: 36px; letter-spacing: -0.02em; }
 .form-convite { display: grid; gap: var(--espaco-2); }
-.form-convite .campo .retorno { min-height: 18px; }
-details.completar summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--alvo); padding: 0 var(--espaco-4); cursor: pointer; font-weight: 600; list-style: none; }
+.form-convite h2 { font: var(--t-subtitulo); }
+.form-convite.cartao { padding-block: var(--espaco-3); }
+.form-convite .retorno:empty { display: none; }
+@media (min-width: 900px) {
+  .pagina-convite { padding-top: var(--espaco-6); }
+  .convite:has(.convite-grade) { max-width: 980px; }
+  .convite-grade { grid-template: auto 1fr / minmax(0, 1fr) 460px; gap: var(--espaco-4) var(--espaco-6); }
+  .form-convite.cartao { grid-area: 1 / 2 / 3 / 3; padding: var(--espaco-6); }
+  .quem { padding: var(--espaco-6); gap: var(--espaco-3); }
+}
+details.completar { border-radius: var(--raio); background: none; box-shadow: none; border-color: var(--linha-forte); }
+details.completar summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--alvo); padding: 0 var(--espaco-3); cursor: pointer; font-weight: 600; list-style: none; }
 details.completar summary::-webkit-details-marker { display: none; }
 details.completar summary::after { content: "+"; font: 600 18px/1 var(--sans); color: var(--tinta-2); }
 details.completar[open] summary::after { content: "-"; }
-details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(--espaco-4) var(--espaco-4); }
+details.completar .opc { font-weight: 400; color: var(--tinta-3); }
+details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(--espaco-3) var(--espaco-3); }
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
-.consentimentos legend { font-weight: 600; padding: 0; margin-bottom: var(--espaco-1); }
-.consentimentos .caixa { padding: 4px 0; min-height: var(--alvo); }
+.consentimentos .caixa { align-items: center; padding: 0; min-height: var(--alvo); font-size: 14px; line-height: 18px; }
 /* a autorização e o "Ler o texto" na mesma linha: o texto ocupa o que sobra, o botão vem logo depois */
 .autorizacao > span { display: flex; align-items: center; gap: var(--espaco-2); }
 .autorizacao > span > [id$="-t"] { flex: 1; }
@@ -44,7 +46,6 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 @media (max-width: 340px) { .link-caixa { font-size: 13px; padding-inline: var(--espaco-3); } }
 .qr { display: grid; justify-items: center; gap: var(--espaco-2); }
 .qr svg { width: 168px; height: 168px; background: #ffffff; border-radius: var(--raio-p); padding: 8px; }
-.rodape-convite { color: var(--tinta-3); font: var(--t-legenda); }
 
 /* ---------- entrada ---------- */
 .pagina-entrar { display: grid; justify-items: center; align-content: center; padding: var(--espaco-4); }
@@ -76,9 +77,9 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .escolha-acesso .grade { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .cartao-acesso[aria-current="true"] { outline: 2px solid var(--multiplica); outline-offset: -2px; }
 
-/* ---------- convite: quem vê e Meus dados ---------- */
-.quem-ve { padding: var(--espaco-3); border-radius: var(--raio); background: var(--cheio); color: var(--tinta-2); font: var(--t-legenda); }
-.rodape-convite { display: grid; justify-items: start; gap: var(--espaco-1); }
+/* ---------- quem vê e Meus dados ---------- */
+.quem-ve { color: var(--tinta-2); font: var(--t-legenda); }
+.rodape-convite { display: grid; justify-items: start; align-content: start; color: var(--tinta-2); font: var(--t-legenda); }
 .pedidos .caixa > span { display: grid; gap: 2px; }
 .pedidos .caixa .apoio { font: var(--t-legenda); }
 .pedidos input[type="radio"] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--multiplica); }

@@ -2,7 +2,7 @@
    CampoCelular: país (nome e DDI, como "Brasil +55"; Brasil já escolhido) e número.
    Brasil: máscara (19) 9 9999-9999, DDD conferido na lista de 67, exige o 9. Mostra o erro na hora.
    Grava em E.164: +5519991234567. */
-import { montarCampo } from './campo.js';
+import { montarCampo, aoSair } from './campo.js';
 import { normCelular, mascaraCelular, digitos } from '../regras.js';
 import { esc } from '../util.js';
 
@@ -34,7 +34,7 @@ export function CampoCelular({ listas, rotulo = 'Celular com WhatsApp' }) {
     if (fim) input.selectionStart = input.selectionEnd = input.value.length;
     avisarNaHora();
   });
-  input.addEventListener('blur', () => { if (digitos(input.value)) ler(); });
+  aoSair(input, () => { if (digitos(input.value)) ler(); });
   pais.addEventListener('change', () => { ajustar(); input.value = mascaraCelular(pais.value, input.value); avisarNaHora(); });
 
   const ler = (mostrar = true) => {

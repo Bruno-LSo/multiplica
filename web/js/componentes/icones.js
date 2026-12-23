@@ -12,6 +12,8 @@ const TRACOS = {
   candidaturas: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   planilhas: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/>',
   equipe: '<circle cx="10" cy="8" r="3.2"/><path d="M4 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M18 7v6M15 10h6"/>',
+  metas: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
+  aliados: '<path d="M8.5 12.5 11 15a1.8 1.8 0 0 0 2.6-2.5"/><path d="M3 8.5 7 6l5 1.5L17 6l4 2.5v6l-3 1.5-4.5 3.5L6 15l-3-1Z"/>',
   gastos: '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17"/><circle cx="16" cy="14.5" r="1.3"/>',
   simular: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
   historico: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',

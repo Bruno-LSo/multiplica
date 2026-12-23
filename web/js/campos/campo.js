@@ -4,6 +4,17 @@
    Todo campo devolve ler(mostrar): { valor, rotulo } pronto para o banco, ou { erro }. */
 import { esc, novoId } from '../util.js';
 
+// Ao sair do campo, a linha de retorno pode aparecer e empurrar o que está embaixo. Se a saída veio de um toque, a tela
+// espera o toque terminar: sem isso, o botão ou a caixa sai do lugar no meio do toque, e o toque se perde.
+let apertado = false;
+document.addEventListener('mousedown', () => { apertado = true; }, true);
+document.addEventListener('mouseup', () => { apertado = false; }, true);
+export function aoSair(input, fazer) {
+  input.addEventListener('blur', () => {
+    if (apertado) document.addEventListener('mouseup', () => setTimeout(fazer), { once: true, capture: true }); else fazer();
+  });
+}
+
 export function montarCampo({ rotulo, opcional = false, dica = '', id = novoId('campo') }) {
   const el = document.createElement('div');
   el.className = 'campo';
@@ -46,6 +57,6 @@ export function campoTexto({ rotulo, regra, mascara = null, opcional = false, di
     if (mascara) { const fim = input.selectionEnd === input.value.length; input.value = mascara(input.value); if (fim) input.selectionStart = input.selectionEnd = input.value.length; }
     if (c.retorno.textContent) ler();
   });
-  input.addEventListener('blur', () => { if (!vazio()) ler(); });
+  aoSair(input, () => { if (!vazio()) ler(); });
   return { el: c.el, input, ler, focar: () => input.focus() };
 }
