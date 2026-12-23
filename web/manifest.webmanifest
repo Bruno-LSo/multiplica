@@ -1,0 +1,48 @@
+{
+  "id": "/app/",
+  "name": "Multiplica: rede de apoio",
+  "short_name": "Multiplica",
+  "description": "Veja a sua rede de apoio crescer, crie convites, acompanhe a meta e coordene a equipe da candidatura.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/app/app.html",
+  "scope": "/app/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#e9f0f3",
+  "background_color": "#e9f0f3",
+  "categories": ["politics", "productivity", "social"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/imagens/icone-48.png", "sizes": "48x48", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-128.png", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-144.png", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-152.png", "sizes": "152x152", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-167.png", "sizes": "167x167", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "/imagens/icone-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/imagens/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/imagens/icone-monochrome-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "screenshots": [
+    { "src": "/imagens/tela-celular-hoje.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Hoje: a rede, a meta e o que fazer agora" },
+    { "src": "/imagens/tela-celular-rede.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Rede: as pessoas, com busca e filtros" },
+    { "src": "/imagens/tela-celular-convites.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Convites: cada link com as visitas e as pessoas que entraram" },
+    { "src": "/imagens/tela-computador-hoje.jpg", "sizes": "1366x768", "type": "image/jpeg", "form_factor": "wide", "label": "Hoje no computador: a rede, a meta e os números" },
+    { "src": "/imagens/tela-computador-mapa.jpg", "sizes": "1366x768", "type": "image/jpeg", "form_factor": "wide", "label": "Rede no mapa, por município" }
+  ],
+  "shortcuts": [
+    { "name": "Hoje", "description": "A rede, a meta e o que fazer agora", "url": "/app/app.html#/hoje", "icons": [{ "src": "/imagens/atalho-hoje.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Rede", "description": "As pessoas da rede", "url": "/app/app.html#/rede", "icons": [{ "src": "/imagens/atalho-rede.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Convites", "description": "Os links de convite", "url": "/app/app.html#/convites", "icons": [{ "src": "/imagens/atalho-convites.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Criar convite", "description": "Abre a janela para criar um link", "url": "/app/app.html?acao=criar-link#/convites", "icons": [{ "src": "/imagens/atalho-criar.png", "sizes": "96x96", "type": "image/png" }] }
+  ]
+}
