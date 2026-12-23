@@ -114,6 +114,24 @@ test('CSP: cada script embutido das páginas tem o hash liberado', () => {
   }
 });
 
+test('páginas 404 e de erro: vidro, tema claro por padrão, tema guardado, dentro da CSP', () => {
+  for (const f of ['404.html', 'erro.html']) {
+    const t = readFileSync(join(WEB, '..', 'publicacao', 'paginas', f), 'utf8');
+    const scripts = [...t.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    assert.equal(scripts.length, 1, f);
+    assert.ok(SCRIPTS_EMBUTIDOS[scriptsEmbutidos(t)[0]], `${f}: script fora da CSP`);
+    for (const [guardado, tema] of [[null, 'claro'], ['claro', 'claro'], ['escuro', 'escuro']]) {
+      const document = { documentElement: { dataset: {} } };
+      new Function('document', 'localStorage', scripts[0])(document, { getItem: () => guardado });
+      assert.equal(document.documentElement.dataset.tema, tema, `${f}: guardado ${guardado}`);
+    }
+    assert.match(t, /class="fundo-vivo" aria-hidden="true"/);
+    // nada de fora, sem folha embutida e sem módulo: a página abre mesmo com o resto fora do ar
+    assert.doesNotMatch(t, /<style|https?:\/\/|<script[^>]+src|<img/);
+    for (const [, h] of t.matchAll(/<link[^>]+href="([^"]+)"/g)) assert.match(h, /^\/css\//);
+  }
+});
+
 test('cabeçalhos do Worker: segurança e sem cache', () => {
   const h = cabecalhosDoWorker({ 'Content-Type': 'text/html' });
   for (const k of Object.keys(SEGURANCA)) assert.equal(h.get(k), SEGURANCA[k]);
