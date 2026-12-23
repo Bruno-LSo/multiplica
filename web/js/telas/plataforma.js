@@ -176,7 +176,7 @@ export async function telaAdministradores(alvo, ctx, params) {
   const recarregar = () => telaAdministradores(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Administradores', ajuda: AJUDAS.administradores, medida: ['administrador', 'administradores'], busca: 'Buscar pelo nome', classe: 'links administradores',
     linhas: ativos.map((a) => ({ ...a, id: a.conta })),
-    botoes: [botaoAcao('Incluir administrador', 'incluir-administrador', (b) => janelaIncluir({ titulo: 'Incluir pessoa', perfis: [{ id: 'admin', nome: 'Administrador' }], origem: b, depois: recarregar,
+    botoes: [botaoAcao('Incluir administrador', 'incluir-administrador', (b) => janelaIncluir({ titulo: 'Incluir administrador', perfis: [{ id: 'admin', nome: 'Administrador' }], origem: b, depois: recarregar,
       incluir: ({ nome, email }) => dados.plataforma_admin_incluir(nome, email) }))],
     baixar: baixadorLocal({ ctx, nome: 'administradores', titulo: 'Administradores', colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'desde', nome: 'Desde', tipo: 'data' }] }),
     cartao: (a) => {

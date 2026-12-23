@@ -154,6 +154,7 @@ dialog.janela[open] { display: flex; flex-direction: column; }
 dialog.janela::backdrop { background: var(--veu); }
 .janela-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); padding: var(--espaco-3) var(--espaco-3) var(--espaco-3) var(--espaco-6); border-bottom: 1px solid var(--linha); }
 .janela-topo h2 { font: var(--t-subtitulo); min-width: 0; }
+@media (max-width: 300px) { .janela-topo { gap: var(--espaco-2); padding-left: var(--espaco-4); } .janela-topo h2 { font-size: 16px; line-height: 20px; } }
 .janela-corpo { padding: var(--espaco-4) var(--espaco-6) var(--espaco-6); overflow: auto; display: grid; gap: var(--espaco-4); align-content: start; }
 .janela-corpo .texto p + p { margin-top: var(--espaco-3); }
 
