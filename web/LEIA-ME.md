@@ -15,7 +15,7 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 `js/rotas-app.js` é o mapa: destinos da barra, visões da Rede, cartões de Gestão, ações da busca e endereços antigos. Quem vê o quê vem de `destinos`, em `meus_acessos`. O mapa só diz qual destino do banco abre cada tela.
 
 - **Barra**: no topo, a partir de 900 px. Abaixo disso, fixa no rodapé.
-- **Hoje** (`#/hoje`): a rede e a meta, Fazer agora, todos os números de `inicio`, entradas por dia, quem entrou agora e as fontes que mais cresceram.
+- **Hoje** (`#/hoje`): a rede e a meta, Fazer agora, os outros números de `inicio` (no celular, numa faixa que desliza de lado), entradas por dia, quem entrou agora e as fontes que mais cresceram.
 - **Rede** (`#/rede?visao=`): 1 cabeçalho fixo e 3 visões, `lista`, `rede` (Quem trouxe quem) e `mapa`, com os mesmos filtros. Detalhe em "Tela Rede".
 - **Convites** (`#/convites`): 1 tela com o cabeçalho fixo. Detalhe em "Convites por dentro".
 - **Gestão** (`#/gestao`): 1 cartão por assunto, com 1 número ou 1 situação. Candidatura: Equipe, Perfis, Metas, Cenários, Aliados, Gastos, Planilhas, Histórico, Ajustes e Frente. Organização: Acessos, Perfis, Marca e Histórico. Plataforma: Administradores, Acessos e Histórico. Cada assunto tem endereço próprio e "Voltar para Gestão". Detalhe em "Gestão por dentro". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
@@ -130,7 +130,7 @@ No ar, a web fica em https://multiplica.bruno-ls.workers.dev (Worker da Cloudfla
 ```
 node --test web/testes/
 py -3.12 web/testes/paralelo.py navegador [nome_do_grupo ...]
-py -3.12 web/testes/paralelo.py larguras [--capturas <pasta>]
+py -3.12 web/testes/paralelo.py larguras [--capturas <pasta>] [--larguras 390,768] [--telas simular,ajustes]
 py -3.12 -I web/ferramentas/contraste.py web/css/tokens.css [--tabela]
 py -3.12 web/testes/peso.py
 py -3.12 web/testes/fluidez.py
@@ -142,7 +142,7 @@ py -3.12 web/testes/fluidez.py
 - `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo.
 - `fluidez.py` mede o tempo de quadro em 390 px com a CPU 4 vezes mais lenta.
 
-Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP é simulado. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select`.
+Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select`.
 
 Para gerar de novo os dados de exemplo e a malha do mapa:
 

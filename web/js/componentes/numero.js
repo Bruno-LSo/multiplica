@@ -17,14 +17,14 @@ export const CORES_MEDIDA = {
 export const NOME_MEDIDA = {
   pessoas: ['pessoa', 'pessoas'],
   liderancas: ['liderança', 'lideranças'],
-  'municípios': ['município', 'municípios'],
+  'municípios': ['cidade', 'cidades'],
   cidades: ['cidade', 'cidades'],
   pedidos: ['pedido', 'pedidos'],
   campanhas: ['candidatura', 'candidaturas'],
 };
 export const textoMedida = (medida, n) => (NOME_MEDIDA[medida] || [medida, medida])[n === 1 ? 0 : 1];
-// palavras que já dizem a medida no rótulo ("Pessoas na rede", "Cidades com pessoas")
-const DIZ_A_MEDIDA = { pessoas: ['pessoa', 'pessoas'], 'municípios': ['municipio', 'municipios', 'cidade', 'cidades'],
+// palavras que já dizem a medida no rótulo ("Pessoas na rede"). Em "Cidades com pessoas" há 2 medidas no rótulo: a unidade fica escrita
+const DIZ_A_MEDIDA = { pessoas: ['pessoa', 'pessoas'], 'municípios': [],
   liderancas: ['lideranca', 'liderancas'], pedidos: ['pedido', 'pedidos'], campanhas: ['candidatura', 'candidaturas'] };
 const palavras = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
 // a medida aparece só quando diz algo que o rótulo ainda não disse

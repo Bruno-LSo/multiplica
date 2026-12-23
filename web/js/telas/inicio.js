@@ -168,7 +168,7 @@ export function urlDoLink(slug) {
   return `${(ENDERECO_PUBLICO || location.origin + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '')}/${slug}`;
 }
 
-// cartão do link pessoal: copiar, WhatsApp e QR. Usado na tela Hoje da Liderança e em Convites.
+// cartão do link pessoal, com WhatsApp, copiar e QR: o alto da tela Hoje da Liderança
 export function cartaoLink(slug) {
   const url = urlDoLink(slug);
   const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p><div class="acoes"></div></div>`);
@@ -189,7 +189,12 @@ export async function telaHoje(alvo, ctx) {
   if (rede) topo.append(cartaoDaRede(d, ctx, rede, recarregar));
   if (d.acoes?.length) topo.append(cartao('Fazer agora', AJUDAS.fazer, fazerAgora(d.acoes, ctx)));
   if (topo.children.length) partes.push(topo);
-  partes.push(grade(d.numeros.filter((n) => n !== rede), ctx));
+  // no celular, os números secundários ficam em 1 faixa que desliza de lado, dentro do próprio quadro
+  const outros = grade(d.numeros.filter((n) => n !== rede), ctx);
+  outros.classList.add('faixa-numeros');
+  outros.setAttribute('role', 'group');
+  outros.setAttribute('aria-label', 'Mais números');
+  if (outros.children.length) partes.push(outros);
 
   const base = html('<div class="hoje-base"></div>');
   if (d.crescimento?.length) { const c = cartao('Entradas por dia', AJUDAS.crescimento, crescimento(d.crescimento, ctx)); c.classList.add('larga'); base.append(c); }
