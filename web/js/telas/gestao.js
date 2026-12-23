@@ -28,7 +28,7 @@ const RESUMO = {
   frente: async (ctx) => { const o = organizacaoVisivel({ acesso: ctx }); return o ? ['Ligada', `a ${o}`] : ['Sem nome', 'de organização à vista']; },
   marca: async (ctx) => ({ marca: ['A marca', 'aparece no convite'], responsavel: ['O responsável', 'aparece no convite'], nada: ['Nada', 'aparece no convite'] })[(await dados.organizacao_resumo(ctx.acesso)).exibicao] || ['A marca', 'aparece no convite'],
   plataforma_admins: async () => conta(ativos(await dados.plataforma_acessos(null)), 'administrador', 'administradores'),
-  plataforma_acessos: async () => conta((await dados.plataforma_resumo()).organizacoes.length, 'organização', 'organizações'),
+  plataforma_acessos: async () => { const [r, { semRepetir }] = await Promise.all([dados.plataforma_resumo(), import('./plataforma.js')]); return conta(r.organizacoes.length + semRepetir(r).length, 'lugar', 'lugares'); },
   plataforma_historico: async () => conta((await dados.plataforma_historico({}, 1)).total, 'registro', 'registros'),
 };
 
@@ -41,7 +41,7 @@ export async function telaGestao(alvo, ctx) {
   }
   alvo.replaceChildren(html('<h1>Gestão</h1>'), lista);
   if (negadas.length) {
-    alvo.append(html(`<section class="cartao nota-perfil" data-negadas><h2>Assuntos que o seu perfil ainda não abre</h2><p>O seu perfil tem ${esc(negadas.map((k) => TELAS[k].nome).join(', '))}. O banco só abre estes assuntos para o perfil Acesso total.</p><p class="apoio">O que fazer: peça a quem coordena a campanha para trocar o seu perfil por Acesso total.</p></section>`));
+    alvo.append(html(`<section class="cartao nota-perfil" data-negadas><h2>Assuntos que o seu perfil ainda não abre</h2><p>O seu perfil tem ${esc(new Intl.ListFormat('pt-BR').format(negadas.map((k) => TELAS[k].nome)))}. O banco só abre estes assuntos para o perfil Acesso total.</p><p class="apoio">O que fazer: peça a quem coordena a campanha para trocar o seu perfil por Acesso total.</p></section>`));
   }
   emLotes(gestao, async (k) => {
     const r = lista.querySelector(`[data-cartao="${k}"] .resumo`);

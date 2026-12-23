@@ -282,6 +282,8 @@ dialog .avisos { --fundo-livre: 0px; }
 .sem-visoes h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-3); margin-right: auto; min-width: 0; }
 .sem-visoes .contagem { font-size: 0.8em; color: var(--tinta-2); }
 .sem-visoes .rede-busca { flex: 1 1 220px; max-width: 520px; }
+/* sem nota nem total, o espaço some junto; fora do fluxo, o leitor de tela ainda ouve a nota que chega */
+.antes:empty { position: absolute; }
 .rede-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
 .rede-topo > .visoes { justify-self: start; }
 @media (max-width: 1240px) {

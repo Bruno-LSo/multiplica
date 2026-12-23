@@ -1466,7 +1466,7 @@ def teste_perfil_recusado(b):
 # ---------- cartões de Gestão ----------
 def teste_gestao_cartoes(b):
     # o número de cada cartão é o mesmo da tela que ele abre
-    for perfil, escolher, chaves in (("Acesso total", 0, ["perfis", "metas", "simular", "aliados", "planilhas", "historico"]), ("Partido", 0, ["perfis", "historico"]), ("Plataforma", 1, ["plataforma_admins", "plataforma_historico"])):
+    for perfil, escolher, chaves in (("Acesso total", 0, ["perfis", "metas", "simular", "aliados", "planilhas", "historico"]), ("Partido", 0, ["perfis", "historico"]), ("Plataforma", 1, ["plataforma_admins", "plataforma_acessos", "plataforma_historico"])):
         ctx, pg = nova_pagina(b, 1366, 900)
         entrar(pg, perfil, escolher)
         ir(pg, "gestao")

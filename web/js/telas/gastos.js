@@ -63,7 +63,7 @@ export async function telaGastos(alvo, ctx, params) {
 
   function desenhar(q) {
     const pessoa = q.get('por') === 'pessoa';
-    const antes = html('<div class="secao"></div>');
+    const antes = html('<div class="secao antes"></div>');
     if (gastos.length) {
       const grade = html('<div class="numeros totais"></div>');
       for (const [rotulo, k, total, descricao] of totais) grade.append(Numero({ rotulo, valor: r.totais[total], medida: 'reais', formatar: fReais, descricao, aoClicar: (b) => abrirLista(`${rotulo}: gastos que somam o total`, gastos.filter((g) => g[k] > 0), b, k) }));

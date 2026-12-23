@@ -125,7 +125,7 @@ const COLUNAS = [{ nome: 'Quando', valor: (l) => dataBr(l.quando) }, { nome: 'Qu
 // plataforma_historico. ler(filtro, total) traz as linhas da planilha, até o limite. extras: filtros a mais.
 export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extras = [] }) {
   let semFiltro = null, total = 0;
-  const nota = html('<div aria-live="polite"></div>');
+  const nota = html('<div class="antes" aria-live="polite"></div>');
   const paraBanco = (f) => {
     const filtro = {};
     for (const c of ['acao', 'alvo_tipo', ...extras.map((e) => e.campo)]) if (f[c]) filtro[c] = f[c];
