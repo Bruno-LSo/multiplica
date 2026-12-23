@@ -22,6 +22,7 @@ const TRACOS = {
   conta: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
   trocar: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   ramo: '<path d="m9 6 6 6-6 6"/>',
+  baixar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
   sair: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
 };
 

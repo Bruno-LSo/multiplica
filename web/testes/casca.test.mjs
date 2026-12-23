@@ -16,14 +16,18 @@ const arquivos = (pasta) => readdirSync(new URL(pasta, WEB)).flatMap((n) => { co
 const TOTAL = ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes'];
 
 test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
-  const total = cascaDe('total', TOTAL);
+  const total = cascaDe('total', TOTAL, 'acesso_total');
   assert.deepEqual(total.barra, ['hoje', 'rede', 'convites', 'gestao']);
   assert.deepEqual(total.gestao, ['equipe', 'gastos', 'simular', 'ajustes', 'historico', 'planilhas']);
-  assert.deepEqual(total.visoes.map((v) => v.chave), ['lista', 'rede', 'mapa', 'liderancas', 'regioes', 'pedidos']);
+  assert.deepEqual(total.visoes.map((v) => v.chave), ['lista', 'rede', 'mapa']);
+  assert.deepEqual(total.atalhos.map((v) => v.chave), ['liderancas', 'regioes', 'pedidos']);
+  // titular_listar recusa quem não é Acesso total: o perfil criado não vê a fila
+  assert.deepEqual(cascaDe('total', TOTAL, 'personalizado').atalhos.map((v) => v.chave), ['liderancas', 'regioes']);
   const lider = cascaDe('lideranca', ['inicio', 'minha_rede', 'convites', 'planilhas']);
   assert.deepEqual(lider.barra, ['hoje', 'rede', 'convites']);
   assert.deepEqual(lider.soltas, ['planilhas']);
-  assert.deepEqual(lider.visoes.map((v) => v.chave), ['lista', 'rede', 'liderancas']);
+  assert.deepEqual(lider.visoes.map((v) => v.chave), ['lista', 'rede']);
+  assert.deepEqual(lider.atalhos.map((v) => v.chave), ['liderancas']);
   assert.deepEqual(cascaDe('total', ['inicio', 'gastos', 'planilhas']).barra, ['hoje', 'gestao']);
   assert.deepEqual(cascaDe('organizacao', ['candidaturas']).barra, ['candidaturas']); // só números: sem Gestão vazia
   assert.deepEqual(cascaDe('organizacao', ['candidaturas', 'convites', 'acessos', 'marca', 'historico']).gestao, ['acessos', 'marca', 'historico']);
@@ -33,7 +37,8 @@ test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
 test('casca: perfil criado abre na primeira tela que ele tem; sem tela, inicial fica vazia', () => {
   assert.equal(cascaDe('total', ['gastos']).inicial, 'gestao');
   assert.equal(cascaDe('total', ['mapa']).inicial, 'rede');
-  assert.deepEqual(cascaDe('total', ['mapa']).visoes.map((v) => v.chave), ['mapa', 'regioes']);
+  assert.deepEqual(cascaDe('total', ['mapa']).visoes.map((v) => v.chave), ['mapa']);
+  assert.deepEqual(cascaDe('total', ['mapa']).atalhos.map((v) => v.chave), ['regioes']);
   assert.equal(cascaDe('total', []).inicial, undefined);
 });
 
@@ -56,10 +61,13 @@ test('endereços antigos: cada um vai ao lugar novo com os parâmetros', () => {
   assert.equal(vai('inicio'), '#/hoje');
   assert.equal(vai('pessoas'), '#/rede');
   assert.equal(vai('pessoas?visao=lista&cidade=3509502&busca=Paula'), '#/rede?visao=lista&cidade=3509502&busca=Paula');
-  assert.equal(vai('minha_rede?visao=rede&pessoa=p1'), '#/rede?visao=rede&pessoa=p1');
+  assert.equal(vai('minha_rede?visao=rede&pessoa=p1'), '#/rede?visao=rede&rede_de=p1');
   assert.equal(vai('mapa'), '#/rede?visao=mapa');
-  assert.equal(vai('mapa?visao=mapa&indicador=novos_7d'), '#/rede?visao=mapa&indicador=novos_7d');
-  assert.equal(vai('mapa?visao=regioes'), '#/rede?visao=regioes');
+  assert.equal(vai('mapa?visao=mapa&indicador=novos_7d'), '#/rede?visao=mapa&grupo=novos_7d');
+  assert.equal(vai('mapa?indicador=por_mil'), '#/rede?indicador=por_mil&visao=mapa');
+  assert.equal(vai('rede?visao=liderancas'), '#/rede?visao=lista&grupo=liderancas');
+  assert.equal(vai('rede?visao=pedidos'), '#/rede?visao=lista&pedidos=1');
+  assert.equal(vai('mapa?visao=regioes'), '#/rede?visao=mapa&regioes=1');
   for (const k of ['convites', 'equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes', 'acessos', 'marca', 'candidaturas', 'organizacoes', 'plataforma_historico']) assert.equal(vai(k), `#/${k}`);
   assert.equal(vai('plataforma_acessos?alvo=o1'), '#/plataforma_acessos?alvo=o1');
 });

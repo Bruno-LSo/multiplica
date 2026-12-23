@@ -3,7 +3,8 @@
    View Transitions, com queda para troca simples. O que cada acesso abre sai de rotas-app.js, pelos destinos que
    meus_acessos() manda. Endereço antigo abre o lugar novo.
    A candidatura aberta pela organização mostra a faixa "Você está em" com a volta. Cada tela chega só quando abre.
-   Endereço: #/destino?filtros. A tela muda os filtros com replaceState, sem recarregar. */
+   Endereço: #/destino?filtros. A tela muda os filtros sem recarregar: mudarEndereco troca o endereço, novoEndereco guarda
+   mais 1 passo para o Voltar do navegador. A tela que devolve uma função recebe os parâmetros novos e se atualiza. */
 import dados, { aoTerminarSessao } from './dados.js';
 import { $, esc, html, semMovimento } from './util.js';
 import { icone } from './componentes/icones.js';
@@ -46,6 +47,7 @@ let estado = null;
 let rotaAtual = '';
 let vez = 0; // cada troca de tela tem um número, para a de antes parar no meio
 let acaoPendente = null; // ação da busca que espera a tela abrir
+let telaViva = null; // função da tela aberta que recebe um endereço novo dela mesma
 
 function mostrar(montar) {
   const fazer = () => { conteudo.replaceChildren(montar()); };
@@ -83,6 +85,7 @@ async function irPara({ chave, params }, focar = true) {
   const novo = endereco({ chave, params });
   if (location.hash !== novo) history.replaceState(null, '', novo);
   const minha = ++vez;
+  telaViva = null;
   rotaAtual = chave;
   nav.marcar(paiDe(casca, chave));
   mostrarVolta(chave);
@@ -98,8 +101,10 @@ async function irPara({ chave, params }, focar = true) {
       try {
         const montar = await abrir(ctx);
         if (vez !== minha) return;
-        await montar(alvo, ctx, params);
-        if (vez === minha) entrarSecoes(alvo);
+        const viva = await montar(alvo, ctx, params);
+        if (vez !== minha) return;
+        telaViva = typeof viva === 'function' ? viva : null;
+        entrarSecoes(alvo);
       } catch (e) {
         if (vez !== minha || e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
         if (e.codigo === 'sem_permissao') { alvo.replaceChildren(...semPermissao(nome)); return; }
@@ -120,9 +125,9 @@ function acionar() {
   acaoPendente = null;
   botao?.click();
 }
-function irPelaBusca({ tela, visao, botao = null }, params = {}) {
+function irPelaBusca({ tela, visao, params: fixos, botao = null }, params = {}) {
   acaoPendente = botao;
-  const novo = endereco({ chave: tela, params: new URLSearchParams(visao ? { visao, ...params } : params) });
+  const novo = endereco({ chave: tela, params: new URLSearchParams({ ...(visao ? { visao } : {}), ...fixos, ...params }) });
   if (location.hash === novo) acionar(); else location.hash = novo;
 }
 
@@ -159,7 +164,7 @@ function itensDaBusca(casca, ctx, daConta) {
   const telas = [...casca.barra, ...casca.gestao, ...casca.soltas].flatMap((k) => {
     const t = TELAS[k];
     const item = { grupo: 'Telas', nome: t.nome, detalhe: casca.gestao.includes(k) ? 'Gestão' : '', icone: t.icone || k, executar: (fechar) => { fechar(); irPelaBusca({ tela: k }); } };
-    return k === 'rede' ? [item, ...casca.visoes.map((v) => ({ grupo: 'Telas', nome: v.nome, detalhe: 'Rede', icone: v.chave === 'mapa' || v.chave === 'regioes' ? 'mapa' : 'rede', palavras: 'pessoas', executar: (fechar) => { fechar(); irPelaBusca({ tela: 'rede', visao: v.chave }); } }))] : [item];
+    return k === 'rede' ? [item, ...[...casca.visoes, ...casca.atalhos].map((v) => ({ grupo: 'Telas', nome: v.nome, detalhe: 'Rede', icone: v.chave === 'mapa' || v.chave === 'regioes' ? 'mapa' : 'rede', palavras: 'pessoas', executar: (fechar) => { fechar(); irPelaBusca({ tela: 'rede', visao: v.chave, params: v.params }); } }))] : [item];
   });
   const acoes = acoesDe(casca, ctx.tipo, ctx.perfilTipo).map((a) => ({ grupo: 'Ações', nome: a.nome, detalhe: '', icone: TELAS[a.tela].icone || a.tela, palavras: a.palavras, executar: (fechar) => { fechar(); irPelaBusca(a); } }));
   return [...telas, ...acoes, ...daConta];
@@ -192,13 +197,14 @@ async function iniciar() {
   if (!escolhido) { location.replace('entrar.html?escolher=1'); return; }
 
   const tipo = tipoDe(escolhido);
-  const casca = cascaDe(tipo, escolhido.destinos);
+  const casca = cascaDe(tipo, escolhido.destinos, escolhido.perfil_tipo);
   const ctx = { acesso: escolhido.acesso, tipo, casca, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
     perfil: escolhido.perfil, perfilTipo: escolhido.perfil_tipo || null, destinos: escolhido.destinos, nome: escolhido.nome,
     // nome da organização só para quem é membro dela (meus_acessos); com "nada", a candidatura não recebe
     organizacao: escolhido.organizacao || null,
     // a tela troca os filtros do endereço sem recarregar
-    mudarEndereco: (params) => history.replaceState(null, '', endereco({ chave: rotaAtual, params })) };
+    mudarEndereco: (params) => history.replaceState(null, '', endereco({ chave: rotaAtual, params })),
+    novoEndereco: (params) => { const novo = endereco({ chave: rotaAtual, params }); if (novo !== location.hash) history.pushState(null, '', novo); } };
   // o resumo da organização já serve à tela Candidaturas
   if (tipo === 'organizacao') {
     try {
@@ -224,11 +230,13 @@ async function iniciar() {
       } : null,
       aoAbrirPessoa: async (p) => (await import('./telas/ficha.js')).abrirFicha({ ctx, id: p.id, voltar: 'Voltar à busca' }),
       aoVerTodas: (q) => irPelaBusca({ tela: 'rede', visao: 'lista' }, { busca: q }),
+      cidades: casca.visoes.length ? async () => (await import('./telas/rede-dados.js')).cidadesDaRede(ctx) : null,
+      aoAbrirCidade: (cod) => irPelaBusca({ tela: 'rede', visao: casca.visoes[0].chave }, { cidade: cod }),
     });
   };
 
   const nav = Navegacao({ destinos: casca.barra.map((k) => ({ chave: k, ...TELAS[k] })),
-    contexto: { onde: escolhido.nome, nome: conta.nome, perfil: escolhido.perfil, busca: vePessoas ? 'Buscar pessoa, tela ou ação' : 'Buscar tela ou ação' }, aoBuscar: buscar, aoConta: abrirConta });
+    contexto: { onde: escolhido.nome, nome: conta.nome, perfil: escolhido.perfil, busca: vePessoas ? 'Buscar pessoa, cidade ou tela' : 'Buscar tela ou ação' }, aoBuscar: buscar, aoConta: abrirConta });
   $('#topo').replaceChildren(nav.topo, ...(escolhido.via_organizacao ? [faixaOrganizacao(escolhido, diretos)] : []));
   document.body.append(nav.barra);
   document.documentElement.dataset.perfil = tipo;
@@ -237,7 +245,12 @@ async function iniciar() {
   });
 
   estado = { casca, ctx, nav };
-  window.addEventListener('hashchange', () => irPara(lerRota()));
+  window.addEventListener('hashchange', async () => {
+    const rota = lerRota();
+    // a mesma tela com outros filtros (Voltar, busca, link): ela se atualiza no lugar
+    if (telaViva && rota.chave === rotaAtual && await telaViva(rota.params)) { acionar(); return; }
+    irPara(rota);
+  });
   if (casca.inicial && (!location.hash || location.hash === '#/')) history.replaceState(null, '', `#/${casca.inicial}`);
   await irPara(lerRota(), false);
 }
