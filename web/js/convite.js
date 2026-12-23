@@ -228,6 +228,8 @@ async function abrir() {
   try {
     if (!slug) throw Object.assign(new Error('Este endereço não tem convite.'), { codigo: 'slug_nao_existe' });
     const [conv, listas] = await Promise.all([dados.convite_abrir(slug), dados.listas_cadastro()]);
+    // o banco abre o link de candidatura como convite e só recusa no envio: a tela avisa antes, sem pedir dado
+    if (conv.tipo === 'candidatura') throw Object.assign(new Error('Este convite é para candidaturas.'), { codigo: 'link_de_candidatura' });
     document.title = `${conv.quem_chamou ? conv.quem_chamou + ' te chamou' : 'Convite'} | ${nomeCandidatura(conv)}`;
     raiz.replaceChildren(...(busca.has('meus-dados') && conv.tipo === 'pessoal' ? meusDados(conv, listas) : convite(conv, listas)));
   } catch (e) {
@@ -235,10 +237,10 @@ async function abrir() {
       slug_nao_existe: ['Este convite não existe', 'Confira o endereço com quem enviou o link para você.'],
       link_inativo: ['Este convite foi desativado', 'Peça um link novo a quem chamou você.'],
       link_vencido: ['Este convite venceu', 'Peça um link novo a quem chamou você.'],
-      link_de_candidatura: ['Este convite é para candidaturas', 'Entre pela área de acesso da Multiplica.'],
+      link_de_candidatura: ['Este convite é para candidaturas', 'Quem coordena a candidatura entra na Multiplica e cola este endereço em Gestão, Frente.', { rotulo: 'Entrar na Multiplica', aoClicar: () => location.assign('entrar.html') }],
     }[e.codigo];
     raiz.replaceChildren(topo(), fechado
-      ? Estado.vazio({ titulo: fechado[0], texto: fechado[1], selo: null })
+      ? Estado.vazio({ titulo: fechado[0], texto: fechado[1], acao: fechado[2], selo: null })
       : Estado.erro({ texto: e.message, tentar: abrir }));
   }
 }
