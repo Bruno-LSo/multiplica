@@ -13,7 +13,7 @@ const PROD = { tabelas: 39, funcoes: 150, md5_funcoes: '7df58f5ec381661ad7c0beca
 const p = placar()
 const migs = arquivos('migracoes')
 const antigas = migs.filter((f) => f < '202612061800')
-const novas = migs.filter((f) => f >= '202612061800')
+const novas = migs.filter((f) => f >= '202612061800' && f < '202612070000') // as 4 da onda A5; a da H0 fica na prova 21
 const cargas = arquivos('cargas')
 p.ok('estado de produção', antigas.length === 25 && cargas.length === 4 && novas.length === 4,
   `${antigas.length} migrações e ${cargas.length} cargas em produção; ${novas.length} novas (${novas.map((f) => f.slice(8, 12)).join(', ')})`)

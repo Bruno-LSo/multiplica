@@ -1,5 +1,5 @@
 // Prova 20 (onda A5): medição com os 3.000 de exemplo, antes (25 migrações, o estado de produção) e depois
-// (com 1800 a 1803) no mesmo processo. pessoas_listar (1ª página e busca por texto), rede_abrir e inicio.
+// (com 1800 a 1803 e as seguintes) no mesmo processo. pessoas_listar (1ª página e busca por texto), rede_abrir e inicio.
 // Critério da tarefa: piora acima de 20% é defeito (com a mesma folga de 1 ms da prova 8, para o ruído de
 // chamadas de poucos milissegundos). Mostra também o plano da busca por texto (auto_explain com analyze).
 import { bancoCompleto, novoBanco, aplicar, arquivos, como, acessoDe, placar } from './base.mjs'
@@ -41,7 +41,7 @@ const pareado = async (a, sql) => {
   return [med(am), med(dm)]
 }
 const p = placar()
-console.log('\nAntes (25 migrações) e depois (com 1800 a 1803), mediana de 61 pares de chamadas alternadas, ms:')
+console.log('\nAntes (25 migrações) e depois (com 1800 a 1803 e as seguintes), mediana de 61 pares de chamadas alternadas, ms:')
 console.log('  ' + 'chamada'.padEnd(48) + 'antes'.padStart(9) + 'depois'.padStart(9) + 'variação'.padStart(10))
 for (const [nome, a, sql] of casos) {
   const [antes, depois] = await pareado(a, sql)
