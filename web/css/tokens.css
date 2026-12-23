@@ -46,8 +46,11 @@
   --bom: #0f5e2a;
   --veu: rgba(13, 31, 36, 0.42);
   --foco: #0a7468;
-  --logo-a: #14b8a6;
+  --logo-vidro: #0d2c50;
+  --logo-a: #2dd4bf;
+  --logo-a2: #066158;
   --logo-b: #ff7a59;
+  --logo-b2: #9c2d15;
   --mapa-vazio: #dbe5e8;
   --mapa-traco: #ffffff;
   /* gráfico: anel, barras e faixas */
@@ -111,6 +114,11 @@
   --topo: 66px;
   --barra-baixo: 68px;
   --largura: 1360px;
+  /* área segura do aparelho (recorte da câmera, barra de gestos) */
+  --seguro-topo: env(safe-area-inset-top, 0px);
+  --seguro-direita: env(safe-area-inset-right, 0px);
+  --seguro-baixo: env(safe-area-inset-bottom, 0px);
+  --seguro-esquerda: env(safe-area-inset-left, 0px);
 
   /* tempo: a entrada e os efeitos moram em js/efeitos.js, que lê estes valores */
   --t-rapido: 180ms;
@@ -155,7 +163,7 @@
   --bom: #8ff0b0;
   --veu: rgba(4, 9, 18, 0.62);
   --foco: #5eead4;
-  --logo-a: #2dd4bf;
+  --logo-vidro: #1d4a70;
   --mapa-vazio: #1d3049;
   --mapa-traco: #0a1524;
   --grafico-1: #2dd4bf;

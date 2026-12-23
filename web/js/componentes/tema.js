@@ -34,12 +34,8 @@ export function botaoTema(classe = 'bt fantasma') {
   return b;
 }
 
-// Símbolo da marca: o × de duas pessoas. As cores vêm de --logo-a e --logo-b, uma dupla por tema.
-export const SIMBOLO = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
-  + '<path d="M15 53 L40 28" style="stroke:var(--logo-a)" stroke-width="10" stroke-linecap="round" fill="none"/>'
-  + '<circle cx="50" cy="16" r="7.5" style="fill:var(--logo-a)"/>'
-  + '<path d="M49 53 L24 28" style="stroke:var(--logo-b)" stroke-width="10" stroke-linecap="round" fill="none"/>'
-  + '<circle cx="14" cy="16" r="7.5" style="fill:var(--logo-b)"/></svg>';
+// Símbolo da marca: o ícone do aplicativo em poucas formas (2 barras em relevo sobre vidro), legível em 24 px. Cores em tokens.css.
+export const SIMBOLO = '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7.5" style="fill:var(--logo-vidro)"/><g fill="none" stroke-width="7" stroke-linecap="round"><path d="M10 11.4l12 12" style="stroke:var(--logo-a2)"/><path d="M10 9.4l12 12" style="stroke:var(--logo-a)"/><path d="M10 23.4l12-12" style="stroke:var(--logo-b2)"/><path d="M10 21.4l12-12" style="stroke:var(--logo-b)"/></g></svg>';
 
 export const marcaHtml = (href) => href
   ? `<a class="marca" href="${href}">${SIMBOLO}<span>Multiplica</span></a>`

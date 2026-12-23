@@ -54,7 +54,7 @@ a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickn
 /* ---------- marca ---------- */
 .marca { display: inline-flex; align-items: center; gap: var(--espaco-2); font: 700 17px/1.1 var(--sans); color: var(--tinta); text-decoration: none; white-space: nowrap; }
 a.marca { min-height: var(--alvo); }
-.marca svg { width: 26px; height: 26px; flex: none; }
+.marca svg { width: 28px; height: 28px; flex: none; }
 
 /* ---------- vidro ---------- */
 .cartao, .estado, .cartao-acesso, details.completar { position: relative; background: var(--vidro); border: 1px solid var(--aro); border-radius: var(--raio-g); box-shadow: var(--sombra); }
@@ -142,7 +142,7 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 
 /* ---------- Janela ---------- */
 dialog.janela {
-  width: min(720px, calc(100% - 2 * var(--espaco-4))); max-height: calc(100dvh - 2 * var(--espaco-4)); padding: 0;
+  width: min(720px, calc(100% - 2 * var(--espaco-4))); max-height: calc(100dvh - 2 * var(--espaco-4) - var(--seguro-topo) - var(--seguro-baixo)); padding: 0;
   border: 1px solid var(--aro); border-radius: var(--raio-g); background: var(--vidro-forte); color: var(--tinta); box-shadow: var(--sombra-alta);
   -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque);
   overflow: hidden; overscroll-behavior: contain;
