@@ -2486,9 +2486,12 @@ def teste_rede_janelas(b):
     d.locator(".ficha-dados").wait_for()
     pg.wait_for_timeout(300)
     caso("Ficha: o contato em volume ficou registrado", "Visita: Respondeu" in d.inner_text())
+    # a página do WhatsApp é simulada: nenhum teste chama a internet
+    ctx.route("https://wa.me/**", lambda r: r.fulfill(status=200, body="WhatsApp simulado", content_type="text/plain"))
     with ctx.expect_page() as nova:
         d.get_by_role("link", name="Abrir no WhatsApp").click()
-    caso("Ficha: o WhatsApp abre em outra aba e o app fica", pg.locator("dialog[open]").count() == 1 and nova.value != pg)
+    nova.value.wait_for_load_state()
+    caso("Ficha: o WhatsApp abre em outra aba e o app fica", pg.locator("dialog[open]").count() == 1 and nova.value.url.startswith("https://wa.me/") and "simulado" in nova.value.inner_text("body"))
     nova.value.close()
     d.locator(".trilha button").first.click()
     pg.wait_for_function("document.querySelector('dialog[open] .janela-pagina:not([hidden]) h2').textContent === 'Renata Lobo'")
