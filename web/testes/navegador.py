@@ -1414,9 +1414,13 @@ def teste_historico_cortado(b):
     entrar(pg, "Acesso total")
     ir(pg, "historico")
     caso("Histórico com 23.456 registros: a tela avisa do corte antes de baixar", contagem(pg)[0] == 23456 and "20.000" in pg.locator("[data-corte]").inner_text() and "23.456" in pg.locator("[data-corte]").inner_text())
-    arquivo, csv = baixar_do_topo(pg)
+    # o aviso fica 6 segundos: é lido antes do arquivo, que tem 20.000 linhas
+    with pg.expect_download() as d:
+        pg.locator(".rede-topo [data-baixar]").click()
+        aviso = pg.locator(".avisos .aviso").last.inner_text()
+    arquivo, csv = d.value.suggested_filename, baixado(d.value)
+    caso("Histórico cortado: o aviso diz que veio cortada", "veio cortada: 20.000 linhas de 23.45" in aviso, aviso)
     caso("Histórico cortado: o nome do arquivo diz 20.000 de 23.456", arquivo.endswith("-cortado-20000-de-23456.csv") and len(linhas_csv(csv)) - 1 == 20000, arquivo)
-    caso("Histórico cortado: o aviso diz que veio cortada", "veio cortada: 20.000 linhas de 23.45" in pg.locator(".avisos").inner_text(), pg.locator(".avisos").inner_text())
     escolher_filtro(pg, "acao", "Aprovou um gasto")
     n = contagem(pg)[0]
     caso("Histórico filtrado abaixo do limite: o aviso some", n == 5864 and pg.locator("[data-corte]").count() == 0, str(n))
