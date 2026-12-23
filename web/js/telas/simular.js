@@ -116,7 +116,7 @@ function cartaoResultado(c, r) {
 export async function telaSimular(alvo, ctx) {
   const [cenarios, aliados] = await Promise.all([dados.cenario_listar(ctx.acesso), dados.aliado_listar(ctx.acesso)]);
   const recarregar = () => telaSimular(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Simular votos</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
-  const novo = html('<button type="button" class="bt bt-topo">Novo cenário</button>');
+  const novo = html('<button type="button" class="bt bt-topo" data-acao="novo-cenario">Novo cenário</button>');
   novo.addEventListener('click', () => janelaCenario({ ctx, origem: novo, depois: recarregar }));
   const topo = html('<div class="secao-topo"><h1>Simular votos</h1></div>');
   topo.append(novo);
@@ -156,7 +156,7 @@ export async function telaSimular(alvo, ctx) {
     desenhar();
   }
 
-  const incluir = html('<button type="button" class="bt sec bt-topo">Incluir aliado</button>');
+  const incluir = html('<button type="button" class="bt sec bt-topo" data-acao="incluir-aliado">Incluir aliado</button>');
   incluir.addEventListener('click', () => janelaAliado({ ctx, origem: incluir, depois: recarregar }));
   const ul = html('<ul class="linhas-simples cartao aliados"></ul>');
   for (const a of aliados) {

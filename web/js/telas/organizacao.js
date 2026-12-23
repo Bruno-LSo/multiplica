@@ -40,7 +40,7 @@ function secao(titulo, ajuda, ...filhos) {
 export function abrirCandidatura(ctx, campanhaId) {
   sessionStorage.setItem(CHAVE_ORIGEM, ctx.acesso);
   sessionStorage.setItem(CHAVE_ACESSO, campanhaId);
-  location.href = 'app.html#/inicio';
+  location.href = 'app.html#/hoje';
   location.reload();
 }
 
@@ -80,7 +80,7 @@ export async function telaCandidaturas(alvo, ctx) {
   }
   const topo = html('<div class="secao-topo"><h1>Candidaturas</h1></div>');
   if (ctx.perfilTipo === 'acesso_total') {
-    const nova = html('<button type="button" class="bt bt-topo">Nova candidatura</button>');
+    const nova = html('<button type="button" class="bt bt-topo" data-acao="nova-candidatura">Nova candidatura</button>');
     nova.addEventListener('click', () => janelaNova({ ctx, frente, origem: nova, depois: recarregar }));
     topo.append(nova);
   }

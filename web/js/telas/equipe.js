@@ -15,8 +15,8 @@ import { ligarCombo } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 
-// destinos que um perfil pode abrir, com o nome da tela
-export const DESTINOS_CAMPANHA = [['inicio', 'Início'], ['pessoas', 'Pessoas'], ['minha_rede', 'Minha rede'], ['mapa', 'Mapa'], ['convites', 'Convites'],
+// destinos que um perfil pode abrir, com o nome da tela. A tela Rede junta 3 destinos do banco
+export const DESTINOS_CAMPANHA = [['inicio', 'Hoje'], ['pessoas', 'Rede: pessoas'], ['minha_rede', 'Rede: só a própria'], ['mapa', 'Rede: mapa e regiões'], ['convites', 'Convites'],
   ['equipe', 'Equipe'], ['gastos', 'Gastos'], ['simular', 'Simular votos'], ['planilhas', 'Planilhas'], ['historico', 'Histórico'], ['ajustes', 'Ajustes']];
 export const DESTINOS_ORGANIZACAO = [['candidaturas', 'Candidaturas'], ['convites', 'Convites'], ['acessos', 'Acessos'], ['marca', 'Marca'], ['historico', 'Histórico']];
 // permissões do perfil: nome claro e o que cada uma deixa fazer
@@ -44,7 +44,7 @@ export async function telaEquipe(alvo, ctx) {
   const [membros, perfis, regioes] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => [])]);
   const recarregar = () => telaEquipe(alvo, ctx).catch((e) => alvo.replaceChildren(html(`<h1>${titulo}</h1>`), Estado.erro({ texto: e.message, tentar: recarregar })));
   const linhas = membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' }));
-  const incluir = html('<button type="button" class="bt bt-topo">Incluir pessoa</button>');
+  const incluir = html('<button type="button" class="bt bt-topo" data-acao="incluir-pessoa">Incluir pessoa</button>');
   incluir.addEventListener('click', () => janelaIncluir({ ctx, perfis, regioes, origem: incluir, depois: recarregar }));
   const lista = Lista({
     fonte: fonteLocal(linhas), medida: ['acesso', 'acessos'], rotuloBusca: 'Buscar pelo nome',
@@ -56,7 +56,7 @@ export async function telaEquipe(alvo, ctx) {
   });
   const topo = html(`<div class="secao-topo"><h1>${titulo}</h1></div>`);
   topo.append(incluir);
-  const criar = html('<button type="button" class="bt sec bt-topo">Criar perfil</button>');
+  const criar = html('<button type="button" class="bt sec bt-topo" data-acao="criar-perfil">Criar perfil</button>');
   criar.addEventListener('click', () => janelaPerfil({ ctx, origem: criar, depois: recarregar }));
   alvo.replaceChildren(topo, html(`<p class="t-abertura">${org ? 'Quem entra na organização e com qual perfil.' : 'Quem entra na candidatura e com qual perfil.'}</p>`),
     secao('Acessos', AJUDAS.equipe, lista), secao('Perfis', AJUDAS.perfis, criar, cartoesPerfis(perfis, ctx, recarregar)));

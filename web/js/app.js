@@ -1,54 +1,28 @@
 /* web/js/app.js
-   Casca do app: navegação por perfil (PROJETO.md, seção 4), troca de tela com View Transitions
-   e queda para troca simples. Liderança: Início, Minha rede, Convites, Mais.
-   Acesso total: Início, Pessoas, Mapa, Convites, Mais. Organização: Candidaturas, Convites, Mais.
-   Plataforma: Organizações, Acessos, Histórico. A permissão de cada destino vem de meus_acessos().
-   A candidatura aberta pela organização mostra a faixa "Você está em" com a volta. Cada tela chega só quando a pessoa abre.
-   Minha conta abre pelo nome da pessoa no topo e no menu; o nome novo aparece sem recarregar.
+   Casca do app: até 4 destinos (Hoje, Rede, Convites, Gestão), a busca (Ctrl K), a conta no canto e a troca de tela com
+   View Transitions, com queda para troca simples. O que cada acesso abre sai de rotas-app.js, pelos destinos que
+   meus_acessos() manda. Endereço antigo abre o lugar novo.
+   A candidatura aberta pela organização mostra a faixa "Você está em" com a volta. Cada tela chega só quando abre.
    Endereço: #/destino?filtros. A tela muda os filtros com replaceState, sem recarregar. */
 import dados, { aoTerminarSessao } from './dados.js';
 import { $, esc, html, semMovimento } from './util.js';
-import { marcaHtml, botaoTema } from './componentes/tema.js';
+import { icone } from './componentes/icones.js';
 import { Navegacao } from './componentes/navegacao.js';
 import { Estado } from './componentes/estado.js';
-import { CHAVE_ACESSO, DESTINOS_PLATAFORMA, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
+import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
+import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
+import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 
 const CHAVE_ORIGEM = 'multiplica.origem';
 
-const DESTINOS = {
-  inicio: { nome: 'Início' },
-  minha_rede: { nome: 'Minha rede' },
-  pessoas: { nome: 'Pessoas' },
-  mapa: { nome: 'Mapa' },
-  convites: { nome: 'Convites' },
-  candidaturas: { nome: 'Candidaturas' },
-  planilhas: { nome: 'Planilhas' },
-  equipe: { nome: 'Equipe' },
-  gastos: { nome: 'Gastos' },
-  simular: { nome: 'Simular votos' },
-  historico: { nome: 'Histórico' },
-  ajustes: { nome: 'Ajustes' },
-  acessos: { nome: 'Acessos' },
-  marca: { nome: 'Marca' },
-  organizacoes: { nome: 'Organizações', icone: 'candidaturas' },
-  plataforma_acessos: { nome: 'Acessos', icone: 'acessos' },
-  plataforma_historico: { nome: 'Histórico', icone: 'historico' },
-};
-const CASCA = {
-  lideranca: { destinos: ['inicio', 'minha_rede', 'convites'], mais: ['planilhas'], inicial: 'inicio' },
-  total: { destinos: ['inicio', 'pessoas', 'mapa', 'convites'], mais: ['equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes'], inicial: 'inicio' },
-  organizacao: { destinos: ['candidaturas', 'convites'], mais: ['acessos', 'marca', 'historico'], inicial: 'candidaturas' },
-  plataforma: { destinos: DESTINOS_PLATAFORMA, mais: [], inicial: 'organizacoes' },
-};
-// cada tela carrega o próprio arquivo na primeira vez
+// cada tela carrega o próprio arquivo na primeira vez; formato: o esqueleto enquanto chega
 const modulo = (arquivo, nome) => async () => (await import(`./telas/${arquivo}.js`))[nome];
-const TELAS = {
-  inicio: { formato: 'inicio', abrir: async (ctx) => { const m = await import('./telas/inicio.js'); return ctx.tipo === 'lideranca' ? m.inicioLideranca : m.inicioTotal; } },
-  candidaturas: { formato: 'cartoes', abrir: modulo('organizacao', 'telaCandidaturas') },
-  pessoas: { formato: 'lista', abrir: modulo('pessoas', 'telaPessoas') },
-  minha_rede: { formato: 'lista', abrir: modulo('pessoas', 'telaPessoas') },
-  mapa: { formato: 'cartoes', abrir: modulo('mapa', 'telaMapa') },
+const ARQUIVOS = {
+  hoje: { formato: 'inicio', abrir: modulo('inicio', 'telaHoje') },
+  rede: { formato: 'lista', abrir: modulo('rede', 'telaRede') },
   convites: { formato: 'lista', abrir: (ctx) => (ctx.tipo === 'organizacao' ? modulo('organizacao', 'telaConvitesOrg')() : modulo('convites', 'telaConvites')()) },
+  gestao: { formato: 'cartoes', abrir: modulo('gestao', 'telaGestao') },
+  candidaturas: { formato: 'cartoes', abrir: modulo('organizacao', 'telaCandidaturas') },
   planilhas: { formato: 'lista', abrir: modulo('planilhas', 'telaPlanilhas') },
   equipe: { formato: 'lista', abrir: modulo('equipe', 'telaEquipe') },
   acessos: { formato: 'lista', abrir: modulo('equipe', 'telaEquipe') },
@@ -64,50 +38,92 @@ const TELAS = {
 const tipoDe = (a) => (a.tipo === 'plataforma' ? 'plataforma' : a.tipo === 'organizacao' ? 'organizacao' : a.perfil_tipo === 'lideranca' ? 'lideranca' : 'total');
 const lerRota = () => {
   const [caminho, busca = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  return { chave: caminho, params: new URLSearchParams(busca) };
+  return lugarNovo(caminho, new URLSearchParams(busca));
 };
 
 const conteudo = $('#conteudo');
 let estado = null;
 let rotaAtual = '';
+let vez = 0; // cada troca de tela tem um número, para a de antes parar no meio
+let acaoPendente = null; // ação da busca que espera a tela abrir
 
 function mostrar(montar) {
-  const fazer = () => { conteudo.replaceChildren(...[].concat(montar())); };
-  if (document.startViewTransition && !semMovimento()) return document.startViewTransition(fazer).updateCallbackDone;
+  const fazer = () => { conteudo.replaceChildren(montar()); };
+  if (document.startViewTransition && !semMovimento()) {
+    const t = document.startViewTransition(fazer);
+    // outra troca no meio pula esta: não é erro
+    t.ready.catch(() => {});
+    t.finished.catch(() => {});
+    return t.updateCallbackDone;
+  }
   fazer();
   return Promise.resolve();
 }
 
-const voltar = (casca) => ({ rotulo: `Voltar para ${DESTINOS[casca.inicial].nome}`, aoClicar: () => { location.hash = `#/${casca.inicial}`; } });
+// cada visita à tela tem a própria caixa: a resposta atrasada da tela de antes escreve numa caixa que já saiu
+const novaTela = (...filhos) => { const t = html('<div class="tela"></div>'); t.append(...filhos); return t; };
+const semPermissao = (nome) => {
+  const { inicial } = estado.casca;
+  return [html(`<h1>${esc(nome)}</h1>`), Estado.semPermissao({ acao: inicial ? { rotulo: `Voltar para ${TELAS[inicial].nome}`, aoClicar: () => { location.hash = `#/${inicial}`; } } : null })];
+};
+
+// "Voltar para Gestão": fica fora do conteúdo, que cada tela redesenha
+function mostrarVolta(chave) {
+  const pai = paiDe(estado.casca, chave);
+  const volta = $('#volta');
+  volta.hidden = !pai || pai === chave || !abre(estado.casca, pai);
+  if (!volta.hidden) volta.innerHTML = `<a href="#/${pai}">${icone('ramo')}Voltar para ${esc(TELAS[pai].nome)}</a>`;
+}
 
 async function irPara({ chave, params }, focar = true) {
-  const { casca, acesso, ctx, nav } = estado;
-  if (!(chave in DESTINOS)) { location.replace(`#/${casca.inicial}`); return; }
+  const { casca, ctx, nav } = estado;
+  if (!casca.inicial) { conteudo.replaceChildren(novaTela(...semPermissao('Multiplica'))); return; } // perfil sem nenhuma tela
+  if (!(chave in TELAS)) { location.replace(`#/${casca.inicial}`); return; }
+  // endereço antigo: o lugar novo entra no lugar dele, sem passo a mais no Voltar do navegador
+  const novo = endereco({ chave, params });
+  if (location.hash !== novo) history.replaceState(null, '', novo);
+  const minha = ++vez;
   rotaAtual = chave;
-  nav.marcar(chave);
-  const d = DESTINOS[chave];
-  document.title = `${d.nome} | Multiplica`;
-  const permitido = acesso.destinos.includes(chave) && (casca.destinos.includes(chave) || casca.mais.includes(chave));
-  const tela = TELAS[chave];
-  if (!permitido) {
-    await mostrar(() => [html(`<h1>${esc(d.nome)}</h1>`), Estado.semPermissao({ acao: voltar(casca) })]);
+  nav.marcar(paiDe(casca, chave));
+  mostrarVolta(chave);
+  const { nome } = TELAS[chave];
+  document.title = `${nome} | Multiplica`;
+  if (!abre(casca, chave)) {
+    await mostrar(() => novaTela(...semPermissao(nome)));
   } else {
-    await mostrar(() => Estado.carregando(tela.formato));
+    const { formato, abrir } = ARQUIVOS[chave];
+    const alvo = novaTela(Estado.carregando(formato));
+    await mostrar(() => alvo);
     const tentar = async () => {
       try {
-        const montar = await tela.abrir(ctx);
-        if (rotaAtual !== chave) return;
-        await montar(conteudo, { ...ctx, destino: chave }, params);
+        const montar = await abrir(ctx);
+        if (vez !== minha) return;
+        await montar(alvo, ctx, params);
+        if (vez === minha) entrarSecoes(alvo);
       } catch (e) {
-        if (rotaAtual !== chave || e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
-        if (e.codigo === 'sem_permissao') { conteudo.replaceChildren(html(`<h1>${esc(d.nome)}</h1>`), Estado.semPermissao({ acao: voltar(casca) })); return; }
-        conteudo.replaceChildren(html(`<h1>${esc(d.nome)}</h1>`), Estado.erro({ texto: e.message, tentar: () => { conteudo.replaceChildren(Estado.carregando(tela.formato)); tentar(); } }));
+        if (vez !== minha || e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
+        if (e.codigo === 'sem_permissao') { alvo.replaceChildren(...semPermissao(nome)); return; }
+        alvo.replaceChildren(html(`<h1>${esc(nome)}</h1>`), Estado.erro({ texto: e.message, tentar: () => { alvo.replaceChildren(Estado.carregando(formato)); tentar(); } }));
       }
     };
     await tentar();
   }
+  if (vez !== minha) return;
   if (focar) conteudo.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  acionar();
+}
+
+// ação escolhida na busca: aciona o botão que a tela já tem
+function acionar() {
+  const botao = acaoPendente && conteudo.querySelector(`[data-acao="${acaoPendente}"]`);
+  acaoPendente = null;
+  botao?.click();
+}
+function irPelaBusca({ tela, visao, botao = null }, params = {}) {
+  acaoPendente = botao;
+  const novo = endereco({ chave: tela, params: new URLSearchParams(visao ? { visao, ...params } : params) });
+  if (location.hash === novo) acionar(); else location.hash = novo;
 }
 
 async function sair() {
@@ -124,7 +140,7 @@ function trocarPara(acesso, rota = '') {
   if (rota) location.reload();
 }
 
-// candidatura aberta pela organização: a faixa fica fixa no alto e leva de volta à organização
+// candidatura aberta pela organização: a faixa fica junto do topo e leva de volta à organização
 function faixaOrganizacao(escolhido, diretos) {
   const origem = diretos.find((a) => a.acesso === sessionStorage.getItem(CHAVE_ORIGEM))
     || diretos.find((a) => a.organizacao_id === escolhido.via_organizacao);
@@ -135,7 +151,18 @@ function faixaOrganizacao(escolhido, diretos) {
     b.addEventListener('click', () => trocarPara(origem.acesso, '#/candidaturas'));
     faixa.append(b);
   }
-  $('#conteudo').before(faixa);
+  return faixa;
+}
+
+// o que a busca oferece: telas e visões da casca, ações do perfil e as ações da conta
+function itensDaBusca(casca, ctx, daConta) {
+  const telas = [...casca.barra, ...casca.gestao, ...casca.soltas].flatMap((k) => {
+    const t = TELAS[k];
+    const item = { grupo: 'Telas', nome: t.nome, detalhe: casca.gestao.includes(k) ? 'Gestão' : '', icone: t.icone || k, executar: (fechar) => { fechar(); irPelaBusca({ tela: k }); } };
+    return k === 'rede' ? [item, ...casca.visoes.map((v) => ({ grupo: 'Telas', nome: v.nome, detalhe: 'Rede', icone: v.chave === 'mapa' || v.chave === 'regioes' ? 'mapa' : 'rede', palavras: 'pessoas', executar: (fechar) => { fechar(); irPelaBusca({ tela: 'rede', visao: v.chave }); } }))] : [item];
+  });
+  const acoes = acoesDe(casca, ctx.tipo, ctx.perfilTipo).map((a) => ({ grupo: 'Ações', nome: a.nome, detalhe: '', icone: TELAS[a.tela].icone || a.tela, palavras: a.palavras, executar: (fechar) => { fechar(); irPelaBusca(a); } }));
+  return [...telas, ...acoes, ...daConta];
 }
 
 async function iniciar() {
@@ -165,48 +192,55 @@ async function iniciar() {
   if (!escolhido) { location.replace('entrar.html?escolher=1'); return; }
 
   const tipo = tipoDe(escolhido);
-  const casca = CASCA[tipo];
-  const ctx = { acesso: escolhido.acesso, tipo, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
+  const casca = cascaDe(tipo, escolhido.destinos);
+  const ctx = { acesso: escolhido.acesso, tipo, casca, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
     perfil: escolhido.perfil, perfilTipo: escolhido.perfil_tipo || null, destinos: escolhido.destinos, nome: escolhido.nome,
     // nome da organização só para quem é membro dela (meus_acessos); com "nada", a candidatura não recebe
     organizacao: escolhido.organizacao || null,
     // a tela troca os filtros do endereço sem recarregar
-    mudarEndereco: (params) => { const q = params.toString(); history.replaceState(null, '', `#/${rotaAtual}${q ? '?' + q : ''}`); } };
-  // Marca vale para o Partido e para a Frente (D21); o resumo da organização já serve à tela Candidaturas
-  const destinos = escolhido.destinos;
+    mudarEndereco: (params) => history.replaceState(null, '', endereco({ chave: rotaAtual, params })) };
+  // o resumo da organização já serve à tela Candidaturas
   if (tipo === 'organizacao') {
     try {
       let resumo = await dados.organizacao_resumo(escolhido.acesso);
       ctx.tomarResumo = () => { const r = resumo; resumo = null; return r; };
     } catch { /* a tela Candidaturas pede de novo e mostra o erro */ }
   }
-  const acesso = escolhido;
-  const item = (k) => ({ chave: k, ...DESTINOS[k] });
-  const mais = casca.mais.filter((k) => destinos.includes(k)).map(item);
-  // Minha conta: o nome novo troca o texto do topo e do menu, sem recarregar
-  const mudarNome = (nome) => { conta.nome = nome; document.querySelectorAll('[data-nome-conta]').forEach((el) => { el.textContent = nome; }); sufixo(); };
-  // o topo não repete o perfil quando a conta tem o mesmo nome dele
-  const sufixo = () => { const el = document.querySelector('#topo [data-perfil-topo]'); if (el) el.hidden = conta.nome === escolhido.perfil; };
-  const abrirConta = async (origem) => (await import('./telas/conta.js')).abrirMinhaConta({ conta, origem, aoMudarNome: mudarNome });
-  mais.push({ nome: 'Minha conta', icone: 'conta', aoClicar: (e) => abrirConta(e.currentTarget) });
-  mais.push({ criar: (classe) => botaoTema(classe) });
-  if (diretos.length > 1) mais.push({ nome: 'Trocar de acesso', icone: 'trocar', aoClicar: () => escolherAcesso({ acessos: diretos, atual: escolhido.via_organizacao ? null : escolhido.acesso, aoEscolher: (a) => trocarPara(a.acesso) }) });
-  mais.push({ nome: 'Sair', icone: 'sair', aoClicar: sair });
 
-  const detalhe = tipo === 'plataforma' ? 'Administração da plataforma' : tipo === 'organizacao' ? `${escolhido.perfil}. Organização` : `${escolhido.perfil}. ${escolhido.cargo || 'Candidatura'}`;
-  const contexto = { nome: escolhido.nome, detalhe, conta: { nome: conta.nome, aoClicar: abrirConta } };
-  const nav = Navegacao({ destinos: casca.destinos.filter((k) => destinos.includes(k)).map(item), mais, contexto });
-  $('#app').prepend(nav.menu);
+  // a conta no canto: Minha conta, tema, Trocar de acesso e Sair, na mesma janela
+  const trocarAcesso = (origem = null) => escolherAcesso({ acessos: diretos, atual: escolhido.via_organizacao ? null : escolhido.acesso, origem, aoEscolher: (a) => trocarPara(a.acesso) });
+  const telaConta = () => import('./telas/conta.js');
+  const daConta = { conta, escolhido, aoMudarNome: (nome) => { conta.nome = nome; nav.nomear(nome); }, trocarAcesso: diretos.length > 1 ? trocarAcesso : null, sair };
+  const abrirConta = async (origem) => (await telaConta()).abrirConta({ ...daConta, origem });
+
+  const vePessoas = casca.visoes.some((v) => v.chave === 'lista');
+  const buscar = async (origem = null) => {
+    const [{ abrirBusca }, { acoesDaConta }] = await Promise.all([import('./componentes/busca.js'), telaConta()]);
+    abrirBusca({
+      origem, itens: itensDaBusca(casca, ctx, acoesDaConta(daConta)),
+      buscarPessoas: vePessoas ? async (q) => {
+        const r = await dados.pessoas_listar(ctx.acesso, { texto: q }, 1);
+        return { total: r.total, linhas: r.linhas.slice(0, 8).map((p) => ({ id: p.id, nome: p.nome || 'Pessoa', detalhe: `${p.municipio} - ${p.uf}` })) };
+      } : null,
+      aoAbrirPessoa: async (p) => (await import('./telas/ficha.js')).abrirFicha({ ctx, id: p.id, voltar: 'Voltar à busca' }),
+      aoVerTodas: (q) => irPelaBusca({ tela: 'rede', visao: 'lista' }, { busca: q }),
+    });
+  };
+
+  const nav = Navegacao({ destinos: casca.barra.map((k) => ({ chave: k, ...TELAS[k] })),
+    contexto: { onde: escolhido.nome, nome: conta.nome, perfil: escolhido.perfil, busca: vePessoas ? 'Buscar pessoa, tela ou ação' : 'Buscar tela ou ação' }, aoBuscar: buscar, aoConta: abrirConta });
+  $('#topo').replaceChildren(nav.topo, ...(escolhido.via_organizacao ? [faixaOrganizacao(escolhido, diretos)] : []));
   document.body.append(nav.barra);
-  $('#topo').innerHTML = `${marcaHtml('#/')}<button type="button" class="contexto" aria-haspopup="dialog" title="Minha conta"><b>${esc(contexto.nome)}</b><span><span data-nome-conta>${esc(conta.nome)}</span><span data-perfil-topo>. ${esc(escolhido.perfil)}</span></span></button>`;
-  sufixo();
-  $('#topo .contexto').addEventListener('click', (e) => abrirConta(e.currentTarget));
   document.documentElement.dataset.perfil = tipo;
-  if (escolhido.via_organizacao) faixaOrganizacao(escolhido, diretos);
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); buscar(); }
+  });
 
-  estado = { casca, acesso, ctx, nav };
+  estado = { casca, ctx, nav };
   window.addEventListener('hashchange', () => irPara(lerRota()));
-  if (!location.hash || location.hash === '#/') history.replaceState(null, '', `#/${casca.inicial}`);
+  if (casca.inicial && (!location.hash || location.hash === '#/')) history.replaceState(null, '', `#/${casca.inicial}`);
   await irPara(lerRota(), false);
 }
+fundoVivo();
+luzDoPonteiro();
 iniciar();

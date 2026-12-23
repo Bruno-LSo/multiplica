@@ -21,7 +21,7 @@ export const PLANILHAS = [
     contar: (ctx) => dados.pessoas_listar(ctx.acesso, {}, 1).then((r) => r.total), colunas: PESSOAS },
   { qual: 'liderancas', nome: 'Lideranças', traz: 'As lideranças da rede: quem tem 3 indicações diretas ou mais, ou foi marcado.',
     contar: (ctx) => dados.pessoas_listar(ctx.acesso, { chave: 'liderancas' }, 1).then((r) => r.total), colunas: PESSOAS },
-  { qual: 'numeros', nome: 'Números', traz: 'Os números do Início, com a medida de cada um.',
+  { qual: 'numeros', nome: 'Números', traz: 'Os números da tela Hoje, com a medida de cada um.',
     contar: (ctx) => dados.inicio(ctx.acesso).then((r) => (r.numeros || []).length),
     colunas: [{ campo: 'rotulo', nome: 'Número' }, { campo: 'valor', nome: 'Valor', tipo: 'numero' }, { campo: 'medida', nome: 'Medida' }] },
   { qual: 'links', nome: 'Links de convite', traz: 'Cada link com o endereço, o dono, as visitas e os cadastros.',

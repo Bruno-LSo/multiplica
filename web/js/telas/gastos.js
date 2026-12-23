@@ -49,7 +49,7 @@ export async function telaGastos(alvo, ctx) {
   const gastos = r.gastos.map(linhaGasto);
   const recarregar = () => telaGastos(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Gastos</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
   const abrir = (l, b) => janelaGasto({ ctx, gasto: l, origem: b, depois: recarregar });
-  const incluir = html('<button type="button" class="bt bt-topo">Incluir gasto</button>');
+  const incluir = html('<button type="button" class="bt bt-topo" data-acao="incluir-gasto">Incluir gasto</button>');
   incluir.addEventListener('click', () => janelaIncluir({ ctx, origem: incluir, depois: recarregar }));
   const topo = html('<div class="secao-topo"><h1>Gastos</h1></div>');
   topo.append(incluir);

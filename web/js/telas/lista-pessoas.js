@@ -1,5 +1,5 @@
 /* web/js/telas/lista-pessoas.js
-   Lista de pessoas ligada a pessoas_listar: a mesma na tela Pessoas, em Minha rede e na janela que abre de um número.
+   Lista de pessoas ligada a pessoas_listar: a mesma na tela Rede e na janela que abre de um número.
    fixo: filtro que a lista sempre leva (a chave do número). inicial: filtros que a pessoa pode tirar.
    Ações em volume numa barra única (pessoa_acao). A gravação espera o aviso sumir: "Desfazer" cancela antes.
    O total da lista é o total do banco para o mesmo filtro: o número do cartão e a lista somam igual. */

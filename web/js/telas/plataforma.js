@@ -80,7 +80,7 @@ export async function telaOrganizacoes(alvo, ctx) {
   const recarregar = () => telaOrganizacoes(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Organizações</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
   const topo = html('<div class="secao-topo"><h1>Organizações</h1><div class="acoes"></div></div>');
   for (const tipo of ['frente', 'partido']) {
-    const b = html(`<button type="button" class="bt${tipo === 'frente' ? '' : ' sec'}">Criar ${TIPOS_ORG[tipo]}</button>`);
+    const b = html(`<button type="button" class="bt${tipo === 'frente' ? '' : ' sec'}" data-acao="criar-${tipo}">Criar ${TIPOS_ORG[tipo]}</button>`);
     b.addEventListener('click', () => janelaCriarOrg({ tipo, origem: b, depois: recarregar }));
     topo.querySelector('.acoes').append(b);
   }
@@ -166,7 +166,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
   const [admins, resumo] = await Promise.all([dados.plataforma_acessos(null), dados.plataforma_resumo()]);
   const recarregar = () => telaAcessosPlataforma(alvo, ctx, params).catch((e) => alvo.replaceChildren(html('<h1>Acessos</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
   // administradores
-  const incluirAdm = html('<button type="button" class="bt sec bt-topo">Incluir administrador</button>');
+  const incluirAdm = html('<button type="button" class="bt sec bt-topo" data-acao="incluir-administrador">Incluir administrador</button>');
   incluirAdm.addEventListener('click', () => janelaIncluir({ titulo: 'Incluir administrador', perfis: [{ id: 'admin', nome: 'Administração da plataforma' }], origem: incluirAdm, depois: recarregar,
     incluir: ({ nome, email }) => dados.plataforma_admin_incluir(nome, email) }));
   const ul = html('<ul class="linhas-simples cartao administradores"></ul>');

@@ -86,7 +86,7 @@ export const MENSAGENS = {
   tipo_invalido: 'Escolha o pedido na lista.',
   // listas e números
   filtro_invalido: 'Um filtro da lista está errado. Limpe os filtros e tente de novo.',
-  chave_invalida: 'Este número não existe mais. Abra o Início de novo.',
+  chave_invalida: 'Este número não existe mais. Abra a tela Hoje de novo.',
   chave_de_outra_lista: 'Este número abre a lista de pedidos, não a de pessoas.',
   indicador_invalido: 'Escolha o indicador na lista.',
   nada_escolhido: 'Escolha 1 pessoa ou mais.',
