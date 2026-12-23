@@ -509,7 +509,7 @@ const comSessao = {
     return B.links.filter((l) => l.campanha_id === c.campanha_id && ((c.tipo === 'acesso_total' && l.tipo !== 'pessoal') || (c.eu && l.dono_pessoa === c.eu)))
       .sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || t(a.criado_em) - t(b.criado_em))
       .map((l) => JSON.parse(JSON.stringify({ slug: l.slug, tipo: l.tipo, rotulo: l.rotulo, ativo: l.ativo, validade: l.validade, dono: l.dono_pessoa,
-        dono_nome: c.ver ? nomeMostrar(B.porId.get(l.dono_pessoa)) : undefined, perfil: l.perfil, vencido: !!l.validade && t(l.validade) < AGORA,
+        dono_nome: c.ver ? nomeMostrar(B.porId.get(l.dono_pessoa)) : undefined, perfil: B.perfis.find((x) => x.id === l.perfil)?.nome ?? l.perfil, vencido: !!l.validade && t(l.validade) < AGORA,
         visitas: soma(l.slug, 'visitas'), cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug }), filtro: { link: l.slug },
         dias: B.link_dia.filter((d) => d.slug === l.slug && d.dia >= desde).map(({ dia, visitas }) => ({ dia, visitas,
           cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug, entrada_de: dia, entrada_ate: dia }), filtro: { link: l.slug, entrada_de: dia, entrada_ate: dia } })) })));
