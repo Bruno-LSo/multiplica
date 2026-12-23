@@ -40,8 +40,25 @@ insert into vault.decrypted_secrets values ('multiplica_cpf', 'chave-de-teste-lo
   on conflict do nothing;
 `
 
+// No PGlite 0.6.1, parte das instâncias nasce com o digest do pgcrypto quebrado ("Cipher cannot be initialized") e
+// não calcula nenhum hash até o fim. Confere na criação, avisa e troca a instância. A extensão sai em seguida:
+// quem a instala é a 1ª migração.
+async function instanciaSa() {
+  for (let i = 1; i <= 10; i++) {
+    const db = await PGlite.create({ extensions: { ltree, pgcrypto, pg_trgm, unaccent, auto_explain } })
+    await db.exec('create extension pgcrypto')
+    const erro = await db.query(`select digest('x', 'sha256')`).then(() => null, (e) => e.message)
+    await db.exec('drop extension pgcrypto')
+    if (!erro) return db
+    if (!/Cipher cannot be initialized/.test(erro)) throw new Error(`pgcrypto: ${erro}`)
+    console.log(`aviso: instância ${i} do PGlite descartada, digest quebrado`)
+    await db.close()
+  }
+  throw new Error('10 instâncias seguidas do PGlite com o digest quebrado')
+}
+
 export async function novoBanco({ comChave = true } = {}) {
-  const db = await PGlite.create({ extensions: { ltree, pgcrypto, pg_trgm, unaccent, auto_explain } })
+  const db = await instanciaSa()
   await db.exec(SUPABASE_MINIMO)
   if (!comChave) await db.exec(`delete from vault.decrypted_secrets`)
   return db
