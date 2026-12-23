@@ -84,9 +84,13 @@ export function abrirJanela({ titulo, conteudo, estreita = false, origem = null,
   d.addEventListener('pointerup', (e) => { if (desceuFora && fora(e)) tirar(); desceuFora = false; });
 
   d.showModal();
+  dispatchEvent(new Event('multiplica:janela')); // o aplicativo instalado liga o Voltar do aparelho (instalar.js)
   nascerDe(d, origem);
   return api(p);
 }
+
+// fecha a página de cima, como o Voltar
+export const voltarJanela = () => { if (aberta) tirar(aberta.paginas.at(-1)); };
 
 // quantas páginas a janela aberta tem (0 sem janela). Serve à tela que decide o texto de "Voltar".
 export const paginasAbertas = () => (aberta ? aberta.paginas.length : 0);
