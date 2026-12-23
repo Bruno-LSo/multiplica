@@ -73,7 +73,7 @@ O link de candidatura não é convite de pessoa. A página mostra só o aviso: o
 
 - **Filtro que não vale na visão**: o controle fica desligado, com o motivo escrito nele. Se já estava ligado, a visão diz qual é e não mostra número.
 - **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, entram as colunas de `liderancas.js`. Os números vêm de `rede_abrir`, só da página à vista, até 4 chamadas ao mesmo tempo. Célula que falha diz "não carregou".
-- **Quem trouxe quem** (`arvore.js`): os ramos vêm de `rede_abrir`. Com filtro, cada número vem de `pessoas_listar`, por `sub_rede_de` e `indicado_por`.
+- **Quem trouxe quem** (`arvore.js`): os ramos vêm de `rede_abrir`, só quando abrem, de 30 em 30 pessoas, com "Carregar mais". Com filtro, cada número vem de `pessoas_listar`, por `sub_rede_de` e `indicado_por`. Cada lote com filtro para em 40 chamadas dessa conta, 4 ao mesmo tempo.
 - **Mapa** (`mapa.js`): `mapa_dados` com o grupo do filtro. As medidas "Entraram em 7 dias" e "Lideranças" ligam o filtro do mesmo nome. Tocar no município liga o filtro Cidade. Regiões abre em janela (`regioes.js`).
 - **Contagens guardadas** (`rede-dados.js`): a mesma conta não vai 2 vezes ao banco. Uma gravação ou uma visita nova à tela limpa tudo.
 

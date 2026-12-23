@@ -4,6 +4,8 @@
    rede_abrir não aceita filtro. Com outro filtro ligado, os ramos vêm de rede_abrir e cada número vem de pessoas_listar,
    com o mesmo filtro: na rede (sub_rede_de) e diretas (indicado_por). Ramo sem ninguém do filtro não aparece. Nome
    apagado é de quem não está no filtro: só liga os outros e não entra na conta.
+   Custo: só o ramo aberto pede dados, em lotes de até LOTE pessoas e TETO chamadas, 4 ao mesmo tempo. O resto vem em
+   "Carregar mais".
    A faixa compara a rede de cada pessoa com a maior da árvore. */
 import dados from '../dados.js';
 import { esc, html, fNum, plural } from '../util.js';
@@ -17,13 +19,19 @@ import { PAPEIS, textoDe } from './filtros.js';
 import { contar, emLotes } from './rede-dados.js';
 
 const diaBr = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const LOTE = 30, TETO = 40;
+const somaDe = (nos) => nos.reduce((s, p) => s + p.n.rede + (p.dentro ? 1 : 0), 0);
+const maiorDe = (nos) => Math.max(0, ...nos.map((p) => p.n.rede));
 const nomeDe = (p) => p.nome || 'Pessoa';
 
-// ids de quem entra no filtro entre as diretas de uma pessoa
-async function idsDoFiltro(ctx, filtro) {
+// ids de quem entra no filtro, com o total. Acima de limite páginas, só o total: quem chama confere pessoa a pessoa
+async function idsDoFiltro(ctx, filtro, limite = Infinity) {
   const primeira = await dados.pessoas_listar(ctx.acesso, filtro, 1);
   const ids = new Set(primeira.linhas.map((l) => l.id));
+  ids.total = primeira.total;
   const paginas = Math.ceil(primeira.total / (primeira.por_pagina || 50));
+  ids.completo = paginas <= limite;
+  if (!ids.completo) return ids;
   await emLotes(Array.from({ length: Math.max(0, paginas - 1) }, (_, i) => i + 2), async (n) => { for (const l of (await dados.pessoas_listar(ctx.acesso, filtro, n)).linhas) ids.add(l.id); });
   return ids;
 }
@@ -52,35 +60,61 @@ export async function visaoArvore(area, st, tela) {
     const contarRamo = async (p) => { // { rede, diretas } dentro do filtro
       if (!filtrada) return { rede: p.rede ?? 0, diretas: p.diretas ?? 0 };
       const rede = p.rede ? await contar(ctx, { ...f, sub_rede_de: p.id }) : 0;
-      return { rede, diretas: rede && p.diretas ? await contar(ctx, { ...f, indicado_por: p.id }) : 0 };
+      // rede só de diretas: a mesma conta, sem outra chamada
+      return { rede, diretas: p.rede === p.diretas ? rede : rede && p.diretas ? await contar(ctx, { ...f, indicado_por: p.id }) : 0 };
     };
-    /* os ramos de uma pessoa. total: quantas do filtro há abaixo dela. A soma dos ramos chega ao total: quando chega,
-       os que faltam têm 0 e não gastam chamada. */
+    /* os ramos de uma pessoa, em lotes. total: quantas do filtro há abaixo dela. A soma dos ramos chega ao total: quando
+       chega, os que faltam têm 0 e não gastam chamada. proximo() devolve o lote; faltam() diz quantas diretas faltam conferir. */
     async function ramos(diretas, pai, total) {
-      if (!filtrada) return diretas.map((p) => ({ ...p, dentro: true, n: { rede: p.rede ?? 0, diretas: p.diretas ?? 0 } }));
-      const dentro = pai ? await idsDoFiltro(ctx, { ...f, indicado_por: pai }) : new Set();
-      if (!pai) await emLotes(diretas, async (p) => { if (await estaNoFiltro(ctx, f, p)) dentro.add(p.id); });
-      let soma = diretas.filter((p) => dentro.has(p.id)).length;
-      const n = new Map();
-      await emLotes([...diretas].filter((p) => p.rede).sort((a, b) => b.rede - a.rede), async (p) => { const c = await contarRamo(p); n.set(p.id, c); soma += c.rede; }, { parar: () => soma >= total || meu !== vez });
-      return diretas.map((p) => ({ ...p, dentro: dentro.has(p.id), n: n.get(p.id) || { rede: 0, diretas: 0 } })).filter((p) => p.dentro || p.n.rede);
+      let fila = [...diretas], soma = 0, ids = null;
+      if (filtrada && pai) { ids = await idsDoFiltro(ctx, { ...f, indicado_por: pai }, TETO / 4); soma = ids.total; }
+      const conhece = !filtrada || !!ids?.completo;
+      const acabou = () => soma >= total && (conhece || !pai);
+      const tirarVazias = () => { // sem chamada: quem não está no filtro e não tem rede, ou não tem mais o que somar
+        if (filtrada && conhece) fila = fila.filter((p) => ids.has(p.id) || (p.rede && soma < total));
+        else if (filtrada && acabou()) fila = [];
+      };
+      async function proximo() {
+        const lote = [];
+        let gastas = 0;
+        tirarVazias();
+        while (fila.length && lote.length < LOTE && gastas < TETO && meu === vez) {
+          const parte = fila.splice(0, LOTE - lote.length);
+          if (filtrada) {
+            const feitas = new Map();
+            await emLotes(parte, async (p) => {
+              const dentro = conhece ? ids.has(p.id) : (gastas++, await estaNoFiltro(ctx, pai ? { ...f, indicado_por: pai } : f, p));
+              if (dentro && !pai) soma++;
+              let n = { rede: 0, diretas: 0 };
+              if (p.rede && soma < total) { gastas += p.rede === p.diretas ? 1 : 2; n = await contarRamo(p); soma += n.rede; }
+              feitas.set(p.id, { ...p, dentro, n });
+            }, { parar: () => gastas >= TETO || meu !== vez });
+            fila.unshift(...parte.filter((p) => !feitas.has(p.id)));
+            lote.push(...parte.map((p) => feitas.get(p.id)).filter((p) => p && (p.dentro || p.n.rede)));
+          } else lote.push(...parte.map((p) => ({ ...p, dentro: true, n: { rede: p.rede ?? 0, diretas: p.diretas ?? 0 } })));
+          tirarVazias();
+        }
+        return lote;
+      }
+      return { nos: await proximo(), proximo, faltam: () => fila.length };
     }
 
     const contagem = contar(ctx, estado.filtro);
     contagem.catch(() => {}); // quem espera por ela mostra o erro
     const caixa = html('<div class="arvore-caixa"></div>');
-    let nos, total, maior, unica = null;
+    let ramo, total, maior, unica = null;
+    const faixas = [];
     if (inteira) {
       // as fontes iniciais; com pessoa ligada ao acesso, só a dela vem do banco
       const raizes = r.pessoa ? [{ ...r.pessoa, rede: r.numeros.rede, diretas: r.numeros.diretas }] : r.diretas || [];
-      nos = await ramos(raizes, null, await contagem);
-      total = nos.reduce((s, p) => s + p.n.rede + (p.dentro ? 1 : 0), 0);
-      maior = Math.max(0, ...nos.map((p) => p.n.rede));
-      if (nos.length === 1) unica = nos[0].id;
+      ramo = await ramos(raizes, null, await contagem);
+      total = somaDe(ramo.nos);
+      maior = maiorDe(ramo.nos);
+      if (ramo.nos.length === 1 && !ramo.faltam()) unica = ramo.nos[0].id;
     } else {
       const n = filtrada ? await contarRamo({ ...r.pessoa, rede: r.numeros.rede, diretas: r.numeros.diretas }) : r.numeros;
       total = maior = n.rede;
-      nos = await ramos(r.diretas || [], r.pessoa.id, n.rede);
+      ramo = await ramos(r.diretas || [], r.pessoa.id, n.rede);
       const migalhas = caminho(r, ctx, tela);
       if (migalhas) caixa.append(migalhas);
       caixa.append(cartaoDaPessoa(r, n, f, filtrada, tela));
@@ -88,10 +122,21 @@ export async function visaoArvore(area, st, tela) {
     const doTopo = await contagem;
     if (meu !== vez) return;
 
-    if (nos.length) {
-      const nota = html(`<p class="apoio arvore-nota"><span data-soma="${total}">Nesta árvore: <b>${esc(plural(total, 'pessoa', 'pessoas'))}</b>.</span> A faixa compara a rede de cada pessoa com a maior rede daqui, de ${esc(plural(maior, 'pessoa', 'pessoas'))}.${filtrada ? ' Nome apagado: a pessoa não está no filtro e não entra na conta.' : ''}</p>`);
-      if (doTopo > total) nota.append(` Outras ${plural(doTopo - total, 'pessoa', 'pessoas')} não aparecem aqui: ${doTopo - total === 1 ? 'veio' : 'vieram'} de outra fonte inicial ou de fora da sua região.`);
-      caixa.append(nota, lista(nos));
+    if (ramo.nos.length || ramo.faltam()) {
+      const nota = html('<p class="apoio arvore-nota"></p>');
+      const escrever = () => {
+        const parcial = inteira && ramo.faltam() > 0;
+        nota.innerHTML = `<span data-soma="${total}">Nesta árvore${parcial ? ', até aqui' : ''}: <b>${esc(plural(total, 'pessoa', 'pessoas'))}</b>.</span> A faixa compara a rede de cada pessoa com a maior rede daqui, de ${esc(plural(maior, 'pessoa', 'pessoas'))}.${filtrada ? ' Nome apagado: a pessoa não está no filtro e não entra na conta.' : ''}`;
+        if (doTopo > total && !parcial) nota.append(` Outras ${plural(doTopo - total, 'pessoa', 'pessoas')} não aparecem aqui: ${doTopo - total === 1 ? 'veio' : 'vieram'} de outra fonte inicial ou de fora da sua região.`);
+      };
+      escrever();
+      caixa.append(nota, lista(ramo, (novos) => {
+        if (!inteira) return;
+        total += somaDe(novos);
+        maior = Math.max(maior, maiorDe(novos));
+        faixas.forEach(([el, n]) => encherFaixa(el, maior ? (n / maior) * 100 : 0));
+        escrever();
+      }));
     } else {
       caixa.append(filtrada ? Estado.vazio({ titulo: 'Ninguém desta rede está nos filtros', texto: 'Tire um filtro ou limpe todos para ver a árvore inteira.', acao: { rotulo: 'Limpar filtros', aoClicar: tela.limpar } })
         : Estado.vazio({ titulo: 'Ninguém entrou por esta pessoa ainda', texto: 'Quando alguém entrar pelo link dela, aparece aqui.' }));
@@ -100,8 +145,30 @@ export async function visaoArvore(area, st, tela) {
     area.firstChild.append(caixa);
     if (unica) caixa.querySelector('.abrir-ramo')?.click();
 
-    function lista(pessoas) {
+    // a lista de um ramo, com "Carregar mais" quando o lote não trouxe todas. aoCrescer(novos): o alto da árvore refaz a conta
+    function lista(ramo, aoCrescer = null) {
       const ul = html('<ul class="arvore" role="list"></ul>');
+      encher(ul, ramo.nos);
+      const mais = html('<li class="arvore-mais"><button type="button" class="bt sec" data-mais>Carregar mais</button><span class="t-legenda" aria-live="polite"></span></li>');
+      const botao = mais.firstElementChild, aviso = mais.lastElementChild;
+      const dizer = () => { aviso.textContent = `${ramo.faltam() === 1 ? 'Falta' : 'Faltam'} conferir ${plural(ramo.faltam(), 'pessoa direta', 'pessoas diretas')}.`; };
+      if (ramo.faltam()) { dizer(); ul.append(mais); }
+      botao.addEventListener('click', async () => {
+        botao.disabled = true;
+        aviso.textContent = 'Carregando.';
+        try {
+          const novos = await ramo.proximo();
+          if (meu !== vez) return;
+          const primeiro = encher(ul, novos, mais);
+          aoCrescer?.(novos);
+          if (ramo.faltam()) dizer(); else { mais.remove(); (primeiro?.querySelector('.descer') || ul.querySelector('.descer'))?.focus(); }
+        } catch (e) { aviso.textContent = `Não foi possível carregar. ${e.message}`; }
+        botao.disabled = false;
+      });
+      return ul;
+    }
+    function encher(ul, pessoas, antesDe = null) {
+      let primeiro = null;
       for (const p of pessoas) {
         const nome = nomeDe(p);
         const li = html(`<li><div class="no${p.dentro ? '' : ' fora'}">
@@ -109,14 +176,17 @@ export async function visaoArvore(area, st, tela) {
           ${avatar(p.id, p.nome)}<span class="no-quem"><button type="button" class="bt link descer">${esc(nome)}</button><span class="t-legenda">${esc(textoDe(PAPEIS, p.papel))}${p.dentro ? '' : ', fora do filtro'}</span></span>
           <span class="meta-barra" aria-hidden="true"><span></span></span>
           <span class="no-numeros"><button type="button" class="bt link" data-diretas ${p.n.diretas ? '' : 'disabled'}><b>${fNum.format(p.n.diretas)}</b> ${p.n.diretas === 1 ? 'direta' : 'diretas'}</button> · <button type="button" class="bt link" data-na-rede ${p.n.rede ? '' : 'disabled'}><b>${fNum.format(p.n.rede)}</b> na rede</button></span></div></li>`);
-        encherFaixa(li.querySelector('.meta-barra span'), maior ? (p.n.rede / maior) * 100 : 0);
+        const faixa = li.querySelector('.meta-barra span');
+        faixas.push([faixa, p.n.rede]);
+        encherFaixa(faixa, maior ? (p.n.rede / maior) * 100 : 0);
         li.querySelector('.descer').addEventListener('click', () => tela.ligar('sub_rede_de', p.id));
         li.querySelector('[data-diretas]').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { ...f, indicado_por: p.id }, titulo: `Diretas de ${nome}`, origem: e.currentTarget }));
         li.querySelector('[data-na-rede]').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { ...f, sub_rede_de: p.id }, titulo: `Rede de ${nome}`, origem: e.currentTarget }));
         li.querySelector('.abrir-ramo')?.addEventListener('click', (e) => abrirRamo(e.currentTarget, li, p));
-        ul.append(li);
+        ul.insertBefore(li, antesDe);
+        primeiro ??= li;
       }
-      return ul;
+      return primeiro;
     }
     async function abrirRamo(botao, li, p) {
       li.querySelector(':scope > ul, :scope > .esqueleto, :scope > .estado')?.remove();
