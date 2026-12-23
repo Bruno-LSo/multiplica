@@ -11,15 +11,19 @@
    inicial: filtros que já chegam ligados (do endereço). aoMudar(filtros): avisa a tela para guardar no endereço.
    aoAbrir(linha, botao): o nome vira botão que abre a ficha. rotuloFiltro(campo, valor): texto do filtro ativo.
    Os filtros que não cabem na largura ficam atrás de "Mais filtros", com a contagem dos ativos.
-   O elemento devolvido tem recarregar(), para depois de gravar uma ação. */
+   topo: false tira a contagem, a busca, os filtros e as etiquetas: a tela Rede tem os dela, valendo para as 3 visões. Ela
+   muda os filtros por filtrar(filtros, colunas), recebe cada resposta em aoCarregar(resposta, filtros), a falha em aoFalhar(erro), e limpa em aoLimpar().
+   aoDesenhar(linhas): depois de cada desenho da tabela, para a coluna que chega depois (Lideranças).
+   O elemento devolvido tem recarregar(), para depois de gravar uma ação, e ordenar(comparar), das linhas da página. */
 import { esc, fNum, html, novoId, anunciar } from '../util.js';
 import { Estado } from './estado.js';
 
 export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pessoa', 'pessoas'], medidaSoma = null, chaveLinha = 'id',
-  inicial = {}, aoMudar = null, aoAbrir = null, rotuloFiltro = null, rotuloBusca = 'Buscar pelo nome', busca: comBusca = true, somaTexto = null }) {
+  inicial = {}, aoMudar = null, aoAbrir = null, rotuloFiltro = null, rotuloBusca = 'Buscar pelo nome', busca: comBusca = true, somaTexto = null,
+  topo = true, aoCarregar = null, aoFalhar = null, aoLimpar = null, aoDesenhar = null }) {
   const id = novoId('lista');
   const raiz = html(`<div class="lista" id="${id}"></div>`);
-  const st = { extra: { ...inicial }, pagina: 1, marcadas: new Map(), resposta: null };
+  const st = { extra: topo ? { ...inicial } : inicial, pagina: 1, marcadas: new Map(), resposta: null };
   const nomeMedida = (n) => (n === 1 ? medida[0] : medida[1]);
 
   const resumo = html('<div class="lista-resumo" aria-live="polite"></div>');
@@ -39,7 +43,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   const corpo = html('<div class="lista-corpo"></div>');
   const barra = html('<div class="barra-acao" hidden><span class="quantas" aria-live="polite"></span></div>');
   const paginas = html(`<nav class="paginas" aria-label="Páginas"><button type="button" class="bt sec" data-p="-1">Anterior</button><span class="t-legenda"></span><button type="button" class="bt sec" data-p="1">Próxima</button></nav>`);
-  raiz.append(resumo, caixaFiltros, maisCaixa, chips, corpo, barra, paginas);
+  raiz.append(...(topo ? [resumo, caixaFiltros, maisCaixa, chips] : []), corpo, barra, paginas);
 
   // põe na linha os filtros que cabem; o resto vai para "Mais filtros"
   const camposSelect = () => [...caixaFiltros.querySelectorAll('.campo:has(select)'), ...maisCaixa.querySelectorAll('.campo')];
@@ -65,7 +69,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     contarMais();
   }
   let largura = 0;
-  if (filtros.length && typeof ResizeObserver !== 'undefined') {
+  if (topo && filtros.length && typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== largura) { largura = w; requestAnimationFrame(arrumar); } }).observe(raiz);
   }
 
@@ -97,6 +101,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     carregar();
   }
   function limparFiltros() {
+    if (aoLimpar) { aoLimpar(); return; }
     st.extra = {};
     busca.value = '';
     raiz.querySelectorAll('.filtros select').forEach((s) => { s.value = ''; });
@@ -142,11 +147,12 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     const linhas = r.linhas.map((l) => {
       const k = l[chaveLinha];
       const marcada = st.marcadas.has(k);
-      return `<tr class="${marcada ? 'marcada' : ''}" data-k="${esc(k)}">${comSel ? `<td class="sel"><label><input type="checkbox" data-k="${esc(k)}" ${marcada ? 'checked' : ''}><span class="so-leitor">Marcar ${esc(l.nome)}</span></label></td>` : ''}${colunas.map((c) => { const v = c.formato ? c.formato(l) : esc(l[c.campo] ?? ''); return `<td class="${c.num ? 'num ' : ''}${c.principal ? 'principal' : ''}" data-rotulo="${esc(c.nome)}">${aoAbrir && (c.abrir ? c.abrir(l) : c.principal) ? `<button type="button" class="linha-abrir" data-abrir="${esc(k)}">${v}</button>` : v}</td>`; }).join('')}</tr>`;
+      return `<tr class="${marcada ? 'marcada' : ''}" data-k="${esc(k)}">${comSel ? `<td class="sel"><label><input type="checkbox" data-k="${esc(k)}" ${marcada ? 'checked' : ''}><span class="so-leitor">Marcar ${esc(l.nome || 'esta linha')}</span></label></td>` : ''}${colunas.map((c) => { const v = c.formato ? c.formato(l) : esc(l[c.campo] ?? ''); return `<td class="${c.num ? 'num ' : ''}${c.principal ? 'principal' : ''}" data-rotulo="${esc(c.nome)}">${aoAbrir && (c.abrir ? c.abrir(l) : c.principal) ? `<button type="button" class="linha-abrir" data-abrir="${esc(k)}">${v}</button>` : v}</td>`; }).join('')}</tr>`;
     }).join('');
     corpo.innerHTML = `<table class="tabela"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`;
     barra.hidden = st.marcadas.size === 0;
     barra.querySelector('.quantas').textContent = st.marcadas.size === 1 ? '1 selecionada' : `${fNum.format(st.marcadas.size)} selecionadas`;
+    aoDesenhar?.(r.linhas);
   }
 
   corpo.addEventListener('click', (e) => {
@@ -165,13 +171,17 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     anunciar(barra.querySelector('.quantas').textContent);
   });
 
+  let pedido = 0;
   async function carregar() {
+    const meu = ++pedido;
     corpo.replaceChildren(Estado.carregando('lista'));
     paginas.hidden = true;
     try {
       const r = await fonte({ ...st.extra }, st.pagina);
+      if (meu !== pedido) return; // chegou depois de outro filtro
       st.resposta = r;
       st.pagina = r.pagina;
+      aoCarregar?.(r, st.extra);
       desenharResumo(r);
       if (!r.linhas.length) {
         corpo.replaceChildren(ativos().length
@@ -186,11 +196,21 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
       paginas.querySelector('[data-p="-1"]').disabled = r.pagina <= 1;
       paginas.querySelector('[data-p="1"]').disabled = r.pagina >= r.paginas;
     } catch (e) {
+      if (meu !== pedido) return;
+      aoFalhar?.(e);
       corpo.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar }));
     }
   }
   carregar();
   raiz.recarregar = carregar;
+  raiz.filtrar = (extra, novas = colunas) => { st.extra = extra; colunas = novas; st.pagina = 1; carregar(); };
+  raiz.ordenar = (comparar) => {
+    const foco = corpo.contains(document.activeElement) ? document.activeElement : null;
+    const linha = foco?.closest('tr')?.dataset.k, qual = foco && [...foco.closest('tr').querySelectorAll('button, input')].indexOf(foco);
+    st.resposta.linhas.sort(comparar);
+    desenharTabela();
+    if (linha) [...corpo.querySelectorAll('tr')].find((tr) => tr.dataset.k === linha)?.querySelectorAll('button, input')[qual]?.focus();
+  };
   return raiz;
 }
 

@@ -1,5 +1,5 @@
 /* web/js/rotas-app.js
-   O mapa do app: destinos da barra, visões da Rede, cartões de Gestão e ações da busca, por tipo de acesso.
+   O mapa do app: destinos da barra, visões e atalhos da Rede, cartões de Gestão e ações da busca, por tipo de acesso.
    Quem vê o quê continua vindo de destinos, de meus_acessos: aqui só se diz qual destino do banco abre cada tela.
    Também traduz os endereços antigos (#/inicio, #/pessoas, #/minha_rede, #/mapa) para o lugar novo.
    Sem dependência de tela: os testes do Node importam este arquivo. */
@@ -32,27 +32,30 @@ const CASCA = {
   plataforma: { barra: ['organizacoes', 'gestao'], gestao: ['plataforma_acessos', 'plataforma_historico'] },
 };
 
-// visões da Rede: as 3 principais e as de 1 toque. so: tipos de acesso que têm a visão.
+// as 3 visões da Rede, com os mesmos filtros
 const DA_LISTA = ['pessoas', 'minha_rede'];
 export const VISOES = [
-  { chave: 'lista', nome: 'Lista', precisa: DA_LISTA, principal: true },
-  { chave: 'rede', nome: 'Quem trouxe quem', precisa: DA_LISTA, principal: true },
-  { chave: 'mapa', nome: 'Mapa', precisa: ['mapa'], principal: true },
-  { chave: 'liderancas', nome: 'Lideranças', precisa: DA_LISTA },
-  { chave: 'regioes', nome: 'Regiões', precisa: ['mapa'] },
-  { chave: 'pedidos', nome: 'Pedidos de exclusão', precisa: ['pessoas'], so: ['total'] },
+  { chave: 'lista', nome: 'Lista', precisa: DA_LISTA },
+  { chave: 'rede', nome: 'Quem trouxe quem', precisa: DA_LISTA },
+  { chave: 'mapa', nome: 'Mapa', precisa: ['mapa'] },
+];
+// lugares da Rede que são um filtro ou uma janela. perfil: tipo de perfil que o banco aceita.
+export const ATALHOS_REDE = [
+  { chave: 'liderancas', nome: 'Lideranças', precisa: DA_LISTA, params: { visao: 'lista', grupo: 'liderancas' } },
+  { chave: 'regioes', nome: 'Regiões', precisa: ['mapa'], params: { visao: 'mapa', regioes: '1' } },
+  { chave: 'pedidos', nome: 'Pedidos de exclusão', precisa: ['pessoas'], perfil: 'acesso_total', params: { visao: 'lista', pedidos: '1' } },
 ];
 
 const tem = (precisa, destinos) => (precisa || []).some((d) => destinos.includes(d));
-export const visoesDe = (tipo, destinos) => (tipo === 'total' || tipo === 'lideranca' ? VISOES.filter((v) => tem(v.precisa, destinos) && (!v.so || v.so.includes(tipo))) : []);
+const daRede = (itens, tipo, destinos, perfilTipo) => (tipo === 'total' || tipo === 'lideranca' ? itens.filter((v) => tem(v.precisa, destinos) && (!v.perfil || v.perfil === perfilTipo)) : []);
 
-// tudo o que este acesso abre: { barra, gestao, soltas, visoes, inicial }, sem o que o banco não deu
-export function cascaDe(tipo, destinos) {
+// tudo o que este acesso abre: { barra, gestao, soltas, visoes, atalhos, inicial }, sem o que o banco não deu
+export function cascaDe(tipo, destinos, perfilTipo = null) {
   const c = CASCA[tipo];
   const pode = (k) => tem(TELAS[k].precisa, destinos);
   const gestao = c.gestao.filter(pode);
   const barra = c.barra.filter((k) => (k === 'gestao' ? gestao.length > 0 : pode(k)));
-  return { barra, gestao, soltas: (c.soltas || []).filter(pode), visoes: visoesDe(tipo, destinos), inicial: barra[0] || gestao[0] };
+  return { barra, gestao, soltas: (c.soltas || []).filter(pode), visoes: daRede(VISOES, tipo, destinos), atalhos: daRede(ATALHOS_REDE, tipo, destinos, perfilTipo), inicial: barra[0] || gestao[0] };
 }
 
 export const abre = (casca, chave) => casca.barra.includes(chave) || casca.gestao.includes(chave) || casca.soltas.includes(chave);
@@ -63,14 +66,23 @@ export const paiDe = (casca, chave) => (casca.barra.includes(chave) ? chave : ca
 export function lugarNovo(chave, params = new URLSearchParams()) {
   const p = new URLSearchParams(params);
   if (chave === 'inicio') return { chave: 'hoje', params: p };
-  if (chave === 'pessoas' || chave === 'minha_rede') return { chave: 'rede', params: p };
-  if (chave === 'mapa') { p.set('visao', p.get('visao') === 'regioes' ? 'regioes' : 'mapa'); return { chave: 'rede', params: p }; }
+  if (chave === 'mapa' && !p.has('visao')) p.set('visao', 'mapa');
+  if (['rede', 'pessoas', 'minha_rede', 'mapa'].includes(chave)) return { chave: 'rede', params: paramsDaRede(p) };
   return { chave, params: p };
+}
+// Lideranças, Regiões e Pedidos já foram visões; hoje são filtro ou janela. A pessoa aberta na árvore é o filtro "Rede de".
+function paramsDaRede(p) {
+  const atalho = ATALHOS_REDE.find((a) => a.chave === p.get('visao'));
+  if (atalho) for (const [k, v] of Object.entries(atalho.params)) p.set(k, v);
+  if (p.has('pessoa')) { if (p.get('visao') === 'rede') p.set('rede_de', p.get('pessoa')); p.delete('pessoa'); }
+  const medida = p.get('indicador');
+  if (medida && medida !== 'por_mil') { if (['novos_7d', 'liderancas'].includes(medida)) p.set('grupo', medida); p.delete('indicador'); }
+  return p;
 }
 export const endereco = ({ chave, params }) => { const q = params?.toString(); return `#/${chave}${q ? '?' + q : ''}`; };
 
 // Ações que a busca oferece. botao: o data-acao do botão que a tela já tem; a busca abre a tela e aciona o botão.
-// so: tipos de acesso. perfil: tipo de perfil que tem o botão.
+// params: o que vai no endereço. so: tipos de acesso. perfil: tipo de perfil que tem o botão.
 export const ACOES = [
   { nome: 'Convidar pessoas', tela: 'convites', so: ['total', 'lideranca'], palavras: 'link whatsapp qr chamar' },
   { nome: 'Criar link', tela: 'convites', botao: 'criar-link', so: ['total', 'lideranca'], palavras: 'convite evento' },
@@ -78,7 +90,7 @@ export const ACOES = [
   { nome: 'Incluir pessoa na equipe', tela: 'equipe', botao: 'incluir-pessoa', palavras: 'acesso senha' },
   { nome: 'Criar perfil', tela: 'equipe', botao: 'criar-perfil', palavras: 'permissão equipe' },
   { nome: 'Incluir meta', tela: 'ajustes', botao: 'incluir-meta', palavras: 'gravar região' },
-  { nome: 'Criar região', tela: 'rede', visao: 'regioes', botao: 'criar-regiao', palavras: 'municípios cidades' },
+  { nome: 'Criar região', tela: 'rede', visao: 'mapa', params: { regioes: 'criar' }, palavras: 'municípios cidades' },
   { nome: 'Novo cenário', tela: 'simular', botao: 'novo-cenario', palavras: 'votos quociente' },
   { nome: 'Incluir aliado', tela: 'simular', botao: 'incluir-aliado', palavras: 'apoio aliança' },
   { nome: 'Baixar planilha', tela: 'planilhas', palavras: 'excel csv exportar' },

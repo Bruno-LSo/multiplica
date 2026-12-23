@@ -20,7 +20,7 @@ AQUI = Path(__file__).resolve().parent
 PORTA = 9337
 LARGURAS = (280, 320, 390, 768, 1366, 1920, 2560)
 # os grupos mais longos saem primeiro
-LONGOS = ["teste_acessibilidade", "teste_casca_candidatura", "teste_casca_equipe", "teste_casca_organizacao", "teste_busca", "teste_fundo", "teste_nada", "teste_estados", "teste_pessoas"]
+LONGOS = ["teste_rede_contas_mais", "teste_rede_contas_toques", "teste_rede_contas_lugar", "teste_rede_filtros", "teste_rede_lideres", "teste_acessibilidade", "teste_casca_candidatura", "teste_casca_equipe", "teste_casca_organizacao", "teste_busca", "teste_fundo", "teste_nada", "teste_estados", "teste_pessoas"]
 
 SOZINHOS = {"teste_efeitos"}
 

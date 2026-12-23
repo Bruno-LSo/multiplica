@@ -45,16 +45,16 @@ export const AJUDAS = {
   },
   lista: {
     oque: 'Todas as pessoas que o seu perfil vê, da entrada mais nova para a mais antiga.',
-    como: 'Use a busca e os filtros. Cada filtro ligado aparece acima da lista e sai no x. Marque pessoas para agir em todas de uma vez.',
+    como: 'Use a busca e os filtros do alto. Cada filtro ligado mostra um x, que tira o filtro. Os filtros valem também em Quem trouxe quem e no Mapa. Marque pessoas para agir em todas de uma vez. Baixar planilha leva os filtros ligados.',
     exemplo: 'Filtre Cidade: Campinas e Celular: A confirmar. Marque 5 pessoas e toque em Marcar celular confirmado.',
   },
   quemTrouxe: {
     oque: 'A árvore da rede: quem trouxe quem, a partir da fonte inicial.',
-    como: 'Toque em Abrir para ver quem a pessoa trouxe. Toque no nome para descer até ela. O caminho no alto sobe de volta.',
+    como: 'Toque na seta para ver quem a pessoa trouxe. Toque no nome para abrir a rede dela. O caminho no alto sobe de volta. Com um filtro ligado, cada número conta só quem está no filtro.',
     exemplo: 'Renata Lobo trouxe Paula Souza. Paula trouxe 6 pessoas diretas e tem 14 na rede.',
   },
   liderancas: {
-    oque: 'Pessoas com 3 indicações diretas ou mais, ou marcadas como liderança. As mais ativas vêm primeiro: mais entradas na rede em 14 dias.',
+    oque: 'Pessoas com 3 indicações diretas ou mais, ou marcadas como liderança. Quando cabem numa página, as mais ativas vêm primeiro: mais entradas na rede em 14 dias.',
     como: 'Toque num número para ver a lista que soma o número. Toque em Ver a rede para abrir a árvore. Toque no nome para abrir a ficha.',
     exemplo: 'Paula Souza: 3 entraram em 14 dias, 14 na rede.',
   },
@@ -64,12 +64,12 @@ export const AJUDAS = {
     exemplo: 'Rafael Campos pediu a exclusão em 05/12. Prazo até 07/12 às 23h.',
   },
   mapa: {
-    oque: 'O mapa mostra quantas pessoas a rede tem em cada município. A cor mais forte tem mais pessoas.',
-    como: 'Escolha o indicador no alto. Toque em um município para ver o nome e o valor. O botão abre a lista da cidade.',
-    exemplo: 'Campinas: 48 pessoas. Ver as pessoas abre a lista com Cidade: Campinas.',
+    oque: 'O mapa mostra quantas pessoas a rede tem em cada município, com os filtros do alto. A cor mais forte tem o maior valor.',
+    como: 'Escolha a medida acima do mapa. Toque em um município para ligar o filtro Cidade nas 3 visões. Toque de novo para desligar. Regiões abre a gestão das regiões.',
+    exemplo: 'Toque em Campinas: 48 pessoas. A Lista e Quem trouxe quem passam a mostrar só Campinas.',
   },
   regioes: {
-    oque: 'Regiões juntam municípios com nome próprio, para filtrar a lista e o mapa.',
+    oque: 'Regiões juntam municípios com nome próprio, para filtrar a Lista e Quem trouxe quem.',
     como: 'Crie a região, dê um nome e inclua os municípios pela busca. Uma região pode ficar dentro de outra.',
     exemplo: 'Região Litoral com Santos, Guarujá e São Vicente.',
   },
@@ -126,7 +126,7 @@ export const AJUDAS = {
   planilhas: {
     oque: 'As planilhas que o seu perfil pode baixar, com o que cada uma traz e quantas linhas tem.',
     como: 'Toque em Baixar. O arquivo abre no Excel com acento, separado por ponto e vírgula, e mantém o zero à esquerda.',
-    exemplo: 'Pessoas: 160 linhas. O arquivo traz as mesmas 160 pessoas da lista.',
+    exemplo: 'Gastos: 12 linhas. O arquivo traz os mesmos 12 gastos da tela.',
   },
   historico: {
     oque: 'Quem fez o quê e quando, do mais novo ao mais antigo. Senha nunca aparece aqui.',

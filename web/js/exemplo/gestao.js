@@ -532,9 +532,9 @@ export function funcoesGestao(S) {
       } else {
         if (!PLANILHAS_CAMPANHA.includes(p_qual)) erro('planilha_invalida', 'Escolha a planilha: pessoas, lideranças, números, links, gastos, equipe ou histórico.');
         linhas = {
-          pessoas: () => S.pessoasDe(c.campanha_id, c.raiz, c.eu, p_filtro, c.ver),
+          pessoas: () => S.pessoasDe(c.campanha_id, c.raiz, c.eu, p_filtro, c.ver).map((x) => (c.ver ? { ...x, nome_completo: B().pessoas.find((q) => q.id === x.id).nome } : x)),
           numeros: () => S.numerosDe(c),
-          liderancas: () => S.pessoasDe(c.campanha_id, c.raiz, c.eu, { ...p_filtro, chave: 'liderancas' }, c.ver),
+          liderancas: () => S.pessoasDe(c.campanha_id, c.raiz, c.eu, { ...p_filtro, chave: 'liderancas' }, c.ver).map((x) => ({ ...x, rede: B().pessoas.filter((d) => d.acima.includes(x.id) && !d.removido_em).length })),
           gastos: () => f.gasto_listar({ p_acesso }, token).gastos,
         }[p_qual]();
       }

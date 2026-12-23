@@ -23,14 +23,16 @@ MEDIR = r"""() => {
   const recortado = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.clipPath !== 'none' || (e.tagName === 'DETAILS' && !e.open && !el.closest('summary'))) return true; } return false; };
   const visivel = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0' && !recortado(el); };
-  const fixo = (el) => { for (let e = el; e && e !== raiz; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
+  // o que fica parado passa por cima do conteúdo por desenho: cada peça se compara só com as da mesma barra ou cabeçalho
+  const parado = (el) => { for (let e = el; e && e !== raiz; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; };
   const temTexto = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-  const alvos = [...raiz.querySelectorAll('*')].filter((el) => (temTexto(el) || /^(INPUT|SELECT|TEXTAREA|SVG|IMG)$/i.test(el.tagName)) && visivel(el) && !fixo(el) && !(el.closest('svg') && el.tagName.toLowerCase() !== 'svg'));
+  const alvos = [...raiz.querySelectorAll('*')].filter((el) => (temTexto(el) || /^(INPUT|SELECT|TEXTAREA|SVG|IMG)$/i.test(el.tagName)) && visivel(el) && !(el.closest('svg') && el.tagName.toLowerCase() !== 'svg'));
   const rets = alvos.map((el) => el.getBoundingClientRect());
+  const donos = alvos.map(parado);
   const sobre = [];
   for (let i = 0; i < alvos.length; i++) for (let j = i + 1; j < alvos.length; j++) {
     const a = alvos[i], b = alvos[j];
-    if (a.contains(b) || b.contains(a)) continue;
+    if (donos[i] !== donos[j] || a.contains(b) || b.contains(a)) continue;
     // o número no meio do anel da meta fica sobre o desenho do anel por desenho
     if (a.matches('.anel > svg') && a.parentElement.contains(b)) continue;
     const r = rets[i], s = rets[j];
@@ -107,7 +109,7 @@ def main():
                         PASTA.mkdir(parents=True, exist_ok=True)
                         pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}.png"))
                         if longa and m["altura"] > altura + 4:
-                            pg.add_style_tag(content=".barra{position:absolute!important} .topo-fixo{position:static!important} body{position:relative} .fundo-vivo{position:absolute!important}")
+                            pg.add_style_tag(content=".barra{position:absolute!important} .topo-fixo,.rede-topo{position:static!important} body{position:relative} .fundo-vivo{position:absolute!important}")
                             pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}-pagina.png"), full_page=True)
                             pg.evaluate("document.querySelectorAll('style').forEach(s => s.textContent.includes('.barra{position:absolute') && s.remove())")
 
@@ -215,33 +217,78 @@ def main():
                 registrar("busca-nada")
                 pg.keyboard.press("Escape")
                 tela_app("gestao", ".gestao", "gestao")
-                tela_app("rede?visao=lista&busca=Lisa", ".conteudo .lista [data-total]", "rede-busca-apelido")
+                # a contagem do alto chega junto com a visão
+                topo = ".rede-topo [data-total]"
+                tela_app("rede", topo, "rede-lista")
+                tela_app("rede?visao=lista&busca=Lisa", topo, "rede-busca-apelido")
                 pg.locator(".conteudo .linha-abrir", has_text="Lisa").first.click()
                 pg.locator("dialog[open] .ficha-dados").wait_for()
                 registrar("ficha-nome-completo")
                 pg.keyboard.press("Escape")
-                tela_app("rede?visao=lista&cidade=3509502", ".conteudo .lista [data-total]", "rede-lista")
-                tela_app("rede?visao=rede", ".arvore", "rede-quem-trouxe")
-                pg.locator(".arvore .abrir-ramo").first.click()
-                pg.locator(".arvore .arvore").first.wait_for()
+                tela_app("rede?visao=lista&cidade=3509502", topo, "rede-lista-cidade")
+                pg.locator(".conteudo tbody input[type=checkbox]").nth(0).check()
+                pg.locator(".conteudo tbody input[type=checkbox]").nth(1).check()
+                registrar("rede-selecao")
+                tela_app("rede?visao=lista&cidade=3509502&regiao=r-campinas&papel=apoiador&rede=instagram&celular=pendente", topo, "rede-muitos-filtros")
+                tela_app("rede?visao=lista&cidade=3509502&regiao=r-litoral", ".conteudo [data-estado=vazio]", "rede-lista-vazia")
+                pg.locator("[data-abre-escolha=municipio]").click()
+                pg.locator("dialog[open] [role=option]").first.wait_for()
+                registrar("rede-escolher-cidade")
+                fechar()
+                pg.locator("[data-mais]").click()
+                pg.locator("dialog[open] #mf-papel").wait_for()
+                registrar("rede-mais-filtros")
+                fechar()
+                tela_app("rede?visao=rede", ".arvore .arvore", "rede-quem-trouxe")
                 pg.locator(".arvore .arvore .abrir-ramo").first.click()
                 pg.wait_for_timeout(400)
                 registrar("rede-quem-trouxe-aberta", longa=True)
-                tela_app("rede?visao=liderancas", ".conteudo tbody tr", "rede-liderancas")
+                tela_app("rede?visao=rede&grupo=novos_7d", ".arvore .arvore", "rede-quem-trouxe-filtro")
+                tela_app("rede?visao=rede&rede_de=c-renata-1", ".no-aberto", "rede-quem-trouxe-pessoa")
+                tela_app("rede?visao=liderancas", ".conteudo [data-lider]", "rede-liderancas")
                 tela_app("rede?visao=pedidos", ".conteudo .fazer li", "rede-pedidos")
                 pg.locator(".fazer li").first.get_by_role("button", name="Atender").click()
                 registrar("pedido-confirmar")
                 fechar()
                 tela_app("rede?visao=mapa", ".mapa-svg path", "rede-mapa")
                 pg.locator(".mapa-svg path[data-cod='3509502']").click()
-                registrar("rede-mapa-municipio")
-                tela_app("rede?visao=regioes", ".regiao", "rede-regioes")
+                pg.locator(".foco-nome").wait_for()
+                registrar("rede-mapa-municipio", longa=True)
+                tela_app("rede?visao=mapa&grupo=liderancas", ".mapa-svg path", "rede-mapa-liderancas")
+                tela_app("rede?visao=mapa&papel=lideranca", ".visao-area [data-estado=vazio]", "rede-mapa-recusa")
+                pg.goto(apoio.BASE + "app.html#/rede?visao=regioes")
+                pg.locator("dialog[open] .regiao").first.wait_for()
+                registrar("rede-regioes")
+                pg.locator("[data-acao=criar-regiao]").click()
+                registrar("regiao-criar")
+                pg.locator("dialog[open]").get_by_role("button", name="Voltar").click()
                 pg.locator(".regiao").first.get_by_role("button", name="Mudar municípios").click()
                 pg.locator("dialog[open] .rg-atuais li").first.wait_for()
                 pg.get_by_label("Incluir município").press_sequentially("sao j")
                 pg.locator("dialog[open] .rg-achados li").first.wait_for()
                 registrar("regiao-municipios")
+                pg.locator("dialog[open]").get_by_role("button", name="Voltar").last.click()
                 fechar()
+                # falha de rede: numa célula das Lideranças e na visão inteira
+                apoio.falhar(pg, rede_abrir="rede")
+                pg.goto(apoio.BASE + "app.html?f=1#/rede?visao=lista&grupo=liderancas")
+                pg.locator(".nao-carregou").first.wait_for()
+                registrar("rede-liderancas-falha")
+                apoio.falhar(pg, pessoas_listar="servidor")
+                pg.goto(apoio.BASE + "app.html?f=2#/rede")
+                pg.wait_for_selector(".visao-area [data-estado=erro]")
+                registrar("rede-erro")
+                apoio.falhar(pg, pessoas_listar="segurar")
+                pg.reload()
+                pg.wait_for_selector(".visao-area [data-estado=carregando]")
+                registrar("rede-carregando")
+                apoio.falhar(pg)
+                pg.goto(apoio.BASE + "app.html#/hoje")
+                pg.locator("[data-buscar]").click()
+                pg.locator("#busca-tudo").press_sequentially("camp")
+                pg.locator(".busca-grupo[aria-label=Cidades]").wait_for()
+                registrar("busca-cidade")
+                pg.keyboard.press("Escape")
                 tela_app("convites", ".link-cartao", "convites")
                 pg.get_by_role("button", name="Criar link").click()
                 pg.get_by_label("Nome do link").press_sequentially("Festa do Bairro Jardim das Flores")
@@ -308,6 +355,7 @@ def main():
                 # Liderança
                 entrar("Liderança")
                 tela_app("hoje", ".link-lider", "hoje-lideranca")
+                tela_app("rede", topo, "rede-lista-lideranca")
                 tela_app("rede?visao=rede", ".no-aberto", "rede-lideranca")
                 tela_app("convites", ".link-lider", "convites-lideranca")
                 pg.goto(apoio.BASE + "app.html#/gastos")

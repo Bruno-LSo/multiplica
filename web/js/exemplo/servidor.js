@@ -445,13 +445,14 @@ const comSessao = {
     const c = contexto(token, p_acesso); exigir(c, 'campanha');
     const alvo = p_pessoa || c.eu;
     const sub = (x) => B.pessoas.filter((d) => d.acima.includes(x.id) && !d.removido_em).length;
-    if (!alvo) return { pessoa: null, diretas: filtradas(c.campanha_id, c.raiz, c.eu, {}).filter((x) => x.nivel === 0).map((x) => ({ ...pessoaJson(x, c.ver), rede: sub(x) })) };
+    const novos14 = (x) => B.pessoas.filter((d) => d.acima.includes(x.id) && !d.removido_em && t(d.entrada_em) >= AGORA - 14 * DIA).length;
+    if (!alvo) return { pessoa: null, diretas: filtradas(c.campanha_id, c.raiz, c.eu, {}).filter((x) => x.nivel === 0).map((x) => ({ ...pessoaJson(x, c.ver), rede: sub(x), novos_14d: novos14(x) })) };
     const p = alvo === c.eu ? B.porId.get(alvo) : escopo(c, alvo);
     return { pessoa: pessoaJson(p, c.ver), meu_link: linkPessoal(p.id),
       numeros: { rede: sub(p), diretas: diretasDe(p.id), novos_7d: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em && t(d.entrada_em) >= AGORA - 7 * DIA).length,
         novos_14d: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em && t(d.entrada_em) >= AGORA - 14 * DIA).length,
         cidades: new Set(B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em).map((d) => d.municipio_cod)).size },
-      diretas: B.pessoas.filter((x) => x.indicado_por === p.id && !x.removido_em).sort((a, b) => t(a.entrada_em) - t(b.entrada_em)).map((x) => ({ ...pessoaJson(x, c.ver), rede: sub(x) })),
+      diretas: B.pessoas.filter((x) => x.indicado_por === p.id && !x.removido_em).sort((a, b) => t(a.entrada_em) - t(b.entrada_em)).map((x) => ({ ...pessoaJson(x, c.ver), rede: sub(x), novos_14d: novos14(x) })),
       trilha: p.acima.filter((id) => !c.raiz || id === c.raiz || B.porId.get(id).acima.includes(c.raiz)).map((id) => { const a = B.porId.get(id); return JSON.parse(JSON.stringify({ id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel })); }) };
   },
   mapa_dados({ p_acesso, p_indicador = 'rede_total', p_campanha }, token) {

@@ -8,19 +8,15 @@ import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { avisar } from '../componentes/aviso.js';
 import { montarCsv, baixar } from '../csv.js';
+import { PESSOAS, LIDERANCAS } from './planilha-pessoas.js';
 import { AJUDAS } from './ajudas.js';
-
-const PESSOAS = [{ campo: 'nome', nome: 'Nome' }, { campo: 'celular', nome: 'Celular', tipo: 'id' }, { campo: 'email', nome: 'E-mail' },
-  { campo: 'municipio', nome: 'Cidade' }, { campo: 'uf', nome: 'UF' }, { campo: 'municipio_cod', nome: 'Código IBGE da cidade', tipo: 'id' },
-  { campo: 'papel', nome: 'Papel' }, { campo: 'situacao', nome: 'Celular' }, { campo: 'nivel', nome: 'Nível na rede', tipo: 'numero' },
-  { campo: 'indicado_por_nome', nome: 'Quem trouxe' }, { campo: 'diretas', nome: 'Indicações diretas', tipo: 'numero' }, { campo: 'entrada_em', nome: 'Entrada', tipo: 'data' }];
 
 // cada planilha: o que traz, quem baixa (destino ou permissão), como contar as linhas e as colunas
 export const PLANILHAS = [
-  { qual: 'pessoas', nome: 'Pessoas', traz: 'Cada pessoa da rede que o seu perfil vê, com cidade, papel e quem trouxe.',
+  { qual: 'pessoas', daRede: true, nome: 'Pessoas', traz: 'Cada pessoa da rede que o seu perfil vê, com cidade, papel e quem trouxe.',
     contar: (ctx) => dados.pessoas_listar(ctx.acesso, {}, 1).then((r) => r.total), colunas: PESSOAS },
-  { qual: 'liderancas', nome: 'Lideranças', traz: 'As lideranças da rede: quem tem 3 indicações diretas ou mais, ou foi marcado.',
-    contar: (ctx) => dados.pessoas_listar(ctx.acesso, { chave: 'liderancas' }, 1).then((r) => r.total), colunas: PESSOAS },
+  { qual: 'liderancas', daRede: true, nome: 'Lideranças', traz: 'As lideranças da rede: quem tem 3 indicações diretas ou mais, ou foi marcado.',
+    contar: (ctx) => dados.pessoas_listar(ctx.acesso, { chave: 'liderancas' }, 1).then((r) => r.total), colunas: LIDERANCAS },
   { qual: 'numeros', nome: 'Números', traz: 'Os números da tela Hoje, com a medida de cada um.',
     contar: (ctx) => dados.inicio(ctx.acesso).then((r) => (r.numeros || []).length),
     colunas: [{ campo: 'rotulo', nome: 'Número' }, { campo: 'valor', nome: 'Valor', tipo: 'numero' }, { campo: 'medida', nome: 'Medida' }] },
@@ -41,9 +37,12 @@ export const PLANILHAS = [
     colunas: [{ campo: 'quando', nome: 'Quando', tipo: 'data' }, { campo: 'quem', nome: 'Quem' }, { campo: 'acao', nome: 'Ação' }, { campo: 'alvo_tipo', nome: 'Tipo' }] },
 ];
 
-// o perfil baixa a planilha quando abre a tela que ela resume
+// O perfil baixa a planilha quando abre a tela que ela resume. A de pessoas e a de lideranças saem da Rede, com os
+// filtros; aqui ficam só para o perfil que não abre a Lista.
+const temLista = (ctx) => !!ctx.casca?.visoes.some((v) => v.chave === 'lista');
 export const planilhasDoPerfil = (ctx) => PLANILHAS.filter((p) => !p.precisa || (ctx.destinos || []).includes(p.precisa))
-  .filter((p) => ctx.tipo === 'total' || !['equipe', 'historico', 'gastos'].includes(p.qual));
+  .filter((p) => ctx.tipo === 'total' || !['equipe', 'historico', 'gastos'].includes(p.qual))
+  .filter((p) => !p.daRede || !temLista(ctx));
 
 export async function telaPlanilhas(alvo, ctx) {
   const lista = planilhasDoPerfil(ctx);
@@ -69,5 +68,6 @@ export async function telaPlanilhas(alvo, ctx) {
     });
     ul.append(li);
   });
-  alvo.replaceChildren(topo, html('<p class="t-abertura">Planilhas que o seu perfil pode baixar. Abrem no Excel com acento e zero à esquerda.</p>'), ul);
+  alvo.replaceChildren(topo, html('<p class="t-abertura">Planilhas que o seu perfil pode baixar. Abrem no Excel com acento e zero à esquerda.</p>'),
+    ...(temLista(ctx) ? [html('<p class="apoio">A planilha de pessoas e a de lideranças saem da tela Rede, com os filtros que você ligar. <a class="bt link" href="#/rede">Abrir a Rede</a></p>')] : []), ul);
 }
