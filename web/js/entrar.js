@@ -11,6 +11,7 @@ import { marcaHtml, botaoTema } from './componentes/tema.js';
 import { campoTexto } from './campos/campo.js';
 import { normEmail } from './regras.js';
 import { campoSenha, formSenha, ocupado, livre } from './componentes/senha.js';
+import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 
 export { CHAVE_ACESSO };
@@ -62,6 +63,7 @@ function telaLogin() {
   grade.append(form);
   if (PERFIS_TESTE.length) grade.append(perfisTeste(email, senha.input, erro, ok));
   raiz.replaceChildren(topo(), grade);
+  entrarSecoes(grade);
 }
 
 // perfis para testar (modo exemplo): só preenchem o formulário
@@ -135,4 +137,6 @@ async function abrir() {
   }
   telaLogin();
 }
+fundoVivo();
+luzDoPonteiro();
 abrir();

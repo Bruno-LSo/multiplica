@@ -28,6 +28,9 @@ export function html(texto) {
   return t.content.firstElementChild;
 }
 
+// "Renata Lobo" vira "RL"; 1 nome só dá 1 letra
+export const iniciais = (nome) => { const p = String(nome || '').trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '') + (p.length > 1 ? p.at(-1)[0] : '')).toUpperCase(); };
+
 let seq = 0;
 export const novoId = (prefixo) => `${prefixo}-${++seq}`;
 

@@ -6,7 +6,6 @@ Os arquivos desta pasta e da pasta `fontes/` são cópias locais. A página não
 |---|---|---|---|---|
 | `vendor/qrcode.mjs` | qrcode-generator, de Kazuhiko Arase | 2.0.4 | MIT, aviso no topo do arquivo | pacote npm `qrcode-generator`, arquivo `dist/qrcode.mjs` |
 | `fontes/Geist-Variable.woff2` | Geist | 1.9.2, arquivo variável | SIL Open Font License 1.1, em `fontes/LICENCA-Geist-OFL.txt` | pacote npm `geist` |
-| `fontes/GeistMono-Variable.woff2` | Geist Mono | 1.9.2, arquivo variável | SIL Open Font License 1.1, em `fontes/LICENCA-Geist-OFL.txt` | pacote npm `geist` |
 
 ## Como trocar de versão
 

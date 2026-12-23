@@ -53,7 +53,9 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     for (const c of todos) caixaFiltros.insertBefore(c, maisBt);
     maisBt.hidden = true;
     const primeiro = [...caixaFiltros.children].find((e) => !e.hidden);
-    const quebrou = (el) => el.offsetTop > primeiro.offsetTop + 4;
+    // na mesma linha, todos terminam na mesma altura (align-items: end): o botão não tem rótulo em cima
+    const base = (el) => el.offsetTop + el.offsetHeight;
+    const quebrou = (el) => base(el) > base(primeiro) + 4;
     if (todos.some(quebrou)) {
       maisBt.hidden = false;
       const naLinha = [...todos];

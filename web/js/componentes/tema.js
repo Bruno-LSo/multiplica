@@ -1,11 +1,10 @@
 /* web/js/componentes/tema.js
-   Tema claro e escuro suave. A escolha fica guardada no navegador.
+   Tema claro (o padrão) e escuro azul-marinho. A escolha fica guardada no navegador.
    O <head> de cada página aplica o tema antes de pintar; aqui ficam a troca, o botão e o logo de cada tema. */
 
 import { icone } from './icones.js';
 
 const CHAVE = 'multiplica.tema';
-const COR_TOPO = { claro: '#f6f7f6', escuro: '#111c2e' };
 
 export const temaAtual = () => document.documentElement.dataset.tema || 'claro';
 
@@ -14,7 +13,7 @@ export function aplicarTema(tema) {
   localStorage.setItem(CHAVE, tema);
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
-  meta.content = COR_TOPO[tema];
+  meta.content = getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim(); // a cor mora em tokens.css
   document.querySelectorAll('[data-botao-tema]').forEach(atualizarBotao);
 }
 
