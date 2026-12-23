@@ -14,7 +14,8 @@ import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { PreviaConvite, NOMES_CAMPOS } from '../componentes/previa.js';
 import { ligarCombo } from '../campos/combo.js';
-import { lerInteiro, mascaraInteiro } from '../regras.js';
+import { lerInteiro, mascaraInteiro, parteDaMeta, fParte } from '../regras.js';
+import { encherFaixa } from '../efeitos.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { organizacaoVisivel } from '../apresentacao.js';
@@ -78,15 +79,16 @@ export async function telaAjustes(alvo, ctx) {
   partes.push(secao('Candidatura e convite', AJUDAS.ajustes, duas));
 
   /* ---------- metas ---------- */
-  const incluir = html('<button type="button" class="bt sec bt-topo">Incluir meta</button>');
+  const incluir = html('<button type="button" class="bt sec bt-topo" data-acao="incluir-meta">Incluir meta</button>');
   incluir.addEventListener('click', () => janelaMeta({ ctx, campanha: c, origem: incluir, depois: recarregar }));
   const ul = html('<ul class="metas"></ul>');
   for (const m of metas) {
-    const parte = m.pessoas ? Math.min(100, Math.round((m.atual / m.pessoas) * 100)) : 0;
+    const parte = m.pessoas ? parteDaMeta(m.atual, m.pessoas) : 0;
     const nome = m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede';
     const li = html(`<li class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(nome)}</b><span class="apoio">${esc([m.alvo_tipo === 'campanha' ? '' : ALVOS.find(([k]) => k === m.alvo_tipo)?.[1], m.ate ? `Até ${fDataCompleta(m.ate)}` : ''].filter(Boolean).join('. '))}</span></div>
-      <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver as ${fNum.format(m.atual)} pessoas de ${esc(nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${parte}% da meta.</span></span>
-      <span class="meta-barra${m.atual >= m.pessoas ? ' batida' : ''}" aria-hidden="true"><span style="--parte:${parte}%"></span></span><div class="acoes"></div></li>`);
+      <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver as ${fNum.format(m.atual)} pessoas de ${esc(nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${fParte(parte)} da meta.</span></span>
+      <span class="meta-barra" aria-hidden="true"><span></span></span><div class="acoes"></div></li>`);
+    encherFaixa(li.querySelector('.meta-barra span'), parte);
     li.querySelector('.num-bt').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: m.filtro || {}, titulo: `Meta: ${nome}`, origem: e.currentTarget }));
     const mudar = html('<button type="button" class="bt sec">Mudar</button>');
     mudar.addEventListener('click', (e) => janelaMeta({ ctx, campanha: c, meta: m, origem: e.currentTarget, depois: recarregar }));
@@ -121,9 +123,10 @@ export async function telaAjustes(alvo, ctx) {
 }
 
 /* ---------- incluir ou mudar meta ---------- */
-function janelaMeta({ ctx, campanha: c, meta = null, origem, depois }) {
+// alvo: o que já vem escolhido. A tela Hoje abre com a candidatura inteira.
+export function janelaMeta({ ctx, campanha: c, meta = null, alvo = 'regiao', origem, depois }) {
   const form = html(`<form class="secao form-meta" novalidate>
-    <div class="campo"><label for="mt-alvo">Meta de quê</label><select id="mt-alvo" ${meta ? 'disabled' : ''}>${ALVOS.map(([k, n]) => `<option value="${k}" ${k === (meta?.alvo_tipo || 'regiao') ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    <div class="campo"><label for="mt-alvo">Meta de quê</label><select id="mt-alvo" ${meta ? 'disabled' : ''}>${ALVOS.map(([k, n]) => `<option value="${k}" ${k === (meta?.alvo_tipo || alvo) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
     <div class="campo" data-escolha></div>
     <div class="campo"><label for="mt-pessoas">Meta em pessoas</label><input id="mt-pessoas" inputmode="numeric" autocomplete="off" value="${meta ? esc(fNum.format(meta.pessoas)) : ''}" placeholder="0"></div>
     <div class="campo"><label for="mt-ate">Até <span class="opc">(opcional)</span></label><input id="mt-ate" type="date" value="${esc(meta?.ate || '')}"></div>
