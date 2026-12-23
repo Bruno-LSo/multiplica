@@ -1,6 +1,7 @@
 # web/testes/larguras.py
 # Mede rolagem lateral, sobreposição, palavra quebrada e texto cortado em cada tela, de 280 a 2560 px, nos 2 temas.
 # Com --capturas <pasta>, salva as capturas em 390, 768, 1366 e 1920 px.
+# A medição inteira, mais rápida: py -3.12 web/testes/paralelo.py larguras. Uma parte:
 # Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
 import json
 import re
@@ -30,6 +31,8 @@ MEDIR = r"""() => {
   for (let i = 0; i < alvos.length; i++) for (let j = i + 1; j < alvos.length; j++) {
     const a = alvos[i], b = alvos[j];
     if (a.contains(b) || b.contains(a)) continue;
+    // o número no meio do anel da meta fica sobre o desenho do anel por desenho
+    if (a.matches('.anel > svg') && a.parentElement.contains(b)) continue;
     const r = rets[i], s = rets[j];
     const w = Math.min(r.right, s.right) - Math.max(r.left, s.left), h = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top);
     if (w > 1 && h > 1) sobre.push(`${a.tagName}.${a.className}:"${(a.textContent || '').trim().slice(0, 20)}" x ${b.tagName}.${b.className}:"${(b.textContent || '').trim().slice(0, 20)}"`);
@@ -81,7 +84,7 @@ def main():
     medidas = []
 
     with sync_playwright() as p:
-        b = p.chromium.launch(channel="chrome")
+        b = apoio.abrir(p)
         for tema in TEMAS:
             for largura in SO_LARGURAS:
                 altura = LARGURAS[largura]
@@ -104,7 +107,7 @@ def main():
                         PASTA.mkdir(parents=True, exist_ok=True)
                         pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}.png"))
                         if longa and m["altura"] > altura + 4:
-                            pg.add_style_tag(content=".barra{position:absolute!important} body{position:relative}")
+                            pg.add_style_tag(content=".barra{position:absolute!important} .topo-fixo{position:static!important} body{position:relative} .fundo-vivo{position:absolute!important}")
                             pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}-pagina.png"), full_page=True)
                             pg.evaluate("document.querySelectorAll('style').forEach(s => s.textContent.includes('.barra{position:absolute') && s.remove())")
 
@@ -177,7 +180,7 @@ def main():
 
                 # Acesso total
                 entrar("Acesso total")
-                tela_app("inicio", ".conteudo h2", "inicio-total")
+                tela_app("hoje", ".conteudo h2", "hoje-total")
                 pg.locator(".conteudo button.numero", has_text="Celular confirmado").click()
                 pg.locator("dialog[open] [data-total]").wait_for()
                 registrar("janela-lista")
@@ -188,36 +191,51 @@ def main():
                 registrar("ficha")
                 pg.keyboard.press("Escape")
                 pg.keyboard.press("Escape")
-                # Minha conta: pelo nome no topo (celular) ou no menu (computador)
-                pg.locator("#topo .contexto" if largura < 900 else ".menu .bt-conta").click()
-                pg.locator("dialog[open] .minha-conta").wait_for()
+                # a conta no canto e a busca
+                pg.locator("#topo [data-conta]").click()
+                pg.locator("dialog[open] .conta-acoes").wait_for()
+                registrar("conta")
+                pg.locator("dialog[open]").get_by_role("button", name="Minha conta").click()
+                pg.locator("dialog[open] .form-conta").wait_for()
                 registrar("minha-conta")
                 pg.locator("dialog[open]").get_by_role("button", name="Trocar a senha").click()
                 pg.locator("dialog[open] #senha-nova").fill("curta1")
                 registrar("minha-conta-senha")
                 pg.keyboard.press("Escape")
                 pg.keyboard.press("Escape")
-                tela_app("pessoas?visao=lista&busca=Lisa", ".conteudo .lista [data-total]", "pessoas-busca-apelido")
+                pg.keyboard.press("Escape")
+                pg.locator("[data-buscar]").click()
+                pg.locator("#busca-tudo").wait_for()
+                registrar("busca")
+                pg.locator("#busca-tudo").press_sequentially("paula")
+                pg.locator(".busca-grupo[aria-label=Pessoas]").wait_for()
+                registrar("busca-pessoa")
+                pg.locator("#busca-tudo").fill("xyzxyz")
+                pg.wait_for_function("document.querySelector('.busca .retorno').textContent.startsWith('Nada')")
+                registrar("busca-nada")
+                pg.keyboard.press("Escape")
+                tela_app("gestao", ".gestao", "gestao")
+                tela_app("rede?visao=lista&busca=Lisa", ".conteudo .lista [data-total]", "rede-busca-apelido")
                 pg.locator(".conteudo .linha-abrir", has_text="Lisa").first.click()
                 pg.locator("dialog[open] .ficha-dados").wait_for()
                 registrar("ficha-nome-completo")
                 pg.keyboard.press("Escape")
-                tela_app("pessoas?visao=lista&cidade=3509502", ".conteudo .lista [data-total]", "pessoas-lista")
-                tela_app("pessoas?visao=rede", ".arvore", "pessoas-rede")
+                tela_app("rede?visao=lista&cidade=3509502", ".conteudo .lista [data-total]", "rede-lista")
+                tela_app("rede?visao=rede", ".arvore", "rede-quem-trouxe")
                 pg.locator(".arvore .abrir-ramo").first.click()
                 pg.locator(".arvore .arvore").first.wait_for()
                 pg.locator(".arvore .arvore .abrir-ramo").first.click()
                 pg.wait_for_timeout(400)
-                registrar("pessoas-rede-aberta", longa=True)
-                tela_app("pessoas?visao=liderancas", ".conteudo tbody tr", "pessoas-liderancas")
-                tela_app("pessoas?visao=pedidos", ".conteudo .fazer li", "pessoas-pedidos")
+                registrar("rede-quem-trouxe-aberta", longa=True)
+                tela_app("rede?visao=liderancas", ".conteudo tbody tr", "rede-liderancas")
+                tela_app("rede?visao=pedidos", ".conteudo .fazer li", "rede-pedidos")
                 pg.locator(".fazer li").first.get_by_role("button", name="Atender").click()
                 registrar("pedido-confirmar")
                 fechar()
-                tela_app("mapa", ".mapa-svg path", "mapa")
+                tela_app("rede?visao=mapa", ".mapa-svg path", "rede-mapa")
                 pg.locator(".mapa-svg path[data-cod='3509502']").click()
-                registrar("mapa-municipio")
-                tela_app("mapa?visao=regioes", ".regiao", "mapa-regioes")
+                registrar("rede-mapa-municipio")
+                tela_app("rede?visao=regioes", ".regiao", "rede-regioes")
                 pg.locator(".regiao").first.get_by_role("button", name="Mudar municípios").click()
                 pg.locator("dialog[open] .rg-atuais li").first.wait_for()
                 pg.get_by_label("Incluir município").press_sequentially("sao j")
@@ -231,7 +249,7 @@ def main():
                 registrar("criar-link")
                 fechar()
 
-                # onda D: Mais
+                # onda D: Gestão
                 tela_app("equipe", ".conteudo .lista [data-total]", "equipe")
                 pg.get_by_role("button", name="Incluir pessoa").click()
                 pg.locator("dialog[open] #eq-nome").fill("Pessoa de Teste Larguras")
@@ -277,7 +295,7 @@ def main():
                 fechar()
 
                 apoio.falhar(pg, inicio="segurar")
-                pg.goto(apoio.BASE + "app.html#/inicio")
+                pg.goto(apoio.BASE + "app.html#/hoje")
                 pg.reload()
                 pg.wait_for_selector("[data-estado=carregando]")
                 registrar("estado-carregando")
@@ -289,8 +307,8 @@ def main():
 
                 # Liderança
                 entrar("Liderança")
-                tela_app("inicio", ".link-lider", "inicio-lideranca")
-                tela_app("minha_rede?visao=rede", ".no-aberto", "minha-rede")
+                tela_app("hoje", ".link-lider", "hoje-lideranca")
+                tela_app("rede?visao=rede", ".no-aberto", "rede-lideranca")
                 tela_app("convites", ".link-lider", "convites-lideranca")
                 pg.goto(apoio.BASE + "app.html#/gastos")
                 pg.wait_for_selector("[data-estado=sem-permissao]")
@@ -302,8 +320,13 @@ def main():
                 entrar(None, email="solo@exemplo.com.br")
                 tela_app("gastos", "[data-estado=vazio]", "estado-vazio", longa=False)
 
+                entrar("Financeiro")
+                tela_app("hoje", ".cartao-rede", "hoje-financeiro")
+                tela_app("gestao", ".gestao", "gestao-financeiro")
+
                 # Organizações
                 entrar("Partido")
+                tela_app("gestao", ".gestao", "gestao-partido")
                 tela_app("candidaturas", ".candidatura-linha", "candidaturas-partido")
                 pg.get_by_role("button", name="Nova candidatura").click()
                 pg.locator("dialog[open] #nc-nome").wait_for()
@@ -322,7 +345,7 @@ def main():
                 pg.wait_for_selector(".faixa-via")
                 pg.wait_for_selector(".conteudo h2")
                 pg.wait_for_timeout(500)
-                registrar("inicio-pela-organizacao", longa=True)
+                registrar("hoje-pela-organizacao", longa=True)
                 entrar("Frente")
                 tela_app("candidaturas", ".candidatura-linha", "candidaturas-frente")
                 pg.locator(".conteudo button.numero").first.click()
@@ -364,11 +387,8 @@ def main():
                 fechar()
                 tela_app("plataforma_acessos?alvo=o-partido", ".acessos-alvo [data-total]", "plataforma-acessos")
                 tela_app("plataforma_historico", ".conteudo [data-total]", "plataforma-historico")
-                if largura >= 900:
-                    pg.locator(".menu").get_by_role("button", name="Trocar de acesso").click()
-                else:  # no celular, Trocar de acesso fica no Mais
-                    pg.locator(".barra [data-mais]").click()
-                    pg.locator("dialog[open]").get_by_role("button", name="Trocar de acesso").click()
+                pg.locator("#topo [data-conta]").click()
+                pg.locator("dialog[open]").get_by_role("button", name="Trocar de acesso").click()
                 pg.locator("dialog[open] .cartao-acesso").first.wait_for()
                 registrar("trocar-de-acesso")
                 ctx.close()
