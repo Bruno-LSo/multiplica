@@ -51,8 +51,9 @@ def preparar(ctx, viacep="ok", atraso_ms=0, falhar=()):
         ctx.route("https://viacep.com.br/**", viacep_ok)
     elif viacep == "fora":
         ctx.route("https://viacep.com.br/**", lambda r: r.abort("timedout"))
-    # nenhuma outra saída para a internet no teste
-    ctx.route("https://**", lambda r: r.abort() if "viacep" not in r.request.url and "wa.me" not in r.request.url else r.fallback())
+    # nenhuma outra saída para a internet no teste; o WhatsApp é simulado
+    ctx.route("https://**", lambda r: r.abort() if "viacep" not in r.request.url else r.fallback())
+    ctx.route("https://wa.me/**", lambda r: r.fulfill(status=200, body="WhatsApp simulado", content_type="text/plain"))
 
 
 def novo_contexto(navegador, largura=390, altura=844, tema="claro", movimento="reduce", modo="exemplo"):

@@ -61,7 +61,9 @@ test('cartão: a medida some quando repete o rótulo', () => {
   assert.equal(medidaVisivel('Lideranças', 'liderancas', 18), '');
   assert.equal(medidaVisivel('lideranças', 'liderancas', 2), '');
   assert.equal(medidaVisivel('Lideranças', 'pessoas', 18), 'pessoas');
-  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 1), '');
+  // "Cidades com pessoas" tem 2 medidas no rótulo: a unidade do número fica escrita
+  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 19), 'cidades');
+  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 1), 'cidade');
   assert.equal(medidaVisivel('Pessoas na rede', 'pessoas', 161), '');
   assert.equal(medidaVisivel('Celular confirmado', 'pessoas', 40), 'pessoas');
   assert.equal(textoMedida('pedidos', 1), 'pedido');
