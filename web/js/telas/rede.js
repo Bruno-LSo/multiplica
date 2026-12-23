@@ -117,7 +117,7 @@ export async function telaRede(alvo, ctx, params) {
   const daRede = lider ? ' da sua rede' : '';
   function mostrarConta(n, total) {
     conta.removeAttribute('aria-busy');
-    conta.innerHTML = st.pedidos ? `<span class="total" data-total="${n}">${fNum.format(n)}</span> <small>${n === 1 ? 'pedido de exclusão aberto' : 'pedidos de exclusão abertos'}</small>`
+    conta.innerHTML = st.pedidos ? `<span class="total" data-total="${n}">${fNum.format(n)}</span> <small>${n === 1 ? 'pedido aberto' : 'pedidos abertos'}</small>`
       : `<span class="total" data-total="${n}">${fNum.format(n)}</span> <small data-base="${total}">${temFiltro(st) ? `de ${esc(plural(total, 'pessoa', 'pessoas'))}${daRede}` : `${n === 1 ? 'pessoa' : 'pessoas'}${daRede}`}</small>`;
   }
   // quem só abre o Mapa não recebe a lista: a contagem sai do próprio mapa_dados

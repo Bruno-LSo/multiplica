@@ -11,7 +11,8 @@ import { emLotes } from './rede-dados.js';
 
 const nomes = new Intl.Collator('pt-BR');
 
-export function Liderancas({ ctx, verRede, lista }) {
+// aoOrdenar(): os números chegaram e a página ficou em ordem de atividade
+export function Liderancas({ ctx, verRede, lista, aoOrdenar }) {
   let redes = new Map(); // id -> { rede, novos_14d } | 'espera' | 'falha'
   let ordenar = false; // a lista inteira coube na página: dá para pôr as mais ativas primeiro
 
@@ -54,6 +55,7 @@ export function Liderancas({ ctx, verRede, lista }) {
     if (minhas === redes && ordenar && [...redes.values()].every((r) => r.rede != null)) {
       ordenar = false;
       lista().ordenar((a, b) => redes.get(b.id).novos_14d - redes.get(a.id).novos_14d || redes.get(b.id).rede - redes.get(a.id).rede || nomes.compare(a.nome || '', b.nome || ''));
+      aoOrdenar('Da mais ativa para a menos ativa: mais entradas na rede em 14 dias primeiro.');
     }
   }
 
@@ -78,6 +80,6 @@ export function Liderancas({ ctx, verRede, lista }) {
   }
   return { colunas, carregar,
     esquecer: () => { redes = new Map(); },
-    // chamada a cada resposta da lista: diz a ordem que a pessoa vê
-    ordem: (r) => { ordenar = r.paginas <= 1; return ordenar ? 'Da mais ativa para a menos ativa: mais entradas na rede em 14 dias primeiro.' : 'Da entrada mais nova para a mais antiga. Com mais de 1 página, a lista segue a ordem do banco.'; } };
+    // chamada a cada resposta da lista: diz a ordem que a pessoa vê até os números chegarem
+    ordem: (r) => { ordenar = r.paginas <= 1; return `Da entrada mais nova para a mais antiga.${ordenar ? '' : ' Com mais de 1 página, a lista segue a ordem do banco.'}`; } };
 }

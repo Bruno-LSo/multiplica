@@ -22,9 +22,9 @@ function secao(titulo, ...filhos) {
 export async function visaoLista(area, st, tela) {
   const { ctx } = tela;
   let lista;
-  const lideres = Liderancas({ ctx, verRede: tela.verRede, lista: () => lista });
   let ligado = st.filtro.chave === 'liderancas';
   const nota = html('<p class="apoio" data-ordem-lideres hidden></p>');
+  const lideres = Liderancas({ ctx, verRede: tela.verRede, lista: () => lista, aoOrdenar: (texto) => { nota.textContent = texto; } });
   lista = ListaPessoas({ ctx, inicial: st.filtro, rede: {
     colunas: ligado ? lideres.colunas : COLUNAS_PESSOAS,
     aoCarregar: (r, filtro) => { lideres.esquecer(); nota.hidden = !ligado || !r.linhas.length; if (ligado) nota.textContent = lideres.ordem(r); tela.chegou(r.total, filtro); },
