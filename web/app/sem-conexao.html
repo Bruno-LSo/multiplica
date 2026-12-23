@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sem conexão | Multiplica</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e9f0f3">
+<script>if ((document.documentElement.dataset.tema = localStorage.getItem('multiplica.tema') === 'escuro' ? 'escuro' : 'claro') === 'escuro') document.querySelector('[name=theme-color]').content = '#0a1524';</script>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/telas.css">
+<link rel="stylesheet" href="/css/aplicativo.css">
+<script type="module" src="/js/sem-conexao.js"></script>
+</head>
+<body class="pagina-entrar">
+<div class="fundo-vivo" aria-hidden="true"><i></i><i></i><i></i></div>
+<main class="sem-conexao">
+  <span class="marca"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7.5" style="fill:var(--logo-vidro)"/><g fill="none" stroke-width="7" stroke-linecap="round"><path d="M10 11.4l12 12" style="stroke:var(--logo-a2)"/><path d="M10 9.4l12 12" style="stroke:var(--logo-a)"/><path d="M10 23.4l12-12" style="stroke:var(--logo-b2)"/><path d="M10 21.4l12-12" style="stroke:var(--logo-b)"/></g></svg><span>Multiplica</span></span>
+  <section class="estado" data-estado="sem-conexao">
+    <span class="selo">Sem conexão</span>
+    <h1>O aparelho está sem internet</h1>
+    <p class="apoio">A rede, os convites e os números só abrem com internet. Esta tela não mostra número guardado, para você não ler dado antigo como se fosse de agora.</p>
+    <button type="button" class="bt" id="tentar">Tentar de novo</button>
+    <p class="retorno" id="retorno" role="status"></p>
+  </section>
+</main>
+</body>
+</html>

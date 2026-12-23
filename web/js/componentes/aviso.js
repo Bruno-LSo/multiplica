@@ -5,8 +5,7 @@
 import { esc, html } from '../util.js';
 
 // Com uma janela aberta, o resto da página fica inerte: o aviso nasce dentro da janela de cima.
-function caixa() {
-  const dono = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
+function caixa(dono = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body) {
   let c = [...dono.children].find((x) => x.classList.contains('avisos'));
   if (!c) { c = html('<div class="avisos" role="status" aria-live="polite"></div>'); dono.append(c); }
   return c;
@@ -33,4 +32,13 @@ export function avisar(texto, { aoConfirmar = null, aoDesfazer = null, tempo = 6
   caixa().append(el);
   const relogio = setTimeout(() => concluir(true), tempo);
   return { fechar: () => concluir(true), desfazer: () => concluir(false) };
+}
+
+// Aviso que fica até a pessoa decidir: a ação e "Depois". Nasce na página, nunca por cima de uma janela aberta.
+export function avisoFixo(texto, { rotulo, aoClicar }) {
+  const el = html(`<div class="aviso fixo"><p>${esc(texto)}</p><button type="button" class="bt" data-agora>${esc(rotulo)}</button><button type="button" class="bt" data-depois>Depois</button></div>`);
+  el.querySelector('[data-agora]').addEventListener('click', aoClicar);
+  el.querySelector('[data-depois]').addEventListener('click', () => el.remove());
+  caixa(document.body).append(el);
+  return { fechar: () => el.remove() };
 }

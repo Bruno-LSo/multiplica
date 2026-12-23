@@ -1,0 +1,18 @@
+/* web/css/aplicativo.css: aplicativo instalado. Tela sem conexão, passo a passo de instalar, aviso que fica e área segura
+   da entrada. Só as páginas de /app/ carregam; o convite não paga por isto. Cor e medida vêm de tokens.css. */
+
+.pagina-entrar { padding: calc(var(--espaco-4) + var(--seguro-topo)) calc(var(--espaco-4) + var(--seguro-direita)) calc(var(--espaco-4) + var(--seguro-baixo)) calc(var(--espaco-4) + var(--seguro-esquerda)); }
+
+.sem-conexao { width: 100%; max-width: 520px; display: grid; gap: var(--espaco-4); }
+.sem-conexao .estado h1 { font: var(--t-titulo); letter-spacing: -0.02em; }
+.sem-conexao .retorno { min-height: 36px; }
+
+.instalar { display: grid; gap: var(--espaco-4); }
+.instalar ol { display: grid; gap: var(--espaco-3); }
+.instalar li { display: grid; grid-template-columns: var(--alvo) minmax(0, 1fr); gap: var(--espaco-3); align-items: center; }
+.instalar li .ic { display: grid; place-items: center; width: var(--alvo); height: var(--alvo); border-radius: var(--raio); background: var(--multiplica-suave); color: var(--multiplica); }
+
+/* o aviso que espera a pessoa: texto e 2 botões, que descem para a linha de baixo em tela estreita */
+.aviso.fixo { flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--espaco-1); padding: var(--espaco-1) var(--espaco-2) var(--espaco-1) var(--espaco-4); }
+.aviso.fixo p { flex: 1 1 9em; font-weight: 600; }
+@media (max-width: 479px) { .aviso.fixo { padding-top: var(--espaco-3); } .aviso.fixo p { flex-basis: 100%; } }
