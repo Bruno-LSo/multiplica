@@ -1,12 +1,46 @@
 /* web/js/telas/conta.js
-   Minha conta: janela no centro, aberta pelo nome da pessoa no topo ou pelo menu. Nome completo só para ler,
-   "Como quer aparecer" com "Gravar" (conta_nome_mudar) e a troca de senha, com o mesmo formulário da entrada.
-   aoMudarNome recebe o nome que o banco devolve, para o topo e o menu mudarem sem recarregar. */
+   Conta: a janela do botão com o nome, no canto do topo. Traz onde a pessoa está, Minha conta, tema claro ou escuro,
+   Trocar de acesso (com mais de 1 acesso) e Sair.
+   Minha conta: nome completo só para ler, "Como quer aparecer" com "Gravar" (conta_nome_mudar) e a troca de senha,
+   com o mesmo formulário da entrada. aoMudarNome recebe o nome que o banco devolve, para o topo mudar sem recarregar. */
 import dados from '../dados.js';
-import { esc, html, anunciar } from '../util.js';
+import { esc, html, anunciar, iniciais } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { formSenha, ocupado, livre } from '../componentes/senha.js';
+import { aplicarTema, botaoTema, temaAtual } from '../componentes/tema.js';
+import { icone } from '../componentes/icones.js';
 import { CampoNomeExibicao } from '../campos/nome-exibicao.js';
+
+// a troca de senha abre na mesma janela, com "Voltar"
+function abrirTrocaSenha(conta, origem = null) {
+  const f = formSenha({ email: conta.email, classe: 'form-conta', aoTrocar: async () => { anunciar('Senha trocada.'); j.fechar(); } });
+  const j = abrirJanela({ titulo: 'Trocar a senha', estreita: true, conteudo: f, origem });
+  f.querySelector('input').focus();
+}
+
+// a janela da conta. escolhido: a linha de meus_acessos em uso; trocarAcesso: nulo com 1 acesso só
+export function abrirConta({ conta, escolhido, origem = null, aoMudarNome, trocarAcesso, sair }) {
+  const corpo = html(`<div class="minha-conta"><div class="conta-cab"><span class="avatar conta" aria-hidden="true"></span><span><b data-nome-conta></b><span class="apoio">${esc(conta.nome === escolhido.perfil ? escolhido.nome : `${escolhido.perfil} em ${escolhido.nome}`)}</span></span></div><div class="conta-acoes"></div></div>`);
+  const nomear = (nome) => { corpo.querySelector('b').textContent = nome; corpo.querySelector('.avatar').textContent = iniciais(nome); };
+  nomear(conta.nome);
+  const acoes = corpo.querySelector('.conta-acoes');
+  const botao = (nome, ic, aoClicar) => { const b = html(`<button type="button" class="bt sec cheio"><span class="ic">${icone(ic)}</span><span class="nome">${esc(nome)}</span></button>`); b.addEventListener('click', () => aoClicar(b)); acoes.append(b); };
+  botao('Minha conta', 'conta', () => abrirMinhaConta({ conta, aoMudarNome: (nome) => { nomear(nome); aoMudarNome(nome); } }));
+  acoes.append(botaoTema('bt sec cheio'));
+  if (trocarAcesso) botao('Trocar de acesso', 'trocar', () => trocarAcesso());
+  botao('Sair', 'sair', sair);
+  return abrirJanela({ titulo: 'Conta', estreita: true, conteudo: corpo, origem });
+}
+
+// as mesmas ações, para a busca
+export const acoesDaConta = ({ conta, aoMudarNome, trocarAcesso, sair }) => [
+  { nome: 'Minha conta', icone: 'conta', palavras: 'nome perfil', executar: (fechar) => { fechar(); abrirMinhaConta({ conta, aoMudarNome }); } },
+  { nome: 'Trocar a senha', icone: 'conta', palavras: 'conta', executar: (fechar) => { fechar(); abrirTrocaSenha(conta); } },
+  temaAtual() === 'escuro' ? { nome: 'Usar tema claro', icone: 'tema', palavras: 'cor', executar: (fechar) => { fechar(); aplicarTema('claro'); } }
+    : { nome: 'Usar tema escuro', icone: 'tema', palavras: 'cor', executar: (fechar) => { fechar(); aplicarTema('escuro'); } },
+  ...(trocarAcesso ? [{ nome: 'Trocar de acesso', icone: 'trocar', palavras: 'candidatura organização', executar: (fechar) => { fechar(); trocarAcesso(); } }] : []),
+  { nome: 'Sair', icone: 'sair', palavras: 'encerrar', executar: (fechar) => { fechar(); sair(); } },
+].map((a) => ({ grupo: 'Conta', detalhe: '', ...a }));
 
 export function abrirMinhaConta({ conta, origem = null, aoMudarNome = () => {} }) {
   const corpo = html(`<div class="minha-conta"><dl class="ficha-dados">
@@ -41,12 +75,7 @@ export function abrirMinhaConta({ conta, origem = null, aoMudarNome = () => {} }
     } finally { if (gravar.isConnected) livre(gravar); }
   });
 
-  // a troca de senha abre na mesma janela, com "Voltar"
-  senha.addEventListener('click', () => {
-    const f = formSenha({ email: conta.email, classe: 'form-conta', aoTrocar: async () => { anunciar('Senha trocada.'); j.fechar(); } });
-    const j = abrirJanela({ titulo: 'Trocar a senha', estreita: true, conteudo: f });
-    f.querySelector('input').focus();
-  });
+  senha.addEventListener('click', () => abrirTrocaSenha(conta));
 
   return abrirJanela({ titulo: 'Minha conta', estreita: true, conteudo: corpo, origem });
 }

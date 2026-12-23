@@ -1,6 +1,9 @@
 /* web/css/tokens.css
-   Tokens da identidade Multiplica versão 9. Único lugar com cor, fonte, raio, espaço, sombra e tempo.
-   Tema claro: valores da versão 9. Tema escuro: azul-marinho suave, nunca preto (pedido da frente B, 06/12/2026). */
+   Tokens da identidade Multiplica versão 10. Único lugar com cor, fonte, raio, espaço, sombra e tempo.
+   Tema claro é o padrão. Tema escuro: azul-marinho, nunca preto. Marca: turquesa e coral, só como destaque.
+   Vidro: --vidro é o cartão, --vidro-2 é a peça dentro do cartão, --vidro-forte é o que tem conteúdo passando atrás
+   (barra do topo, barra do rodapé, janela). Sem backdrop-filter, as 3 ficam opacas (fim do arquivo).
+   web/ferramentas/contraste.py lê os valores daqui e mede o texto sobre o pior fundo. */
 
 @font-face {
   font-family: "Geist";
@@ -8,54 +11,77 @@
   font-weight: 100 900;
   font-display: swap;
 }
-@font-face {
-  font-family: "Geist Mono";
-  src: url("../fontes/GeistMono-Variable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
 
 :root {
   color-scheme: light;
   /* cor */
-  --fundo: #f6f7f6;
-  --superficie: #ffffff;
-  --superficie-2: #ebefee;
-  --linha: #d8e0de;
-  --linha-forte: #7d908c;
-  --tinta: #10201e;
-  --tinta-2: #3f5350;
-  --tinta-3: #5a6e6a;
+  --fundo: #e9f0f3;
+  --vidro: rgba(255, 255, 255, 0.62);
+  --vidro-2: rgba(255, 255, 255, 0.45);
+  --vidro-forte: rgba(248, 252, 253, 0.86);
+  --solido: #ffffff;
+  --campo: rgba(255, 255, 255, 0.78);
+  --cheio: rgba(13, 31, 36, 0.06);
+  --aro: rgba(255, 255, 255, 0.9);
+  --linha: rgba(13, 31, 36, 0.12);
+  --linha-forte: #586f76;
+  --tinta: #0d1f24;
+  --tinta-2: #3a5055;
+  --tinta-3: #3f555a;
+  --botao: #0d1f24;
+  --no-botao: #ffffff;
   --multiplica-vivo: #14b8a6;
-  --multiplica: #0a7d70;
-  --multiplica-suave: #e5f7f4;
+  --multiplica: #075c53;
+  --multiplica-suave: rgba(20, 184, 166, 0.16);
   --na-multiplica: #052b26;
   --abraco-vivo: #ff7a59;
-  --abraco: #b9432a;
-  --abraco-suave: #ffe9e2;
+  --abraco: #96351f;
+  --abraco-suave: rgba(255, 122, 89, 0.18);
+  --azul-vivo: #5b8cff;
   --violeta: #6b52c8;
-  --ideia: #f5b700;
-  --alerta: #9a5300;
-  --critico: #c42b27;
-  --bom: #1b7a3a;
-  --brilho: rgba(20, 184, 166, 0.30);
-  --vidro: rgba(246, 247, 246, 0.86);
-  --veu: rgba(16, 32, 30, 0.42);
+  --ideia: #d99a00;
+  --alerta: #7d4200;
+  --critico: #a01c19;
+  --na-critico: #ffffff;
+  --bom: #0f5e2a;
+  --veu: rgba(13, 31, 36, 0.42);
+  --foco: #0a7468;
   --logo-a: #14b8a6;
   --logo-b: #ff7a59;
+  --mapa-vazio: #dbe5e8;
+  --mapa-traco: #ffffff;
+  /* gráfico: anel, barras e faixas */
+  --grafico-1: #0a857a;
+  --grafico-2: #3f6fe0;
+  --grafico-foco: #c44a2e;
+  /* círculo com as iniciais: texto claro sobre cor escura o bastante */
+  --na-avatar: #ffffff;
+  --avatar-1: #0a7468;
+  --avatar-2: #3560c9;
+  --avatar-3: #b23f27;
+  --avatar-4: #6b52c8;
+  --avatar-5: #0b6f86;
+  /* luzes do fundo vivo */
+  --luz-1: #2dd4bf;
+  --luz-2: #ff7a59;
+  --luz-3: #5b8cff;
+  --luz-1-forca: 0.55;
+  --luz-2-forca: 0.42;
+  --luz-3-forca: 0.42;
+  --luz-ponteiro: rgba(45, 212, 191, 0.14);
 
-  /* tipo */
+  /* tipo: 1 família. Número usa algarismos de largura igual (tabular-nums). */
   --sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --t-display: 650 40px/44px var(--sans);
-  --t-titulo: 650 28px/32px var(--sans);
-  --t-subtitulo: 600 18px/24px var(--sans);
+  --t-display: 700 40px/42px var(--sans);
+  --t-titulo: 700 30px/34px var(--sans);
+  --t-subtitulo: 650 18px/24px var(--sans);
   --t-abertura: 400 16px/24px var(--sans);
   --t-corpo: 400 14px/21px var(--sans);
-  --t-legenda: 400 12.5px/18px var(--sans);
-  --t-numero-grande: 600 56px/56px var(--mono);
-  --t-numero: 600 26px/30px var(--mono);
-  --t-rotulo: 500 11px/14px var(--mono);
+  --t-legenda: 400 13px/18px var(--sans);
+  --t-numero-grande: 700 clamp(44px, 6vw, 76px)/1 var(--sans);
+  --t-numero: 700 clamp(28px, 3vw, 38px)/1.1 var(--sans);
+  --t-rotulo: 600 12px/16px var(--sans);
+  --espaco-rotulo: 0.08em;
 
   /* espaço */
   --espaco-1: 4px;
@@ -68,54 +94,85 @@
   /* raio */
   --raio-p: 10px;
   --raio: 14px;
+  --raio-m: 18px;
   --raio-g: 22px;
   --raio-pilula: 999px;
 
-  /* sombra */
-  --sombra: 0 0 0 1px rgba(16, 32, 30, 0.07), 0 1px 2px rgba(16, 32, 30, 0.06), 0 6px 16px rgba(16, 32, 30, 0.05);
-  --sombra-alta: 0 0 0 1px rgba(16, 32, 30, 0.08), 0 18px 44px -14px rgba(16, 32, 30, 0.30);
-  --halo-foco: 0 0 0 3px #12a594, 0 0 18px 2px rgba(20, 184, 166, 0.45);
+  /* sombra e desfoque */
+  --sombra: 0 18px 50px rgba(20, 60, 80, 0.14);
+  --sombra-m: 0 8px 24px rgba(20, 60, 80, 0.09);
+  --sombra-p: 0 2px 8px rgba(13, 31, 36, 0.14);
+  --sombra-alta: 0 24px 70px rgba(20, 60, 80, 0.28);
+  --desfoque: blur(22px) saturate(1.4);
+  --halo-foco: 0 0 0 2px var(--fundo), 0 0 0 5px var(--foco);
 
   /* medidas de interface */
   --alvo: 44px;
-  --barra-baixo: 64px;
-  --menu-largura: 232px;
-  --menu-recolhido: 72px;
+  --topo: 66px;
+  --barra-baixo: 68px;
+  --largura: 1360px;
 
-  /* tempo */
-  --t-rapido: 150ms;
-  --t-medio: 250ms;
-  --t-contagem: 600ms;
-  --curva: cubic-bezier(0.2, 0, 0, 1);
+  /* tempo: a entrada e os efeitos moram em js/efeitos.js, que lê estes valores */
+  --t-rapido: 180ms;
+  --t-entrada: 500ms;
+  --t-contagem: 1400ms;
+  --t-barra: 700ms;
+  --t-passo: 25ms;
+  --t-luz: 16000ms;
+  --t-pulso: 1600ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :root[data-tema="escuro"] {
   color-scheme: dark;
-  --fundo: #111c2e;
-  --superficie: #17243a;
-  --superficie-2: #1f2e48;
-  --linha: #2b3c5a;
-  --linha-forte: #6a7fa3;
-  --tinta: #eaf0f8;
-  --tinta-2: #b9c6da;
-  --tinta-3: #97a7c0;
+  --fundo: #0a1524;
+  --vidro: rgba(24, 42, 66, 0.62);
+  --vidro-2: rgba(255, 255, 255, 0.04);
+  --vidro-forte: rgba(16, 30, 50, 0.88);
+  --solido: #16263d;
+  --campo: rgba(10, 21, 36, 0.55);
+  --cheio: rgba(255, 255, 255, 0.07);
+  --aro: rgba(255, 255, 255, 0.16);
+  --linha: rgba(255, 255, 255, 0.14);
+  --linha-forte: #90a5b8;
+  --tinta: #eef5f6;
+  --tinta-2: #c3d1d8;
+  --tinta-3: #b4c4cc;
+  --botao: #eef5f6;
+  --no-botao: #0a1524;
   --multiplica-vivo: #2dd4bf;
-  --multiplica: #5eead4;
-  --multiplica-suave: #12344a;
-  --na-multiplica: #052b26;
+  --multiplica: #7df0df;
+  --multiplica-suave: rgba(45, 212, 191, 0.16);
   --abraco-vivo: #ff8f73;
-  --abraco: #ffa58e;
-  --abraco-suave: #3a2233;
+  --abraco: #ffc0ae;
+  --abraco-suave: rgba(255, 122, 89, 0.18);
+  --azul-vivo: #7aa2ff;
   --violeta: #a998ff;
   --ideia: #ffc933;
-  --alerta: #f5a524;
-  --critico: #ff8a84;
-  --bom: #4ade80;
-  --brilho: rgba(45, 212, 191, 0.35);
-  --vidro: rgba(17, 28, 46, 0.86);
-  --veu: rgba(5, 10, 20, 0.62);
-  --logo-a: #eaf0f8;
-  --logo-b: #eaf0f8;
-  --sombra: 0 0 0 1px #2b3c5a;
-  --sombra-alta: 0 0 0 1px #34476a, 0 18px 44px -14px rgba(3, 8, 18, 0.7);
+  --alerta: #ffd08a;
+  --critico: #ffb9b5;
+  --na-critico: #3a0a08;
+  --bom: #8ff0b0;
+  --veu: rgba(4, 9, 18, 0.62);
+  --foco: #5eead4;
+  --logo-a: #2dd4bf;
+  --mapa-vazio: #1d3049;
+  --mapa-traco: #0a1524;
+  --grafico-1: #2dd4bf;
+  --grafico-2: #7aa2ff;
+  --grafico-foco: #ff8f73;
+  --luz-1-forca: 0.34;
+  --luz-2-forca: 0.22;
+  --luz-3-forca: 0.22;
+  --luz-ponteiro: rgba(45, 212, 191, 0.1);
+  --sombra: 0 18px 50px rgba(3, 8, 18, 0.4);
+  --sombra-m: 0 8px 24px rgba(3, 8, 18, 0.3);
+  --sombra-p: 0 2px 8px rgba(3, 8, 18, 0.4);
+  --sombra-alta: 0 24px 70px rgba(3, 8, 18, 0.7);
+}
+
+/* navegador sem desfoque: superfície opaca e legível */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --vidro: #f6fafb; --vidro-2: #ffffff; --vidro-forte: #f8fcfd; --campo: #ffffff; }
+  :root[data-tema="escuro"] { --vidro: #14243a; --vidro-2: #1a2c45; --vidro-forte: #101e32; --campo: #0f1d30; }
 }

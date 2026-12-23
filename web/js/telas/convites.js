@@ -35,7 +35,7 @@ export async function telaConvites(alvo, ctx) {
   const meu = pessoal || daCampanha;
   if (meu) partes.push(secao(pessoal ? 'Seu link' : 'Link da campanha', AJUDAS.seuLink, cartaoLink(meu.slug)));
 
-  const criar = html('<button type="button" class="bt bt-topo">Criar link</button>');
+  const criar = html('<button type="button" class="bt bt-topo" data-acao="criar-link">Criar link</button>');
   criar.addEventListener('click', () => janelaCriar({ ctx, origem: criar, depois: recarregar }));
   const nomeados = links.filter((l) => l.tipo === 'nomeado' && l !== meu);
   const equipe = links.filter((l) => l.tipo === 'equipe');

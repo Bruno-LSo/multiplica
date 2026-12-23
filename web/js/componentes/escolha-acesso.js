@@ -18,7 +18,7 @@ export function acessosDaConta(conta, acessos) {
 const detalheDe = (a) => (a.tipo === 'plataforma' ? 'Organizações e acessos' : a.tipo === 'organizacao' ? 'Organização' : a.cargo || 'Candidatura');
 
 export function escolherAcesso({ acessos, atual = null, origem = null, aoEscolher }) {
-  const corpo = html('<div class="secao escolha-acesso"><p class="apoio">Escolha onde entrar. Você pode trocar depois, no menu.</p><div class="grade"></div></div>');
+  const corpo = html('<div class="secao escolha-acesso"><p class="apoio">Escolha onde entrar. Você pode trocar depois, no botão com o seu nome.</p><div class="grade"></div></div>');
   const j = abrirJanela({ titulo: 'Onde você quer entrar', conteudo: corpo, origem });
   for (const a of acessos) {
     const aqui = a.acesso === atual;

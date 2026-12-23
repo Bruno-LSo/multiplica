@@ -1,7 +1,7 @@
 /* web/js/telas/pessoas.js
-   Pessoas (Acesso total) e Minha rede (Liderança). O seletor de visão fica no alto e troca sem mudar de página:
-   Lista (pessoas_listar), Quem trouxe quem (rede_abrir), Lideranças e Pedidos (titular_listar, só Acesso total).
-   A visão e os filtros vão para o endereço (#/pessoas?visao=lista&cidade=...), para voltar e mandar o link. */
+   Visões de pessoas da tela Rede (rede.js): Lista (pessoas_listar), Quem trouxe quem (rede_abrir), Lideranças e
+   Pedidos (titular_listar, só Acesso total). A Liderança vê só a rede dela.
+   Cada visão recebe a área, o ctx, os parâmetros do endereço e { guardar, nav }. */
 import dados from '../dados.js';
 import { esc, html, fNum, fDataHora, plural } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
@@ -41,44 +41,8 @@ async function opcoesFiltro(ctx) {
   };
 }
 
-export async function telaPessoas(alvo, ctx, params) {
-  const titulo = ctx.destino === 'minha_rede' ? 'Minha rede' : 'Pessoas';
-  const visoes = [['lista', 'Lista'], ['rede', 'Quem trouxe quem'], ['liderancas', 'Lideranças']];
-  if (ctx.tipo === 'total') visoes.push(['pedidos', 'Pedidos']);
-  let visao = visoes.some(([v]) => v === params.get('visao')) ? params.get('visao') : 'lista';
-
-  const seletor = html(`<div class="visoes" role="group" aria-label="Visão">${visoes.map(([v, t]) => `<button type="button" class="visao" data-visao="${v}" aria-pressed="${v === visao}">${esc(t)}</button>`).join('')}</div>`);
-  const area = html('<div class="visao-area"></div>');
-  alvo.replaceChildren(html(`<h1>${esc(titulo)}</h1>`), seletor, area);
-
-  const guardar = (p) => { p.set('visao', visao); ctx.mudarEndereco(p); };
-  const trocar = (v, p = new URLSearchParams()) => {
-    visao = v;
-    seletor.querySelectorAll('[data-visao]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.visao === v)));
-    guardar(p);
-    desenhar(p);
-  };
-  seletor.addEventListener('click', (e) => { const b = e.target.closest('[data-visao]'); if (b && b.dataset.visao !== visao) trocar(b.dataset.visao); });
-
-  // a árvore abre na pessoa pedida; a lista abre com os filtros do endereço
-  const nav = { abrirRede: (id) => trocar('rede', new URLSearchParams(id ? { pessoa: id } : {})) };
-  async function desenhar(p) {
-    area.replaceChildren(Estado.carregando('lista'));
-    try {
-      if (visao === 'lista') await visaoLista(area, ctx, p, guardar);
-      else if (visao === 'rede') await visaoRede(area, ctx, p, guardar);
-      else if (visao === 'liderancas') await visaoLiderancas(area, ctx, nav);
-      else await visaoPedidos(area, ctx);
-    } catch (e) {
-      if (e.codigo === 'sessao_invalida') return;
-      area.replaceChildren(Estado.erro({ texto: e.message, tentar: () => desenhar(p) }));
-    }
-  }
-  await desenhar(params);
-}
-
 /* ---------- Lista ---------- */
-async function visaoLista(area, ctx, params, guardar) {
+async function visaoLista(area, ctx, params, { guardar }) {
   const opcoes = await opcoesFiltro(ctx);
   const inicial = doEndereco(params);
   // nomes das pessoas que chegam pelo endereço (fonte inicial, indicada por)
@@ -92,11 +56,11 @@ async function visaoLista(area, ctx, params, guardar) {
   lista = ListaPessoas({ ctx, inicial, opcoes, nomes, completa: true,
     aoMudar: (f) => guardar(new URLSearchParams(paraEndereco(f))),
     aoAbrir: (l, b) => abrirFicha({ ctx, id: l.id, origem: b, aoMudar: () => lista.recarregar() }) });
-  area.replaceChildren(secao(ctx.destino === 'minha_rede' ? 'Pessoas da sua rede' : 'Lista de pessoas', AJUDAS.lista, lista));
+  area.replaceChildren(secao(ctx.tipo === 'lideranca' ? 'Pessoas da sua rede' : 'Lista de pessoas', AJUDAS.lista, lista));
 }
 
 /* ---------- Quem trouxe quem ---------- */
-async function visaoRede(area, ctx, params, guardar) {
+async function visaoRede(area, ctx, params, { guardar }) {
   const id = params.get('pessoa') || null;
   const r = await dados.rede_abrir(ctx.acesso, id);
   const caixa = html('<div class="arvore-caixa"></div>');
@@ -108,7 +72,7 @@ async function visaoRede(area, ctx, params, guardar) {
     if (!atual) li.querySelector('button').addEventListener('click', () => ir(alvoId));
     caminho.firstChild.append(li);
   };
-  const ir = (novo) => { const p = new URLSearchParams(novo ? { pessoa: novo } : {}); guardar(p); visaoRede(area, ctx, p, guardar).catch((e) => area.replaceChildren(Estado.erro({ texto: e.message, tentar: () => ir(novo) }))); };
+  const ir = (novo) => { const p = new URLSearchParams(novo ? { pessoa: novo } : {}); guardar(p); visaoRede(area, ctx, p, { guardar }).catch((e) => area.replaceChildren(Estado.erro({ texto: e.message, tentar: () => ir(novo) }))); };
   if (ctx.tipo === 'total') passo('Fontes iniciais', null, !r.pessoa);
   for (const a of r.trilha || []) passo(a.nome || `Nível ${a.nivel}`, a.id);
   if (r.pessoa) passo(r.pessoa.nome || 'Pessoa', r.pessoa.id, true);
@@ -174,7 +138,7 @@ async function emLotes(itens, fazer, n = 4) {
   return saida;
 }
 
-async function visaoLiderancas(area, ctx, nav) {
+async function visaoLiderancas(area, ctx, params, { nav }) {
   const { total, linhas } = await todasAsPaginas(ctx, { chave: 'liderancas' });
   if (!linhas.length) {
     area.replaceChildren(secao('Lideranças', AJUDAS.liderancas, Estado.vazio({ titulo: 'Nenhuma liderança ainda', texto: 'Liderança é quem tem 3 indicações diretas ou mais, ou quem a coordenação marcou.' })));
@@ -247,3 +211,5 @@ function confirmarAtender(ctx, p, origem, depois) {
   });
   nao.focus();
 }
+
+export const VISOES = { lista: visaoLista, rede: visaoRede, liderancas: visaoLiderancas, pedidos: visaoPedidos };

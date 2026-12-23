@@ -76,7 +76,7 @@ export const AJUDAS = {
   seuLink: {
     oque: 'O seu link pessoal. Quem entra por ele fica na sua rede.',
     como: 'Copie, mande pelo WhatsApp ou mostre o QR.',
-    exemplo: 'Mande o link no grupo do bairro. Quem entrar aparece em Minha rede.',
+    exemplo: 'Mande o link no grupo do bairro. Quem entrar aparece em Rede.',
   },
   links: {
     oque: 'Links com nome próprio para um evento, um lugar ou uma pessoa da equipe. Cada link conta as visitas e os cadastros.',
@@ -96,7 +96,7 @@ export const AJUDAS = {
   perfis: {
     oque: 'Cada perfil diz as telas que a pessoa abre e o que ela pode fazer.',
     como: 'Toque em Criar perfil. Marque as telas e as permissões. Toque no ? de cada permissão para ler o que ela libera.',
-    exemplo: 'Financeiro: abre Início, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
+    exemplo: 'Financeiro: abre Hoje, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
   },
   gastosTotais: {
     oque: 'O combinado é o valor acertado. O pago soma os pagamentos. A pagar é o combinado menos o pago.',

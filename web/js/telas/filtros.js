@@ -1,6 +1,6 @@
 /* web/js/telas/filtros.js
    Filtros da lista de pessoas: os mesmos nomes do filtro de pessoas_listar no banco.
-   O filtro ativo vai para o endereço (#/pessoas?cidade=...), para dar para voltar e mandar o link.
+   O filtro ativo vai para o endereço (#/rede?cidade=...), para dar para voltar e mandar o link.
    Sem dependência de tela: os testes do Node importam este arquivo. */
 
 // campo do banco, nome na tela e parâmetro no endereço

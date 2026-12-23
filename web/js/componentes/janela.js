@@ -6,7 +6,8 @@
    com o estado dela. Clique fora fecha tudo.
    origem: elemento de onde a janela nasce (o cartão de número), para o movimento de abrir.
    Devolve { el, corpo, fechar, titulo(texto) }. */
-import { esc, novoId, semMovimento } from '../util.js';
+import { esc, novoId } from '../util.js';
+import { nascerDe } from '../efeitos.js';
 
 let aberta = null; // { d, paginas: [{ id, el, corpo, estreita, aoFechar, quemAbriu }] }
 
@@ -69,7 +70,12 @@ export function abrirJanela({ titulo, conteudo, estreita = false, origem = null,
   document.body.append(d);
   aberta = { d, paginas: [p] };
   mostrarTopo();
-  d.addEventListener('cancel', (e) => { e.preventDefault(); tirar(aberta.paginas.at(-1)); });
+  // Esc volta 1 página. A tecla é tratada aqui porque o navegador só deixa segurar o "cancel" 1 vez seguida: na próxima
+  // ele fecha a janela inteira sozinho. "cancel" fica para o botão Voltar do Android; "close" limpa o que sobrar.
+  const voltarUma = (e) => { e.preventDefault(); if (aberta?.d === d) tirar(aberta.paginas.at(-1)); };
+  d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) voltarUma(e); });
+  d.addEventListener('cancel', voltarUma);
+  d.addEventListener('close', () => { if (aberta?.d === d) tirar(); });
 
   // fora = o ponto está fora do retângulo da janela (o clique cai no fundo)
   const fora = (e) => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
@@ -78,12 +84,7 @@ export function abrirJanela({ titulo, conteudo, estreita = false, origem = null,
   d.addEventListener('pointerup', (e) => { if (desceuFora && fora(e)) tirar(); desceuFora = false; });
 
   d.showModal();
-  if (origem && !semMovimento() && d.animate) {
-    const a = origem.getBoundingClientRect(), b = d.getBoundingClientRect();
-    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
-    d.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${Math.max(a.width / b.width, 0.2)}, ${Math.max(a.height / b.height, 0.1)})`, opacity: 0.4 },
-      { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
-  }
+  nascerDe(d, origem);
   return api(p);
 }
 

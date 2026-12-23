@@ -1,0 +1,130 @@
+// web/testes/casca.test.mjs
+// Regras puras da onda G1: destinos de cada perfil, endereços antigos, ações da busca, parte da meta por corte,
+// previsão da meta, e onde podem morar cor e animação. Uso: node --test web/testes/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { TELAS, ACOES, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe, casa } from '../js/rotas-app.js';
+import { parteDaMeta, fParte, previsaoDaMeta } from '../js/regras.js';
+import { iniciais } from '../js/util.js';
+import { temIcone } from '../js/componentes/icones.js';
+import { DESTINOS_CAMPANHA, DESTINOS_ORGANIZACAO } from '../js/telas/equipe.js';
+
+const WEB = new URL('../', import.meta.url);
+const ler = (p) => readFileSync(new URL(p, WEB), 'utf8');
+const arquivos = (pasta) => readdirSync(new URL(pasta, WEB)).flatMap((n) => { const p = `${pasta}${n}`; return statSync(new URL(p, WEB)).isDirectory() ? arquivos(`${p}/`) : [p]; });
+const TOTAL = ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes'];
+
+test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
+  const total = cascaDe('total', TOTAL);
+  assert.deepEqual(total.barra, ['hoje', 'rede', 'convites', 'gestao']);
+  assert.deepEqual(total.gestao, ['equipe', 'gastos', 'simular', 'ajustes', 'historico', 'planilhas']);
+  assert.deepEqual(total.visoes.map((v) => v.chave), ['lista', 'rede', 'mapa', 'liderancas', 'regioes', 'pedidos']);
+  const lider = cascaDe('lideranca', ['inicio', 'minha_rede', 'convites', 'planilhas']);
+  assert.deepEqual(lider.barra, ['hoje', 'rede', 'convites']);
+  assert.deepEqual(lider.soltas, ['planilhas']);
+  assert.deepEqual(lider.visoes.map((v) => v.chave), ['lista', 'rede', 'liderancas']);
+  assert.deepEqual(cascaDe('total', ['inicio', 'gastos', 'planilhas']).barra, ['hoje', 'gestao']);
+  assert.deepEqual(cascaDe('organizacao', ['candidaturas']).barra, ['candidaturas']); // só números: sem Gestão vazia
+  assert.deepEqual(cascaDe('organizacao', ['candidaturas', 'convites', 'acessos', 'marca', 'historico']).gestao, ['acessos', 'marca', 'historico']);
+  assert.deepEqual(cascaDe('plataforma', ['organizacoes', 'plataforma_acessos', 'plataforma_historico']).barra, ['organizacoes', 'gestao']);
+});
+
+test('casca: perfil criado abre na primeira tela que ele tem; sem tela, inicial fica vazia', () => {
+  assert.equal(cascaDe('total', ['gastos']).inicial, 'gestao');
+  assert.equal(cascaDe('total', ['mapa']).inicial, 'rede');
+  assert.deepEqual(cascaDe('total', ['mapa']).visoes.map((v) => v.chave), ['mapa', 'regioes']);
+  assert.equal(cascaDe('total', []).inicial, undefined);
+});
+
+test('casca: todo destino do banco que um perfil pode ter abre alguma tela', () => {
+  for (const [d] of DESTINOS_CAMPANHA) assert.ok(cascaDe('total', [d]).barra.length === 1, d);
+  for (const [d] of DESTINOS_ORGANIZACAO) assert.ok(cascaDe('organizacao', [d]).barra.length === 1, d);
+});
+
+test('casca: tela de Gestão marca Gestão; Planilhas da Liderança marca Rede; toda tela tem ícone', () => {
+  const total = cascaDe('total', TOTAL), lider = cascaDe('lideranca', ['inicio', 'minha_rede', 'convites', 'planilhas']);
+  assert.equal(paiDe(total, 'gastos'), 'gestao');
+  assert.equal(paiDe(total, 'planilhas'), 'gestao');
+  assert.equal(paiDe(lider, 'planilhas'), 'rede');
+  assert.equal(abre(lider, 'gastos'), false);
+  for (const [k, t] of Object.entries(TELAS)) assert.ok(temIcone(t.icone || k), k);
+});
+
+test('endereços antigos: cada um vai ao lugar novo com os parâmetros', () => {
+  const vai = (hash) => { const [k, q = ''] = hash.split('?'); return endereco(lugarNovo(k, new URLSearchParams(q))); };
+  assert.equal(vai('inicio'), '#/hoje');
+  assert.equal(vai('pessoas'), '#/rede');
+  assert.equal(vai('pessoas?visao=lista&cidade=3509502&busca=Paula'), '#/rede?visao=lista&cidade=3509502&busca=Paula');
+  assert.equal(vai('minha_rede?visao=rede&pessoa=p1'), '#/rede?visao=rede&pessoa=p1');
+  assert.equal(vai('mapa'), '#/rede?visao=mapa');
+  assert.equal(vai('mapa?visao=mapa&indicador=novos_7d'), '#/rede?visao=mapa&indicador=novos_7d');
+  assert.equal(vai('mapa?visao=regioes'), '#/rede?visao=regioes');
+  for (const k of ['convites', 'equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes', 'acessos', 'marca', 'candidaturas', 'organizacoes', 'plataforma_historico']) assert.equal(vai(k), `#/${k}`);
+  assert.equal(vai('plataforma_acessos?alvo=o1'), '#/plataforma_acessos?alvo=o1');
+});
+
+test('busca: cada ação aponta para um botão que existe no código da tela', () => {
+  const telas = arquivos('js/telas/').map(ler).join('\n').replaceAll('data-acao="criar-${tipo}"', 'data-acao="criar-frente" data-acao="criar-partido"');
+  for (const a of ACOES.filter((x) => x.botao)) assert.ok(telas.includes(`data-acao="${a.botao}"`), a.nome);
+});
+
+test('busca: a ação só aparece para quem abre a tela', () => {
+  const nomes = (tipo, destinos, perfil) => acoesDe(cascaDe(tipo, destinos), tipo, perfil).map((a) => a.nome);
+  assert.deepEqual(nomes('total', ['inicio', 'gastos', 'planilhas']), ['Incluir gasto', 'Baixar planilha']);
+  assert.ok(!nomes('total', ['pessoas']).includes('Criar região'));
+  assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'organizacao').includes('Nova candidatura'));
+  assert.ok(nomes('organizacao', ['candidaturas'], 'acesso_total').includes('Nova candidatura'));
+  assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'acesso_total').includes('Criar link'));
+});
+
+test('busca: sem acento, sem ordem, todas as palavras', () => {
+  assert.ok(casa('Criar região municípios', 'regiao criar'));
+  assert.ok(!casa('Criar região', 'criar gasto'));
+});
+
+test('meta: 1 casa por corte, e 100 só quando a rede chega à meta', () => {
+  assert.equal(parteDaMeta(161, 200), 80.5);
+  assert.equal(parteDaMeta(1999, 2000), 99.9);
+  assert.equal(parteDaMeta(99999, 100000), 99.9);
+  assert.equal(parteDaMeta(2000, 2000), 100);
+  assert.equal(parteDaMeta(2500, 2000), 100);
+  assert.equal(parteDaMeta(0, 200), 0);
+  assert.equal(parteDaMeta(5, null), 0);
+  for (let meta = 1; meta <= 400; meta++) for (let n = 0; n < meta; n++) assert.ok(parteDaMeta(n, meta) < 100, `${n} de ${meta}`);
+  assert.equal(fParte(80.5), '80,5%');
+  assert.equal(fParte(100), '100,0%');
+});
+
+test('previsão: ritmo dos últimos 7 dias, arredondado para cima; sem entrada não há previsão', () => {
+  assert.deepEqual(previsaoDaMeta({ total: 161, meta: 200, entradas7: 101 }), { dias: 3 });
+  assert.deepEqual(previsaoDaMeta({ total: 199, meta: 200, entradas7: 700 }), { dias: 1 });
+  assert.deepEqual(previsaoDaMeta({ total: 100, meta: 107, entradas7: 7 }), { dias: 7 });
+  assert.equal(previsaoDaMeta({ total: 100, meta: 200, entradas7: 0 }), null);
+  assert.equal(previsaoDaMeta({ total: 100, meta: 200 }), null);
+  assert.equal(previsaoDaMeta({ total: 100, meta: null, entradas7: 5 }), null);
+  assert.deepEqual(previsaoDaMeta({ total: 200, meta: 200, entradas7: 0 }), { atingida: true });
+});
+
+test('iniciais: primeira e última parte do nome', () => {
+  assert.equal(iniciais('Raquel Quintana do Prado'), 'RP');
+  assert.equal(iniciais('Tavinho'), 'T');
+  assert.equal(iniciais(''), '');
+});
+
+test('visual: cor só em tokens.css; animação só em efeitos.js, fora o giro de espera', () => {
+  for (const f of ['css/base.css', 'css/telas.css', 'css/app.css']) {
+    const css = ler(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    const cores = (css.match(/#[0-9a-f]{3,8}\b|rgba?\(/gi) || []).filter((c) => c !== '#ffffff'); // o QR precisa de fundo branco nos 2 temas
+    assert.deepEqual(cores, [], f);
+    const quadros = [...css.matchAll(/@keyframes (\S+)/g)].map((m) => m[1]);
+    assert.deepEqual(quadros, f === 'css/base.css' ? ['girar'] : [], f);
+    for (const [, t] of css.matchAll(/transition(?:-property)?:([^;}]+)/g)) assert.ok(/none|transform|opacity/.test(t) && !/color|shadow|width|height|fill/.test(t), `${f}: ${t}`);
+  }
+  for (const f of arquivos('js/').filter((x) => x.endsWith('.js') && x !== 'js/efeitos.js')) assert.ok(!/\.animate\(|requestAnimationFrame\(passo/.test(ler(f)), f);
+});
+
+test('visual: nenhuma página chama fonte, script ou imagem de fora', () => {
+  for (const f of ['app.html', 'entrar.html', 'convite.html', 'css/tokens.css', 'css/base.css', 'css/telas.css', 'css/app.css']) assert.ok(!/https?:\/\//.test(ler(f)), f);
+  assert.ok(!ler('css/tokens.css').includes('Geist Mono'));
+});

@@ -1,11 +1,12 @@
 /* web/js/telas/mapa.js
-   Mapa (Acesso total), com 2 visões no alto: Mapa e Regiões.
+   Visões Mapa e Regiões da tela Rede (rede.js), para quem tem o destino mapa.
    Mapa: mapa_dados por indicador (pessoas, pessoas por 1.000 habitantes, entradas em 7 dias, lideranças).
    Toque no município mostra o nome e o valor e abre a lista da cidade. Os municípios acendem 1 vez ao entrar.
    Cada indicador tem cor fixa na legenda. Abaixo do mapa, a lista das cidades com o valor.
    A malha de cada UF chega só quando o mapa abre (geo.js). Regiões: criar, renomear, incluir e tirar municípios. */
 import dados from '../dados.js';
 import { esc, html, fNum, plural, semMovimento, anunciar } from '../util.js';
+import { acender } from '../efeitos.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
@@ -31,37 +32,9 @@ function secao(titulo, ajuda, ...filhos) {
   return s;
 }
 
-export async function telaMapa(alvo, ctx, params) {
-  const visoes = [['mapa', 'Mapa'], ['regioes', 'Regiões']];
-  let visao = params.get('visao') === 'regioes' ? 'regioes' : 'mapa';
-  const seletor = html(`<div class="visoes" role="group" aria-label="Visão">${visoes.map(([v, t]) => `<button type="button" class="visao" data-visao="${v}" aria-pressed="${v === visao}">${esc(t)}</button>`).join('')}</div>`);
-  const area = html('<div class="visao-area"></div>');
-  alvo.replaceChildren(html('<h1>Mapa</h1>'), seletor, area);
-  const guardar = (p) => { p.set('visao', visao); ctx.mudarEndereco(p); };
-  let entrou = false;
-  const desenhar = async (p) => {
-    area.replaceChildren(Estado.carregando('cartoes'));
-    try {
-      if (visao === 'mapa') { await visaoMapa(area, ctx, p, guardar, !entrou); entrou = true; } else await visaoRegioes(area, ctx);
-    } catch (e) {
-      if (e.codigo === 'sessao_invalida') return;
-      area.replaceChildren(Estado.erro({ texto: e.message, tentar: () => desenhar(p) }));
-    }
-  };
-  seletor.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-visao]');
-    if (!b || b.dataset.visao === visao) return;
-    visao = b.dataset.visao;
-    seletor.querySelectorAll('[data-visao]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.visao === visao)));
-    const p = new URLSearchParams();
-    guardar(p);
-    desenhar(p);
-  });
-  await desenhar(params);
-}
-
 /* ---------- Mapa ---------- */
-async function visaoMapa(area, ctx, params, guardar, acender) {
+let jaAcendeu = false; // os municípios acendem só na primeira vez
+async function visaoMapa(area, ctx, params, { guardar }) {
   const respostas = new Map();
   const doBanco = (ind) => { if (!respostas.has(ind.banco)) respostas.set(ind.banco, dados.mapa_dados(ctx.acesso, ind.banco)); return respostas.get(ind.banco); };
   let ind = INDICADORES.find((i) => i.chave === params.get('indicador')) || INDICADORES[0];
@@ -118,13 +91,11 @@ async function visaoMapa(area, ctx, params, guardar, acender) {
     const faixaCod = new Map(linhas.map((m) => [m.cod, faixaDe(m.v, fx)]));
     quadro.style.setProperty('--cor-ind', `var(${ind.cor})`);
     legenda.style.setProperty('--cor-ind', `var(${ind.cor})`);
-    let ordem = 0;
     svg.querySelectorAll('path').forEach((p) => {
       const k = faixaCod.get(p.dataset.cod);
       p.setAttribute('class', k == null || k < 0 ? 'f-zero' : `f${k}`);
-      if (animar && k >= 0) { p.classList.add('acende'); p.style.setProperty('--i', String(ordem++)); }
     });
-    if (animar) setTimeout(() => svg.querySelectorAll('path.acende').forEach((p) => p.classList.remove('acende')), 1200);
+    if (animar) acender(svg.querySelectorAll('path:not(.f-zero)'));
     legenda.innerHTML = `<p class="t-legenda"><b>${esc(ind.nome)}</b></p><ul>${fx.map((faixa, i) => `<li><span class="amostra f${i}" aria-hidden="true"></span>${esc(textoFaixa(ind, faixa))}</li>`).join('')}<li><span class="amostra f-zero" aria-hidden="true"></span>Sem valor</li></ul>`;
     cidades.replaceChildren(html(`<h3 class="t-subtitulo">Municípios</h3>`), html(`<p class="apoio">${esc(plural(linhas.length, 'município', 'municípios'))} com valor. Total: ${esc(ind.taxa ? plural(r.total, 'pessoa', 'pessoas') : plural(r.total, ...ind.medida))}.</p>`));
     const ul = html('<ul class="linhas-simples"></ul>');
@@ -147,7 +118,8 @@ async function visaoMapa(area, ctx, params, guardar, acender) {
     guardar(p);
     try { await pintar(false); } catch (ex) { avisar(`Não foi possível carregar o indicador. ${ex.message}`); }
   });
-  await pintar(acender && !semMovimento());
+  await pintar(!jaAcendeu);
+  jaAcendeu = true;
 }
 
 /* ---------- Regiões ---------- */
@@ -160,7 +132,7 @@ async function nomesDosMunicipios(cods) {
 async function visaoRegioes(area, ctx) {
   const regioes = await dados.regiao_listar(ctx.acesso);
   const recarregar = () => visaoRegioes(area, ctx).catch((e) => area.replaceChildren(Estado.erro({ texto: e.message, tentar: recarregar })));
-  const criar = html('<button type="button" class="bt bt-topo">Criar região</button>');
+  const criar = html('<button type="button" class="bt bt-topo" data-acao="criar-regiao">Criar região</button>');
   criar.addEventListener('click', () => janelaNome({ ctx, regioes, origem: criar, depois: recarregar }));
   const lista = html('<div class="regioes"></div>');
   for (const r of regioes) {
@@ -267,3 +239,5 @@ function janelaMunicipios({ ctx, regiao, origem, depois }) {
   caixa.querySelector('#rg-busca').focus();
   return j;
 }
+
+export const VISOES = { mapa: visaoMapa, regioes: visaoRegioes };

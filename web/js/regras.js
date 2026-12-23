@@ -236,3 +236,15 @@ export function normReais(entrada, { zero = false } = {}) {
 // número inteiro com ponto de milhar enquanto digita: 2400000 vira 2.400.000
 export const mascaraInteiro = (entrada) => { const d = digitos(entrada).replace(/^0+(?=\d)/, '').slice(0, 12); return d ? Number(d).toLocaleString('pt-BR') : ''; };
 export const lerInteiro = (entrada) => { const d = digitos(entrada); return d ? Number(d) : null; };
+
+/* ---------- meta da rede ---------- */
+// Parte da meta com 1 casa, por corte: 199 de 200 dá 99,5 e só dá 100 quando a rede chega à meta. Passou da meta: 100.
+export const parteDaMeta = (total, meta) => (!meta || meta <= 0 ? 0 : total >= meta ? 100 : Math.floor((Math.max(0, total) * 1000) / meta) / 10);
+export const fParte = (parte) => `${parte.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+// Dias até a meta no ritmo dos últimos 7 dias. { atingida: true }, { dias } ou null (sem meta ou sem entrada em 7 dias).
+export function previsaoDaMeta({ total, meta, entradas7 }) {
+  if (!meta || meta <= 0) return null;
+  if (total >= meta) return { atingida: true };
+  if (!entradas7 || entradas7 <= 0) return null;
+  return { dias: Math.ceil(((meta - total) * 7) / entradas7) };
+}

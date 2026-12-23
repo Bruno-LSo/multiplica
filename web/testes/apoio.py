@@ -2,6 +2,7 @@
 # Serve a pasta web/ por interceptação de rota do Playwright (sem servidor), no endereço http://teste.local/.
 # /<slug> entrega convite.html, como o Worker da Cloudflare vai fazer. O ViaCEP é simulado por padrão.
 import mimetypes
+import os
 import pathlib
 from urllib.parse import urlparse, unquote
 
@@ -13,6 +14,12 @@ CEPS = {  # respostas de exemplo do ViaCEP
     "13010111": {"cep": "13010-111", "logradouro": "Rua Barão de Jaguara", "bairro": "Centro", "localidade": "Campinas", "uf": "SP", "ibge": "3509502"},
     "13465000": {"cep": "13465-000", "logradouro": "", "bairro": "", "localidade": "Americana", "uf": "SP", "ibge": "3501608"},
 }
+
+
+def abrir(p):
+    """O Chrome da máquina. Com MULTIPLICA_WS (paralelo.py), usa o navegador que já está aberto nesse endereço."""
+    ws = os.environ.get("MULTIPLICA_WS")
+    return p.chromium.connect(ws) if ws else p.chromium.launch(channel="chrome")
 
 
 def servir(route, atraso_ms=0, falhar=()):
