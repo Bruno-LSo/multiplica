@@ -1,11 +1,12 @@
 /* web/js/telas/historico.js
    Histórico (historico_listar): quem fez o quê e quando, em frase. Filtros: ação, tipo e período.
+   Baixar planilha leva o filtro ligado; quando o banco corta, a tela e o nome do arquivo dizem.
    A mesma lista serve à candidatura, à organização e à plataforma (plataforma_historico).
    Sem detalhe (a plataforma vê o detalhe só onde também é membro), a frase diz só a ação. */
 import dados from '../dados.js';
 import { esc, html, fDataHora, fReais, fNum } from '../util.js';
-import { Lista } from '../componentes/lista.js';
-import { Ajuda } from '../componentes/ajuda.js';
+import { Painel } from '../componentes/cabecalho.js';
+import { LIMITE_HISTORICO, gravarArquivo } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
 
 // o que cada ação do banco quer dizer, em frase
@@ -23,9 +24,9 @@ export const ACOES = {
   gasto_mudar: 'corrigiu um gasto',
   gasto_aprovar: 'aprovou um gasto',
   pagamento_incluir: 'registrou um pagamento',
-  link_criar: 'criou um link de convite',
-  link_desativar: 'desativou um link de convite',
-  link_reativar: 'reativou um link de convite',
+  link_criar: 'criou um convite',
+  link_desativar: 'pausou um convite',
+  link_reativar: 'reativou um convite',
   planilha: 'baixou uma planilha',
   pessoa_registrar_contato: 'registrou um contato',
   pessoa_marcar_confirmado: 'marcou celular confirmado',
@@ -117,36 +118,39 @@ const dataBr = (iso) => fDataHora.format(new Date(iso)).replace(', ', ' às ');
 const PERIODOS = [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
 const desdeDe = (dias) => { const d = new Date(Date.now() - (Number(dias) - 1) * 86400000); return d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); };
 
-// buscar(filtro, pagina) chama historico_listar ou plataforma_historico. extras: filtros a mais (organização, candidatura).
-export function ListaHistorico({ buscar, extras = [], rotuloExtra = null }) {
-  let semFiltro = null;
-  const fonte = async (f, pagina) => {
+// a planilha traz a frase da tela e as partes dela, para filtrar no Excel
+const COLUNAS = [{ nome: 'Quando', valor: (l) => dataBr(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => (TIPOS.find(([k]) => k === l.alvo_tipo) || [, l.alvo_tipo || ''])[1] }];
+
+// o Histórico da candidatura, da organização e da plataforma. buscar(filtro, pagina) chama historico_listar ou
+// plataforma_historico. ler(filtro, total) traz as linhas da planilha, até o limite. extras: filtros a mais.
+export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extras = [] }) {
+  let semFiltro = null, total = 0;
+  const nota = html('<div aria-live="polite"></div>');
+  const paraBanco = (f) => {
     const filtro = {};
-    if (f.acao) filtro.acao = f.acao;
-    if (f.alvo_tipo) filtro.alvo_tipo = f.alvo_tipo;
+    for (const c of ['acao', 'alvo_tipo', ...extras.map((e) => e.campo)]) if (f[c]) filtro[c] = f[c];
     if (f.periodo) filtro.desde = desdeDe(f.periodo);
-    for (const e of extras) if (f[e.campo]) filtro[e.campo] = f[e.campo];
-    const ativo = Object.keys(filtro).length > 0;
+    return filtro;
+  };
+  const fonte = async (f, pagina) => {
+    const filtro = paraBanco(f), ativo = Object.keys(filtro).length > 0;
     const [r, todos] = await Promise.all([buscar(filtro, pagina), ativo && semFiltro === null ? buscar({}, 1) : null]);
     if (!ativo) semFiltro = r.total; else if (todos) semFiltro = todos.total;
-    return { total: r.total, total_sem_filtro: semFiltro ?? r.total, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || 50))),
+    total = r.total;
+    nota.innerHTML = total > limite ? `<p class="nota-corte" data-corte>A planilha leva até ${fNum.format(limite)} linhas por arquivo, as mais novas. Esta lista tem ${fNum.format(total)}. Filtre por ação, tipo ou período e baixe em partes.</p>` : '';
+    return { total, total_sem_filtro: semFiltro ?? total, pagina: r.pagina, paginas: Math.max(1, Math.ceil(total / (r.por_pagina || 50))),
       linhas: r.linhas.map((l, i) => ({ ...l, id: `${l.quando}-${i}` })) };
   };
-  return Lista({
-    fonte, busca: false, medida: ['registro', 'registros'],
+  return Painel({ ctx, params, nome: 'Histórico', ajuda, medida: ['registro', 'registros'], fonte, antes: nota,
+    escolhas: [{ campo: 'acao', nome: 'Ação', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
+      { campo: 'alvo_tipo', nome: 'Tipo', opcoes: TIPOS }, { campo: 'periodo', nome: 'Período', opcoes: PERIODOS }, ...extras],
+    baixar: async (f) => { const linhas = await ler(paraBanco(f), total); gravarArquivo({ nome: 'historico', titulo: 'Histórico', colunas: COLUNAS, linhas, total: Math.max(total, linhas.length) }); },
     colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(dataBr(l.quando)) },
       // endereço (palavras com hífen) desce inteiro para a linha de baixo, em vez de quebrar no hífen
-      { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)).replace(/[a-z0-9]+(?:-[a-z0-9]+){2,}\.?/g, '<span class="inteiro">$&</span>') }],
-    filtros: [{ campo: 'acao', nome: 'Ação', todos: 'Todas', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
-      { campo: 'alvo_tipo', nome: 'Tipo', todos: 'Todos', opcoes: TIPOS },
-      { campo: 'periodo', nome: 'Período', todos: 'Todo o período', opcoes: PERIODOS }, ...extras],
-    rotuloFiltro: rotuloExtra,
-  });
+      { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)).replace(/[a-z0-9]+(?:-[a-z0-9]+){2,}\.?/g, '<span class="inteiro">$&</span>') }] });
 }
 
-export async function telaHistorico(alvo, ctx) {
-  const lista = ListaHistorico({ buscar: (f, p) => dados.historico_listar(ctx.acesso, f, p) });
-  const topo = html('<div class="secao-topo"><h1>Histórico</h1></div>');
-  topo.append(Ajuda('Histórico', AJUDAS.historico));
-  alvo.replaceChildren(topo, html(`<p class="t-abertura">${ctx.tipo === 'organizacao' ? 'Tudo o que a equipe da organização fez' : 'Tudo o que a equipe da candidatura fez'}, do mais novo ao mais antigo.</p>`), lista);
+export async function telaHistorico(alvo, ctx, params) {
+  alvo.replaceChildren(PainelHistorico({ ctx, params, ajuda: AJUDAS.historico, limite: LIMITE_HISTORICO,
+    buscar: (f, p) => dados.historico_listar(ctx.acesso, f, p), ler: async (f) => (await dados.planilha(ctx.acesso, 'historico', f)).linhas || [] }));
 }

@@ -17,7 +17,7 @@ export function PreviaConvite() {
     corpo.innerHTML = `<p class="chamou">${esc(quem)} te chamou</p>
       <div class="candidatura"><span class="nome-c">${esc(c.nome_urna || c.nome || '')}</span><span class="cargo">${esc(linhaCandidatura(c))}</span></div>
       ${org ? `<p class="organizacao">${esc(org)}</p>` : ''}${texto ? `<p class="apoio">${esc(texto)}</p>` : ''}
-      <p class="t-legenda">Pede nome, celular e cidade${campos.length ? `. Em "Mais sobre você": ${esc(campos.map((k) => NOMES_CAMPOS[k] || k).join(', '))}` : ''}.</p>`;
+      <p class="t-legenda">Pede nome, celular e cidade${campos.length ? `. Em "Mais sobre você": ${campos.map((k) => `<span class="palavra">${esc(NOMES_CAMPOS[k] || k)}</span>`).join(', ')}` : ''}.</p>`;
   };
   return el;
 }

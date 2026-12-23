@@ -1,86 +1,96 @@
 /* web/js/telas/gastos.js
    Gastos da candidatura (gasto_listar), só para perfil com financeiro. No alto, combinado, pago e a pagar:
-   cada total abre a lista que soma o total. Lista por pessoa e por tipo. Cada gasto abre na janela:
+   cada total abre a lista que soma o total. 2 visões: cada gasto e por pessoa. Cada gasto abre na janela:
    registrar pagamento, aprovar (quem registrou não aprova) e corrigir antes da aprovação. Reais no padrão brasileiro. */
 import dados from '../dados.js';
-import { esc, html, fReais, fDataCompleta } from '../util.js';
+import { esc, html, plural, fReais, fDataCompleta } from '../util.js';
 import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Numero } from '../componentes/numero.js';
-import { Ajuda } from '../componentes/ajuda.js';
-import { Estado } from '../componentes/estado.js';
+import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { CampoDinheiro } from '../campos/dinheiro.js';
 import { ligarCombo } from '../campos/combo.js';
 import { TIPOS_GASTO, FORMAS_PAGAMENTO, nomeDe } from '../referencias.js';
+import { baixadorLocal } from './baixar-lista.js';
+import { PLANILHAS } from './planilhas.js';
 import { AJUDAS } from './ajudas.js';
 
 const centavos = (n) => Math.round((n || 0) * 100) / 100;
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
-
 // linha do gasto pronta para a lista: o que falta pagar e a situação
 const linhaGasto = (g) => ({ ...g, nome: g.pessoa || 'Sem pessoa', a_pagar: g.saldo, situacao: g.aprovado_em ? 'aprovado' : 'a_aprovar', tipo: g.tipo_gasto });
 
-function listaGastos(linhas, { valor = null, aoAbrir, inicial = {} } = {}) {
+// gasto sem pessoa: "Sem pessoa" é texto simples e o gasto abre pelo tipo
+const COLUNAS = [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) => !!l.pessoa_id }, { campo: 'tipo_nome', nome: 'Tipo', abrir: (l) => !l.pessoa_id, formato: (l) => esc(l.tipo_nome || nomeDe(TIPOS_GASTO, l.tipo_gasto)) },
+  { campo: 'valor_combinado', nome: 'Combinado', num: true, formato: (l) => esc(fReais(l.valor_combinado)) },
+  { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) },
+  { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) },
+  { campo: 'situacao', nome: 'Situação', formato: (l) => esc(nomeDe(SITUACAO, l.situacao)) }];
+const tiposEm = (linhas) => TIPOS_GASTO.filter(([k]) => linhas.some((l) => l.tipo === k));
+
+// a lista de uma janela: os gastos que somam um total ou os de uma pessoa
+function listaGastos(linhas, { valor = null, aoAbrir }) {
   return Lista({
-    fonte: fonteLocal(valor ? linhas.map((l) => ({ ...l, valor: l[valor] })) : linhas), medida: ['gasto', 'gastos'], rotuloBusca: 'Buscar pela pessoa', inicial,
-    somaTexto: valor ? (n) => `${fReais(centavos(n))} no total` : null,
-    // gasto sem pessoa: "Sem pessoa" é texto simples e o gasto abre pelo tipo
-    colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) => !!l.pessoa_id }, { campo: 'tipo_nome', nome: 'Tipo', abrir: (l) => !l.pessoa_id, formato: (l) => esc(l.tipo_nome || nomeDe(TIPOS_GASTO, l.tipo_gasto)) },
-      { campo: 'valor_combinado', nome: 'Combinado', num: true, formato: (l) => esc(fReais(l.valor_combinado)) },
-      { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) },
-      { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) },
-      { campo: 'situacao', nome: 'Situação', formato: (l) => esc(nomeDe(SITUACAO, l.situacao)) }],
-    filtros: [{ campo: 'tipo', nome: 'Tipo', todos: 'Todos', opcoes: TIPOS_GASTO.filter(([k]) => linhas.some((l) => l.tipo === k)) },
-      { campo: 'situacao', nome: 'Situação', todos: 'Todas', opcoes: SITUACAO }],
+    fonte: fonteLocal(valor ? linhas.map((l) => ({ ...l, valor: l[valor] })) : linhas), medida: ['gasto', 'gastos'], rotuloBusca: 'Buscar pela pessoa',
+    somaTexto: valor ? (n) => `${fReais(centavos(n))} no total` : null, colunas: COLUNAS,
+    filtros: [{ campo: 'tipo', nome: 'Tipo', todos: 'Todos', opcoes: tiposEm(linhas) }, { campo: 'situacao', nome: 'Situação', todos: 'Todas', opcoes: SITUACAO }],
     aoAbrir,
   });
 }
 
-export async function telaGastos(alvo, ctx) {
+const PLANILHA_PESSOA = [{ campo: 'nome', nome: 'Quem recebe' }, { campo: 'gastos', nome: 'Gastos', tipo: 'numero' }, { campo: 'valor_combinado', nome: 'Combinado (R$)', tipo: 'reais' }, { campo: 'pago', nome: 'Pago (R$)', tipo: 'reais' }, { campo: 'a_pagar', nome: 'A pagar (R$)', tipo: 'reais' }];
+
+// o aviso vem depois de fechar a janela: dentro dela, sairia junto
+export async function telaGastos(alvo, ctx, params) {
   const r = await dados.gasto_listar(ctx.acesso);
   const gastos = r.gastos.map(linhaGasto);
-  const recarregar = () => telaGastos(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Gastos</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
+  const recarregar = () => telaGastos(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
   const abrir = (l, b) => janelaGasto({ ctx, gasto: l, origem: b, depois: recarregar });
-  const incluir = html('<button type="button" class="bt bt-topo" data-acao="incluir-gasto">Incluir gasto</button>');
-  incluir.addEventListener('click', () => janelaIncluir({ ctx, origem: incluir, depois: recarregar }));
-  const topo = html('<div class="secao-topo"><h1>Gastos</h1></div>');
-  topo.append(incluir);
-  if (!gastos.length) {
-    alvo.replaceChildren(topo, Estado.vazio({ titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' }));
-    return;
-  }
+  const abrirLista = (titulo, linhas, origem, valor = null) => abrirJanela({ titulo, conteudo: listaGastos(linhas, { valor, aoAbrir: abrir }), origem });
   // os 3 totais vêm do banco (totais); cada um abre a lista das linhas que somam o mesmo valor
   const totais = [['Combinado', 'valor_combinado', 'combinado', 'Tudo o que a campanha combinou pagar.'], ['Pago', 'pago', 'pago', 'Soma dos pagamentos registrados.'], ['A pagar', 'a_pagar', 'saldo', 'Combinado menos pago.']];
-  const grade = html('<div class="numeros"></div>');
-  for (const [rotulo, k, total, descricao] of totais) {
-    grade.append(Numero({ rotulo, valor: r.totais[total], medida: 'reais', formatar: fReais, descricao,
-      aoClicar: (b) => abrirJanela({ titulo: `${rotulo}: gastos que somam o total`, conteudo: listaGastos(gastos.filter((g) => g[k] > 0), { valor: k, aoAbrir: abrir }), origem: b }) }));
-  }
-  // por pessoa: o que cada pessoa tem a receber
-  const porPessoa = Object.values(gastos.reduce((a, g) => {
-    const k = g.pessoa_id || '-';
-    a[k] ??= { id: k, nome: g.pessoa || 'Sem pessoa', gastos: 0, valor_combinado: 0, pago: 0, a_pagar: 0 };
-    a[k].gastos++; a[k].valor_combinado = centavos(a[k].valor_combinado + g.valor_combinado); a[k].pago = centavos(a[k].pago + g.pago); a[k].a_pagar = centavos(a[k].a_pagar + g.a_pagar);
+  // por pessoa: o que cada pessoa tem a receber. Gasto sem pessoa não entra na contagem de pessoas
+  const semPessoa = gastos.filter((g) => !g.pessoa_id);
+  const porPessoa = Object.values(gastos.filter((g) => g.pessoa_id).reduce((a, g) => {
+    a[g.pessoa_id] ??= { id: g.pessoa_id, nome: g.pessoa, gastos: 0, valor_combinado: 0, pago: 0, a_pagar: 0 };
+    const p = a[g.pessoa_id];
+    p.gastos++;
+    for (const k of ['valor_combinado', 'pago', 'a_pagar']) p[k] = centavos(p[k] + g[k]);
     return a;
-  }, {}));
-  const pessoas = Lista({
-    fonte: fonteLocal(porPessoa.sort((a, b) => b.a_pagar - a.a_pagar)), medida: ['pessoa', 'pessoas'], rotuloBusca: 'Buscar pela pessoa',
-    // "Sem pessoa" é texto simples; a lista desses gastos abre pelo número de gastos
-    colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) => l.id !== '-' }, { campo: 'gastos', nome: 'Gastos', num: true, abrir: (l) => l.id === '-' },
-      { campo: 'valor_combinado', nome: 'Combinado', num: true, formato: (l) => esc(fReais(l.valor_combinado)) },
-      { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) }, { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) }],
-    aoAbrir: (l, b) => abrirJanela({ titulo: `Gastos de ${l.nome}`, conteudo: listaGastos(gastos.filter((g) => (g.pessoa_id || '-') === l.id), { aoAbrir: abrir }), origem: b }),
-  });
-  alvo.replaceChildren(topo, html('<p class="t-abertura">Quanto a campanha combinou, pagou e ainda vai pagar.</p>'),
-    secao('Totais', AJUDAS.gastosTotais, grade), secao('Gastos', AJUDAS.gastos, listaGastos(gastos, { aoAbrir: abrir })), secao('Por pessoa', AJUDAS.gastosPessoa, pessoas));
+  }, {})).sort((a, b) => b.a_pagar - a.a_pagar);
+
+  function desenhar(q) {
+    const pessoa = q.get('por') === 'pessoa';
+    const antes = html('<div class="secao"></div>');
+    if (gastos.length) {
+      const grade = html('<div class="numeros totais"></div>');
+      for (const [rotulo, k, total, descricao] of totais) grade.append(Numero({ rotulo, valor: r.totais[total], medida: 'reais', formatar: fReais, descricao, aoClicar: (b) => abrirLista(`${rotulo}: gastos que somam o total`, gastos.filter((g) => g[k] > 0), b, k) }));
+      antes.append(grade);
+    }
+    if (pessoa && semPessoa.length) {
+      const nota = html(`<p class="apoio" data-sem-pessoa>${esc(plural(semPessoa.length, 'gasto', 'gastos'))} sem pessoa, ${esc(fReais(centavos(semPessoa.reduce((s, g) => s + g.valor_combinado, 0))))} combinados, fora desta lista. </p>`);
+      nota.append(botaoAcao('Ver os gastos sem pessoa', '', (b) => abrirLista('Gastos sem pessoa', semPessoa, b), 'bt link'));
+      antes.append(nota);
+    }
+    const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', antes,
+      visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']],
+        aoEscolher: (v) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : {}); ctx.mudarEndereco?.(n); desenhar(n); alvo.querySelector(`[data-ver="${v}"]`)?.focus(); } } : null,
+      botoes: [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] };
+    alvo.replaceChildren(pessoa ? Painel({ ...comum, ajuda: AJUDAS.gastosPessoa, medida: ['pessoa', 'pessoas'], fixos: { por: 'pessoa' }, linhas: porPessoa,
+      baixar: baixadorLocal({ ctx, nome: 'gastos-por-pessoa', titulo: 'Gastos por pessoa', colunas: PLANILHA_PESSOA }),
+      colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true }, { campo: 'gastos', nome: 'Gastos', num: true },
+        { campo: 'valor_combinado', nome: 'Combinado', num: true, formato: (l) => esc(fReais(l.valor_combinado)) },
+        { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) }, { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) }],
+      aoAbrir: (l, b) => abrirLista(`Gastos de ${l.nome}`, gastos.filter((g) => g.pessoa_id === l.id), b),
+      vazio: { titulo: 'Nenhum gasto com pessoa', texto: 'Os gastos registrados não dizem quem recebe.' } })
+      : Painel({ ...comum, ajuda: AJUDAS.gastos, medida: ['gasto', 'gastos'], linhas: gastos,
+        toques: SITUACAO.map(([valor, n]) => ({ campo: 'situacao', valor, nome: n === 'Aprovado' ? 'Aprovados' : n })), escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: tiposEm(gastos) }],
+        baixar: baixadorLocal({ ctx, nome: 'gastos', titulo: 'Gastos', colunas: PLANILHAS.find((p) => p.qual === 'gastos').colunas, qual: 'gastos' }),
+        colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' } }));
+  }
+  desenhar(params);
 }
 
 /* ---------- campos ---------- */
@@ -163,7 +173,7 @@ function janelaPagamento({ ctx, gasto: g, origem, depois }) {
     if (v.erro) return valor.focar();
     if (v.valor > g.a_pagar + 0.001) { erro.textContent = `O pagamento passa do que falta pagar (${fReais(g.a_pagar)}).`; return valor.focar(); }
     ok.disabled = true;
-    try { await dados.pagamento_incluir(ctx.acesso, g.id, { data, valor: v.valor, forma: form.querySelector('#pg-forma').value }); avisar(`Pagamento de ${fReais(v.valor)} registrado.`); depois(); } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
+    try { await dados.pagamento_incluir(ctx.acesso, g.id, { data, valor: v.valor, forma: form.querySelector('#pg-forma').value }); depois(); avisar(`Pagamento de ${fReais(v.valor)} registrado.`); } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
 }
 
@@ -181,6 +191,6 @@ function janelaCorrigir({ ctx, gasto: g, origem, depois }) {
     const v = valor.ler();
     if (v.erro) return valor.focar();
     ok.disabled = true;
-    try { await dados.gasto_mudar(ctx.acesso, g.id, { tipo_gasto: form.querySelector('#cg-tipo').value, valor_combinado: v.valor }); avisar('Gasto corrigido.'); depois(); } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
+    try { await dados.gasto_mudar(ctx.acesso, g.id, { tipo_gasto: form.querySelector('#cg-tipo').value, valor_combinado: v.valor }); depois(); avisar('Gasto corrigido.'); } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
 }

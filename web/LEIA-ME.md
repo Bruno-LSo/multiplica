@@ -17,7 +17,8 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 - **Barra**: no topo, a partir de 900 px. Abaixo disso, fixa no rodapé.
 - **Hoje** (`#/hoje`): a rede e a meta, Fazer agora, todos os números de `inicio`, entradas por dia, quem entrou agora e as fontes que mais cresceram.
 - **Rede** (`#/rede?visao=`): 1 cabeçalho fixo e 3 visões, `lista`, `rede` (Quem trouxe quem) e `mapa`, com os mesmos filtros. Detalhe em "Tela Rede".
-- **Gestão** (`#/gestao`): 1 cartão por tela. Candidatura: Equipe, Gastos, Simular votos, Ajustes, Histórico e Planilhas. Organização: Acessos, Marca e Histórico. Plataforma: Acessos e Histórico. Cada tela tem "Voltar para Gestão". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
+- **Convites** (`#/convites`): 1 tela com o cabeçalho fixo. Detalhe em "Convites por dentro".
+- **Gestão** (`#/gestao`): 1 cartão por assunto, com 1 número ou 1 situação. Candidatura: Equipe, Perfis, Metas, Cenários, Aliados, Gastos, Planilhas, Histórico, Ajustes e Frente. Organização: Acessos, Perfis, Marca e Histórico. Plataforma: Administradores, Acessos e Histórico. Cada assunto tem endereço próprio e "Voltar para Gestão". Detalhe em "Gestão por dentro". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
 - **Conta**: o botão com o nome abre Minha conta, tema, Trocar de acesso e Sair.
 - **Busca** (`js/componentes/busca.js`): telas, visões, ações, pessoas e cidades. Pessoa só aparece para quem abre a Lista. Cidade vem da lista de municípios do filtro e abre a Rede com ele; a malha do mapa não é baixada. A ação abre a tela e aciona o botão com o `data-acao` dela.
 - **Endereços antigos**: `#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa` abrem o lugar novo, com os parâmetros. Na Rede, `visao=liderancas`, `visao=pedidos`, `visao=regioes`, `pessoa=` e `indicador=` viram o filtro ou a janela de hoje.
@@ -25,6 +26,37 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 ## Convite
 
 `js/convite.js` é 1 tela: quem chamou, nome, celular, cidade, autorizações e 1 botão. "Mais sobre você" fica recolhido e guarda como a pessoa quer aparecer, o CEP e os opcionais que a campanha ligou. A cidade vem da lista com busca; "Bom Jesus, PI" busca só no estado. Em 390x844 o botão fica à vista sem rolar, também com o maior texto que o banco aceita (140 caracteres).
+
+O link de candidatura não é convite de pessoa. A página mostra só o aviso: o endereço se cola em Gestão, Frente.
+
+## Convites por dentro
+
+`js/telas/convites.js` junta o seu link, os convites da campanha e os de equipe. Cada cartão mostra o link, o dono, as visitas, quantas pessoas entraram e as ações: WhatsApp, copiar, QR e pausar (com Desfazer). O número de pessoas abre a Rede com o filtro daquele convite. Criar convite abre 1 janela.
+
+- O banco não muda nome, dono nem prazo de um convite. A tela não oferece essa ação.
+- O link de equipe cadastra a pessoa na rede e não cria acesso. A tela diz isso e manda a Gestão, Equipe.
+
+## Gestão por dentro
+
+`js/componentes/cabecalho.js` (`Painel`) é o cabeçalho fixo de Convites e de cada assunto: contagem ("4 de 11 acessos"), busca, filtros com "x", Baixar planilha e a ação principal. O filtro vai no endereço. O miolo é a tabela da `Lista` ou cartões. `js/componentes/passos.js` divide o formulário longo em passos: perfil, cenário, ajustes, nova candidatura, Frente e Partido.
+
+| Assunto | Arquivo em `js/telas/` |
+|---|---|
+| Equipe, Perfis e Acessos | `equipe.js` |
+| Metas | `metas.js` |
+| Cenários | `simular.js` (endereço `#/simular`) |
+| Aliados | `aliados.js` |
+| Gastos | `gastos.js`, com as visões Cada gasto e Por pessoa |
+| Ajustes e Frente | `ajustes.js` |
+| Planilhas | `planilhas.js` |
+| Histórico | `historico.js` |
+| Marca e convite da organização | `organizacao.js` |
+| Organizações, Administradores, Acessos e Histórico da plataforma | `plataforma.js` |
+
+- **Perfil criado pela equipe**: o banco só responde Equipe, Perfis, Ajustes, Frente e Histórico ao Acesso total. Com outro perfil, o assunto não vira cartão. Uma nota diz o motivo e com quem falar.
+- **Baixar planilha** (`baixar-lista.js`): Equipe, Gastos e Histórico da candidatura saem do banco, com registro no Histórico. As outras saem da lista à vista, sem registro.
+- **Planilha do Histórico**: o banco para em 20.000 linhas. Se o filtro passa disso, a tela avisa e o nome do arquivo diz "cortado". A da plataforma vai até 2.000 linhas.
+- **Soma da plataforma**: a candidatura ligada a 2 organizações conta 1 vez.
 
 ## Tela Rede
 
@@ -78,7 +110,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. |
-| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha) e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
+| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha) e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
 | `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. |

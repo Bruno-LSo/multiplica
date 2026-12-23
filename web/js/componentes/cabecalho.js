@@ -1,0 +1,131 @@
+/* web/js/componentes/cabecalho.js
+   O cabeçalho fixo de Convites e dos assuntos de Gestão, igual ao da Rede: nome da tela, contagem ("4 de 11 acessos"),
+   busca, filtros de 1 toque e de escolha, com "x", Baixar planilha e a ação principal. Só o miolo rola.
+   Painel junta o cabeçalho com o miolo: a tabela da Lista (colunas) ou cartões (cartao).
+   toques: [{ campo, valor, nome }]. escolhas: [{ campo, nome, opcoes: [[valor, texto]] }]. Filtro ligado vai no endereço.
+   visoes: { nome, atual, opcoes: [[chave, nome]], aoEscolher(chave) }: 2 jeitos de ver o mesmo assunto. fixos: o que fica sempre no endereço.
+   baixar(filtros, linhas): monta a planilha com o que está à vista. linhas só vem na fonte local. */
+import { esc, html, fNum } from '../util.js';
+import { icone } from './icones.js';
+import { Ajuda } from './ajuda.js';
+import { Estado } from './estado.js';
+import { Lista, fonteLocal } from './lista.js';
+import { escolherNaLista } from './escolha-lista.js';
+import { avisar } from './aviso.js';
+
+// a faixa "Você está em" e o texto maior mudam a altura do topo do app: o cabeçalho gruda logo abaixo dele
+export function seguirTopo(el) {
+  const topo = document.querySelector('.topo-fixo');
+  if (topo) new ResizeObserver(([e], o) => { if (el.isConnected) el.style.setProperty('--topo-fixo', `${Math.round(e.contentRect.height)}px`); else o.disconnect(); }).observe(topo);
+}
+export const botaoAcao = (rotulo, acao, aoClicar, classe = 'bt') => {
+  const b = html(`<button type="button" class="${classe}"${acao ? ` data-acao="${acao}"` : ''}>${esc(rotulo)}</button>`);
+  b.addEventListener('click', () => aoClicar(b));
+  return b;
+};
+
+export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medida, busca = null, toques = [], escolhas = [], botoes = [], baixar = null,
+  linhas = null, fonte = null, colunas = null, aoAbrir = null, cartao = null, classe = '', vazio, antes = null, visoes = null, fixos = {} }) {
+  const local = !fonte;
+  const buscar = fonte || fonteLocal(linhas, cartao ? Infinity : 20);
+  const campos = [...new Set([...(busca ? ['texto'] : []), ...toques.map((t) => t.campo), ...escolhas.map((e) => e.campo)])];
+  const noEndereco = (c) => (c === 'texto' ? 'busca' : c);
+  let f = Object.fromEntries(campos.map((c) => [c, params.get(noEndereco(c))]).filter(([, v]) => v));
+
+  const topo = html(`<header class="rede-topo" aria-label="${esc(nome)}: contagem e filtros"><div class="rede-linha-1 sem-visoes"><h1><span class="nome-tela">${esc(nome)}</span><span class="so-leitor">: </span><span class="contagem" aria-live="polite"></span></h1>
+      ${busca ? `<label class="rede-busca">${icone('busca')}<span class="so-leitor">${esc(busca)}</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="${esc(busca)}"></label>` : ''}
+      <div class="rede-fim">${baixar ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
+    ${visoes ? `<div class="visoes" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <div class="rede-filtros" role="group" aria-label="Filtros"></div></header>`);
+  const $ = (s) => topo.querySelector(s);
+  const faixa = $('.rede-filtros'), campo = $('.rede-busca input'), fim = $('.rede-fim');
+  if (ajuda) fim.append(Ajuda(nome, ajuda));
+  // a ação principal fica ao lado da busca, com o nome inteiro também no celular
+  if (botoes.length) { const g = html('<div class="rede-acoes"></div>'); g.append(...botoes); fim.after(g); }
+  topo.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.ver !== visoes.atual) visoes.aoEscolher(b.dataset.ver); }));
+  if (!toques.length && !escolhas.length) faixa.remove();
+  if (campo) campo.value = f.texto || '';
+
+  const textoDe = (e, v) => (e.opcoes.find(([x]) => x === v) || [, v])[1];
+  function desenharFiltros() {
+    const foco = faixa.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+    const pecas = toques.map((t, i) => {
+      const ligado = f[t.campo] === t.valor;
+      return html(`<button type="button" class="toque" data-f="t${i}" data-toque="${esc(t.valor)}" aria-pressed="${ligado}">${esc(t.nome)}${ligado ? '<span class="x" aria-hidden="true">×</span>' : ''}</button>`);
+    });
+    for (const e of escolhas) {
+      const v = f[e.campo], texto = v ? `${e.nome}: ${textoDe(e, v)}` : e.nome;
+      pecas.push(html(`<span class="toque-duplo${v ? ' ligado' : ''}"><button type="button" class="toque" data-f="e-${e.campo}" data-escolha="${e.campo}" aria-pressed="${!!v}" aria-haspopup="dialog">${esc(texto)}</button>${v ? `<button type="button" class="tirar" data-f="x-${e.campo}" data-tirar="${e.campo}" aria-label="Tirar o filtro ${esc(texto)}"><span aria-hidden="true">×</span></button>` : ''}</span>`));
+    }
+    if (Object.keys(f).length) pecas.push(html('<button type="button" class="bt link" data-f="limpar" data-limpar>Limpar filtros</button>'));
+    faixa.replaceChildren(...pecas);
+    faixa.scrollLeft = 0;
+    if (foco) (faixa.querySelector(`[data-f="${foco}"]`) || faixa.querySelector(`[data-f="${foco.replace(/^x-/, 'e-')}"]`) || faixa.firstChild)?.focus();
+  }
+  function contar(r) {
+    const comFiltro = Object.keys(f).length > 0;
+    const base = comFiltro ? r.total_sem_filtro : r.total;
+    $('.contagem').innerHTML = `<span class="total" data-total="${r.total}">${fNum.format(r.total)}</span> <small data-base="${base}">${comFiltro ? `de ${fNum.format(base)} ` : ''}${esc(base === 1 ? medida[0] : medida[1])}</small>`;
+    const b = $('[data-baixar]');
+    if (b) b.disabled = !r.total;
+  }
+  function mudar(novo) {
+    f = Object.fromEntries(Object.entries(novo).filter(([, v]) => v));
+    const p = new URLSearchParams(fixos);
+    for (const [c, v] of Object.entries(f)) p.set(noEndereco(c), v);
+    ctx.mudarEndereco?.(p);
+    desenharFiltros();
+    miolo.filtrar(f);
+  }
+  const limpar = () => { if (campo) campo.value = ''; mudar({}); };
+  faixa.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if ('limpar' in b.dataset) { limpar(); return; }
+    if (b.dataset.tirar) { mudar({ ...f, [b.dataset.tirar]: '' }); return; }
+    if (b.dataset.escolha) {
+      const e = escolhas.find((x) => x.campo === b.dataset.escolha);
+      const v = await escolherNaLista({ titulo: `Filtrar por ${e.nome.toLowerCase()}`, rotulo: e.nome, atual: f[e.campo], origem: b, pedir: async () => e.opcoes, vazio: 'Nada para escolher aqui.' });
+      if (v && v !== f[e.campo]) mudar({ ...f, [e.campo]: v });
+      return;
+    }
+    const t = toques[+b.dataset.f.slice(1)];
+    mudar({ ...f, [t.campo]: f[t.campo] === t.valor ? '' : t.valor });
+  });
+  let relogio;
+  const procurar = () => { clearTimeout(relogio); const texto = campo.value.trim(); if (texto !== (f.texto || '')) mudar({ ...f, texto }); };
+  campo?.addEventListener('input', () => { clearTimeout(relogio); relogio = setTimeout(procurar, 250); });
+  campo?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); procurar(); } });
+  $('[data-baixar]')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try { await baixar(f, local ? (await fonteLocal(linhas, Infinity)(f, 1)).linhas : null); } catch (ex) { avisar(`Não foi possível baixar. ${ex.message}`); } finally { b.disabled = false; }
+  });
+
+  // o miolo: cartões ou tabela
+  let miolo;
+  if (cartao) {
+    miolo = html(`<div class="${classe || 'links'}"></div>`);
+    miolo.filtrar = async (filtros) => {
+      const r = await buscar(filtros, 1);
+      contar(r);
+      miolo.classList.toggle('sem-linhas', !r.linhas.length);
+      miolo.replaceChildren(...(r.linhas.length ? r.linhas.map(cartao) : [linhas.length
+        ? Estado.vazio({ titulo: 'Nenhum resultado com estes filtros', texto: 'Tire um filtro ou limpe todos para ver a lista inteira.', acao: { rotulo: 'Limpar filtros', aoClicar: limpar } })
+        : Estado.vazio(vazio)]));
+    };
+    miolo.filtrar(f);
+  } else if (local && !linhas.length) {
+    contar({ total: 0, total_sem_filtro: 0 });
+    miolo = Estado.vazio(vazio);
+    miolo.filtrar = () => {};
+  } else {
+    miolo = Lista({ fonte: buscar, colunas, medida, aoAbrir, topo: false, inicial: f, aoCarregar: contar, aoLimpar: limpar, aoFalhar: () => { $('.contagem').innerHTML = '<small>A contagem não carregou.</small>'; } });
+  }
+  desenharFiltros();
+  const raiz = html('<div class="rede painel"></div>');
+  raiz.append(topo, ...(antes ? [antes] : []), miolo);
+  seguirTopo(raiz);
+  raiz.recarregar = () => miolo.recarregar?.();
+  return raiz;
+}

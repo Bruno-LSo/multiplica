@@ -1,122 +1,97 @@
 /* web/js/telas/convites.js
-   Convites da candidatura (Acesso total e Liderança), com link_listar:
-   Seu link (copiar, WhatsApp, QR); links nomeados com endereço próprio (slug_livre enquanto digita, link_criar);
-   links de equipe com perfil (só Acesso total); visitas e cadastros de cada link, com a conta de cada dia.
-   O número de cadastros abre as pessoas que entraram pelo link; cada dia abre as que entraram naquele dia.
-   Desativar espera o aviso: "Desfazer" cancela. Link desativado e ainda no prazo tem "Reativar" (link_reativar). */
+   Convites da candidatura (Acesso total e Liderança), com link_listar: 1 lista de cartões com o cabeçalho fixo
+   (contagem, busca, Ativos, Pausados, tipo e Criar convite). Cada cartão: o link, o dono, as visitas, quem entrou e as ações.
+   O número de quem entrou abre a Rede com o filtro do link. Cada dia abre as pessoas daquele dia.
+   Pausar (link_desativar) espera o aviso: "Desfazer" cancela. Convite pausado e no prazo volta com "Reativar" (link_reativar).
+   O convite de equipe cria só o cadastro na rede: o acesso ao app nasce em Gestão, Equipe. A tela diz isso. */
 import dados from '../dados.js';
 import { esc, html, fNum, fDia, plural, linkHtml } from '../util.js';
-import { Ajuda } from '../componentes/ajuda.js';
-import { Estado } from '../componentes/estado.js';
+import { Painel, botaoAcao } from '../componentes/cabecalho.js';
+import { acoesDoLink } from '../componentes/acoes-link.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { normSlug, slugDoNome } from '../regras.js';
 import { abrirListaPessoas } from './abrir-lista.js';
-import { cartaoLink, urlDoLink } from './inicio.js';
+import { urlDoLink } from './inicio.js';
 import { AJUDAS } from './ajudas.js';
 
 const fData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const SITUACAO = { ativo: 'Ativo', vencido: 'Vencido', pausado: 'Pausado' };
+const TIPO = { pessoal: 'Pessoal', nomeado: 'Nomeado', equipe: 'De equipe' };
+const situacaoDe = (l) => (!l.ativo ? 'pausado' : l.vencido ?? (!!l.validade && new Date(l.validade) < new Date()) ? 'vencido' : 'ativo');
 
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
-
-export async function telaConvites(alvo, ctx) {
+export async function telaConvites(alvo, ctx, params) {
   const links = await dados.link_listar(ctx.acesso);
-  const recarregar = () => telaConvites(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Convites</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
-  const partes = [html('<h1>Convites</h1>')];
-
-  // seu link: o link pessoal; no Acesso total sem link pessoal, o link da campanha
-  const pessoal = links.find((l) => l.tipo === 'pessoal' && l.ativo);
-  const daCampanha = links.find((l) => l.tipo === 'nomeado' && !l.dono && l.ativo);
-  const meu = pessoal || daCampanha;
-  if (meu) partes.push(secao(pessoal ? 'Seu link' : 'Link da campanha', AJUDAS.seuLink, cartaoLink(meu.slug)));
-
-  const criar = html('<button type="button" class="bt bt-topo" data-acao="criar-link">Criar link</button>');
-  criar.addEventListener('click', () => janelaCriar({ ctx, origem: criar, depois: recarregar }));
-  const nomeados = links.filter((l) => l.tipo === 'nomeado' && l !== meu);
-  const equipe = links.filter((l) => l.tipo === 'equipe');
-  partes.push(secao('Links nomeados', AJUDAS.links, criar, grupo(nomeados.filter((l) => l.ativo), ctx, recarregar, 'Nenhum link nomeado ainda. Crie um para um evento, um lugar ou uma pessoa.')));
-  if (ctx.tipo === 'total') partes.push(secao('Links de equipe', AJUDAS.equipeLinks, grupo(equipe.filter((l) => l.ativo), ctx, recarregar, 'Nenhum link de equipe ainda. Crie um em Criar link e escolha o tipo Equipe.')));
-  const parados = [...nomeados, ...equipe].filter((l) => !l.ativo);
-  if (parados.length) {
-    const d = html(`<details class="desativados"><summary>Links desativados: ${fNum.format(parados.length)}</summary></details>`);
-    d.append(grupo(parados, ctx, recarregar, ''));
-    partes.push(d);
-  }
-  alvo.replaceChildren(...partes);
-}
-
-function grupo(links, ctx, recarregar, vazio) {
-  if (!links.length) return html(`<p class="apoio">${esc(vazio)}</p>`);
-  const g = html('<div class="links"></div>');
-  for (const l of links) g.append(cartaoDoLink(l, ctx, recarregar));
-  return g;
+  const recarregar = () => telaConvites(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  // o link próprio vem primeiro: o pessoal; no Acesso total sem link pessoal, o da campanha
+  const meu = links.find((l) => l.tipo === 'pessoal' && l.ativo) || links.find((l) => l.tipo === 'nomeado' && !l.dono && l.ativo);
+  const ordem = ['ativo', 'vencido', 'pausado'];
+  const linhas = links.map((l) => ({ ...l, id: l.slug, situacao: situacaoDe(l), meu: l === meu, nome: [l.rotulo, l.slug, l.dono_nome].filter(Boolean).join(' ') }))
+    .sort((a, b) => b.meu - a.meu || ordem.indexOf(a.situacao) - ordem.indexOf(b.situacao));
+  const tipos = Object.keys(TIPO).filter((t) => links.some((l) => l.tipo === t));
+  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.links, medida: ['convite', 'convites'], busca: 'Buscar por nome, endereço ou dono', linhas,
+    toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' },
+      ...(linhas.some((l) => l.situacao === 'vencido') ? [{ campo: 'situacao', valor: 'vencido', nome: 'Vencidos' }] : []),
+      ...(tipos.length > 1 ? tipos.map((t) => ({ campo: 'tipo', valor: t, nome: t === 'nomeado' ? 'Nomeados' : TIPO[t] })) : [])],
+    botoes: [botaoAcao('Criar convite', 'criar-link', (b) => janelaCriar({ ctx, origem: b, depois: recarregar }))],
+    cartao: (l) => cartaoDoLink(l, ctx, recarregar),
+    vazio: { titulo: 'Nenhum convite ainda', texto: 'Crie um para um evento, um lugar ou uma pessoa.' } }));
 }
 
 function cartaoDoLink(l, ctx, recarregar) {
-  const vencido = l.vencido ?? (!!l.validade && new Date(l.validade) < new Date());
-  const detalhes = [
-    l.dono_nome ? `Dono: ${l.dono_nome}` : (l.tipo === 'nomeado' ? 'Dono: a campanha' : ''),
-    l.perfil ? `Perfil: ${l.perfil}` : '',
-    l.validade ? `Vale até ${fData.format(new Date(l.validade))}` : 'Sem prazo',
-    l.ativo ? '' : (vencido ? 'Vencido' : 'Desativado'),
-  ].filter(Boolean).join('. ');
-  const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}"><div class="cab"><b>${esc(l.rotulo || l.slug)}</b><span class="link-endereco">${linkHtml(urlDoLink(l.slug))}</span><span class="apoio">${esc(detalhes)}.</span></div>
-    <dl class="mini-numeros"><div><dt>Visitas</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div><div><dt>Cadastros</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" aria-label="Ver ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum.format(l.cadastros)}</button>` : '0'}</dd></div></dl></article>`);
-  c.querySelector('.num-bt')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { link: l.slug }, titulo: `Cadastros pelo link ${l.slug}`, origem: e.currentTarget }));
-  const dias = (l.dias || []).filter((d) => d.visitas || d.cadastros);
-  if (dias.length) {
-    const det = html(`<details class="dias-link"><summary>Ver por dia</summary><table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Cadastros</th></tr></thead>
-      <tbody>${[...dias].reverse().map((d) => `<tr><td data-rotulo="Dia">${esc(fDia(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum.format(d.visitas)}</td><td class="num" data-rotulo="Cadastros">${d.cadastros ? `<button type="button" class="bt link num-bt" data-dia="${esc(d.dia)}" aria-label="Ver ${esc(plural(d.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)} em ${esc(fDia(d.dia))}">${fNum.format(d.cadastros)}</button>` : '0'}</td></tr>`).join('')}</tbody></table></details>`);
-    // cada dia abre as pessoas que entraram pelo link naquele dia
-    det.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => abrirListaPessoas({ ctx, filtro: { link: l.slug, entrada_de: b.dataset.dia, entrada_ate: b.dataset.dia },
-      titulo: `Cadastros pelo link ${l.slug} em ${fDia(b.dataset.dia)}`, origem: b })));
-    c.append(det);
-  }
-  if (l.ativo) {
-    const b = html('<button type="button" class="bt sec">Desativar</button>');
-    b.addEventListener('click', () => {
+  const parado = l.situacao !== 'ativo';
+  const detalhes = [l.dono_nome ? `Dono: ${l.dono_nome}` : l.tipo === 'equipe' ? '' : 'Dono: a campanha', l.perfil ? `Perfil escolhido: ${l.perfil}` : '',
+    l.validade ? `Vale até ${fData.format(new Date(l.validade))}` : 'Sem prazo'].filter(Boolean).join('. ');
+  const nome = l.meu ? (l.tipo === 'pessoal' ? 'Seu link' : 'Link da campanha') : l.rotulo || l.slug;
+  const c = html(`<article class="cartao link-cartao${parado ? ' parado' : ''}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(nome)}</b><span class="situacao ${l.situacao}">${SITUACAO[l.situacao]}</span><span class="link-endereco">${linkHtml(urlDoLink(l.slug))}</span><span class="apoio">${esc(TIPO[l.tipo] || l.tipo)}. ${esc(detalhes)}.${l.tipo === 'equipe' ? ' Quem entra vira pessoa da rede, sem acesso ao app.' : ''}</span></div>
+    <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div><div><dt>Pessoas que entraram</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" data-entraram aria-label="Ver na Rede ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum.format(l.cadastros)}</button>` : '0'}</dd></div></dl><div class="acoes"></div></article>`);
+  c.querySelector('[data-entraram]')?.addEventListener('click', (e) => {
+    // a Rede aceita o filtro do link; o perfil sem a Lista vê as mesmas pessoas na janela
+    if (ctx.casca.visoes.some((v) => v.chave === 'lista')) location.hash = `#/rede?visao=lista&link=${encodeURIComponent(l.slug)}`;
+    else abrirListaPessoas({ ctx, filtro: { link: l.slug }, titulo: `Entraram pelo link ${l.slug}`, origem: e.currentTarget });
+  });
+  const acoes = c.querySelector('.acoes');
+  if (!parado) acoes.append(...acoesDoLink(urlDoLink(l.slug), { mensagem: 'Entre na rede pelo meu link:', tituloQr: `QR de ${nome}` }));
+  const erro = (e) => avisar(`Não foi possível gravar. ${e.message}`);
+  // o link próprio e o da campanha não pausam: são a entrada principal da rede
+  if (l.ativo && !l.meu) {
+    const b = botaoAcao('Pausar', '', () => {
+      const soltar = () => { c.classList.remove('saindo'); b.disabled = false; };
       c.classList.add('saindo');
       b.disabled = true;
-      avisar(`Link ${l.slug} desativado.`, {
-        aoConfirmar: () => dados.link_desativar(ctx.acesso, l.slug).then(recarregar).catch((e) => { c.classList.remove('saindo'); b.disabled = false; avisar(`Não foi possível gravar. ${e.message}`); }),
-        aoDesfazer: () => { c.classList.remove('saindo'); b.disabled = false; },
-      });
-    });
-    const acoes = html('<div class="acoes"></div>');
+      avisar(`Convite ${l.slug} pausado.`, { aoConfirmar: () => dados.link_desativar(ctx.acesso, l.slug).then(recarregar).catch((e) => { soltar(); erro(e); }), aoDesfazer: soltar });
+    }, 'bt sec');
     acoes.append(b);
-    c.append(acoes);
-  } else if (!vencido) {
-    // link vencido não volta a valer; o resto reativa
-    const b = html('<button type="button" class="bt sec">Reativar</button>');
-    b.addEventListener('click', async () => {
+  } else if (!l.ativo && !l.vencido) { // convite vencido não volta a valer
+    acoes.append(botaoAcao('Reativar', '', async (b) => {
       b.disabled = true;
-      try { await dados.link_reativar(ctx.acesso, l.slug); avisar(`Link ${l.slug} reativado.`); recarregar(); } catch (e) { b.disabled = false; avisar(`Não foi possível gravar. ${e.message}`); }
-    });
-    const acoes = html('<div class="acoes"></div>');
-    acoes.append(b);
-    c.append(acoes);
+      try { await dados.link_reativar(ctx.acesso, l.slug); avisar(`Convite ${l.slug} reativado.`); recarregar(); } catch (e) { b.disabled = false; erro(e); }
+    }, 'bt sec'));
+  }
+  const dias = (l.dias || []).filter((d) => d.visitas || d.cadastros);
+  if (dias.length) {
+    const det = html(`<details class="dias-link"><summary>Ver os últimos 30 dias</summary><table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Entraram</th></tr></thead>
+      <tbody>${[...dias].reverse().map((d) => `<tr><td data-rotulo="Dia">${esc(fDia(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum.format(d.visitas)}</td><td class="num" data-rotulo="Entraram">${d.cadastros ? `<button type="button" class="bt link num-bt" data-dia="${esc(d.dia)}" aria-label="Ver ${esc(plural(d.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)} em ${esc(fDia(d.dia))}">${fNum.format(d.cadastros)}</button>` : '0'}</td></tr>`).join('')}</tbody></table></details>`);
+    det.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => abrirListaPessoas({ ctx, filtro: { link: l.slug, entrada_de: b.dataset.dia, entrada_ate: b.dataset.dia },
+      titulo: `Entraram pelo link ${l.slug} em ${fDia(b.dataset.dia)}`, origem: b })));
+    c.append(det);
   }
   return c;
 }
 
-/* ---------- Criar link ---------- */
+/* ---------- Criar convite ---------- */
 function janelaCriar({ ctx, origem, depois }) {
   const total = ctx.tipo === 'total';
   const form = html(`<form class="secao form-link" novalidate>
-    ${total ? `<fieldset class="campo"><legend>Tipo de link</legend><div class="acoes"><label class="caixa"><input type="radio" name="tipo" value="nomeado" checked><span>Nomeado: para um evento, lugar ou pessoa</span></label>
-      <label class="caixa"><input type="radio" name="tipo" value="equipe"><span>Equipe: dá acesso ao app com um perfil</span></label></div></fieldset>` : ''}
-    <div class="campo"><label for="lk-rotulo">Nome do link</label><input id="lk-rotulo" maxlength="60" autocomplete="off" placeholder="Festa do bairro"></div>
+    ${total ? `<fieldset class="campo"><legend>Tipo de convite</legend><div class="acoes"><label class="caixa"><input type="radio" name="tipo" value="nomeado" checked><span>Nomeado: para um evento, um lugar ou uma pessoa</span></label>
+      <label class="caixa"><input type="radio" name="tipo" value="equipe"><span>De equipe: cadastra na rede quem vai trabalhar na campanha</span></label></div></fieldset>` : ''}
+    <div class="campo"><label for="lk-rotulo">Nome do convite</label><input id="lk-rotulo" maxlength="60" autocomplete="off" placeholder="Festa do bairro"></div>
     <div class="campo"><label for="lk-slug">Endereço</label><p class="dica" id="lk-slug-d">Letras sem acento, números e hífen.</p><input id="lk-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="lk-slug-d lk-slug-r"><p class="retorno" id="lk-slug-r" aria-live="polite"></p></div>
-    <div class="campo" data-perfil hidden><label for="lk-perfil">Perfil de quem entra</label><select id="lk-perfil"></select></div>
-    ${total ? `<div class="campo" data-dono><label for="lk-dono">Dono do link <span class="opc">(opcional)</span></label><p class="dica" id="lk-dono-d">Quem entra pelo link fica na rede do dono. Sem dono, fica na rede da campanha.</p><input id="lk-dono" type="search" autocomplete="off" aria-describedby="lk-dono-d" placeholder="Busque pelo nome"><ul class="linhas-simples lk-donos" aria-live="polite"></ul><p class="retorno" id="lk-dono-r"></p></div>` : ''}
+    <div class="campo" data-perfil hidden><label for="lk-perfil">Perfil escolhido</label><p class="dica" id="lk-perfil-d">O convite não dá acesso ao app. Quem entra vira pessoa da rede. Para dar o acesso, inclua a pessoa em Gestão, Equipe, com este perfil.</p><select id="lk-perfil" aria-describedby="lk-perfil-d"></select></div>
+    ${total ? `<div class="campo" data-dono><label for="lk-dono">Dono do convite <span class="opc">(opcional)</span></label><p class="dica" id="lk-dono-d">Quem entra pelo link fica na rede do dono. Sem dono, fica na rede da campanha.</p><input id="lk-dono" type="search" autocomplete="off" aria-describedby="lk-dono-d" placeholder="Busque pelo nome"><ul class="linhas-simples lk-donos" aria-live="polite"></ul><p class="retorno" id="lk-dono-r"></p></div>` : ''}
     <div class="campo"><label for="lk-validade">Vale até <span class="opc">(opcional)</span></label><input id="lk-validade" type="date"></div>
-    <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Criar link</button></form>`);
-  const j = abrirJanela({ titulo: 'Criar link', conteudo: form, origem });
+    <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Criar convite</button></form>`);
+  const j = abrirJanela({ titulo: 'Criar convite', conteudo: form, origem });
   const rotulo = form.querySelector('#lk-rotulo');
   const slug = form.querySelector('#lk-slug');
   const retornoSlug = form.querySelector('#lk-slug-r');
@@ -208,19 +183,19 @@ function janelaCriar({ ctx, origem, depois }) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     erro.textContent = '';
-    if (rotulo.value.trim().length < 2) { erro.textContent = 'Digite o nome do link.'; return rotulo.focus(); }
+    if (rotulo.value.trim().length < 2) { erro.textContent = 'Digite o nome do convite.'; return rotulo.focus(); }
     clearTimeout(espera);
     await conferirSlug();
     if (!estado.livre) { erro.textContent = 'Escolha um endereço livre.'; return slug.focus(); }
     const tipo = form.querySelector('[name="tipo"]:checked')?.value || 'nomeado';
     const perfil = tipo === 'equipe' ? form.querySelector('#lk-perfil').value || null : null;
-    if (tipo === 'equipe' && !perfil) { erro.textContent = 'Escolha o perfil de quem entra.'; return; }
+    if (tipo === 'equipe' && !perfil) { erro.textContent = 'Escolha o perfil.'; return; }
     const dia = form.querySelector('#lk-validade').value;
     ok.disabled = true;
     try {
       await dados.link_criar(ctx.acesso, estado.slug, tipo, rotulo.value.trim(), tipo === 'nomeado' ? dono : null, perfil, dia ? `${dia}T23:59:59-03:00` : null);
       j.fechar();
-      avisar(`Link ${estado.slug} criado.`);
+      avisar(`Convite ${estado.slug} criado.`);
       depois();
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });

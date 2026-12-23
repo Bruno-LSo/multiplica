@@ -8,6 +8,7 @@ import dados from '../dados.js';
 import { esc, html, fNum, plural, anunciar } from '../util.js';
 import { icone } from '../componentes/icones.js';
 import { Ajuda } from '../componentes/ajuda.js';
+import { seguirTopo } from '../componentes/cabecalho.js';
 import { Estado } from '../componentes/estado.js';
 import { avisar } from '../componentes/aviso.js';
 import { escolherNaLista } from '../componentes/escolha-lista.js';
@@ -53,9 +54,7 @@ export async function telaRede(alvo, ctx, params) {
   const $ = (s) => topo.querySelector(s);
   const campoBusca = $('.rede-busca input'), faixa = $('.rede-filtros');
   $('[data-toque="minha"]')?.toggleAttribute('hidden', !lider);
-  // a faixa "Você está em" e o texto maior mudam a altura do topo do app
-  const doApp = document.querySelector('.topo-fixo');
-  if (doApp) new ResizeObserver(([e], o) => { if (rede.isConnected) rede.style.setProperty('--topo-fixo', `${Math.round(e.contentRect.height)}px`); else o.disconnect(); }).observe(doApp);
+  seguirTopo(rede);
 
   const ajuda = () => {
     const [t, a] = st.pedidos ? ['Pedidos de exclusão', AJUDAS.pedidos] : st.visao === 'rede' ? ['Quem trouxe quem', AJUDAS.quemTrouxe] : st.visao === 'mapa' ? ['Mapa', AJUDAS.mapa]

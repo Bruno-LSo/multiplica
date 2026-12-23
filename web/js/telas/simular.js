@@ -1,23 +1,24 @@
 /* web/js/telas/simular.js
-   Simular votos (migração 1703): cenario_listar, cenario_gravar, cenario_tirar, cenario_calcular e aliado_*.
+   Cenários (Simular votos, migração 1703): cenario_listar, cenario_gravar, cenario_tirar e cenario_calcular. Aliados: aliados.js.
    O banco guarda as entradas e faz a conta. Quatro tipos de cenário: quociente eleitoral, alianças, dobradinha
    e meta de votos. Os votos das listas, do parceiro e da referência são digitados: o banco não tem esses números.
    Cada número grande diz a medida e a base. O que não foi informado aparece como "-".
    Comparar: 2 cenários lado a lado na tela larga e um embaixo do outro na estreita. */
 import dados from '../dados.js';
 import { esc, html, fNum } from '../util.js';
-import { Ajuda } from '../componentes/ajuda.js';
+import { Painel, botaoAcao } from '../componentes/cabecalho.js';
+import { Passos } from '../componentes/passos.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
-import { ligarCombo } from '../campos/combo.js';
 import { mascaraInteiro, lerInteiro, digitos } from '../regras.js';
+import { baixadorLocal } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
 
 export const TIPOS = [['quociente', 'Quociente eleitoral'], ['aliancas', 'Alianças'], ['dobradinha', 'Dobradinha'], ['meta', 'Meta de votos']];
 export const FORCAS = [['forte', 'Forte'], ['media', 'Média'], ['fraca', 'Fraca']];
 export const RELACOES = [['mesmo_partido', 'Mesmo partido'], ['federacao', 'Federação'], ['outro_partido', 'Outro partido'], ['sem_partido', 'Sem partido']];
-const nomeDe = (lista, k) => (lista.find(([x]) => x === k) || [])[1] || k;
+export const nomeDe = (lista, k) => (lista.find(([x]) => x === k) || [])[1] || k;
 const vazio = (v) => v === null || v === undefined || Number.isNaN(v);
 const n = (v) => (vazio(v) ? '-' : fNum.format(v));
 const f1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -25,13 +26,6 @@ const f2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFra
 const pct = (v) => (vazio(v) ? '-' : `${f1.format(v)}%`);
 // número com vírgula decimal: "0,5" vira 0.5 e "1.000" vira 1000
 export const lerDecimal = (s) => { const t = String(s ?? '').trim(); if (!t) return null; const v = Number(t.replace(/\./g, '').replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
-
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
 
 // os números grandes de cada tipo: rótulo, valor já escrito, medida e a base
 export function linhasResultado(r) {
@@ -113,69 +107,58 @@ function cartaoResultado(c, r) {
   return el;
 }
 
-export async function telaSimular(alvo, ctx) {
-  const [cenarios, aliados] = await Promise.all([dados.cenario_listar(ctx.acesso), dados.aliado_listar(ctx.acesso)]);
-  const recarregar = () => telaSimular(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Simular votos</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
-  const novo = html('<button type="button" class="bt bt-topo" data-acao="novo-cenario">Novo cenário</button>');
-  novo.addEventListener('click', () => janelaCenario({ ctx, origem: novo, depois: recarregar }));
-  const topo = html('<div class="secao-topo"><h1>Simular votos</h1></div>');
-  topo.append(novo);
-  const partes = [topo, html('<p class="t-abertura">Contas de votos por cenário. Os votos das listas e da referência são digitados por você.</p>')];
-
-  if (!cenarios.length) partes.push(Estado.vazio({ titulo: 'Nenhum cenário ainda', texto: 'Crie um cenário de quociente, alianças, dobradinha ou meta para ver a conta.' }));
-  else {
-    // comparar 2 cenários: os 2 primeiros já chegam escolhidos
-    const escolha = html('<div class="filtros comparar"><div class="campo"><label for="cn-a">Cenário 1</label><select id="cn-a"></select></div><div class="campo"><label for="cn-b">Cenário 2</label><select id="cn-b"><option value="">Nenhum</option></select></div></div>');
-    const opcoes = cenarios.map((c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
-    escolha.querySelector('#cn-a').innerHTML = opcoes;
-    escolha.querySelector('#cn-b').insertAdjacentHTML('beforeend', opcoes);
-    if (cenarios[1]) escolha.querySelector('#cn-b').value = cenarios[1].id;
-    const lado = html('<div class="lado-a-lado" aria-live="polite"></div>');
-    const desenhar = async () => {
-      const ids = [escolha.querySelector('#cn-a').value, escolha.querySelector('#cn-b').value].filter(Boolean);
-      lado.replaceChildren(Estado.carregando('cartoes'));
-      try {
-        const cs = ids.map((id) => cenarios.find((c) => c.id === id));
-        const rs = await Promise.all(cs.map((c) => dados.cenario_calcular(ctx.acesso, { cenario: c.id })));
-        lado.replaceChildren(...cs.map((c, i) => {
-          const card = cartaoResultado(c, rs[i]);
-          const acoes = html('<div class="acoes"><button type="button" class="bt sec" data-mudar>Mudar cenário</button><button type="button" class="bt sec" data-tirar>Tirar cenário</button></div>');
-          acoes.querySelector('[data-mudar]').addEventListener('click', (e) => janelaCenario({ ctx, cenario: c, origem: e.currentTarget, depois: recarregar }));
-          acoes.querySelector('[data-tirar]').addEventListener('click', () => {
-            card.classList.add('saindo');
-            avisar(`Cenário ${c.nome} tirado.`, { aoConfirmar: () => dados.cenario_tirar(ctx.acesso, c.id).then(recarregar).catch((ex) => { card.classList.remove('saindo'); avisar(`Não foi possível gravar. ${ex.message}`); }),
-              aoDesfazer: () => card.classList.remove('saindo') });
-          });
-          card.append(acoes);
-          return card;
-        }));
-      } catch (ex) { lado.replaceChildren(Estado.erro({ texto: ex.message, tentar: desenhar })); }
-    };
-    escolha.addEventListener('change', desenhar);
-    partes.push(secao('Cenários', AJUDAS.cenarios, escolha, lado));
-    desenhar();
+// quantos cenários entram na comparação
+const LIMITE = 2;
+export async function telaSimular(alvo, ctx, params) {
+  const cenarios = await dados.cenario_listar(ctx.acesso);
+  const recarregar = () => telaSimular(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  // comparar: os 2 primeiros já chegam escolhidos; marcar outro tira o mais antigo da comparação
+  let marcados = cenarios.slice(0, LIMITE).map((c) => c.id);
+  const lado = html('<div class="lado-a-lado" aria-live="polite"></div>');
+  let vez = 0;
+  const comparar = async () => {
+    const meu = ++vez;
+    painel.querySelectorAll('[data-comparar]').forEach((x) => { x.checked = marcados.includes(x.value); });
+    if (!marcados.length) { lado.replaceChildren(Estado.vazio({ selo: 'Comparação', titulo: 'Nenhum cenário na comparação', texto: 'Marque 1 ou 2 cenários na lista para ver a conta.' })); return; }
+    lado.replaceChildren(Estado.carregando('cartoes'));
+    try {
+      const cs = marcados.map((id) => cenarios.find((c) => c.id === id));
+      const rs = await Promise.all(cs.map((c) => dados.cenario_calcular(ctx.acesso, { cenario: c.id })));
+      if (meu === vez) lado.replaceChildren(...cs.map((c, i) => cartaoResultado(c, rs[i])));
+    } catch (ex) { if (meu === vez) lado.replaceChildren(Estado.erro({ texto: ex.message, tentar: comparar })); }
+  };
+  const painel = Painel({ ctx, params, nome: 'Cenários', ajuda: AJUDAS.cenarios, medida: ['cenário', 'cenários'], busca: 'Buscar pelo nome', classe: 'cenarios',
+    linhas: cenarios, escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: TIPOS }],
+    botoes: [botaoAcao('Novo cenário', 'novo-cenario', (b) => janelaCenario({ ctx, origem: b, depois: recarregar }))],
+    baixar: baixadorLocal({ ctx, nome: 'cenarios', titulo: 'Cenários', colunas: [{ campo: 'nome', nome: 'Cenário' }, { nome: 'Tipo', valor: (c) => nomeDe(TIPOS, c.tipo) }, { campo: 'criado_em', nome: 'Criado em', tipo: 'data' }, { campo: 'mudado_em', nome: 'Mudado em', tipo: 'data' }] }),
+    cartao: (c) => {
+      const el = html(`<article class="cartao cenario-item"><label class="caixa"><input type="checkbox" data-comparar value="${esc(c.id)}" ${marcados.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.nome)}</b><span class="apoio">${esc(nomeDe(TIPOS, c.tipo))}</span></span></label><div class="acoes"></div></article>`);
+      el.querySelector('input').addEventListener('change', (e) => {
+        marcados = e.target.checked ? [...marcados, c.id].slice(-LIMITE) : marcados.filter((id) => id !== c.id);
+        comparar();
+      });
+      el.querySelector('.acoes').append(
+        botaoAcao('Mudar cenário', '', (b) => janelaCenario({ ctx, cenario: c, origem: b, depois: recarregar }), 'bt sec'),
+        botaoAcao('Tirar cenário', '', () => {
+          el.classList.add('saindo');
+          avisar(`Cenário ${c.nome} tirado.`, { aoConfirmar: () => dados.cenario_tirar(ctx.acesso, c.id).then(recarregar).catch((ex) => { el.classList.remove('saindo'); avisar(`Não foi possível gravar. ${ex.message}`); }),
+            aoDesfazer: () => el.classList.remove('saindo') });
+        }, 'bt sec'));
+      return el;
+    },
+    vazio: { titulo: 'Nenhum cenário ainda', texto: 'Crie um cenário de quociente, alianças, dobradinha ou meta para ver a conta.' } });
+  const partes = [painel];
+  if (cenarios.length) {
+    const s = html('<section class="secao"><div class="secao-topo"><h2>Comparação</h2></div><p class="apoio">Marque 1 ou 2 cenários na lista. Os votos das listas e da referência são digitados por você.</p></section>');
+    s.append(lado);
+    partes.push(s);
   }
-
-  const incluir = html('<button type="button" class="bt sec bt-topo" data-acao="incluir-aliado">Incluir aliado</button>');
-  incluir.addEventListener('click', () => janelaAliado({ ctx, origem: incluir, depois: recarregar }));
-  const ul = html('<ul class="linhas-simples cartao aliados"></ul>');
-  for (const a of aliados) {
-    const onde = [a.cargo, a.municipio ? `${a.municipio} (${a.uf})` : null].filter(Boolean).join(', ');
-    const li = html(`<li><span class="quem-l"><b>${esc(a.nome)}</b><span>${onde ? `${esc(onde)}. ` : ''}Base de ${n(a.base)} votos. Força ${esc(nomeDe(FORCAS, a.forca).toLowerCase())}. ${esc(nomeDe(RELACOES, a.relacao))}.</span></span><span class="acoes"><button type="button" class="bt sec" data-mudar>Mudar</button><button type="button" class="bt sec" data-tirar>Tirar</button></span></li>`);
-    li.querySelector('[data-mudar]').addEventListener('click', (e) => janelaAliado({ ctx, aliado: a, origem: e.currentTarget, depois: recarregar }));
-    li.querySelector('[data-tirar]').addEventListener('click', () => {
-      li.classList.add('saindo');
-      avisar(`Aliado ${a.nome} tirado.`, { aoConfirmar: () => dados.aliado_tirar(ctx.acesso, a.id).then(recarregar).catch((ex) => { li.classList.remove('saindo'); avisar(`Não foi possível gravar. ${ex.message}`); }),
-        aoDesfazer: () => li.classList.remove('saindo') });
-    });
-    ul.append(li);
-  }
-  partes.push(secao('Aliados', AJUDAS.aliados, incluir, aliados.length ? ul : html('<p class="apoio">Nenhum aliado ainda. Inclua quem traz votos para a candidatura.</p>')));
   alvo.replaceChildren(...partes);
+  if (cenarios.length) comparar();
 }
 
 /* ---------- campos ---------- */
-function campoNumero(id, rotulo, valor, { dica = '', decimal = false, opcional = false } = {}) {
+export function campoNumero(id, rotulo, valor, { dica = '', decimal = false, opcional = false } = {}) {
   const v = vazio(valor) ? '' : decimal ? f2.format(valor).replace(/,00$/, '') : fNum.format(valor);
   const el = html(`<div class="campo"><label for="${id}">${esc(rotulo)}${opcional ? ' <span class="opc">(opcional)</span>' : ''}</label>${dica ? `<p class="dica" id="${id}-d">${esc(dica)}</p>` : ''}<input id="${id}" inputmode="${decimal ? 'decimal' : 'numeric'}" autocomplete="off" ${dica ? `aria-describedby="${id}-d"` : ''} value="${esc(v)}"></div>`);
   const input = el.querySelector('input');
@@ -249,7 +232,7 @@ const PARAMETROS = {
     const campos = [['forte', 'Taxa do apoio forte', 25], ['media', 'Taxa do apoio médio', 15], ['fraca', 'Taxa do apoio fraco', 5]]
       .map(([k, rotulo, padrao]) => [k, campoNumero(`cn-tx-${k}`, `${rotulo}, em %`, t[k] ?? padrao, { decimal: true })]);
     return {
-      els: [html('<p class="apoio">A conta usa os aliados da seção Aliados. A taxa diz quanto da base de cada aliado vira voto.</p>'), ...campos.map(([, c]) => c.el)],
+      els: [html('<p class="apoio">A conta usa a lista de Gestão, Aliados. A taxa diz quanto da base de cada aliado vira voto.</p>'), ...campos.map(([, c]) => c.el)],
       ler() {
         const taxas = {};
         for (const [k, c] of campos) { const v = c.ler(); if (v === null) continue; if (Number.isNaN(v) || v < 0 || v > 100) throw new Error('Informe as taxas de 0 a 100.'); taxas[k] = v; }
@@ -304,11 +287,15 @@ function janelaCenario({ ctx, cenario: c = null, origem, depois }) {
   const form = html(`<form class="secao form-cenario" novalidate>
     <div class="campo"><label for="cn-nome">Nome do cenário</label><input id="cn-nome" maxlength="60" autocomplete="off" value="${esc(c?.nome || '')}" placeholder="Cenário base"></div>
     <div class="campo"><label for="cn-tipo">Tipo de conta</label><select id="cn-tipo">${TIPOS.map(([k, t]) => `<option value="${k}" ${k === (c?.tipo || 'quociente') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
-    <div data-parametros></div></form>`);
+    </form>`);
+  const caixa = html('<div class="passo-caixa" data-parametros></div>');
   const erro = html('<p class="retorno erro" role="alert"></p>');
-  const ok = html(`<button type="submit" class="bt cheio">${c ? 'Gravar o cenário' : 'Criar cenário'}</button>`);
-  form.append(erro, ok);
-  const caixa = form.querySelector('[data-parametros]');
+  const ok = html(`<button type="submit" class="bt">${c ? 'Gravar o cenário' : 'Criar cenário'}</button>`);
+  const nomeEl = form.querySelector('#cn-nome');
+  const els = [...form.children];
+  Passos(form, { erro, enviar: ok, livre: !!c, passos: [
+    { nome: 'Nome e tipo', els, conferir: () => (nomeEl.value.trim().length < 3 ? ['Dê ao cenário um nome de 3 a 60 caracteres.', nomeEl] : null) },
+    { nome: 'Números', els: [caixa], conferir: () => { try { atual.ler(); return null; } catch (ex) { return [ex.message, null]; } } }] });
   let atual;
   const montar = () => {
     const tipo = form.querySelector('#cn-tipo').value;
@@ -322,9 +309,7 @@ function janelaCenario({ ctx, cenario: c = null, origem, depois }) {
     e.preventDefault();
     erro.textContent = '';
     const nome = form.querySelector('#cn-nome').value.trim();
-    if (nome.length < 3) { erro.textContent = 'Dê ao cenário um nome de 3 a 60 caracteres.'; return form.querySelector('#cn-nome').focus(); }
-    let parametros;
-    try { parametros = atual.ler(); } catch (ex) { erro.textContent = ex.message; return; }
+    const parametros = atual.ler();
     ok.disabled = true;
     try {
       await dados.cenario_gravar(ctx.acesso, { id: c?.id, tipo: form.querySelector('#cn-tipo').value, nome, parametros });
@@ -332,42 +317,4 @@ function janelaCenario({ ctx, cenario: c = null, origem, depois }) {
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
   form.querySelector('#cn-nome').focus();
-}
-
-function janelaAliado({ ctx, aliado: a = null, origem, depois }) {
-  const form = html(`<form class="secao" novalidate>
-    <div class="campo"><label for="al-nome">Nome do aliado</label><input id="al-nome" maxlength="80" autocomplete="off" value="${esc(a?.nome || '')}"></div>
-    <div class="campo"><label for="al-cargo">Cargo <span class="opc">(opcional)</span></label><input id="al-cargo" maxlength="40" autocomplete="off" value="${esc(a?.cargo || '')}" placeholder="Vereador"></div>
-    <div class="campo"><label for="al-cidade">Cidade <span class="opc">(opcional)</span></label><input id="al-cidade" autocomplete="off" value="${esc(a?.municipio || '')}"><p class="retorno" aria-live="polite"></p></div></form>`);
-  const base = campoNumero('al-base', 'Votos na última eleição', a?.base, { dica: 'Votos que o aliado teve ou consegue mobilizar.' });
-  const forca = html(`<div class="campo"><label for="al-forca">Força do apoio</label><select id="al-forca">${FORCAS.map(([k, t]) => `<option value="${k}" ${k === (a?.forca || 'media') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`);
-  const relacao = html(`<div class="campo"><label for="al-relacao">Relação com a candidatura</label><select id="al-relacao">${RELACOES.map(([k, t]) => `<option value="${k}" ${k === (a?.relacao || 'mesmo_partido') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`);
-  const erro = html('<p class="retorno erro" role="alert"></p>');
-  const ok = html(`<button type="submit" class="bt cheio">${a ? 'Gravar o aliado' : 'Incluir aliado'}</button>`);
-  form.append(base.el, forca, relacao, erro, ok);
-  let cidade = a?.municipio_cod || null;
-  const cid = form.querySelector('#al-cidade');
-  ligarCombo({
-    input: cid,
-    buscar: async (q) => (await dados.municipios_buscar(q)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf })),
-    aoEscolher: (it) => { cidade = it?.valor || null; form.querySelector('.retorno:not(.erro)').textContent = it ? `Escolhida: ${it.texto} (${it.extra}).` : ''; },
-  });
-  const j = abrirJanela({ titulo: a ? `Mudar o aliado ${a.nome}` : 'Incluir aliado', conteudo: form, estreita: true, origem });
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    erro.textContent = '';
-    const nome = form.querySelector('#al-nome').value.trim();
-    if (nome.length < 3) { erro.textContent = 'Digite o nome do aliado, com 3 caracteres ou mais.'; return form.querySelector('#al-nome').focus(); }
-    if (cid.value.trim() && !cidade) { erro.textContent = 'Escolha a cidade na lista.'; return cid.focus(); }
-    if (!cid.value.trim()) cidade = null;
-    const b = base.ler();
-    if (b === null) { erro.textContent = 'Digite os votos do aliado na última eleição.'; return base.input.focus(); }
-    ok.disabled = true;
-    try {
-      await dados.aliado_gravar(ctx.acesso, { id: a?.id, nome, cargo: form.querySelector('#al-cargo').value.trim() || null, municipio: cidade, base: b,
-        forca: forca.querySelector('select').value, relacao: relacao.querySelector('select').value });
-      j.fechar(); avisar(`Aliado ${nome} gravado.`); depois();
-    } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
-  });
-  form.querySelector('#al-nome').focus();
 }

@@ -27,12 +27,17 @@ const ARQUIVOS = {
   planilhas: { formato: 'lista', abrir: modulo('planilhas', 'telaPlanilhas') },
   equipe: { formato: 'lista', abrir: modulo('equipe', 'telaEquipe') },
   acessos: { formato: 'lista', abrir: modulo('equipe', 'telaEquipe') },
+  perfis: { formato: 'cartoes', abrir: modulo('equipe', 'telaPerfis') },
+  metas: { formato: 'cartoes', abrir: modulo('metas', 'telaMetas') },
+  aliados: { formato: 'lista', abrir: modulo('aliados', 'telaAliados') },
+  frente: { formato: 'cartoes', abrir: modulo('ajustes', 'telaFrente') },
   gastos: { formato: 'inicio', abrir: modulo('gastos', 'telaGastos') },
   simular: { formato: 'cartoes', abrir: modulo('simular', 'telaSimular') },
   historico: { formato: 'lista', abrir: modulo('historico', 'telaHistorico') },
   ajustes: { formato: 'cartoes', abrir: modulo('ajustes', 'telaAjustes') },
   marca: { formato: 'cartoes', abrir: modulo('organizacao', 'telaMarca') },
   organizacoes: { formato: 'inicio', abrir: modulo('plataforma', 'telaOrganizacoes') },
+  plataforma_admins: { formato: 'lista', abrir: modulo('plataforma', 'telaAdministradores') },
   plataforma_acessos: { formato: 'lista', abrir: modulo('plataforma', 'telaAcessosPlataforma') },
   plataforma_historico: { formato: 'lista', abrir: modulo('plataforma', 'telaHistoricoPlataforma') },
 };
@@ -64,9 +69,12 @@ function mostrar(montar) {
 
 // cada visita à tela tem a própria caixa: a resposta atrasada da tela de antes escreve numa caixa que já saiu
 const novaTela = (...filhos) => { const t = html('<div class="tela"></div>'); t.append(...filhos); return t; };
-const semPermissao = (nome) => {
-  const { inicial } = estado.casca;
-  return [html(`<h1>${esc(nome)}</h1>`), Estado.semPermissao({ acao: inicial ? { rotulo: `Voltar para ${TELAS[inicial].nome}`, aoClicar: () => { location.hash = `#/${inicial}`; } } : null })];
+// chave: a tela pedida. motivo: a frase do banco. O texto diz por que a tela não abre e o que fazer.
+const semPermissao = (nome, chave = '', motivo = '') => {
+  const { inicial, negadas } = estado.casca;
+  const texto = negadas.includes(chave) ? `O seu perfil tem ${nome}, mas o banco só abre este assunto para o perfil Acesso total. Peça a quem coordena a campanha para trocar o seu perfil por Acesso total.`
+    : motivo ? `${motivo} Se precisar deste assunto, fale com quem coordena a campanha.` : undefined;
+  return [html(`<h1>${esc(nome)}</h1>`), Estado.semPermissao({ texto, acao: inicial ? { rotulo: `Voltar para ${TELAS[inicial].nome}`, aoClicar: () => { location.hash = `#/${inicial}`; } } : null })];
 };
 
 // "Voltar para Gestão": fica fora do conteúdo, que cada tela redesenha
@@ -92,7 +100,7 @@ async function irPara({ chave, params }, focar = true) {
   const { nome } = TELAS[chave];
   document.title = `${nome} | Multiplica`;
   if (!abre(casca, chave)) {
-    await mostrar(() => novaTela(...semPermissao(nome)));
+    await mostrar(() => novaTela(...semPermissao(nome, chave)));
   } else {
     const { formato, abrir } = ARQUIVOS[chave];
     const alvo = novaTela(Estado.carregando(formato));
@@ -107,7 +115,7 @@ async function irPara({ chave, params }, focar = true) {
         entrarSecoes(alvo);
       } catch (e) {
         if (vez !== minha || e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
-        if (e.codigo === 'sem_permissao') { alvo.replaceChildren(...semPermissao(nome)); return; }
+        if (e.codigo === 'sem_permissao') { alvo.replaceChildren(...semPermissao(nome, chave, e.message)); return; }
         alvo.replaceChildren(html(`<h1>${esc(nome)}</h1>`), Estado.erro({ texto: e.message, tentar: () => { alvo.replaceChildren(Estado.carregando(formato)); tentar(); } }));
       }
     };
@@ -163,7 +171,7 @@ function faixaOrganizacao(escolhido, diretos) {
 function itensDaBusca(casca, ctx, daConta) {
   const telas = [...casca.barra, ...casca.gestao, ...casca.soltas].flatMap((k) => {
     const t = TELAS[k];
-    const item = { grupo: 'Telas', nome: t.nome, detalhe: casca.gestao.includes(k) ? 'Gestão' : '', icone: t.icone || k, executar: (fechar) => { fechar(); irPelaBusca({ tela: k }); } };
+    const item = { grupo: 'Telas', nome: t.nome, detalhe: casca.gestao.includes(k) ? 'Gestão' : '', icone: t.icone || k, palavras: t.palavras, executar: (fechar) => { fechar(); irPelaBusca({ tela: k }); } };
     return k === 'rede' ? [item, ...[...casca.visoes, ...casca.atalhos].map((v) => ({ grupo: 'Telas', nome: v.nome, detalhe: 'Rede', icone: v.chave === 'mapa' || v.chave === 'regioes' ? 'mapa' : 'rede', palavras: 'pessoas', executar: (fechar) => { fechar(); irPelaBusca({ tela: 'rede', visao: v.chave, params: v.params }); } }))] : [item];
   });
   const acoes = acoesDe(casca, ctx.tipo, ctx.perfilTipo).map((a) => ({ grupo: 'Ações', nome: a.nome, detalhe: '', icone: TELAS[a.tela].icone || a.tela, palavras: a.palavras, executar: (fechar) => { fechar(); irPelaBusca(a); } }));
