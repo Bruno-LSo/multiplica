@@ -6,7 +6,7 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
 | Página | Para quê |
 |---|---|
-| `convite.html` | Link de convite em 3 passos e a tela Meus dados (pedido do titular). Em produção, `endereco/<slug>`. Em teste local, `convite.html?c=<slug>`. |
+| `convite.html` | Link de convite em 1 tela e a tela Meus dados (pedido do titular). Em produção, `endereco/<slug>`. Em teste local, `convite.html?c=<slug>`. |
 | `entrar.html` | Login próprio: e-mail e senha, "Manter neste aparelho", troca obrigatória da senha inicial, "Esqueci a senha" e escolha do acesso numa janela no centro. |
 | `app.html` | Casca do app com até 4 destinos. Candidatura: Hoje, Rede, Convites e Gestão. Liderança: Hoje, Rede (só a rede dela) e Convites. Organização: Candidaturas, Convites e Gestão. Plataforma: Organizações e Gestão. A busca (Ctrl K) e a conta ficam no topo. |
 
@@ -21,6 +21,10 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 - **Conta**: o botão com o nome abre Minha conta, tema, Trocar de acesso e Sair.
 - **Busca** (`js/componentes/busca.js`): telas, visões, ações, pessoas e cidades. Pessoa só aparece para quem abre a Lista. Cidade vem da lista de municípios do filtro e abre a Rede com ele; a malha do mapa não é baixada. A ação abre a tela e aciona o botão com o `data-acao` dela.
 - **Endereços antigos**: `#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa` abrem o lugar novo, com os parâmetros. Na Rede, `visao=liderancas`, `visao=pedidos`, `visao=regioes`, `pessoa=` e `indicador=` viram o filtro ou a janela de hoje.
+
+## Convite
+
+`js/convite.js` é 1 tela: quem chamou, nome, celular, cidade, autorizações e 1 botão. "Mais sobre você" fica recolhido e guarda como a pessoa quer aparecer, o CEP e os opcionais que a campanha ligou. A cidade vem da lista com busca; "Bom Jesus, PI" busca só no estado. Em 390x844 o botão fica à vista sem rolar, também com o maior texto que o banco aceita (140 caracteres).
 
 ## Tela Rede
 
@@ -56,7 +60,7 @@ As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`)
 
 Versão 5 na tela:
 
-- Nome que aparece (D22): o convite tem "Como quer aparecer" em "Completar meu cadastro"; Minha conta, na janela da conta, muda o nome (`conta_nome_mudar`) e troca a senha com o mesmo formulário da entrada (`js/componentes/senha.js`). A tela mostra o nome que o banco manda. A linha "Nome completo" aparece na ficha, na Equipe, nos Acessos da plataforma e nos pedidos de exclusão, só quando é diferente.
+- Nome que aparece (D22): o convite tem "Como quer aparecer" em "Mais sobre você"; Minha conta, na janela da conta, muda o nome (`conta_nome_mudar`) e troca a senha com o mesmo formulário da entrada (`js/componentes/senha.js`). A tela mostra o nome que o banco manda. A linha "Nome completo" aparece na ficha, na Equipe, nos Acessos da plataforma e nos pedidos de exclusão, só quando é diferente.
 - Aparecer ou não (D21, D23): o que aparece da organização no convite fica em `js/apresentacao.js`; as escolhas da Marca e do Criar ficam em `js/exibicao.js`, que o convite não baixa. A Frente nasce com "Nada"; o Partido, com a marca. Com "Nada", nenhuma tela da candidatura e nenhum convite mostram a organização. A faixa "Você está em" continua para quem entrou pela organização.
 - Dados da candidatura: "Mudar dados" (`js/telas/mudar-dados.js`, campos em `js/campos/candidatura.js`) chama `organizacao_candidatura_ajustar` ou `plataforma_candidatura_mudar` e manda só o que mudou. Na Frente, a organização não vê partido nem número; a plataforma muda os 2. Em Ajustes, esses dados ficam só para ler.
 

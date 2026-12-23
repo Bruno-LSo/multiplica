@@ -137,8 +137,8 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 .opcoes li .uf { color: var(--tinta-3); font-size: 12px; }
 .opcoes li.nada { cursor: default; color: var(--tinta-2); }
 .rede-linha { display: grid; gap: var(--espaco-2); padding: var(--espaco-3); border-radius: var(--raio); background: var(--cheio); }
-.rede-linha .topo-rede { display: flex; gap: var(--espaco-2); align-items: center; }
-.rede-linha .topo-rede select { flex: 1; }
+.rede-linha .topo-rede { display: flex; flex-wrap: wrap; gap: var(--espaco-2); align-items: center; }
+.rede-linha .topo-rede select { flex: 1 1 130px; }
 
 /* ---------- Janela ---------- */
 dialog.janela {

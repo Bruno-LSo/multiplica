@@ -1,5 +1,5 @@
 /* web/js/componentes/previa.js
-   Prévia do convite: o alto do passo 1, como quem abre o link vai ver. Serve a Ajustes (texto curto e campos)
+   Prévia do convite: o alto da tela, como quem abre o link vai ver. Serve a Ajustes (texto curto e campos)
    e à Marca da Frente (o que aparece da organização). Muda na hora, a cada tecla.
    a: { contexto, organizacao, candidatura } como apresentacao() do banco. */
 import { esc, html } from '../util.js';
@@ -17,7 +17,7 @@ export function PreviaConvite() {
     corpo.innerHTML = `<p class="chamou">${esc(quem)} te chamou</p>
       <div class="candidatura"><span class="nome-c">${esc(c.nome_urna || c.nome || '')}</span><span class="cargo">${esc(linhaCandidatura(c))}</span></div>
       ${org ? `<p class="organizacao">${esc(org)}</p>` : ''}${texto ? `<p class="apoio">${esc(texto)}</p>` : ''}
-      <p class="t-legenda">Pede nome, celular e CEP${campos.length ? `. Em "Completar meu cadastro": ${esc(campos.map((k) => NOMES_CAMPOS[k] || k).join(', '))}` : ''}.</p>`;
+      <p class="t-legenda">Pede nome, celular e cidade${campos.length ? `. Em "Mais sobre você": ${esc(campos.map((k) => NOMES_CAMPOS[k] || k).join(', '))}` : ''}.</p>`;
   };
   return el;
 }
