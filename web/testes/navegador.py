@@ -1038,6 +1038,7 @@ def teste_estados(b):
             pg.wait_for_selector("[data-estado=carregando]")
             caso(f"{nome}: estado carregando", pg.locator("[data-estado=carregando]").count() == 1)
             apoio.falhar(pg)
+            pg.reload()  # abrir o mesmo endereço não recarrega, e a chamada presa nunca responde
         ir(pg, destino)
         caso(f"{nome}: a tela abre com o título", titulo(pg) == nome and pg.locator("[data-estado]").count() == 0)
     ctx.close()
