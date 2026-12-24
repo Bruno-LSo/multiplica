@@ -57,16 +57,19 @@ const d1 = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', email: 
 p.ok('unicidade mesma campanha', d1.erro === 'celular_ja_na_rede' && d1.link === undefined, `celular repetido com outro nome: celular_ja_na_rede sem o link (${JSON.stringify(d1)})`)
 const d1b = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '+55 11 90000-0101', email: '', cpf: '', redes: [] }))
 p.ok('unicidade mesma campanha', d1b.erro === 'celular_ja_na_rede', 'o mesmo celular em outro formato também é recusado')
-const d2 = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '11900000102', cpf: '', redes: [] }))
-p.ok('unicidade mesma campanha', d2.erro === 'email_ja_na_rede', `e-mail repetido: email_ja_na_rede (${d2.erro})`)
-const d2b = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '11900000102', email: 'MARTA@EXAMPLE.COM', cpf: '', redes: [] }))
-p.ok('unicidade mesma campanha', d2b.erro === 'email_ja_na_rede', 'e-mail repetido em maiúscula também é recusado')
-const d3 = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '11900000102', email: 'outra@example.com', redes: [] }))
-p.ok('unicidade mesma campanha', d3.erro === 'cpf_ja_na_rede', `CPF repetido: cpf_ja_na_rede (${d3.erro})`)
-const d4 = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '11900000102', email: 'outra@example.com', cpf: '', redes: [{ rede: 'instagram', conta: 'https://instagram.com/Marta.Exemplo' }] }))
-p.ok('unicidade mesma campanha', d4.erro === 'rede_ja_na_rede', `rede repetida (link e maiúscula): rede_ja_na_rede (${d4.erro})`)
-const nOutra = (await db.query(`select count(*)::int n from multiplica.pessoa where nome = 'Outra Pessoa Silva'`)).rows[0].n
-p.ok('unicidade mesma campanha', nOutra === 0, 'nenhuma recusa deixou cadastro pela metade')
+// E-mail, CPF e rede social repetidos: desde a migração 46, a resposta é a do cadastro novo (o caso inteiro está na prova 28).
+const nomeada = (nome) => q1(`select count(*)::int n from multiplica.pessoa where nome = $1`, [nome])
+const q1 = async (sql, args) => (await db.query(sql, args)).rows[0].n
+const d2 = await cadastrar('teste-um', com({ nome: 'Outra Pessoa Silva', celular: '11900000902', email: 'MARTA@EXAMPLE.COM', cpf: '', redes: [] }))
+const semEmail = (await db.query(`select email from multiplica.pessoa where nome = 'Outra Pessoa Silva'`)).rows
+p.ok('unicidade mesma campanha', d2.ok === true && semEmail.length === 1 && semEmail[0].email === null, 'e-mail repetido com outro primeiro nome: entra sem o e-mail')
+const d3 = await cadastrar('teste-um', com({ nome: 'Terceira Pessoa Silva', celular: '11900000903', email: 'terceira@example.com', redes: [] }))
+p.ok('unicidade mesma campanha', d3.ok === true && (await nomeada('Terceira Pessoa Silva')) === 0, 'CPF repetido: a mesma resposta, sem duplicar a pessoa')
+const d4 = await cadastrar('teste-um', com({ nome: 'Quarta Pessoa Silva', celular: '11900000904', email: 'quarta@example.com', cpf: '', redes: [{ rede: 'instagram', conta: 'https://instagram.com/Marta.Exemplo' }] }))
+const redes4 = await q1(`select count(*)::int n from multiplica.pessoa_rede r join multiplica.pessoa p on p.id = r.pessoa_id where p.nome = 'Quarta Pessoa Silva'`)
+p.ok('unicidade mesma campanha', d4.ok === true && redes4 === 0 && (await nomeada('Quarta Pessoa Silva')) === 1, 'rede repetida (link e maiúscula): entra sem a rede')
+const d5 = await cadastrar('teste-um', com({ nome: 'Marta de Novo', celular: '11900000905', cpf: '', redes: [] }))
+p.ok('unicidade mesma campanha', d5.ok === true && (await nomeada('Marta de Novo')) === 0, 'e-mail repetido com o mesmo primeiro nome: é a mesma pessoa, sem duplicar')
 
 // Os mesmos dados em outra campanha entram.
 const o1 = await cadastrar('teste-dois', base)

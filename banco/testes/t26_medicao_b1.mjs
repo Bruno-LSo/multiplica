@@ -21,7 +21,8 @@ const part = await acessoDe(db, 'partido-admin@example.com')
 const no = (await db.query('select pessoa_id p from multiplica.membro where id = $1', [lid.id])).rows[0].p
 const comuns = ['inicio($1)', 'pessoas_listar($1)', `pessoas_listar($1, '{"texto":"prado"}')`, `pessoas_listar($1, '{"chave":"liderancas"}')`, 'mapa_dados($1)', 'rede_abrir($1)', 'link_listar($1)', 'regiao_listar($1)', 'meta_listar($1)']
 const casos = [
-  ...comuns.map((s) => ['Acesso total', coord, s]), ...comuns.map((s) => ['Liderança', lid, s]),
+  // meta_listar: a Liderança não tem Ajustes, e desde a migração 45 o banco recusa.
+  ...comuns.map((s) => ['Acesso total', coord, s]), ...comuns.filter((s) => !s.startsWith('meta_listar')).map((s) => ['Liderança', lid, s]),
   ['Acesso total', coord, `rede_abrir($1, '${no}')`], ['Acesso total', coord, `pessoa_abrir($1, '${no}')`], ['Acesso total', coord, `pessoas_listar($1, '{"link":"zona-leste-c1"}')`],
   ['Acesso total', coord, 'equipe_listar($1)'], ['Acesso total', coord, 'historico_listar($1)'], ['Acesso total', coord, 'campanha_abrir($1)'], ['Acesso total', coord, 'gasto_listar($1)'],
   ['Acesso total', coord, `planilha($1, 'liderancas')`], ['Partido', part, 'organizacao_resumo($1)'],

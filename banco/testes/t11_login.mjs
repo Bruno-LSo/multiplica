@@ -57,9 +57,7 @@ const medir = async (email) => {
   ms.sort((a, b) => a - b)
   return ms[3]
 }
-await q(`update multiplica.conta set falhas = 0 where email = $1`, [EMAIL])
 const tErrada = await medir(EMAIL)
-await q(`update multiplica.conta set falhas = 0, bloqueada_ate = null where email = $1`, [EMAIL])
 const tInexist = await medir('ninguem.aqui@example.com')
 const razao = tInexist / tErrada
 p.ok('entrar', razao > 0.6 && razao < 1.6, `tempo parecido: senha errada ${tErrada.toFixed(0)} ms, e-mail inexistente ${tInexist.toFixed(0)} ms (razão ${razao.toFixed(2).replace('.', ',')})`)
@@ -110,25 +108,21 @@ p.ok('troca de senha', (await entrar(EMAIL, inicial)).erro === 'entrada_recusada
 const e2 = await entrar(EMAIL, NOVA)
 p.ok('troca de senha', e2.ok === true && e2.trocar_senha === false, 'a senha nova entra, sem troca pendente')
 
-// ---------- bloqueio: 5 falhas seguidas, 15 minutos ----------
-await q(`update multiplica.conta set falhas = 0, bloqueada_ate = null where email = $1`, [EMAIL])
+// ---------- espera por origem: 5 falhas seguidas, 1 minuto, e dobra (migração 44; o caso inteiro está na prova 28) ----------
+const IP_ERRA = '198.19.0.1'
+const semTempo = (r) => { const { espere_segundos, ...x } = r; return JSON.stringify(x) }
 const bloqAntes = (await q(`select count(*)::int n from multiplica.auditoria where acao = 'conta_bloqueio' and conta_id = $1`, [conta.id]))[0].n
-for (let i = 0; i < 4; i++) await entrar(EMAIL, 'errada-' + i + 'abc')
-const c4 = (await q(`select falhas, bloqueada_ate from multiplica.conta where email = $1`, [EMAIL]))[0]
-p.ok('bloqueio', c4.falhas === 4 && c4.bloqueada_ate === null, `4 falhas: conta ainda livre (falhas = ${c4.falhas})`)
-const quinta = await entrar(EMAIL, 'errada-5abc')
-const c5 = (await q(`select falhas, extract(epoch from bloqueada_ate - now())::int s from multiplica.conta where email = $1`, [EMAIL]))[0]
-p.ok('bloqueio', c5.s >= 899 && c5.s <= 900 && JSON.stringify(quinta) === JSON.stringify(errada), `5ª falha bloqueia por 15 minutos (${c5.s} s) com a mesma resposta`)
-const durante = await entrar(EMAIL, NOVA)
-p.ok('bloqueio', JSON.stringify(durante) === JSON.stringify(errada), 'durante o bloqueio, a senha certa recebe a mesma resposta')
+for (let i = 0; i < 4; i++) await entrar(EMAIL, 'errada-' + i + 'abc', IP_ERRA)
+const quinta = await entrar(EMAIL, 'errada-5abc', IP_ERRA)
+p.ok('bloqueio', quinta.espere_segundos === 60 && semTempo(quinta) === JSON.stringify(errada), `5ª falha faz a origem esperar ${quinta.espere_segundos} s, com a mesma recusa`)
+const durante = await entrar(EMAIL, NOVA, IP_ERRA)
+p.ok('bloqueio', semTempo(durante) === JSON.stringify(errada), 'durante a espera, a senha certa da mesma origem recebe a mesma resposta')
+p.ok('bloqueio', (await entrar(EMAIL, NOVA)).ok === true, 'de outra origem, a pessoa dona da conta entra')
 p.ok('bloqueio', (await q(`select count(*)::int n from multiplica.auditoria where acao = 'conta_bloqueio' and conta_id = $1`, [conta.id]))[0].n === bloqAntes + 1, 'o bloqueio fica no histórico')
-await q(`update multiplica.conta set bloqueada_ate = now() - interval '1 second' where email = $1`, [EMAIL])
-const liberada = await entrar(EMAIL, NOVA)
-const cl = (await q(`select falhas, bloqueada_ate from multiplica.conta where email = $1`, [EMAIL]))[0]
-p.ok('bloqueio', liberada.ok === true && cl.falhas === 0 && cl.bloqueada_ate === null, '15 minutos depois, a senha certa entra e zera as falhas')
-for (let i = 0; i < 3; i++) await entrar(EMAIL, 'errada-x' + i + 'abc')
-await entrar(EMAIL, NOVA)
-p.ok('bloqueio', (await q(`select falhas from multiplica.conta where email = $1`, [EMAIL]))[0].falhas === 0, 'entrada certa zera a contagem: só falhas seguidas bloqueiam')
+await q(`update multiplica.entrada_espera set ate = now() - interval '1 second' where ate is not null`)
+p.ok('bloqueio', (await entrar(EMAIL, NOVA, IP_ERRA)).ok === true, 'passada a espera, a senha certa entra')
+for (let i = 0; i < 4; i++) await entrar(EMAIL, 'errada-x' + i + 'abc', IP_ERRA)
+p.ok('bloqueio', (await entrar(EMAIL, NOVA, IP_ERRA)).ok === true, 'entrada certa zera a contagem: só falhas seguidas fazem esperar')
 
 // ---------- sessão: 12 horas sem uso, 7 dias no total, conta inativa ----------
 const s12 = (await entrar(EMAIL, NOVA)).token
