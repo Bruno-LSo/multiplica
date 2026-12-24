@@ -65,7 +65,7 @@ def passo1_plataforma(p):
         d.locator("#og-adm-email").fill(ELENCO[chave][1])
         d.get_by_role("button", name=f"Criar {tipo}").click()
         p.inicial(pg, chave, ELENCO[chave][1])
-        p.caso(f"{tipo}: entra na lista", nome_org in pg.locator(".conteudo").inner_text())
+        p.aparece(pg, f"{tipo}: entra na lista", nome_org)
     p.igual("organizações no banco: a Frente não aparece, o Partido aparece", p.sql("select string_agg(tipo || ':' || exibicao, ',' order by tipo) from organizacao"), "frente:nada,partido:marca")
     p.ver(pg, "plataforma", "organizacoes")
     p.igual("Organizações: contagem do alto = banco", p.telas[-1]["contagem"], p.um("select count(*) from organizacao"))
@@ -102,7 +102,7 @@ def passo2_organizacoes(p):
             p.inicial(pg, k, ELENCO[k][1])
             p.e["ids"][k] = p.sql(f"select id from campanha where nome_urna = '{urna}'")
             p.guardar()
-            p.caso(f"{org}: {urna} entra na lista", urna in pg.locator(".conteudo").inner_text())
+            p.aparece(pg, f"{org}: {urna} entra na lista", urna)
         pg.context.close()
 
 
@@ -158,7 +158,7 @@ def incluir_equipe(p, pg, chave, nome, email, perfil, pessoa=None):
         d.locator("[role=option]", has_text=pessoa).first.click()
     d.get_by_role("button", name="Incluir", exact=True).click()
     p.inicial(pg, chave, email)
-    p.caso(f"Equipe: {nome} entra na lista", email in pg.locator(".conteudo").inner_text())
+    p.aparece(pg, f"Equipe: {nome} entra na lista", email)
 
 
 def passo4_preparar(p):

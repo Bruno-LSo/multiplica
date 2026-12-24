@@ -176,6 +176,14 @@ class Prova:
         pg.wait_for_function("!document.querySelector('[aria-busy=true], [data-estado=carregando]')")
         pg.wait_for_timeout(120)
 
+    def aparece(self, pg, nome, texto):
+        """o texto entra na tela sozinho depois de gravar: a lista se refaz com 1 leitura, sem abrir a tela de novo"""
+        try:
+            pg.wait_for_function("document.querySelector('.conteudo').innerText.includes(" + json.dumps(texto) + ")", timeout=10000)
+            self.caso(nome, True)
+        except (Error, TimeoutError):
+            self.caso(nome, False, "não apareceu em 10 segundos")
+
     def inicial(self, pg, chave, email):
         """lê a senha inicial da janela e guarda; ela aparece 1 vez"""
         senha = nv.senha_da_janela(pg)
