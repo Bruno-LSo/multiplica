@@ -49,7 +49,7 @@ A lista fica em `rotas.mjs`. `RESERVADAS_BANCO` é a cópia das 42 palavras de `
 
 Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `favicon.svg`, `imagens/`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. A pasta `.well-known/` entra quando existe (o `assetlinks.json` do Android). Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
 
-O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 480,6 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
+O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 480,8 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
 
 ## Cabeçalhos
 
@@ -165,7 +165,7 @@ Lidos em 07/12/2026 em https://developers.cloudflare.com/workers/platform/limits
 | Chamadas ao Worker | 100.000 por dia, zeradas à meia-noite UTC (21h em Brasília) | 1 por convite aberto e 1 por entrada aberta por endereço curto ou antigo |
 | Pedidos a arquivo estático | sem limite e sem custo | todo o resto |
 | CPU por chamada | 10 ms | o Worker só decide a rota e busca 1 arquivo |
-| Arquivos por versão | 20.000 | 162 |
+| Arquivos por versão | 20.000 | 170 |
 | Tamanho de 1 arquivo | 25 MiB | o maior tem 826,8 KB (`imagens/icone-1024.png`) |
 
 Ao passar de 100.000 chamadas no dia, o Worker responde com o erro 1027 da Cloudflare até a meia-noite UTC. Os arquivos estáticos continuam no ar: `/app/entrar.html`, `/app/app.html` e o aplicativo instalado abrem, mas o convite por `/<slug>`, `/`, `/entrar` e `/app` param. Não há cobrança: o plano grátis não cobra, só recusa.
