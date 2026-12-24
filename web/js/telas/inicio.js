@@ -13,12 +13,17 @@ import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { avisar } from '../componentes/aviso.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
-import { abrirListaPessoas, abrirNumero } from './abrir-lista.js';
-import { abrirFicha } from './ficha.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { AJUDAS } from './ajudas.js';
 import { secao } from '../componentes/secao.js';
 import { recarregador } from './recarregar.js';
+
+// A lista do número e a ficha só servem depois de um toque: carregam 1 segundo depois da tela pronta, ou no próprio toque.
+const ADIANTAR_MS = 1000;
+const aoTocar = (carregar, nome) => (pedido) => carregar().then((m) => m[nome](pedido)).catch((e) => avisar(`Não foi possível abrir. ${e.message}`));
+const modLista = () => import('./abrir-lista.js');
+const modFicha = () => import('./ficha.js');
+const abrirListaPessoas = aoTocar(modLista, 'abrirListaPessoas'), abrirNumero = aoTocar(modLista, 'abrirNumero'), abrirFicha = aoTocar(modFicha, 'abrirFicha');
 
 // na tela Hoje, a seção é o próprio cartão
 function cartao(...args) { const s = secao(...args); s.classList.add('cartao'); return s; }
@@ -195,5 +200,7 @@ export async function telaHoje(alvo, ctx) {
   if (d.fontes?.length) base.append(cartao('Fontes que mais cresceram', AJUDAS.fontes, fontes(d.fontes, ctx)));
   if (base.children.length) partes.push(base);
   alvo.replaceChildren(...partes);
+  // sem rede agora: o toque tenta de novo e avisa
+  setTimeout(() => Promise.all([modLista(), modFicha()]).catch(() => {}), ADIANTAR_MS);
 }
 
