@@ -85,20 +85,21 @@ function cartaoDoLink(l, ctx, recarregar) {
 }
 
 /* ---------- Ver por dia ---------- */
-const DIAS_PADRAO = 30;
 function janelaDias({ ctx, link: l, origem }) {
-  const de = diaDe(Date.now() - (DIAS_PADRAO - 1) * 86400000);
+  // a 1ª vez vai sem datas: o banco responde os últimos 30 dias, e os campos mostram o período dele
   const corpo = html(`<div class="secao dias-convite"><form class="periodo" novalidate>
-      <div class="campo"><label for="ld-de">De</label><input id="ld-de" type="date" value="${de}" max="${hoje()}"></div>
-      <div class="campo"><label for="ld-ate">Até</label><input id="ld-ate" type="date" value="${hoje()}" max="${hoje()}"></div>
+      <div class="campo"><label for="ld-de">De</label><input id="ld-de" type="date" max="${hoje()}"></div>
+      <div class="campo"><label for="ld-ate">Até</label><input id="ld-ate" type="date" max="${hoje()}"></div>
       <button type="submit" class="bt sec">Ver o período</button></form><p class="retorno erro" role="alert"></p><div data-dias aria-live="polite"></div></div>`);
+  const campos = ['#ld-de', '#ld-ate'].map((id) => corpo.querySelector(id));
   const alvo = corpo.querySelector('[data-dias]'), erro = corpo.querySelector('[role="alert"]'), ok = corpo.querySelector('[type="submit"]');
   const abrir = (filtro, titulo, b) => abrirListaPessoas({ ctx, filtro, titulo, origem: b });
   async function ler() {
     erro.textContent = '';
     ok.disabled = true;
     try {
-      const r = await dados.link_dias(ctx.acesso, l.slug, corpo.querySelector('#ld-de').value, corpo.querySelector('#ld-ate').value);
+      const r = await dados.link_dias(ctx.acesso, l.slug, ...campos.map((c) => c.value || null));
+      campos.forEach((c, i) => { c.value = [r.de, r.ate][i]; });
       const periodo = `${fData(r.de)} a ${fData(r.ate)}`;
       const dias = r.dias.filter((d) => d.visitas || d.cadastros).reverse();
       const numero = (n, quando) => (n ? `<button type="button" class="bt link num-bt" data-dia="${esc(quando)}" aria-label="Ver ${esc(plural(n, 'pessoa que entrou', 'pessoas que entraram'))}, ${esc(quando ? fData(quando) : periodo)}">${fNum(n)}</button>` : '0');

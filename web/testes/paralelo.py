@@ -16,6 +16,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from apoio import SEGURO
+
 AQUI = Path(__file__).resolve().parent
 PORTA = 9337
 LARGURAS = (280, 320, 390, 768, 1366, 1920, 2560)
@@ -63,7 +65,7 @@ def main():
 
     config = pasta / "navegador.json"
     config.write_text(json.dumps({"channel": "chrome", "host": "127.0.0.1", "port": PORTA, "wsPath": "/multiplica",
-                                  "args": [f"--host-resolver-rules=MAP teste.local:80 {servidor}"] if servidor else []}), encoding="utf-8")
+                                  "args": [SEGURO] + ([f"--host-resolver-rules=MAP teste.local:80 {servidor}"] if servidor else [])}), encoding="utf-8")
     chrome = subprocess.Popen([sys.executable, "-m", "playwright", "launch-server", "--browser", "chromium", "--config", str(config)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     try:
         if not chrome.stdout.readline().startswith("ws://"):

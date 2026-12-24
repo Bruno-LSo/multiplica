@@ -8,6 +8,8 @@ from urllib.parse import urlparse, unquote
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 BASE = "http://teste.local/"
+# a chave da gravação (crypto.randomUUID) só existe em página segura. No ar é HTTPS; aqui o Chrome trata o endereço como seguro
+SEGURO = "--unsafely-treat-insecure-origin-as-secure=http://teste.local"
 TIPOS = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
          ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json"}
 CEPS = {  # respostas de exemplo do ViaCEP
@@ -19,7 +21,7 @@ CEPS = {  # respostas de exemplo do ViaCEP
 def abrir(p):
     """O Chrome da máquina. Com MULTIPLICA_WS (paralelo.py), usa o navegador que já está aberto nesse endereço."""
     ws = os.environ.get("MULTIPLICA_WS")
-    return p.chromium.connect(ws) if ws else p.chromium.launch(channel="chrome")
+    return p.chromium.connect(ws) if ws else p.chromium.launch(channel="chrome", args=[SEGURO])
 
 
 def servir(route, atraso_ms=0, falhar=()):

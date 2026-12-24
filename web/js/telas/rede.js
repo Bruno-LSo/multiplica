@@ -46,7 +46,7 @@ export async function telaRede(alvo, ctx, params) {
     <div class="rede-filtros" role="group" aria-label="Filtros">${veLista ? toque('minha', 'Minha rede') : ''}${TOQUES.map((t) => toque(t.id, nomes.chaves[t.chave])).join('')}${vePedidos ? toque('pedidos', nomes.chaves.pedidos_abertos) : ''}
       <span class="toque-duplo" data-escolha="municipio"></span>${lider ? '' : '<span class="toque-duplo" data-escolha="regiao"></span>'}<button type="button" class="toque" data-mais aria-haspopup="dialog">Mais filtros</button>
       <span class="chips" aria-label="Outros filtros ativos"></span><button type="button" class="bt link" data-limpar hidden>Limpar filtros</button></div></header>`);
-  const area = html('<div class="visao-area"></div>');
+  const area = html('<div></div>');
   const rede = html('<div class="rede"></div>');
   rede.append(topo, area);
   alvo.replaceChildren(rede);

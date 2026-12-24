@@ -52,7 +52,8 @@ function grade(candidaturas, titulo, numeros = null) {
     g.append(Numero({ rotulo: repete ? `${n.rotulo}, somados por candidatura` : n.rotulo, valor: n.valor, medida: n.medida, descricao: `De ${plural(candidaturas.length, 'candidatura', 'candidaturas')}.${nota}`,
       aoClicar: (b) => abrirJanela({ titulo: `${n.rotulo}: ${titulo}`, origem: b, conteudo: Lista({
         fonte: fonteLocal(candidaturas.map((c) => ({ id: c.campanha_id, nome: c.nome_urna, cargo: c.cargo, valor: (c.numeros || []).find((x) => x.chave === n.chave)?.valor || 0 }))),
-        medida: ['candidatura', 'candidaturas'], medidaSoma: [textoMedida(n.medida, 1), textoMedida(n.medida, 2)], rotuloBusca: 'Buscar pela candidatura',
+        medida: ['candidatura', 'candidaturas'], medidaSoma: [textoMedida(n.medida, 1), textoMedida(n.medida, 2)],
+        ...(municipios && numeros ? { somaTexto: () => `${fNum(n.valor)} municípios no total. O município com pessoas em 2 candidaturas conta 1 vez.` } : {}), rotuloBusca: 'Buscar pela candidatura',
         colunas: [{ campo: 'nome', nome: 'Candidatura', principal: true }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'valor', nome: n.rotulo, num: true, formato: (l) => fNum(l.valor) }] }) }) }));
   }
   return g;
