@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as Estourou, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
@@ -128,6 +128,14 @@ def numero_do_texto(t):
 
 
 # ---------- convite ----------
+def esperar_opcoes(pg, condicao):
+    """a busca sai 200 ms depois da última tecla: em máquina ocupada, a pausa entre 2 teclas mostra antes a lista do texto pela metade"""
+    try:
+        pg.wait_for_function(f"(() => {{ const o = [...document.querySelectorAll('[role=option]')]; return o.length > 0 && {condicao}; }})()", timeout=10000)
+    except Estourou:
+        pass  # o caso logo abaixo falha e mostra a lista que ficou
+
+
 def teste_convite(b):
     ctx, pg = nova_pagina(b)
     pg.goto(apoio.BASE + "paula-souza")
@@ -159,7 +167,7 @@ def teste_convite(b):
     pg.locator("form button[type=submit]").click()
     caso("cidade vazia: diz o que fazer e foca a cidade", "escolha na lista" in pg.locator(".campo", has=cidade).locator(".retorno").inner_text() and pg.evaluate("document.activeElement.getAttribute('role')") == "combobox")
     cidade.press_sequentially("bom jesus, pi")
-    pg.wait_for_selector("[role=option]")
+    esperar_opcoes(pg, "o.every((x) => x.querySelector('.uf').textContent === 'PI')")
     caso("cidade com nome repetido: o estado depois da vírgula filtra", set(pg.locator("[role=option] .uf").all_inner_texts()) == {"PI"}, str(pg.locator("[role=option]").all_inner_texts()))
     cidade.fill("")
     cidade.press_sequentially("americ")
@@ -288,7 +296,7 @@ def teste_viacep_fora(b):
     caso("ViaCEP fora: a tela diz e aponta a lista de cidades", "Escolha a cidade na lista" in pg.locator(".form-convite").inner_text() and pg.get_by_label("Cidade", exact=True).is_visible())
     caso("ViaCEP fora: 1 tentativa e 1 nova tentativa", len(pedidos) == 2, f"{len(pedidos)} pedidos")
     pg.get_by_label("Cidade", exact=True).press_sequentially("sao jose dos")
-    pg.wait_for_selector("[role=option]")
+    esperar_opcoes(pg, "o.some((x) => x.textContent.includes('São José dos Campos'))")
     caso("busca de cidade sem acento (municipios_buscar novo)", "São José dos Campos" in pg.locator("[role=listbox]:visible").inner_text())
     pg.locator("[role=option]", has_text="São José dos Campos").click()
     pg.locator("[name=cons-cadastro]").check()
