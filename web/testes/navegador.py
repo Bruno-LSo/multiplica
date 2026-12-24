@@ -4463,6 +4463,7 @@ def teste_espera_entrada(b):
         ok.click()
         pg.wait_for_function("document.querySelector('.form-entrar [role=alert]').textContent.trim()")
     espera = pg.locator("[data-espera]")
+    espera.wait_for(state="visible", timeout=8000)  # a tela lê espera.js só agora
     caso("Entrar: no 5º erro, a tela conta os segundos e segura o botão", ok.is_disabled() and bool(re.search(r"Espere [123] segundos? para tentar de novo", espera.inner_text())), espera.inner_text())
     pg.wait_for_function("!document.querySelector('#entrar-ok').disabled", timeout=8000)
     pg.locator("input[type=password]").first.fill("exemplo-2026")
