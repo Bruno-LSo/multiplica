@@ -665,6 +665,8 @@ def passo11_semnomes(p):
     p.fechar_janelas(pg)
     for r in ("convites", "gestao", "simular", "aliados", "equipe", "gastos", "historico", "ajustes", "metas"):
         p.ver(pg, "Sem nomes", r)
+    p.ir(pg, "convites")
+    p.igual("Sem nomes, que não edita: nenhum Pausar nem Reativar em Convites", pg.locator("[data-link] button", has_text=re.compile("^(Pausar|Reativar)$")).count(), 0)
     conferir.planilhas(p, pg, "Sem nomes", ida)
     p.ir(pg, "hoje")
     respostas = []
