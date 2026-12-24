@@ -19,15 +19,12 @@ export function celula(valor, tipo = '') {
   return aspas(s);
 }
 
-export function montarCsv(colunas, linhas) {
-  const cab = colunas.map((c) => aspas(c.nome)).join(';');
-  const corpo = linhas.map((l) => colunas.map((c) => celula(typeof c.valor === 'function' ? c.valor(l) : l[c.campo], c.tipo)).join(';'));
-  return BOM + [cab, ...corpo].join('\r\n') + '\r\n';
-}
+export const cabecalhoCsv = (colunas) => `${BOM}${colunas.map((c) => aspas(c.nome)).join(';')}\r\n`;
+export const linhasCsv = (colunas, linhas) => linhas.map((l) => `${colunas.map((c) => celula(typeof c.valor === 'function' ? c.valor(l) : l[c.campo], c.tipo)).join(';')}\r\n`).join('');
 
-// baixa o texto como arquivo, sem servidor
-export function baixar(nomeArquivo, texto) {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
+// baixa os pedaços (texto ou Blob) como 1 arquivo, sem servidor
+export function baixar(nomeArquivo, partes) {
+  const url = URL.createObjectURL(new Blob(partes, { type: 'text/csv;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: nomeArquivo });
   document.body.append(a);
   a.click();
