@@ -29,7 +29,7 @@ const RESUMO = {
   frente: async (ctx) => { const o = organizacaoVisivel({ acesso: ctx }); return o ? ['Ligada', `a ${o}`] : ['Sem nome', 'de organização à vista']; },
   marca: async (ctx) => ({ marca: ['A marca', 'aparece no convite'], responsavel: ['O responsável', 'aparece no convite'], nada: ['Nada', 'aparece no convite'] })[(await dados.organizacao_resumo(ctx.acesso)).exibicao] || ['A marca', 'aparece no convite'],
   plataforma_admins: async () => conta(ativos(await dados.plataforma_acessos(null)), 'administrador', 'administradores'),
-  plataforma_acessos: async () => { const [r, { semRepetir }] = await Promise.all([dados.plataforma_resumo(), import('./plataforma.js')]); return conta(r.organizacoes.length + semRepetir(r).length, 'lugar', 'lugares'); },
+  plataforma_acessos: async () => { const [r, { semRepetir }] = await Promise.all([dados.plataforma_resumo(), import('./plataforma.js')]); return conta(r.organizacoes.length + semRepetir(r).length, 'organização ou candidatura', 'organizações e candidaturas'); },
   plataforma_historico: async () => conta((await dados.plataforma_historico({}, 1)).total, 'registro', 'registros'),
 };
 

@@ -3845,6 +3845,44 @@ def teste_gravacao_sem_resposta(b):
     ctx.close()
 
 
+def teste_numeros_e_rotulos(b):
+    """número que abre a lista dele, rótulo com a medida e falha que não vira lista vazia"""
+    ctx, pg, _ = pagina_espiada(b)
+    entrar(pg, "Acesso total")
+    soma = pg.locator("[data-soma-dias]")
+    n = numero_do_texto(soma.inner_text())
+    soma.click()
+    caso("Hoje: a soma dos 30 dias abre a lista com o mesmo total", total_da_janela(pg)[0] == n, f"{n}")
+    fechar_janela(pg)
+    fontes = pg.locator(".fontes button").all_inner_texts()
+    caso("Hoje: cada fonte diz a medida", bool(fontes) and all(re.search(r"pessoas? em 14 dias", t) for t in fontes), str(fontes))
+    pg.locator(".recentes .linha-abrir").first.click()
+    pg.locator("dialog[open] .trilha button").first.click()
+    d = pg.locator("dialog[open]")
+    d.locator("[data-rede]").wait_for()
+    rede = numero_do_texto(d.locator("[data-rede]").inner_text())
+    d.locator("[data-rede]").click()
+    pg.wait_for_function("document.querySelector('dialog[open] .janela-pagina:not([hidden]) .lista-resumo .total')")
+    total = int(pg.locator("dialog[open] .janela-pagina:not([hidden]) .lista-resumo .total").get_attribute("data-total"))
+    caso("Ficha: Rede desta pessoa abre a lista com o mesmo total", total == rede, f"{total} e {rede}")
+    while pg.locator("dialog.janela[open]").count():
+        pg.keyboard.press("Escape")
+    # região que não carregou: o acesso guarda a região que tem
+    apoio.falhar(pg, regiao_listar="servidor")
+    ir(pg, "equipe")
+    pg.locator(".conteudo tbody tr", has_text="Liderança").first.locator(".linha-abrir").click()
+    caso("Equipe: sem a lista de regiões, a janela diz que ela não carregou", d.locator("[data-sem-regioes]").count() == 1 and d.locator("#ac-regiao").count() == 0)
+    d.get_by_role("button", name="Gravar o acesso").click()
+    aviso(pg, "Acesso gravado")
+    r = pedido(pg, "equipe_mudar")
+    caso("Equipe: sem a lista de regiões, a região não vai no pedido", "regiao" not in r["p_dados"], str(r))
+    ir(pg, "metas")
+    pg.locator("[data-acao=incluir-meta]").click()
+    d.locator("[data-escolha] .erro").wait_for()
+    caso("Metas: sem a lista de regiões, a janela diz que ela não carregou", "não carregaram" in d.locator("[data-escolha]").inner_text())
+    ctx.close()
+
+
 def teste_acoes_cenarios(b):
     ctx, pg, _ = pagina_espiada(b)
     entrar(pg, "Acesso total")
@@ -4124,7 +4162,7 @@ if __name__ == "__main__":
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
-                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
+                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

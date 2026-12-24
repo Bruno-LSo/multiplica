@@ -39,7 +39,7 @@ export async function telaMetas(alvo, ctx, params) {
     baixar: baixadorLocal({ ctx, nome: 'metas', titulo: 'Metas', colunas: COLUNAS }),
     cartao: (m) => {
       const li = html(`<article class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(m.nome)}</b><span class="apoio">${esc([nomeDe(DE, m.alvo_tipo), m.ate ? `Até ${fData(m.ate)}` : 'Sem prazo'].join('. '))}.</span></div>
-        <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver as ${fNum(m.atual)} pessoas de ${esc(m.nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${fPercentual(parte(m))} da meta.</span></span>
+        <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver ${esc(plural(m.atual, 'pessoa', 'pessoas'))} de ${esc(m.nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${fPercentual(parte(m))} da meta.</span></span>
         <span class="meta-barra" aria-hidden="true"><span></span></span></article>`);
       encherFaixa(li.querySelector('.meta-barra span'), parte(m));
       li.querySelector('.num-bt').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: m.filtro || {}, titulo: `Meta: ${m.nome}`, origem: e.currentTarget }));
@@ -80,7 +80,8 @@ export function janelaMeta({ ctx, campanha: c, meta = null, alvo = 'regiao', ori
     alvoId = null;
     if (tipo === 'campanha') return;
     if (tipo === 'regiao') {
-      const regioes = await dados.regiao_listar(ctx.acesso).catch(() => []);
+      let regioes;
+      try { regioes = await dados.regiao_listar(ctx.acesso); } catch (e) { escolha.innerHTML = `<p class="retorno erro">As regiões não carregaram. ${esc(e.message)}</p>`; return; }
       escolha.innerHTML = `<label for="mt-regiao">Região</label><select id="mt-regiao"><option value="">Escolha a região</option>${regioes.map((r) => `<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('')}</select>`;
       escolha.querySelector('select').addEventListener('change', (e) => { alvoId = e.target.value || null; });
       return;

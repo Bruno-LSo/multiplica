@@ -91,7 +91,7 @@ function fazerAgora(acoes, ctx) {
   for (const a of acoes.slice(0, 3)) {
     const pedido = a.chave === 'pedidos_abertos';
     const [, frase, resto] = a.texto.match(/^(.*?\.)\s+(.+)$/) || [null, a.texto, ''];
-    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? 'Ver o pedido' : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum(a.valor)} pessoas`}`}</button></li>`);
+    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? (a.valor === 1 ? 'Ver o pedido' : `Ver os ${fNum(a.valor)} pedidos`) : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum(a.valor)} pessoas`}`}</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => {
       if (pedido) { location.hash = '#/rede?visao=lista&pedidos=1'; return; }
       abrirListaPessoas({ ctx, filtro: { chave: a.chave }, titulo: a.texto, origem: e.currentTarget });
@@ -129,7 +129,7 @@ function crescimento(dias, ctx) {
   const texto = (x) => `${fDia(x.dia)}: ${plural(x.entradas, 'entrada', 'entradas')}`;
   const f = html(`<figure class="crescimento"><p class="dia-foco" aria-hidden="true"></p><div class="dias" aria-hidden="true">${dias.map((x, i) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" data-i="${i}" style="--f:${Math.round((x.entradas / maior) * 1000) / 1000}" title="${esc(texto(x))}"></span>`).join('')}</div>
     <div class="eixo" aria-hidden="true"><span>${esc(dias.length ? fDia(dias[0].dia) : '')}</span><span>${esc(dias.length ? fDia(dias.at(-1).dia) : '')}</span></div>
-    <figcaption>${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${fNum(pico.entradas)}.` : ''}</figcaption>
+    <figcaption>${total ? `<button type="button" class="bt link num-bt" data-soma-dias aria-label="Ver ${esc(plural(total, 'pessoa que entrou', 'pessoas que entraram'))} em ${dias.length} dias">${esc(plural(total, 'entrada', 'entradas'))}</button>` : '0 entradas'} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${esc(plural(pico.entradas, 'entrada', 'entradas'))}.` : ''}</figcaption>
     ${comEntrada.length ? `<details class="dias-link"><summary>Ver os dias</summary><ul class="linhas-simples">${comEntrada.map((x) => `<li><span>${esc(fDia(x.dia))}</span><button type="button" class="bt link num-bt" data-dia="${esc(x.dia)}" aria-label="Ver ${esc(plural(x.entradas, 'pessoa que entrou', 'pessoas que entraram'))} em ${esc(fDia(x.dia))}">${esc(plural(x.entradas, 'entrada', 'entradas'))}</button></li>`).join('')}</ul></details>` : ''}</figure>`);
   const barras = f.querySelectorAll('.barra-dia');
   const focar = (i) => { barras.forEach((b, k) => b.classList.toggle('foco', k === i)); f.querySelector('.dia-foco').textContent = dias[i] ? texto(dias[i]) : ''; };
@@ -143,6 +143,7 @@ function crescimento(dias, ctx) {
     if (x?.entradas) abrir(x.dia, b);
   });
   f.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.dia, b)));
+  f.querySelector('[data-soma-dias]')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { entrada_de: dias[0].dia, entrada_ate: dias.at(-1).dia }, titulo: `Entradas em ${dias.length} dias`, origem: e.currentTarget }));
   crescerBarras(f, barras);
   return f;
 }
@@ -152,7 +153,7 @@ function fontes(linhas, ctx) {
   const ul = html('<ul class="linhas-simples fontes"></ul>');
   const maior = Math.max(1, ...linhas.map((f) => f.novos_14d));
   linhas.forEach((f, i) => {
-    const li = html(`<li><span class="quem-l"><b>${esc(f.nome || 'Fonte inicial')}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${fNum(f.novos_14d)} em 14 dias</button><span class="meta-barra" aria-hidden="true"><span></span></span></li>`);
+    const li = html(`<li><span class="quem-l"><b>${esc(f.nome || 'Fonte inicial')}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${esc(plural(f.novos_14d, 'pessoa', 'pessoas'))} em 14 dias</button><span class="meta-barra" aria-hidden="true"><span></span></span></li>`);
     li.querySelector('button').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: f.filtro, titulo: `Rede de ${f.nome || 'fonte inicial'}: entradas em 14 dias`, origem: e.currentTarget }));
     encherFaixa(li.querySelector('.meta-barra > span'), (f.novos_14d / maior) * 100, i * 80);
     ul.append(li);

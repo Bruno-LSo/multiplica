@@ -12,6 +12,7 @@ import { gravarComAviso } from '../componentes/gravar.js';
 import { escolher, CAMPOS_CONTATO } from './lista-pessoas.js';
 import { celularVisivel } from '../regras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
+import { abrirListaPessoas } from './abrir-lista.js';
 
 const NOME_REDE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', youtube: 'YouTube', kwai: 'Kwai', linkedin: 'LinkedIn', threads: 'Threads' };
 const AUTORIZACAO = { cadastro: 'Guardar o cadastro', mensagens: 'Receber mensagens' };
@@ -25,6 +26,9 @@ function paisesDaFicha() {
 
 // linha "rótulo: valor" só quando há valor
 const item = (rotulo, valor) => (valor ? `<div><dt>${esc(rotulo)}</dt><dd>${valor}</dd></div>` : '');
+
+// o número abre a lista que soma ele; o que o banco não mandou não vira 0
+const numero = (n, qual) => (n == null ? '' : n ? `<button type="button" class="bt link num-bt" data-${qual}>${esc(plural(n, 'pessoa', 'pessoas'))}</button>` : '0 pessoas');
 
 // Aberta de uma lista que já está numa janela, a ficha troca o conteúdo da mesma janela, com "Voltar à lista".
 export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'Voltar à lista' }) {
@@ -62,10 +66,12 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       item('Título de eleitor', p.titulo ? esc(`${p.titulo.numero}, zona ${p.titulo.zona}, seção ${p.titulo.secao}`) : ''),
       item('Entrada', `${esc(fDataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),
       item('Entrou pelo link', p.entrou_pelo_link ? esc(p.entrou_pelo_link) : ''),
-      item('Rede desta pessoa', esc(plural(p.rede ?? 0, 'pessoa', 'pessoas'))),
-      item('Convidadas por ela', esc(plural(p.diretas ?? 0, 'pessoa', 'pessoas'))),
+      item('Rede desta pessoa', numero(p.rede, 'rede')),
+      item('Convidadas por ela', numero(p.diretas, 'diretas')),
     ].join('')}</dl>`);
 
+    dl.querySelector('[data-rede]')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { sub_rede_de: p.id }, titulo: `Rede de ${p.nome || 'esta pessoa'}`, origem: e.currentTarget }));
+    dl.querySelector('[data-diretas]')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { indicado_por: p.id }, titulo: `Diretas de ${p.nome || 'esta pessoa'}`, origem: e.currentTarget }));
     const partes = [topo, acoes, dl];
     if (p.trilha?.length) {
       const ol = html('<ol class="trilha" aria-label="Quem trouxe esta pessoa, da fonte inicial até ela"></ol>');

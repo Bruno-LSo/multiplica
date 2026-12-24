@@ -25,40 +25,43 @@ const vazio = (v) => v === null || v === undefined || Number.isNaN(v);
 const n = (v) => (vazio(v) ? '-' : fNum(v));
 const pct = (v) => (vazio(v) ? '-' : fPercentual(v));
 
+const com = (v, um, varios) => `${n(v)} ${v === 1 ? um : varios}`;
+const med = (v, um, varios) => (v === 1 ? um : varios);
+
 // os números grandes de cada tipo: rótulo, valor já escrito, medida e a base
 function linhasResultado(r) {
   if (r.tipo === 'quociente') {
     const nossa = r.listas?.[r.nossa]?.nome || 'a sua lista';
     return [
-      ['Votos válidos', n(r.validos), 'votos', `Soma dos votos das ${n(r.listas?.length || 0)} listas do cenário`],
-      ['Quociente eleitoral', n(r.quociente), 'votos por cadeira', `Votos válidos divididos por ${n(r.vagas)} vagas`],
-      ['Cadeiras da sua lista', n(r.nossa_cadeiras), 'cadeiras', `${nossa}, de ${n(r.vagas)} vagas`],
-      ['Falta para a próxima cadeira', n(r.falta_proxima), 'votos', vazio(r.falta_proxima) ? `${nossa} não chega a ${n(r.proxima_cadeira)} cadeiras com até 2 quocientes a mais` : `A mais para ${nossa} chegar a ${n(r.proxima_cadeira)} cadeiras`],
-      ['Corte das sobras', n(r.corte_sobras), 'votos', 'Lista abaixo de 80% do quociente não disputa as sobras'],
+      ['Votos válidos', n(r.validos), med(r.validos, 'voto', 'votos'), `${r.listas?.length === 1 ? 'Votos da única lista' : `Soma dos votos das ${n(r.listas?.length || 0)} listas`} do cenário`],
+      ['Quociente eleitoral', n(r.quociente), med(r.quociente, 'voto por cadeira', 'votos por cadeira'), `Votos válidos divididos por ${com(r.vagas, 'vaga', 'vagas')}`],
+      ['Cadeiras da sua lista', n(r.nossa_cadeiras), med(r.nossa_cadeiras, 'cadeira', 'cadeiras'), `${nossa}, de ${com(r.vagas, 'vaga', 'vagas')}`],
+      ['Falta para a próxima cadeira', n(r.falta_proxima), med(r.falta_proxima, 'voto', 'votos'), vazio(r.falta_proxima) ? `${nossa} não chega a ${com(r.proxima_cadeira, 'cadeira', 'cadeiras')} com até 2 quocientes a mais` : `A mais para ${nossa} chegar a ${com(r.proxima_cadeira, 'cadeira', 'cadeiras')}`],
+      ['Corte das sobras', n(r.corte_sobras), med(r.corte_sobras, 'voto', 'votos'), 'Lista abaixo de 80% do quociente não disputa as sobras'],
     ];
   }
   if (r.tipo === 'aliancas') {
     const qtos = r.aliados?.length || 0;
     return [
-      ['Votos esperados da aliança', n(r.total_esperado), 'votos', `De ${n(qtos)} aliados, pela taxa da força de cada um`],
-      ['Base somada dos aliados', n(r.base_somada), 'votos', 'Votos dos aliados na última eleição'],
-      ['Aliados fortes', n(r.aliados_fortes), 'aliados', `De ${n(qtos)} aliados`],
+      ['Votos esperados da aliança', n(r.total_esperado), med(r.total_esperado, 'voto', 'votos'), `De ${com(qtos, 'aliado', 'aliados')}, pela taxa da força de cada um`],
+      ['Base somada dos aliados', n(r.base_somada), med(r.base_somada, 'voto', 'votos'), 'Votos dos aliados na última eleição'],
+      ['Aliados fortes', n(r.aliados_fortes), med(r.aliados_fortes, 'aliado', 'aliados'), `De ${com(qtos, 'aliado', 'aliados')}`],
     ];
   }
   if (r.tipo === 'dobradinha') {
     const quem = r.parceiro || 'a candidatura parceira';
     return [
-      ['Ganho estimado', n(r.ganho), 'votos', `Votos que vêm de ${quem}, com ${fDecimal(r.transferencia)}% de transferência`],
+      ['Ganho estimado', n(r.ganho), med(r.ganho, 'voto', 'votos'), `Votos que vêm de ${quem}, com ${fDecimal(r.transferencia)}% de transferência`],
       ['Base comum', pct(r.base_comum), 'dos votos', 'Parte dos votos das 2 candidaturas que está nos mesmos municípios'],
       ['Correlação', vazio(r.correlacao) ? '-' : fIndice(r.correlacao), 'de -1 a 1', vazio(r.correlacao) ? 'Informe os eleitores de todos os municípios para ver a correlação' : 'Votos por eleitor das 2 candidaturas, município a município'],
     ];
   }
   if (r.tipo === 'meta') {
     return [
-      ['Contatos necessários', n(r.contatos_necessarios), 'contatos', `${n(r.votos)} votos de meta divididos por ${fDecimal(r.votos_por_contato)} votos por contato`],
-      ['Contatos hoje', n(r.contatos_hoje), 'pessoas', 'Pessoas na rede, sem a candidatura'],
-      ['Lideranças necessárias', n(r.liderancas_necessarias), 'lideranças', `Contatos divididos por ${fDecimal(r.contatos_por_lideranca)} contatos por liderança`],
-      ['Lideranças hoje', n(r.liderancas_hoje), 'lideranças', 'Lideranças na rede hoje'],
+      ['Contatos necessários', n(r.contatos_necessarios), med(r.contatos_necessarios, 'contato', 'contatos'), `${n(r.votos)} votos de meta divididos por ${fDecimal(r.votos_por_contato)} votos por contato`],
+      ['Contatos hoje', n(r.contatos_hoje), med(r.contatos_hoje, 'pessoa', 'pessoas'), 'Pessoas na rede, sem a candidatura'],
+      ['Lideranças necessárias', n(r.liderancas_necessarias), med(r.liderancas_necessarias, 'liderança', 'lideranças'), `Contatos divididos por ${fDecimal(r.contatos_por_lideranca)} contatos por liderança`],
+      ['Lideranças hoje', n(r.liderancas_hoje), med(r.liderancas_hoje, 'liderança', 'lideranças'), 'Lideranças na rede hoje'],
     ];
   }
   return [];
@@ -77,17 +80,17 @@ function detalhes(r) {
       (r.listas || []).map((l) => [esc(l.nome), n(l.votos), pct(l.parte), `${n(l.cadeiras)}${l.pelas_sobras ? ` (${n(l.pelas_sobras)} pelas sobras)` : ''}`]))];
   }
   if (r.tipo === 'aliancas') {
-    return [tabela('Votos esperados por aliado', [['Aliado'], ['Base', 1], ['Força'], ['Votos esperados', 1]],
+    return [tabela('Votos esperados por aliado', [['Aliado'], ['Votos na última eleição', 1], ['Força'], ['Votos esperados', 1]],
       (r.aliados || []).map((a) => [esc(a.nome), n(a.base), esc(nomeDe(FORCAS, a.forca)), n(a.esperado)])),
     tabela('Votos esperados por região', [['Região'], ['Votos esperados', 1]], (r.por_regiao || []).map((g) => [esc(g.nome), n(g.valor)]))];
   }
   if (r.tipo === 'dobradinha') {
-    return [tabela('Municípios com mais ganho', [['Cidade'], ['Nossos votos', 1], ['Votos do parceiro', 1], ['Ganho', 1]],
+    return [tabela('Municípios com mais ganho', [['Cidade'], ['Nossos votos', 1], ['Votos do parceiro', 1], ['Ganho em votos', 1]],
       (r.municipios_top || []).map((m) => [esc(`${m.nome} (${m.uf})`), n(m.nossos), n(m.parceiro), n(m.ganho)])),
-    tabela('Ganho por região', [['Região'], ['Ganho', 1]], (r.por_regiao || []).map((g) => [esc(g.nome), n(g.valor)]))];
+    tabela('Ganho por região', [['Região'], ['Ganho em votos', 1]], (r.por_regiao || []).map((g) => [esc(g.nome), n(g.valor)]))];
   }
   if (r.tipo === 'meta') {
-    const t = tabela('Meta por região', [['Região'], ['Meta de votos', 1], ['Contatos para a meta', 1], ['Contatos hoje', 1], ['Falta', 1]],
+    const t = tabela('Meta por região', [['Região'], ['Meta de votos', 1], ['Contatos para a meta', 1], ['Contatos hoje', 1], ['Contatos que faltam', 1]],
       // contatos hoje fica sem link: o banco conta sem a candidatura, e o filtro da região abre a lista com ela
       (r.por_regiao || []).map((g) => [esc(g.nome), n(g.meta), n(g.contatos_meta), n(g.contatos_hoje), n(g.falta)]));
     const aviso = r.referencia_informada ? null : html('<p class="apoio">Sem a votação de referência, a meta não se divide por região.</p>');
