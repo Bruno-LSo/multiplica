@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Ele repete com 2 bancos: até a migração 30 e até a migração 41. No fim, compara os 2 bancos. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8, a única que a web atende. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 30,41` | Quantas migrações cada banco recebe. |
+| `--banco 50` | Quantas migrações o banco recebe. Com 2 números, `50,51`, roda os 2 e compara. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -65,24 +65,26 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `comum.py` e `conferir.py` | Apoio do roteiro e a conferência: número da tela = lista que abre = consulta direta. |
 | `sonda.mjs` | Cada função x cada perfil, na própria candidatura e em candidatura alheia. |
 | `gerar.sql` | Pessoas fictícias para medir o tempo. |
-| `comparar.mjs` | Tabela de diferenças entre os 2 bancos. |
+| `comparar.mjs` | Tabela de diferenças, quando `--banco` recebe 2 números. |
 | `testes/` | `node --test integracao/testes/`: o endereço local não entra no pacote. |
+
+## O que o roteiro prova na versão 8
+
+| Bloco | Prova |
+|---|---|
+| `passo10_queda` | A rede cai depois da gravação e o Chrome reenvia sozinho: 2 chegadas, 1 registro. Vale em gasto, convite público e conta nova, com "Gerar senha nova". |
+| `passo7b_pedidos` | Do link de equipe até a pessoa entrar com a senha inicial e trocar. |
+| `passo11_semnomes` e `passo11b_consulta` | O perfil sem dado pessoal não vê nome. O perfil que não edita não vê botão de gravar. |
+| `passo13b_espera` | A espera da entrada, com contagem. |
+| `tempo` | A planilha em páginas com 30.000 pessoas: linhas do arquivo = banco. Traz também "Cancelar". |
 
 ## Defeitos conhecidos do banco
 
-O roteiro mostra estes casos com `DEFEITO` no log e não reprova a rodada por eles. Quando o banco for corrigido, o caso passa a contar como certo. Qualquer outra diferença é `FALHA` e reprova.
-
-| Código | Banco | O que acontece |
-|---|---|---|
-| B1 | 30 e 41 | A rede cai depois da gravação e o Chrome reenvia a chamada sozinho. O banco grava 2 vezes. |
-| B2 | 30 | O perfil sem dados pessoais recebe o link pessoal e, em Gastos, o nome. |
-| B3 | 30 e 41 | O convite da candidatura da Frente mostra partido e número. |
-| T1 | 30 | Com 30.000 pessoas, "Quem trouxe quem" passa do teto de 3 segundos. |
-| T2 | 30 e 41 | Com 30.000 pessoas, a planilha da Rede fica na beira do teto de 3 segundos e pode ser cortada. |
+Nenhum. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50. Se um deles voltar, é `FALHA` e reprova a rodada.
 
 ## O que sai
 
-Em `saida/<banco>-<rodada>/`, na pasta de trabalho: `casos.json`, `telas.json`, `planilhas.json`, `enderecos.json` (cada endereço que o navegador chamou), `chamadas.jsonl` (cada chamada, com senha e token mascarados), `sonda.json`, `permissoes.md`, `capturas/` e `tempo/`. O arquivo `diferencas.md` fica na pasta do segundo banco.
+Em `saida/<banco>-<rodada>/`, na pasta de trabalho: `casos.json`, `telas.json`, `planilhas.json`, `enderecos.json` (cada endereço que o navegador chamou), `chamadas.jsonl` (cada chamada, com senha e token mascarados), `sonda.json`, `permissoes.md`, `capturas/` e `tempo/`. Com 2 bancos, `diferencas.md` fica na pasta do segundo.
 
 ## Por que o endereço local não vai para o ar
 

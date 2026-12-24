@@ -30,12 +30,15 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
 O link de candidatura não é convite de pessoa. A página mostra só o aviso: o endereço se cola em Gestão, Frente.
 
+O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O cadastro vira pedido de acesso, em Gestão, Equipe. A página nunca diz se a pessoa já estava na rede.
+
 ## Convites por dentro
 
 `js/telas/convites.js` junta o seu link, os convites da campanha e os de equipe. Cada cartão mostra o link, o dono, as visitas, quantas pessoas entraram e as ações: WhatsApp, copiar, QR e pausar (com Desfazer). O número de pessoas abre a Rede com o filtro daquele convite. Criar convite abre 1 janela.
 
-- O banco não muda nome, dono nem prazo de um convite. A tela não oferece essa ação.
-- O link de equipe cadastra a pessoa na rede e não cria acesso. A tela diz isso e manda a Gestão, Equipe.
+- **Mudar**: nome, dono e validade, por `link_mudar`. O botão só aparece com `pode_mudar`.
+- **Por dia**: visitas e cadastros de cada dia, com período, por `link_dias`.
+- **Link de equipe**: quem se cadastra por ele vira pedido de acesso. A equipe aprova ou recusa em Gestão, Equipe.
 
 ## Gestão por dentro
 
@@ -54,29 +57,25 @@ O link de candidatura não é convite de pessoa. A página mostra só o aviso: o
 | Marca e convite da organização | `organizacao.js` |
 | Organizações, Administradores, Acessos e Histórico da plataforma | `plataforma.js` |
 
-- **Perfil criado pela equipe**: o banco só responde Equipe, Perfis, Ajustes, Frente e Histórico ao Acesso total. Com outro perfil, o assunto não vira cartão. Uma nota diz o motivo e com quem falar.
-- **Baixar planilha** (`baixar-lista.js`): Equipe, Gastos e Histórico da candidatura saem do banco, com registro no Histórico. As outras saem da lista à vista, sem registro.
-- **Planilha do Histórico**: o banco para em 20.000 linhas. Se o filtro passa disso, a tela avisa e o nome do arquivo diz "cortado". A da plataforma vai até 2.000 linhas.
+- **Números dos cartões**: `gestao_resumo`, 1 chamada. Os de Planilhas vêm de `planilhas_contar`, também 1 chamada.
+- **Pedidos de acesso** (`equipe.js`): a lista fica na tela Equipe. Aprovar e recusar só aparecem com `pode_decidir`. A senha inicial aparece 1 vez, na janela, com "Copiar".
+- **Perfil criado pela equipe**: abre as telas que o perfil marca, também Equipe, Perfis, Ajustes e Histórico. Frente segue só com o Acesso total. O banco recusa dar perfil maior que o próprio (`perfil_acima_do_seu`); a lista de perfis já não o oferece.
+- **Quem não edita**: vê a tela sem os botões de gravar. Ajustes, Frente e Marca abrem só para ler. Gastos segue a permissão própria de gastos.
+- **Baixar planilha** (`baixar-lista.js`): o arquivo vem do banco, com registro no Histórico. Pessoas e lideranças vêm em páginas de 10.000 linhas, com o progresso e "Cancelar". Se a soma das linhas não é igual a `total`, a tela avisa e não entrega o arquivo. "Gastos por pessoa" e "Organizações" saem da tela, sem registro: o banco não tem essas 2.
+- **Planilha do Histórico**: tem período. O banco para em 20.000 linhas e diz isso em `cortada` e `total`. A tela avisa e o nome do arquivo diz "cortado". A da plataforma vai até 2.000 linhas.
 - **Soma da plataforma**: a candidatura ligada a 2 organizações conta 1 vez.
 
 ## Tela Rede
 
 `js/telas/rede.js` tem o cabeçalho: contagem, visão, busca, filtros e Baixar planilha. O estado inteiro mora em `js/telas/rede-estado.js` e vai no endereço. Cada mudança é 1 passo do Voltar do navegador.
 
-| Filtro | Lista | Quem trouxe quem | Mapa |
-|---|---|---|---|
-| Grupo: Lideranças, Entraram em 7 dias, Falta chamar e os de Mais filtros (1 por vez) | sim | sim | sim |
-| Celular | sim | sim | sim, sem outro grupo |
-| Cidade | sim | sim | sim |
-| Região, Papel, Rede social, busca, Minha rede, Rede de, Fonte, Link, datas | sim | sim | não |
-| Indicada por | sim | não | não |
-| Pedidos de exclusão (sozinho) | sim | não | não |
-
-- **Filtro que não vale na visão**: o controle fica desligado, com o motivo escrito nele. Se já estava ligado, a visão diz qual é e não mostra número.
-- **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, entram as colunas de `liderancas.js`. Os números vêm de `rede_abrir`, só da página à vista, até 4 chamadas ao mesmo tempo. Célula que falha diz "não carregou".
-- **Quem trouxe quem** (`arvore.js`): os ramos vêm de `rede_abrir`, só quando abrem, de 30 em 30 pessoas, com "Carregar mais". Com filtro, cada número vem de `pessoas_listar`, por `sub_rede_de` e `indicado_por`. Cada lote com filtro para em 40 chamadas dessa conta, 4 ao mesmo tempo.
-- **Mapa** (`mapa.js`): `mapa_dados` com o grupo do filtro. As medidas "Entraram em 7 dias" e "Lideranças" ligam o filtro do mesmo nome. Tocar no município liga o filtro Cidade. Regiões abre em janela (`regioes.js`).
-- **Busca por nome** (`rede-dados.js`): o perfil que não vê nomes não busca por nome. A tela responde igual, exista a pessoa ou não.
+- **Filtros**: as 3 visões aceitam o mesmo filtro inteiro: grupos, Celular, Cidade, Região, Papel, Rede social, busca, Minha rede, Rede de, Fonte, Link, Indicada por e datas.
+- **Grupos**: Lideranças, Entraram em 7 dias, Falta chamar e os de Mais filtros somam. A pessoa precisa estar em todos os ligados.
+- **Pedidos de exclusão**: fila só da Lista, sem outro filtro. Trocar de visão ou ligar um filtro sai dela.
+- **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, a tabela vem de `liderancas_listar`, com a rede de cada uma (`liderancas.js`).
+- **Quem trouxe quem** (`arvore.js`): `rede_abrir` com o filtro, 1 chamada por ramo aberto, de 30 em 30 pessoas, com "Carregar mais".
+- **Mapa** (`mapa.js`): `mapa_dados` com o filtro inteiro, também na rede de 1 pessoa ("Ver no Mapa"). As medidas "Entraram em 7 dias" e "Lideranças" ligam o filtro do mesmo nome. Tocar no município liga o filtro Cidade. Regiões abre em janela (`regioes.js`).
+- **Busca por nome** (`rede-dados.js`): o perfil que não vê nomes não tem a busca de pessoa. O banco também recusa.
 - **Contagens guardadas** (`rede-dados.js`): a mesma conta não vai 2 vezes ao banco. Uma gravação ou uma visita nova à tela limpa tudo.
 
 ## Visual
@@ -90,9 +89,15 @@ O link de candidatura não é convite de pessoa. A página mostra só o aviso: o
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 5 do banco (`banco/LEIA-ME.md`). Em 07/12/2026, as 73 funções de `js/dados.js` estão em produção com os mesmos nomes e parâmetros, na mesma ordem (conferido no `pg_proc` e em `information_schema.parameters`). O teste de contrato confere cada uma contra a última definição nas migrações. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 8 do banco, com 50 migrações (`banco/LEIA-ME.md`, seção 13), e não atende banco anterior. Publique a web só depois de aplicar as migrações 31 a 50.parameters`). O teste de contrato confere cada uma contra a última definição nas migrações. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
 
-Versão 5 na tela:
+Versão 8 na tela:
+
+- **Gravação repetida**: `gravacao_repetida` quer dizer que a gravação já entrou. A tela fecha o formulário e lê a lista. Em conta e senha novas, a senha da 1ª resposta se perdeu: a tela diz isso e oferece "Gerar senha nova".
+- **Entrada com espera**: com `espere_segundos`, `js/componentes/espera.js` conta o tempo e libera o botão no fim. O arquivo só é lido quando o banco pede.
+- **Rótulo de número**: vem de `metricas`. Um teste falha se uma tela escrever o rótulo por conta própria.
+
+Desde a versão 5:
 
 - Nome que aparece (D22): o convite tem "Como quer aparecer" em "Mais sobre você"; Minha conta, na janela da conta, muda o nome (`conta_nome_mudar`) e troca a senha com o mesmo formulário da entrada (`js/componentes/senha.js`). A tela mostra o nome que o banco manda. A linha "Nome completo" aparece na ficha, na Equipe, nos Acessos da plataforma e nos pedidos de exclusão, só quando é diferente.
 - Aparecer ou não (D21, D23): o que aparece da organização no convite fica em `js/apresentacao.js`; as escolhas da Marca e do Criar ficam em `js/exibicao.js`, que o convite não baixa. A Frente nasce com "Nada"; o Partido, com a marca. Com "Nada", nenhuma tela da candidatura e nenhum convite mostram a organização. A faixa "Você está em" continua para quem entrou pela organização.
@@ -108,7 +113,8 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/dados.js` e `js/rpc.js` | Camada de dados: uma função por função do banco, com os mesmos parâmetros. Sessão no cabeçalho `x-multiplica-sessao`. |
 | `js/rotas-app.js` | Mapa do app: destinos, visões, cartões, ações da busca e endereços antigos. |
 | `js/efeitos.js` | Todos os efeitos de movimento. |
-| `js/gravacao.js` | A lista única das funções que só leem. A leitura tenta de novo sozinha em falha de rede. A gravação vai 1 vez só; sem resposta, a tela oferece "Tentar de novo" e confere antes se o banco já gravou. |
+| `js/gravacao.js` | O que cada função faz: lê, registra ou grava. A leitura tenta de novo sozinha em falha de rede. A gravação vai 1 vez só, com 1 chave por ação (`x-multiplica-chave`). Sem resposta, "Tentar de novo" manda a mesma chave, e o banco não grava 2 vezes. |
+| `js/permissoes.js` | O que o acesso pode fazer, num lugar só, pela resposta de `meus_acessos`. Nenhuma tela decide pelo nome do perfil. |
 | `js/formato.js` | O único lugar que escreve número, percentual, reais, data e hora, no fuso de Brasília, e que lê número digitado. Tem as máscaras de reais e de inteiro. `testes/formato.test.mjs` falha se outro arquivo formatar por conta própria. |
 | `js/regras.js` | Normalização dos campos e regra da senha nova, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
@@ -148,6 +154,8 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 
 `paralelo.py` divide a bateria em partes e usa 1 Chrome só. `navegador.py` e `larguras.py` também rodam sozinhos: `py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]`. Com `--servidor 127.0.0.1:8787`, `paralelo.py navegador` roda contra o `wrangler dev`, com a CSP ligada. Não rode `node --test publicacao/testes/` com o `wrangler dev` aberto: o teste monta o pacote de novo e o servidor passa a responder erro 500.
 
+- `crypto.randomUUID()` só existe em página segura. `apoio.py` marca `http://teste.local` como segura na opção `SEGURO`.
+- `paralelo.py numeros [bloco ...]` divide `numeros.py` em partes, num Chrome só.
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
 - `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo. "App" vai até a tela Hoje pronta. "App inteiro" soma a janela da lista e a ficha, que carregam 1 segundo depois.
 - `fluidez.py` mede o tempo de quadro em 390 px com a CPU 4 vezes mais lenta.

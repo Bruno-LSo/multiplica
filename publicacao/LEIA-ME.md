@@ -49,7 +49,7 @@ A lista fica em `rotas.mjs`. `RESERVADAS_BANCO` é a cópia das 42 palavras de `
 
 Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `favicon.svg`, `imagens/`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. A pasta `.well-known/` entra quando existe (o `assetlinks.json` do Android). Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
 
-O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 480,8 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
+O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 500,1 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
 
 ## Cabeçalhos
 
