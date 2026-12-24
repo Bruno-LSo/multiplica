@@ -79,8 +79,10 @@ for (const email of ['frente-numeros@example.com', 'frente-admin@example.com', '
     organizacao_resumo: await chamar(db, org, 'select multiplica.organizacao_resumo($1) r'),
     inicio: await chamar(db, org, 'select multiplica.inicio($1) r'),
     planilha_numeros: await chamar(db, org, `select multiplica.planilha($1, 'numeros') r`),
-    link_listar: await chamar(db, org, 'select multiplica.link_listar($1) r'),
   }
+  // O perfil "só números" não tem o destino Convites: desde a migração 45, link_listar recusa.
+  if (email === 'frente-numeros@example.com') p.ok('organização: destinos', (await erroDe(chamar(db, org, 'select multiplica.link_listar($1) r'))) === 'sem_permissao', `${email}: link_listar recusado`)
+  else saidas.link_listar = await chamar(db, org, 'select multiplica.link_listar($1) r')
   // meus_acessos da organização traz as candidaturas dela (nome de urna), sem dado de apoiador.
   saidas.meus_acessos = await como(db, 'authenticated', org.usuario, async (tx) => (await tx.query('select multiplica.meus_acessos() r')).rows[0].r)
   for (const c of campOrg) saidas['mapa_dados ' + c.slice(0, 4)] = await chamar(db, org, `select multiplica.mapa_dados($1, 'rede_total', $2) r`, [c])

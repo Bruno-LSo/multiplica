@@ -74,10 +74,8 @@ for (const [sql, args, desc] of [
   p.ok('Liderança não grava', e === 'sem_permissao', `${desc} pela Liderança: ${e}`)
 }
 {
-  const ml = await chamar(db, lid1, 'select multiplica.meta_listar($1) r')
-  const lidNo = (await q(`select pessoa_id from multiplica.membro where id = $1`, [lid1.id]))[0].pessoa_id
-  p.ok('Liderança não grava', ml.length >= 1 && ml.every((m) => m.alvo_tipo === 'pessoa') && ml.some((m) => m.alvo_id === lidNo),
-    `meta_listar da Liderança mostra só metas de pessoa da rede dela (${ml.length}: ${ml.map((m) => m.alvo_tipo).join(', ')})`)
+  const ml = await err(lid1, 'select multiplica.meta_listar($1) r')
+  p.ok('Liderança não grava', ml === 'sem_permissao', `meta_listar pela Liderança, que não tem Ajustes: ${ml}`)
   const nada = (await q(`select (select count(*) from multiplica.meta where removido_em is not null)::int + (select count(*) from multiplica.auditoria
     where membro = $1 and acao in ('meta_gravar', 'meta_tirar', 'gasto_mudar', 'aliado_gravar', 'aliado_tirar', 'cenario_gravar', 'cenario_tirar', 'campanha_ajustar'))::int n`, [lid1.id]))[0].n
   p.ok('Liderança não grava', nada === 0, `nenhuma linha mudou nem entrou no histórico pela Liderança (${nada})`)

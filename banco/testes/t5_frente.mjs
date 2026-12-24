@@ -58,7 +58,7 @@ for (const email of ['frente-admin@example.com', 'frente-numeros@example.com']) 
   guardar(`${email} organizacao_resumo`, await chamar(db, a, 'select multiplica.organizacao_resumo($1) r'))
   guardar(`${email} inicio`, await chamar(db, a, 'select multiplica.inicio($1) r'))
   guardar(`${email} planilha numeros`, await chamar(db, a, `select multiplica.planilha($1, 'numeros') r`))
-  guardar(`${email} link_listar`, await chamar(db, a, 'select multiplica.link_listar($1) r'))
+  guardar(`${email} link_listar`, await saidaOuErro(chamar(db, a, 'select multiplica.link_listar($1) r')))
   for (const c of [camp.bruno, camp.carla]) {
     guardar(`${email} mapa_dados`, await chamar(db, a, `select multiplica.mapa_dados($1, 'rede_total', $2) r`, [c]))
     guardar(`${email} pessoas_listar`, await saidaOuErro(chamar(db, a, `select multiplica.pessoas_listar($1, $2::jsonb) r`, [{ campanha: c }])))
