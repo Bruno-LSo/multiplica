@@ -206,9 +206,15 @@ class Prova:
         return nome, texto
 
     def fechar_janelas(self, pg):
-        while pg.locator("dialog.janela[open]").count():
-            pg.locator("dialog.janela[open] [data-fechar]:visible").last.click()  # Fechar, ou Voltar na página de cima
+        for vez in range(6):
+            if not pg.locator("dialog.janela[open]").count():
+                return
+            try:
+                pg.locator("dialog.janela[open] [data-fechar]:visible").last.click(timeout=3000)  # Fechar, ou Voltar na página de cima
+            except Error:
+                pass  # a janela que grava fecha sozinha entre a contagem e o clique
             pg.wait_for_timeout(80)
+        self.caso("a janela fecha", not pg.locator("dialog.janela[open]").count())
 
     def terminar(self, blocos=()):
         """arquivos da rodada; bloco chamado à parte grava com o nome dele, sem apagar os da rodada inteira"""
