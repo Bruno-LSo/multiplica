@@ -4,7 +4,8 @@
 # Nada sai para a internet: o Supabase é simulado aqui, com o contrato do modo exemplo.
 # Grupos: guarda (o que fica no cache), banco (resposta do banco fora do cache), convite (abre sem o service worker),
 #   versao (aviso e troca), desligar, sem_rede, falha (site sem service worker), sair, instalar (evento, botão, critérios),
-#   iphone (passo a passo), voltar (Voltar fecha a janela), area_segura, janela_propria, atalho.
+#   iphone (passo a passo), voltar (Voltar fecha a janela), area_segura, janela_propria, atalho,
+#   pwabuilder (o analisador dele acha o service worker), versao_anterior (publicação anterior de volta no ar).
 # Uso: py -3.12 publicacao/testes/aplicativo.py [grupo ...] [--capturas <pasta>]. Sem grupo: todos, 3 ao mesmo tempo.
 import json
 import re
@@ -14,8 +15,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urljoin
 
 from playwright.sync_api import sync_playwright
 
@@ -530,8 +533,97 @@ def atalho(nav, site):
     ctx.close()
 
 
+# ---------- PWABuilder ----------
+# Cópia do que o analisador faz, lida em 23/12/2026 no commit 059265a de github.com/pwa-builder/PWABuilder:
+#   apps/pwabuilder/Services/ServiceWorkerDetector.cs, PuppeteerService.cs e ServiceWorkerAnalyzer.cs.
+# 1. Baixa o HTML, sem navegador, e procura este texto. Não abre os scripts ligados na página.
+# 2. Só se não achar: abre no Chrome, espera o load e pergunta pelo registro a cada 500 ms, por 10 s.
+#    Até 21/10/2026 perguntava 1 vez só, logo depois do load (espera 0).
+AGENTE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36 Edg/139.0.0.0 PWABuilderHttpAgent"
+NO_HTML = r"""navigator\.serviceWorker\.register\(\s*(['"])(.*?)\1"""
+PERGUNTA = """async (espera) => {
+    if (!('serviceWorker' in navigator)) return null;
+    const limite = Date.now() + espera;
+    while (true) {
+        const r = await navigator.serviceWorker.getRegistration();
+        const w = r && (r.active || r.waiting || r.installing);
+        if (w) return w.scriptURL;
+        if (Date.now() >= limite) return null;
+        await new Promise((ok) => setTimeout(ok, 500));
+    }
+}"""
+
+
+def baixar(url, tipos):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": AGENTE, "Accept": ", ".join(tipos)}), timeout=30) as r:
+        return r.read().decode("utf-8") if r.headers.get_content_type() in tipos else None
+
+
+def abrir_como_pwabuilder(nav, url, preso):
+    ctx = nav.new_context(user_agent=AGENTE)
+    ctx.route("https://**", lambda r: r.abort())
+    if preso:
+        ctx.route("**/app/versao.json", lambda r: None)  # o pedido sai e a resposta não chega
+    pg = ctx.new_page()
+    pg.goto(url, wait_until="load", timeout=30000)
+    return ctx, pg
+
+
+def detectar(nav, url, espera=10000, preso=False, no_html=True):
+    """Devolve (endereço do service worker, por onde achou, código dele) ou None."""
+    achado = no_html and re.search(NO_HTML, baixar(url, ["text/html"]) or "")
+    if achado:
+        sw = urljoin(url, achado.group(2))
+        fonte = baixar(sw, ["application/javascript", "text/javascript", "application/x-javascript"])
+        if fonte:
+            return sw, "HTML", fonte
+    ctx, pg = abrir_como_pwabuilder(nav, url, preso)
+    try:
+        sw = pg.evaluate(PERGUNTA, espera)
+        return (sw, "navegador", pg.evaluate("(u) => fetch(u).then((r) => (r.ok ? r.text() : null)).catch(() => null)", sw)) if sw else None
+    except Exception as e:  # como lá: erro na pergunta conta como não achado
+        print(f"      pergunta interrompida: {str(e).splitlines()[0]}")
+        return None
+    finally:
+        ctx.close()
+
+
+def pwabuilder(nav, site):
+    def conferir(nome, r):
+        caso(f"PWABuilder: {nome}", r and r[0] == site.url + "/sw.js" and r[2], f"{r[0]}, pelo {r[1]}" if r else "não achou")
+    for pag in ("app", "entrar"):
+        url = f"{site.url}/app/{pag}.html"
+        conferir(f"acha a partir de {pag}.html, como faz hoje", detectar(nav, url))
+        conferir(f"acha a partir de {pag}.html, como fazia até 21/10/2026", detectar(nav, url, espera=0))
+        conferir(f"acha a partir de {pag}.html com a resposta de versao.json presa", detectar(nav, url, preso=True))
+        conferir(f"o caminho pelo navegador também acha a partir de {pag}.html", detectar(nav, url, no_html=False))
+    # uso sem rede: espera o service worker ativo (até 60 s), corta a rede e recarrega
+    ctx, pg = abrir_como_pwabuilder(nav, site.url + "/app/app.html", False)
+    ativo = esperar(pg, "navigator.serviceWorker.getRegistration().then((r) => !!r?.active)", 60)
+    ctx.set_offline(True)
+    r = pg.reload(wait_until="load", timeout=20000)
+    caso("PWABuilder: sem rede, a página recarrega com resposta boa", ativo and r and r.ok, f"ativo {ativo}, resposta {r and r.status}")
+    ctx.close()
+
+
+def versao_anterior(nav, site):
+    # a publicação de antes volta ao ar: o HTML vem dela, sem registrarServico, e o JS ainda sai do cache da nova
+    ctx = contexto(nav)
+    pg = pagina(ctx)
+    entrar(pg, site)
+    esperar(pg, CONTROLADA)
+    site.trocar("app/app.html", r"^<script>globalThis\.registrarServico.*\n", "")
+    site.publicar("anterior")
+    pg.reload()
+    pg.locator(".aviso.fixo").wait_for()
+    caso("versão anterior: a página sem o registro ainda oferece a troca", pg.evaluate("!globalThis.registrarServico"))
+    pg.locator("[data-agora]").click()
+    caso("versão anterior: 'Atualizar agora' troca o cache", esperar(pg, f"({CACHES}).then((c) => Object.keys(c).filter((n) => n.includes('casca')).join() === 'multiplica-casca-anterior')"))
+    ctx.close()
+
+
 COM_PLAYWRIGHT = {instalar, janela_propria}  # abrem o próprio navegador
-GRUPOS = [versao, instalar, janela_propria, sem_rede, guarda, banco, iphone, voltar, convite, desligar, falha, sair, area_segura, atalho]
+GRUPOS = [versao, instalar, janela_propria, sem_rede, guarda, banco, iphone, voltar, convite, desligar, falha, sair, area_segura, atalho, pwabuilder, versao_anterior]
 
 
 def main():

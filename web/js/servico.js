@@ -1,5 +1,6 @@
 /* web/js/servico.js
    Service worker visto da página: registro, aviso de versão nova, desligamento e o que sai do aparelho ao sair da conta.
+   O registro mora no HTML de app.html e entrar.html (registrarServico): o PWABuilder procura o texto dele ali.
    Qualquer falha aqui só escreve um aviso no console: o site funciona igual sem o service worker. */
 import { avisoFixo } from './componentes/aviso.js';
 
@@ -47,7 +48,8 @@ async function ligar() {
   try {
     const { service_worker: chave } = await (await fetch('/app/versao.json', { cache: 'no-store' })).json();
     if (chave === 'desligado') { await desligar(); return; }
-    vigiar(await navigator.serviceWorker.register('/sw.js', { scope: '/app/', updateViaCache: 'none' }));
+    // página sem a função (publicação anterior de volta no ar): segue com o registro que já existe
+    vigiar(await (globalThis.registrarServico?.() ?? navigator.serviceWorker.getRegistration('/app/')));
   } catch (e) { console.warn('multiplica: sem service worker.', e?.message); }
 }
 
