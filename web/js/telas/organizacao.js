@@ -7,9 +7,9 @@
    Marca (Partido e Frente, organizacao_ajustar): a marca, o nome do responsável (só Frente) ou nada, com a prévia do convite.
    Na Frente, nenhum partido nem número de urna aparece. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural, linkHtml } from '../util.js';
+import { fNum, plural } from '../formato.js';
+import { esc, html, linkHtml } from '../util.js';
 import { Numero } from '../componentes/numero.js';
-import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
@@ -19,27 +19,18 @@ import { Passos } from '../componentes/passos.js';
 import { PreviaConvite } from '../componentes/previa.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { CamposCandidatura } from '../campos/candidatura.js';
-import { normSlug, slugDoNome } from '../regras.js';
+import { normSlug } from '../regras.js';
+import { seguirNome } from '../componentes/slug-do-nome.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { grupoExibicao } from '../exibicao.js';
 import { abrirNumero } from './abrir-lista.js';
-import { urlDoLink } from './inicio.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
-import { CHAVE_ACESSO } from '../componentes/escolha-acesso.js';
-
-export { CHAVE_ACESSO };
-export const CHAVE_ORIGEM = 'multiplica.origem';
-
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
+import { secao } from '../componentes/secao.js';
+import { CHAVE_ACESSO, CHAVE_ORIGEM, enderecoDoConvite } from '../config.js';
 
 // entra na candidatura como Acesso total, pela organização: o acesso é o id da campanha; a volta guarda a organização
-export function abrirCandidatura(ctx, campanhaId) {
+function abrirCandidatura(ctx, campanhaId) {
   sessionStorage.setItem(CHAVE_ORIGEM, ctx.acesso);
   sessionStorage.setItem(CHAVE_ACESSO, campanhaId);
   location.href = 'app.html#/hoje';
@@ -48,8 +39,7 @@ export function abrirCandidatura(ctx, campanhaId) {
 
 /* ---------- Candidaturas ---------- */
 export async function telaCandidaturas(alvo, ctx) {
-  // a primeira visita usa o resumo que a casca já leu; as outras leem de novo
-  const d = ctx.tomarResumo?.() || await dados.organizacao_resumo(ctx.acesso);
+  const d = await dados.organizacao_resumo(ctx.acesso);
   const nomeOrg = ctx.nome || d.organizacao?.organizacao?.nome || 'Organização'; // na Frente, o nome do convite pode ser o do responsável
   const podeAbrir = ctx.perfilTipo !== 'organizacao';
   const frente = d.organizacao?.contexto === 'frente';
@@ -108,9 +98,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
       <div class="campo"><label for="nc-adm-email">E-mail</label><input id="nc-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>`)],
       conferir: () => { const s = normSlug($('#nc-slug').value); return s.erro ? [s.erro, $('#nc-slug')] : vazio([['#nc-adm-nome', 'Digite o nome do primeiro acesso.'], ['#nc-adm-email', 'Digite o e-mail do primeiro acesso.']]); } }] });
   const j = abrirJanela({ titulo: 'Nova candidatura', conteudo: form, origem });
-  let slugTocado = false;
-  $('#nc-slug').addEventListener('input', () => { slugTocado = true; });
-  $('#nc-urna').addEventListener('input', () => { if (!slugTocado) $('#nc-slug').value = $('#nc-urna').value.trim() ? slugDoNome($('#nc-urna').value) : ''; });
+  seguirNome($('#nc-urna'), $('#nc-slug'));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = { nome: $('#nc-nome').value.trim(), nome_urna: $('#nc-urna').value.trim(), ...campos.ler().valor, slug: normSlug($('#nc-slug').value).valor };
@@ -133,11 +121,11 @@ export async function telaConvitesOrg(alvo, ctx, params) {
     linhas: links.map((l) => ({ ...l, id: l.slug, nome: `${l.rotulo || 'Convite de candidatura'} ${l.slug}`, situacao: l.ativo ? 'ativo' : 'pausado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' }],
     cartao: (l) => {
-      const url = urlDoLink(l.slug);
+      const url = enderecoDoConvite(l.slug);
       const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(l.rotulo || 'Convite de candidatura')}</b><span class="situacao ${l.situacao}">${l.ativo ? 'Ativo' : 'Pausado'}</span><span class="link-endereco">${linkHtml(url)}</span>
         <span class="apoio">De candidatura. Dono: ${esc(ctx.nome || 'a organização')}. O link não liga a candidatura sozinho: aberto no navegador, só mostra um aviso.</span>
         <span class="apoio">Para ligar, quem coordena a candidatura entra na Multiplica e cola o endereço em Gestão, Frente.</span></div>
-        <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
+        <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
       if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Para ligar a sua candidatura, entre na Multiplica e cole este link em Gestão, Frente:', tituloQr: 'QR do convite de candidatura' }));
       return c;
     },

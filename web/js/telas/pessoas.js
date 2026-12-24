@@ -3,7 +3,8 @@
    Lideranças está ligado (liderancas.js), e a fila de pedidos de exclusão (titular_listar, só Acesso total).
    Cada visão recebe a área, o estado e o que a tela oferece: ctx, chegou, mudou, limpar, verRede. */
 import dados from '../dados.js';
-import { esc, html, fDataHora } from '../util.js';
+import { fDataHoraFrase } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
@@ -12,7 +13,7 @@ import { Liderancas } from './liderancas.js';
 import { abrirFicha } from './ficha.js';
 import { nomeCompletoDiferente } from '../exibicao.js';
 
-function secao(titulo, ...filhos) {
+function secaoSemTitulo(titulo, ...filhos) {
   const s = html(`<section class="secao" aria-label="${esc(titulo)}"></section>`);
   s.append(...filhos);
   return s;
@@ -27,11 +28,11 @@ export async function visaoLista(area, st, tela) {
   const lideres = Liderancas({ ctx, verRede: tela.verRede, lista: () => lista, aoOrdenar: (texto) => { nota.textContent = texto; } });
   lista = ListaPessoas({ ctx, inicial: st.filtro, rede: {
     colunas: ligado ? lideres.colunas : COLUNAS_PESSOAS,
-    aoCarregar: (r, filtro) => { lideres.esquecer(); nota.hidden = !ligado || !r.linhas.length; if (ligado) nota.textContent = lideres.ordem(r); tela.chegou(r.total, filtro); },
+    aoCarregar: (r, filtro) => { if (r.sem_busca) tela.semNomes(); lideres.esquecer(); nota.hidden = !ligado || !r.linhas.length; if (ligado) nota.textContent = lideres.ordem(r); tela.chegou(r.total, filtro); },
     aoFalhar: tela.semTotal, aoLimpar: tela.limpar, aoMudar: tela.mudou,
     aoDesenhar: (linhas) => { if (ligado) lideres.carregar(linhas); },
   }, aoAbrir: (l, b) => abrirFicha({ ctx, id: l.id, origem: b, aoMudar: () => lista.mudou() }) });
-  const s = secao('Lista de pessoas', nota, lista);
+  const s = secaoSemTitulo('Lista de pessoas', nota, lista);
   // sem Gestão na barra, as outras planilhas da pessoa ficam aqui
   if (ctx.casca.soltas.includes('planilhas')) s.append(html('<p class="apoio">Números e links de convite em planilha: <a class="bt link" href="#/planilhas">Planilhas</a></p>'));
   area.replaceChildren(s);
@@ -39,26 +40,24 @@ export async function visaoLista(area, st, tela) {
 }
 
 /* ---------- Pedidos de exclusão ---------- */
-const prazoTexto = (iso) => fDataHora.format(new Date(iso)).replace(', ', ' às ');
-
 export async function visaoPedidos(area, st, tela) {
   const { ctx } = tela;
   const r = await dados.titular_listar(ctx.acesso);
   const linhas = r.linhas || [];
   tela.chegou(r.total ?? linhas.length, null);
   if (!linhas.length) {
-    area.replaceChildren(secao('Pedidos de exclusão', Estado.vazio({ titulo: 'Nenhum pedido aberto', texto: 'Quando um titular pedir a exclusão pelo link pessoal, o pedido aparece aqui com o prazo.' })));
+    area.replaceChildren(secaoSemTitulo('Pedidos de exclusão', Estado.vazio({ titulo: 'Nenhum pedido aberto', texto: 'Quando um titular pedir a exclusão pelo link pessoal, o pedido aparece aqui com o prazo.' })));
     return;
   }
   const ul = html('<ul class="fazer"></ul>');
   for (const p of linhas) {
     const completo = nomeCompletoDiferente(p);
-    const li = html(`<li><span class="txt"><b>${esc(p.nome || 'Titular')}</b>${completo ? `<span class="apoio">Nome completo: ${esc(completo)}.</span>` : ''}<span class="apoio">Pediu a exclusão em ${esc(prazoTexto(p.pedido_em))}.</span>
-      <span class="${p.vencido ? 'retorno erro' : 'apoio'}">${p.vencido ? 'Prazo vencido em' : 'Prazo até'} ${esc(prazoTexto(p.prazo_em))}.</span></span><button type="button" class="bt">Atender</button></li>`);
+    const li = html(`<li><span class="txt"><b>${esc(p.nome || 'Titular')}</b>${completo ? `<span class="apoio">Nome completo: ${esc(completo)}.</span>` : ''}<span class="apoio">Pediu a exclusão em ${esc(fDataHoraFrase(p.pedido_em))}.</span>
+      <span class="${p.vencido ? 'retorno erro' : 'apoio'}">${p.vencido ? 'Prazo vencido em' : 'Prazo até'} ${esc(fDataHoraFrase(p.prazo_em))}.</span></span><button type="button" class="bt">Atender</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => confirmarAtender(ctx, p, e.currentTarget, () => tela.mudou()));
     ul.append(li);
   }
-  area.replaceChildren(secao('Pedidos de exclusão', html('<p class="apoio">Do prazo mais curto ao mais longo.</p>'), ul));
+  area.replaceChildren(secaoSemTitulo('Pedidos de exclusão', html('<p class="apoio">Do prazo mais curto ao mais longo.</p>'), ul));
 }
 
 function confirmarAtender(ctx, p, origem, depois) {

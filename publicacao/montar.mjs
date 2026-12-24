@@ -1,12 +1,12 @@
 /* publicacao/montar.mjs
    Monta o pacote publicado em publicacao/pacote a partir de web/.
    Entra só o que está na lista ENTRA. Testes, ferramentas, LEIA-ME e scripts Python ficam fora.
-   Acrescenta: 404.html, erro.html e _headers. / leva à entrada pelo Worker (rotas.mjs, LEVA).
+   Acrescenta: 404.html, erro.html, _headers e, em cada página, o aviso dos módulos que ela usa (modulepreload). / leva à entrada pelo Worker (rotas.mjs, LEVA).
    Escreve a versão do pacote (resumo do conteúdo) e a lista da casca em sw.js e em app/versao.json.
    Uso: node publicacao/montar.mjs */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RESERVADAS } from './rotas.mjs';
 import { SCRIPTS_EMBUTIDOS, textoHeaders } from './cabecalhos.mjs';
@@ -53,6 +53,30 @@ function carimbar(arquivos) {
   return versao;
 }
 
+// Módulos que uma página usa ao abrir, seguindo os import fixos. import() fica fora: é o que só carrega quando precisa.
+export function modulosDe(entrada, ler) {
+  const vistos = new Set();
+  const seguir = (arquivo) => {
+    if (vistos.has(arquivo)) return;
+    vistos.add(arquivo);
+    for (const m of ler(arquivo).matchAll(/^(?:import|export)\s(?:[^;'"]*?\sfrom\s*)?'(\.[^']+)'/gm)) seguir(posix.join(posix.dirname(arquivo), m[1]));
+  };
+  seguir(entrada);
+  return [...vistos];
+}
+
+// Sem o aviso, o navegador descobre os módulos um nível por vez, com 1 ida e volta em cada nível. Com ele, pede todos de uma vez.
+function avisarModulos(paginas) {
+  const ler = (f) => readFileSync(join(PACOTE, f), 'utf8');
+  for (const f of paginas) {
+    const texto = ler(f);
+    const script = texto.match(/^<script type="module" src="([^"]+)"><\/script>$/m);
+    if (!script) continue;
+    const avisos = modulosDe(posix.join('/', script[1]), ler).slice(1).map((m) => `<link rel="modulepreload" href="${m}">`);
+    writeFileSync(join(PACOTE, f), texto.replace(script[0], () => [script[0], ...avisos].join('\n')));
+  }
+}
+
 const hashDe = (texto) => 'sha256-' + createHash('sha256').update(texto).digest('base64');
 export function scriptsEmbutidos(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => hashDe(m[1]));
@@ -71,6 +95,7 @@ export function montar({ silencioso = false } = {}) {
 
   const arquivos = listar(PACOTE);
   const problemas = [];
+  avisarModulos(arquivos.filter((a) => a.endsWith('.html')));
   const versao = carimbar(arquivos);
   // CSP: todo script embutido precisa estar liberado pelo hash
   for (const f of arquivos.filter((a) => a.endsWith('.html'))) {

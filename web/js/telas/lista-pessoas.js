@@ -4,18 +4,16 @@
    Ações em volume numa barra única (pessoa_acao). A gravação espera o aviso sumir: "Desfazer" cancela antes.
    O total da lista é o total do banco para o mesmo filtro: o número do cartão e a lista somam igual. */
 import dados from '../dados.js';
-import { esc, html, fDataHora, plural, iniciais } from '../util.js';
+import { fDataHora, plural } from '../formato.js';
+import { esc, html, iniciais, nomeDe } from '../util.js';
 import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
-import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, textoDe, rotulo } from './filtros.js';
+import { semNomes, buscarPessoas } from './rede-dados.js';
+import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
 
 const POR_PAGINA = 50;
-
-// grava a ação depois do aviso; "Desfazer" cancela. depois(): recarregar a tela.
-export function gravarComAviso(texto, gravar, depois) {
-  avisar(texto, { aoConfirmar: () => gravar().then(() => depois?.()).catch((e) => avisar(`Não foi possível gravar. ${e.message}`)) });
-}
 
 // janela curta com selects e um botão; devolve os valores escolhidos
 export function escolher({ titulo, campos, rotulo: rotuloBt, origem }) {
@@ -49,19 +47,19 @@ function acoesDo(ctx, recarregar) {
     if (!v) return;
     const ids = linhas.map((l) => l.id);
     limpar();
-    gravarComAviso(`Contato registrado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'registrar_contato', v), recarregar);
+    gravarComAviso(`Contato registrado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'registrar_contato', v), { depois: recarregar });
   } };
   const confirmar = { rotulo: 'Marcar celular confirmado', executar: (linhas, limpar) => {
     const ids = linhas.map((l) => l.id);
     limpar();
-    gravarComAviso(`Celular confirmado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'marcar_confirmado'), recarregar);
+    gravarComAviso(`Celular confirmado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'marcar_confirmado'), { depois: recarregar });
   } };
   const papel = { rotulo: 'Mudar papel', executar: async (linhas, limpar) => {
     const v = await escolher({ titulo: 'Mudar papel', campos: [{ campo: 'papel', nome: 'Papel novo', opcoes: PAPEIS_MUDAR }], rotulo: 'Mudar papel' });
     if (!v) return;
     const ids = linhas.map((l) => l.id);
     limpar();
-    gravarComAviso(`Papel ${textoDe(PAPEIS, v.papel)} para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'mudar_papel', v), recarregar);
+    gravarComAviso(`Papel ${nomeDe(PAPEIS, v.papel)} para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'mudar_papel', v), { depois: recarregar });
   } };
   const planilha = { rotulo: 'Baixar planilha', executar: async (linhas, limpar) => {
     try {
@@ -80,9 +78,9 @@ export const avatar = (id, nome) => `<span class="avatar c${([...String(id)].red
 export const COLUNAS = {
   nome: { campo: 'nome', nome: 'Nome', principal: true, formato: (l) => `<span class="com-avatar">${avatar(l.id, l.nome)}<span>${esc(l.nome || 'Pessoa')}</span></span>` },
   cidade: { campo: 'municipio', nome: 'Cidade', formato: (l) => `${esc(l.municipio)} - ${esc(l.uf)}` },
-  celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(textoDe(SITUACOES, l.situacao))}</span>` },
-  papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(textoDe(PAPEIS, l.papel)) },
-  entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora.format(new Date(l.entrada_em))) },
+  celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(nomeDe(SITUACOES, l.situacao))}</span>` },
+  papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(nomeDe(PAPEIS, l.papel)) },
+  entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora(l.entrada_em)) },
   indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe' },
 };
 export const COLUNAS_PESSOAS = Object.values(COLUNAS);
@@ -92,12 +90,14 @@ export const COLUNAS_PESSOAS = Object.values(COLUNAS);
 export function ListaPessoas({ ctx, fixo = {}, inicial = {}, aoAbrir = null, rede = null }) {
   let totalBase = null;
   const fonte = async (extra, pagina) => {
-    const r = await dados.pessoas_listar(ctx.acesso, { ...fixo, ...extra }, pagina);
+    const r = await buscarPessoas(ctx, { ...fixo, ...extra }, pagina);
+    const sem_busca = await semNomes(ctx, r.linhas, !!extra.texto);
+    if (sem_busca && extra.texto) { const { texto: _, ...resto } = extra; return fonte(resto, 1); }
     // "4 de 11": o total sem os filtros que a pessoa ligou. A Rede conta a base dela.
     const temExtra = Object.keys(extra).some((k) => !(k in fixo));
     if (!rede && temExtra && totalBase == null) totalBase = (await dados.pessoas_listar(ctx.acesso, fixo, 1)).total;
     if (!temExtra) totalBase = r.total;
-    return { total: r.total, total_sem_filtro: totalBase, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || POR_PAGINA))), linhas: r.linhas };
+    return { sem_busca, total: r.total, total_sem_filtro: totalBase, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || POR_PAGINA))), linhas: r.linhas };
   };
   let lista;
   // depois de gravar, a base também pode ter mudado

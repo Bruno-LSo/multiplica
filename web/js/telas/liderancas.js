@@ -4,12 +4,11 @@
    ou mais têm quem trouxe em comum, 1 chamada por quem trouxe serve a todas: rede_abrir devolve os números de cada direta.
    Enquanto chega, a célula diz "carregando". Se falhar, diz "não carregou" e tenta de novo: nunca mostra 0. */
 import dados from '../dados.js';
-import { esc, fNum, plural } from '../util.js';
+import { fNum, compararNomes, plural } from '../formato.js';
+import { esc } from '../util.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { COLUNAS } from './lista-pessoas.js';
 import { emLotes } from './rede-dados.js';
-
-const nomes = new Intl.Collator('pt-BR');
 
 // aoOrdenar(): os números chegaram e a página ficou em ordem de atividade
 export function Liderancas({ ctx, verRede, lista, aoOrdenar }) {
@@ -22,7 +21,7 @@ export function Liderancas({ ctx, verRede, lista, aoOrdenar }) {
     if (!r || r === 'espera') return '<span class="t-legenda">carregando</span>';
     const n = r[campo];
     const rotulo = campo === 'rede' ? `Ver ${plural(n, 'pessoa', 'pessoas')} da rede de ${quem}` : `Ver ${plural(n, 'pessoa que entrou', 'pessoas que entraram')} na rede de ${quem} em 14 dias`;
-    return `<button type="button" class="bt link" data-lider="${campo}" aria-label="${esc(rotulo)}">${fNum.format(n)}</button>`;
+    return `<button type="button" class="bt link" data-lider="${campo}" aria-label="${esc(rotulo)}">${fNum(n)}</button>`;
   };
   const numero = (campo, nome) => ({ campo, nome, num: true, formato: (l) => `<span data-celula="${campo}">${celula(l.id, campo, l.nome || 'esta pessoa')}</span>` });
   const colunas = [COLUNAS.nome, COLUNAS.cidade, COLUNAS.celular, COLUNAS.papel, numero('novos_14d', 'Entraram em 14 dias'), numero('rede', 'Na rede'),
@@ -54,7 +53,7 @@ export function Liderancas({ ctx, verRede, lista, aoOrdenar }) {
     // mais ativas primeiro: entradas na rede em 14 dias, depois o tamanho da rede
     if (minhas === redes && ordenar && [...redes.values()].every((r) => r.rede != null)) {
       ordenar = false;
-      lista().ordenar((a, b) => redes.get(b.id).novos_14d - redes.get(a.id).novos_14d || redes.get(b.id).rede - redes.get(a.id).rede || nomes.compare(a.nome || '', b.nome || ''));
+      lista().ordenar((a, b) => redes.get(b.id).novos_14d - redes.get(a.id).novos_14d || redes.get(b.id).rede - redes.get(a.id).rede || compararNomes(a.nome, b.nome));
       aoOrdenar('Da mais ativa para a menos ativa: mais entradas na rede em 14 dias primeiro.');
     }
   }

@@ -31,7 +31,7 @@ export const AJUDAS = {
   fontes: {
     oque: 'Fonte inicial é a pessoa do 1º nível da rede, de onde veio o convite. O número soma quem entrou pela rede dela em 14 dias.',
     como: 'Toque no número para ver as pessoas que entraram pela rede da fonte.',
-    exemplo: 'Paula Souza: +9 em 14 dias.',
+    exemplo: 'Paula Souza: +9 pessoas em 14 dias.',
   },
   link: {
     oque: 'O seu link de convite. Quem entra por ele fica na sua rede.',
@@ -56,7 +56,7 @@ export const AJUDAS = {
   liderancas: {
     oque: 'Pessoas com 3 indicações diretas ou mais, ou marcadas como liderança. Quando cabem numa página, as mais ativas vêm primeiro: mais entradas na rede em 14 dias.',
     como: 'Toque num número para ver a lista que soma o número. Toque em Ver a rede para abrir a árvore. Toque no nome para abrir a ficha.',
-    exemplo: 'Paula Souza: 3 entraram em 14 dias, 14 na rede.',
+    exemplo: 'Paula Souza: 3 pessoas entraram em 14 dias, 14 pessoas na rede.',
   },
   pedidos: {
     oque: 'Pedidos de exclusão feitos pelo próprio titular, pelo link pessoal. A lei dá um prazo para atender.',
@@ -88,23 +88,18 @@ export const AJUDAS = {
     como: 'Toque em Criar perfil. Marque as telas e as permissões. A tela com Acesso total entre parênteses só abre para esse perfil. Toque no ? de cada permissão para ler o que ela libera.',
     exemplo: 'Financeiro: abre Hoje, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
   },
-  gastosTotais: {
-    oque: 'O combinado é o valor acertado. O pago soma os pagamentos. A pagar é o combinado menos o pago.',
-    como: 'Toque em um total para ver a lista de gastos que soma o mesmo valor.',
-    exemplo: 'Combinado R$ 12.000,00, pago R$ 7.500,00, a pagar R$ 4.500,00.',
-  },
   gastos: {
-    oque: 'Cada gasto da campanha, com o tipo, quem recebe e o saldo.',
+    oque: 'Cada gasto da campanha, com o tipo, quem recebe e o que falta pagar.',
     como: 'Toque em Incluir gasto. Toque no gasto para registrar um pagamento, aprovar ou corrigir.',
     exemplo: 'Impressão de santinhos, Gráfica Exemplo, R$ 3.000,00, a pagar R$ 1.000,00.',
   },
   gastosPessoa: {
-    oque: 'Os gastos somados por quem recebe e por tipo.',
+    oque: 'Os gastos somados por quem recebe.',
     como: 'Toque em uma linha para ver os gastos que formam o total.',
     exemplo: 'Gráfica Exemplo: 2 gastos, R$ 5.000,00 combinados.',
   },
   cenarios: {
-    oque: 'Uma conta de votos. Há 4 tipos: quociente eleitoral, alianças, dobradinha e meta de votos.',
+    oque: 'Uma conta de votos. Há 4 tipos: quociente eleitoral, alianças, dobradinha e meta de votos. O quociente reparte as cadeiras entre as listas. Ele não confere o mínimo de votos de cada candidato.',
     como: 'Toque em Novo cenário, escolha o tipo e preencha os números. Escolha 2 cenários para comparar lado a lado. Número não informado aparece com um traço.',
     exemplo: '94 vagas, 2.000.000 de votos válidos. O quociente eleitoral fica em 21.277 votos.',
   },

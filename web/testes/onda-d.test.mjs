@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CARGOS, TIPOS_GASTO, PARTIDOS, FORMAS_PAGAMENTO } from '../js/referencias.js';
 import { celula, montarCsv } from '../js/csv.js';
-import { mascaraReais, normReais, mascaraInteiro, lerInteiro } from '../js/regras.js';
-import { fReais } from '../js/util.js';
+import { mascaraReais, normReais, mascaraInteiro, lerInteiro } from '../js/formato.js';
+import { fReais } from '../js/formato.js';
 
 const carga = (arquivo) => readFileSync(new URL(`../../banco/cargas/${arquivo}`, import.meta.url), 'utf8');
 // linhas de um insert: ('a', 'b', 'c'), uma por linha, até o ponto e vírgula

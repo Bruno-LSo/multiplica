@@ -3,7 +3,8 @@
    mesmas listas da tela, antes de baixar. O arquivo é CSV com ";", UTF-8 com BOM e identificadores como texto.
    Só as colunas listadas aqui saem: senha, hash e token nunca entram. Na Frente, nem partido nem número. */
 import dados from '../dados.js';
-import { esc, html, plural } from '../util.js';
+import { plural } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { avisar } from '../componentes/aviso.js';
 import { LIMITE_HISTORICO, gravarArquivo, notaDoCorte } from './baixar-lista.js';
@@ -19,22 +20,25 @@ export const PLANILHAS = [
   { qual: 'numeros', nome: 'Números', traz: 'Os números da tela Hoje, com a medida de cada um.',
     contar: (ctx) => dados.inicio(ctx.acesso).then((r) => (r.numeros || []).length),
     colunas: [{ campo: 'rotulo', nome: 'Número' }, { campo: 'valor', nome: 'Valor', tipo: 'numero' }, { campo: 'medida', nome: 'Medida' }] },
-  { qual: 'links', nome: 'Links de convite', traz: 'Cada link com o endereço, o dono, as visitas e os cadastros.',
+  { qual: 'links', nome: 'Links de convite', traz: 'Cada link com o endereço, o dono, as visitas ao link e as pessoas que entraram.',
     contar: (ctx) => dados.link_listar(ctx.acesso).then((r) => r.length),
     colunas: [{ campo: 'rotulo', nome: 'Nome do link' }, { campo: 'slug', nome: 'Endereço', tipo: 'id' }, { campo: 'tipo', nome: 'Tipo' }, { campo: 'dono_nome', nome: 'Dono' },
-      { campo: 'ativo', nome: 'Ativo' }, { campo: 'visitas', nome: 'Visitas', tipo: 'numero' }, { campo: 'cadastros', nome: 'Cadastros', tipo: 'numero' }] },
-  { qual: 'gastos', nome: 'Gastos', traz: 'Cada gasto com o tipo, quem recebe, o combinado, o pago e o saldo.', precisa: 'gastos',
+      { campo: 'ativo', nome: 'Ativo' }, { campo: 'visitas', nome: 'Visitas ao link', tipo: 'numero' }, { campo: 'cadastros', nome: 'Pessoas que entraram', tipo: 'numero' }] },
+  { qual: 'gastos', nome: 'Gastos', traz: 'Cada gasto com o tipo, quem recebe, o combinado, o pago e o que falta pagar.', precisa: 'gastos',
     contar: (ctx) => dados.gasto_listar(ctx.acesso).then((r) => r.totais.gastos),
     colunas: [{ campo: 'tipo_nome', nome: 'Tipo' }, { campo: 'pessoa', nome: 'Quem recebe' }, { campo: 'valor_combinado', nome: 'Combinado (R$)', tipo: 'reais' },
-      { campo: 'pago', nome: 'Pago (R$)', tipo: 'reais' }, { campo: 'saldo', nome: 'Saldo (R$)', tipo: 'reais' },
+      { campo: 'pago', nome: 'Pago (R$)', tipo: 'reais' }, { campo: 'saldo', nome: 'A pagar (R$)', tipo: 'reais' },
       { campo: 'lancado_spce', nome: 'Lançado no SPCE' }, { campo: 'aprovado_em', nome: 'Aprovado em', tipo: 'data' }, { campo: 'criado_em', nome: 'Incluído em', tipo: 'data' }] },
   { qual: 'equipe', nome: 'Equipe', traz: 'Cada acesso da equipe com o perfil e a situação. Sem senha.', precisa: 'equipe',
     contar: (ctx) => dados.equipe_listar(ctx.acesso).then((r) => r.length),
     colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { campo: 'ativo', nome: 'Ativo' }, { campo: 'criado_em', nome: 'Desde', tipo: 'data' }] },
   { qual: 'historico', nome: 'Histórico', traz: 'Quem fez o quê e quando, do mais novo ao mais antigo.', precisa: 'historico',
     contar: (ctx) => dados.historico_listar(ctx.acesso, {}, 1).then((r) => r.total),
-    colunas: [{ campo: 'quando', nome: 'Quando', tipo: 'data' }, { campo: 'quem', nome: 'Quem' }, { campo: 'acao', nome: 'Ação' }, { campo: 'alvo_tipo', nome: 'Tipo' }] },
+    // as da tela Histórico, lidas só na hora de baixar
+    colunas: async () => (await import('./historico.js')).COLUNAS },
 ];
+
+export const colunasDa = (qual) => PLANILHAS.find((p) => p.qual === qual).colunas;
 
 // O perfil baixa a planilha quando abre a tela que ela resume: equipe e histórico, só Acesso total no banco.
 // A de pessoas e a de lideranças saem da Rede, com os filtros; aqui ficam só para o perfil que não abre a Lista.
@@ -57,8 +61,8 @@ export async function telaPlanilhas(alvo, ctx, params) {
       const b = botaoAcao('Baixar', '', async () => {
         b.disabled = true;
         try {
-          const r = await dados.planilha(ctx.acesso, p.qual, {});
-          gravarArquivo({ nome: p.qual, titulo: p.nome, colunas: p.colunas, linhas: r.linhas || [], total: corta ? p.n : undefined });
+          const [r, colunas] = await Promise.all([dados.planilha(ctx.acesso, p.qual, {}), typeof p.colunas === 'function' ? p.colunas() : p.colunas]);
+          gravarArquivo({ nome: p.qual, titulo: p.nome, colunas, linhas: r.linhas || [], total: corta ? p.n : undefined });
         } catch (ex) { avisar(`Não foi possível baixar. ${ex.message}`); } finally { b.disabled = false; }
       }, 'bt sec');
       b.setAttribute('aria-label', `Baixar a planilha ${p.nome}`);

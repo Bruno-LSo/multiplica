@@ -2,34 +2,35 @@
    Tela Hoje, com a saída de inicio(acesso). O cartão da rede (total, meta, quanto falta e a previsão), o que fazer
    agora (até 3, com o prazo), todos os números que o banco manda, entradas por dia, quem entrou agora e as fontes que
    mais cresceram. Todo número é botão e abre a lista que soma o número, com o mesmo total.
-   Liderança: a mesma tela, com o link dela no alto e só a rede dela.
-   candidaturas (fim do arquivo): uma linha por candidatura da organização, com os números; nunca nomes de pessoas. */
+   Liderança: a mesma tela, com o link dela no alto e só a rede dela. */
 import dados from '../dados.js';
-import { ENDERECO_PUBLICO } from '../config.js';
-import { esc, html, linkHtml, fNum, fDia, fDataHora, plural, iniciais } from '../util.js';
-import { parteDaMeta, fParte, previsaoDaMeta } from '../regras.js';
+import { fNum, fPercentual, fDia, fDataHora, plural } from '../formato.js';
+import { enderecoDoConvite } from '../config.js';
+import { esc, html, linkHtml, iniciais } from '../util.js';
+import { parteDaMeta, previsaoDaMeta } from '../regras.js';
 import { contar, desenharAnel, encherFaixa, crescerBarras, pulsar } from '../efeitos.js';
 import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { avisar } from '../componentes/aviso.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
-import { abrirListaPessoas, abrirNumero } from './abrir-lista.js';
-import { abrirFicha } from './ficha.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { AJUDAS } from './ajudas.js';
+import { secao } from '../componentes/secao.js';
+import { recarregador } from './recarregar.js';
 
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
+// A lista do número e a ficha só servem depois de um toque: carregam 1 segundo depois da tela pronta, ou no próprio toque.
+const ADIANTAR_MS = 1000;
+const aoTocar = (carregar, nome) => (pedido) => carregar().then((m) => m[nome](pedido)).catch((e) => avisar(`Não foi possível abrir. ${e.message}`));
+const modLista = () => import('./abrir-lista.js');
+const modFicha = () => import('./ficha.js');
+const abrirListaPessoas = aoTocar(modLista, 'abrirListaPessoas'), abrirNumero = aoTocar(modLista, 'abrirNumero'), abrirFicha = aoTocar(modFicha, 'abrirFicha');
+
 // na tela Hoje, a seção é o próprio cartão
 function cartao(...args) { const s = secao(...args); s.classList.add('cartao'); return s; }
 
-function grade(numeros, ctx, campanha = null) {
+function grade(numeros, ctx) {
   const g = html('<div class="numeros"></div>');
-  for (const n of numeros) g.append(Numero({ rotulo: n.rotulo, valor: n.valor, medida: n.medida, aoClicar: (b) => abrirNumero({ ctx, numero: n, origem: b, campanha }) }));
+  for (const n of numeros) g.append(Numero({ rotulo: n.rotulo, valor: n.valor, medida: n.medida, aoClicar: (b) => abrirNumero({ ctx, numero: n, origem: b }) }));
   return g;
 }
 
@@ -37,7 +38,7 @@ function grade(numeros, ctx, campanha = null) {
 // o anel mostra a parte da meta; o desenho vem de efeitos.js e o número está escrito no meio
 function anel(parte) {
   const a = html(`<div class="anel"><svg viewBox="0 0 208 208" aria-hidden="true"><defs><linearGradient id="anel-cor" x1="0" y1="0" x2="1" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient></defs>
-    <circle class="trilho" cx="104" cy="104" r="84"/><circle class="arco${parte ? '' : ' zero'}" cx="104" cy="104" r="84"/></svg><div class="anel-meio"><b data-parte="${parte}">${fParte(parte)}</b><span>da meta</span></div></div>`);
+    <circle class="trilho" cx="104" cy="104" r="84"/><circle class="arco${parte ? '' : ' zero'}" cx="104" cy="104" r="84"/></svg><div class="anel-meio"><b data-parte="${parte}">${fPercentual(parte)}</b><span>da meta</span></div></div>`);
   desenharAnel(a.querySelector('.arco'), parte);
   return a;
 }
@@ -62,10 +63,10 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
   const g = s.firstElementChild, num = g.querySelector('.rede-num');
   num.firstElementChild.append(Ajuda(lider ? 'Sua rede' : 'A rede', lider ? AJUDAS.minhaRede : AJUDAS.rede));
   const parte = parteDaMeta(rede.valor, meta);
-  num.append(Numero({ rotulo: rede.rotulo, valor: rede.valor, medida: rede.medida, descricao: meta ? `Meta: ${fNum.format(meta)}. ${fParte(parte)} da meta.` : '', grande: true, aoClicar: (b) => abrirNumero({ ctx, numero: rede, origem: b }) }));
+  num.append(Numero({ rotulo: rede.rotulo, valor: rede.valor, medida: rede.medida, descricao: meta ? `Meta: ${fNum(meta)}. ${fPercentual(parte)} da meta.` : '', grande: true, aoClicar: (b) => abrirNumero({ ctx, numero: rede, origem: b }) }));
   if (meta) {
     const a = anel(parte);
-    contar(a.querySelector('b'), parte, { casas: 1, formatar: fParte });
+    contar(a.querySelector('b'), parte, { casas: 1, formatar: fPercentual });
     g.prepend(a);
     g.append(html(`<p class="rede-texto">${esc(textoDaMeta(rede.valor, meta, d.numeros.find((n) => n.chave === 'novos_7d')?.valor))}</p>`));
   }
@@ -95,7 +96,7 @@ function fazerAgora(acoes, ctx) {
   for (const a of acoes.slice(0, 3)) {
     const pedido = a.chave === 'pedidos_abertos';
     const [, frase, resto] = a.texto.match(/^(.*?\.)\s+(.+)$/) || [null, a.texto, ''];
-    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? 'Ver o pedido' : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum.format(a.valor)} pessoas`}`}</button></li>`);
+    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? (a.valor === 1 ? 'Ver o pedido' : `Ver os ${fNum(a.valor)} pedidos`) : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum(a.valor)} pessoas`}`}</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => {
       if (pedido) { location.hash = '#/rede?visao=lista&pedidos=1'; return; }
       abrirListaPessoas({ ctx, filtro: { chave: a.chave }, titulo: a.texto, origem: e.currentTarget });
@@ -109,7 +110,7 @@ function ultimas(linhas, ctx) {
   const ul = html('<ul class="linhas-simples recentes"></ul>');
   linhas.forEach((l, i) => {
     const nome = l.nome || 'Pessoa';
-    const li = html(`<li><span class="avatar c${(i % 5) + 1}" aria-hidden="true">${esc(iniciais(nome))}</span><span class="quem-l"><button type="button" class="linha-abrir">${esc(nome)}</button><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por_nome ? `, por ${esc(l.indicado_por_nome)}` : ''}</span></span><span class="t-legenda">${esc(fDataHora.format(new Date(l.entrada_em)))}</span></li>`);
+    const li = html(`<li><span class="avatar c${(i % 5) + 1}" aria-hidden="true">${esc(iniciais(nome))}</span><span class="quem-l"><button type="button" class="linha-abrir">${esc(nome)}</button><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por_nome ? `, por ${esc(l.indicado_por_nome)}` : ''}</span></span><span class="t-legenda">${esc(fDataHora(l.entrada_em))}</span></li>`);
     li.querySelector('button').addEventListener('click', (e) => abrirFicha({ ctx, id: l.id, origem: e.currentTarget }));
     ul.append(li);
   });
@@ -131,9 +132,9 @@ function crescimento(dias, ctx) {
   const pico = dias.reduce((a, x) => (x.entradas > a.entradas ? x : a), dias[0] || { entradas: 0 });
   const comEntrada = dias.filter((x) => x.entradas).reverse();
   const texto = (x) => `${fDia(x.dia)}: ${plural(x.entradas, 'entrada', 'entradas')}`;
-  const f = html(`<figure class="crescimento"><p class="dia-foco" aria-hidden="true"></p><div class="dias" aria-hidden="true">${dias.map((x, i) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" data-i="${i}" style="--f:${(x.entradas / maior).toFixed(3)}" title="${esc(texto(x))}"></span>`).join('')}</div>
+  const f = html(`<figure class="crescimento"><p class="dia-foco" aria-hidden="true"></p><div class="dias" aria-hidden="true">${dias.map((x, i) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" data-i="${i}" style="--f:${Math.round((x.entradas / maior) * 1000) / 1000}" title="${esc(texto(x))}"></span>`).join('')}</div>
     <div class="eixo" aria-hidden="true"><span>${esc(dias.length ? fDia(dias[0].dia) : '')}</span><span>${esc(dias.length ? fDia(dias.at(-1).dia) : '')}</span></div>
-    <figcaption>${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${fNum.format(pico.entradas)}.` : ''}</figcaption>
+    <figcaption>${total ? `<button type="button" class="bt link num-bt" data-soma-dias aria-label="Ver ${esc(plural(total, 'pessoa que entrou', 'pessoas que entraram'))} em ${dias.length} dias">${esc(plural(total, 'entrada', 'entradas'))}</button>` : '0 entradas'} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${esc(plural(pico.entradas, 'entrada', 'entradas'))}.` : ''}</figcaption>
     ${comEntrada.length ? `<details class="dias-link"><summary>Ver os dias</summary><ul class="linhas-simples">${comEntrada.map((x) => `<li><span>${esc(fDia(x.dia))}</span><button type="button" class="bt link num-bt" data-dia="${esc(x.dia)}" aria-label="Ver ${esc(plural(x.entradas, 'pessoa que entrou', 'pessoas que entraram'))} em ${esc(fDia(x.dia))}">${esc(plural(x.entradas, 'entrada', 'entradas'))}</button></li>`).join('')}</ul></details>` : ''}</figure>`);
   const barras = f.querySelectorAll('.barra-dia');
   const focar = (i) => { barras.forEach((b, k) => b.classList.toggle('foco', k === i)); f.querySelector('.dia-foco').textContent = dias[i] ? texto(dias[i]) : ''; };
@@ -147,6 +148,7 @@ function crescimento(dias, ctx) {
     if (x?.entradas) abrir(x.dia, b);
   });
   f.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.dia, b)));
+  f.querySelector('[data-soma-dias]')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { entrada_de: dias[0].dia, entrada_ate: dias.at(-1).dia }, titulo: `Entradas em ${dias.length} dias`, origem: e.currentTarget }));
   crescerBarras(f, barras);
   return f;
 }
@@ -156,7 +158,7 @@ function fontes(linhas, ctx) {
   const ul = html('<ul class="linhas-simples fontes"></ul>');
   const maior = Math.max(1, ...linhas.map((f) => f.novos_14d));
   linhas.forEach((f, i) => {
-    const li = html(`<li><span class="quem-l"><b>${esc(f.nome || 'Fonte inicial')}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${fNum.format(f.novos_14d)} em 14 dias</button><span class="meta-barra" aria-hidden="true"><span></span></span></li>`);
+    const li = html(`<li><span class="quem-l"><b>${esc(f.nome || 'Fonte inicial')}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${esc(plural(f.novos_14d, 'pessoa', 'pessoas'))} em 14 dias</button><span class="meta-barra" aria-hidden="true"><span></span></span></li>`);
     li.querySelector('button').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: f.filtro, titulo: `Rede de ${f.nome || 'fonte inicial'}: entradas em 14 dias`, origem: e.currentTarget }));
     encherFaixa(li.querySelector('.meta-barra > span'), (f.novos_14d / maior) * 100, i * 80);
     ul.append(li);
@@ -164,13 +166,9 @@ function fontes(linhas, ctx) {
   return ul;
 }
 
-export function urlDoLink(slug) {
-  return `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
-}
-
 // cartão do link pessoal, com WhatsApp, copiar e QR: o alto da tela Hoje da Liderança
-export function cartaoLink(slug) {
-  const url = urlDoLink(slug);
+function cartaoLink(slug) {
+  const url = enderecoDoConvite(slug);
   const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p><div class="acoes"></div></div>`);
   c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Entre na rede pelo meu link:' }));
   return c;
@@ -180,7 +178,7 @@ export function cartaoLink(slug) {
 export async function telaHoje(alvo, ctx) {
   const d = await dados.inicio(ctx.acesso);
   const lider = ctx.tipo === 'lideranca';
-  const recarregar = () => telaHoje(alvo, ctx).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaHoje, alvo, ctx);
   const partes = [html('<h1 class="so-leitor">Hoje</h1>')];
   if (lider && d.meu_link) partes.push(secao('Seu link de convite', AJUDAS.link, cartaoLink(d.meu_link)));
 
@@ -202,19 +200,7 @@ export async function telaHoje(alvo, ctx) {
   if (d.fontes?.length) base.append(cartao('Fontes que mais cresceram', AJUDAS.fontes, fontes(d.fontes, ctx)));
   if (base.children.length) partes.push(base);
   alvo.replaceChildren(...partes);
+  // sem rede agora: o toque tenta de novo e avisa
+  setTimeout(() => Promise.all([modLista(), modFicha()]).catch(() => {}), ADIANTAR_MS);
 }
 
-/* ---------- Organização ---------- */
-export async function candidaturas(alvo, ctx) {
-  const d = await dados.organizacao_resumo(ctx.acesso);
-  const nomeOrg = d.organizacao?.organizacao?.nome || ctx.nome;
-  const lista = html('<div class="candidaturas"></div>');
-  for (const c of d.candidaturas || []) {
-    const a = c.apresentacao || {};
-    const card = html(`<article class="cartao candidatura-linha"><div class="cab"><b>${esc(a.nome_urna || a.nome || 'Candidatura')}</b><span class="apoio">${esc(linhaCandidatura(a))}</span></div></article>`);
-    card.append(grade(c.numeros || [], ctx, c.campanha_id));
-    lista.append(card);
-  }
-  const corpo = (d.candidaturas || []).length ? lista : html('<p class="apoio">Nenhuma candidatura ligada a esta organização ainda.</p>');
-  alvo.replaceChildren(html('<h1>Candidaturas</h1>'), html(`<p class="t-abertura">${esc(nomeOrg)}. Números de cada candidatura, sem nomes de pessoas.</p>`), secao('Números por candidatura', AJUDAS.candidaturas, corpo));
-}

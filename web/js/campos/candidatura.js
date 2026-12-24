@@ -7,13 +7,13 @@
    ler(): { valor } pronto para p_dados, ou { erro, focar }. */
 import dados from '../dados.js';
 import { esc, html } from '../util.js';
-import { CARGOS, PARTIDOS } from '../referencias.js';
-import { semAcento } from '../regras.js';
-import { ligarCombo } from './combo.js';
+import { CARGOS, buscarPartido } from '../referencias.js';
+import { paraBusca } from '../regras.js';
+import { ligarCombo, buscarCidade } from './combo.js';
 
 // o banco manda o nome do cargo; o exemplo guarda às vezes no feminino ("Deputada Estadual")
-const raiz = (t) => semAcento(String(t || '')).toLowerCase().split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
-export const chaveDoCargo = (t) => (CARGOS.find(([k, n]) => k === t || raiz(n) === raiz(t)) || [])[0] || '';
+const raiz = (t) => paraBusca(t || '').split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
+const chaveDoCargo = (t) => (CARGOS.find(([k, n]) => k === t || raiz(n) === raiz(t)) || [])[0] || '';
 
 export function CamposCandidatura({ id, partido = false, numero = true, inicial = {}, parcial = false }) {
   const cargo0 = chaveDoCargo(inicial.cargo), uf0 = (inicial.ufs || [])[0] || '';
@@ -32,17 +32,16 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
     const sel = $(`#${id}-uf`);
     const atual = sel.value;
     sel.querySelectorAll('option[value]:not([value=""])').forEach((o) => o.remove());
-    sel.insertAdjacentHTML('beforeend', l.ufs.map((u) => `<option value="${u.sigla}" ${u.sigla === atual ? 'selected' : ''}>${esc(u.nome)}</option>`).join(''));
+    sel.insertAdjacentHTML('beforeend', l.ufs.map((u) => `<option value="${esc(u.sigla)}" ${u.sigla === atual ? 'selected' : ''}>${esc(u.nome)}</option>`).join(''));
   }).catch(() => {});
 
   let sigla = inicial.partido_sigla || null;
   if (partido === 'editar') {
-    const norm = (s) => semAcento(s).toLowerCase();
-    ligarCombo({ input: $(`#${id}-partido`), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => norm(`${s} ${n}`).includes(norm(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
+    ligarCombo({ input: $(`#${id}-partido`), minimo: 1, buscar: buscarPartido,
       aoEscolher: (it) => { sigla = it?.valor || null; $(`#${id}-partido`).closest('.campo').querySelector('.retorno').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   }
   let cidade = inicial.municipio || null, cidadeTocada = false;
-  ligarCombo({ input: $(`#${id}-cidade`), buscar: async (q) => (await dados.municipios_buscar(q, $(`#${id}-uf`).value || null)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf })),
+  ligarCombo({ input: $(`#${id}-cidade`), buscar: buscarCidade(() => $(`#${id}-uf`).value || null),
     aoEscolher: (it) => { cidade = it?.valor || null; cidadeTocada = true; $('[data-cidade] .retorno').textContent = it ? `Cidade: ${it.texto}.` : ''; } });
   $(`#${id}-cidade`).addEventListener('input', () => { cidade = null; cidadeTocada = true; });
   const abrangencia = () => (CARGOS.find(([k]) => k === $(`#${id}-cargo`).value) || [])[2];

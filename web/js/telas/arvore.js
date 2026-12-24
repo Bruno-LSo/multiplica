@@ -8,21 +8,21 @@
    "Carregar mais".
    A faixa compara a rede de cada pessoa com a maior da árvore. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural } from '../util.js';
+import { fNum, diaDe, plural } from '../formato.js';
+import { esc, html, nomeDe } from '../util.js';
 import { encherFaixa } from '../efeitos.js';
 import { Estado } from '../componentes/estado.js';
 import { icone } from '../componentes/icones.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { abrirFicha } from './ficha.js';
 import { avatar } from './lista-pessoas.js';
-import { PAPEIS, textoDe } from './filtros.js';
+import { PAPEIS } from './filtros.js';
 import { contar, emLotes } from './rede-dados.js';
 
-const diaBr = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const LOTE = 30, TETO = 40;
 const somaDe = (nos) => nos.reduce((s, p) => s + p.n.rede + (p.dentro ? 1 : 0), 0);
 const maiorDe = (nos) => Math.max(0, ...nos.map((p) => p.n.rede));
-const nomeDe = (p) => p.nome || 'Pessoa';
+const nomeOuPessoa = (p) => p.nome || 'Pessoa';
 
 // ids de quem entra no filtro, com o total. Acima de limite páginas, só o total: quem chama confere pessoa a pessoa
 async function idsDoFiltro(ctx, filtro, limite = Infinity) {
@@ -38,7 +38,7 @@ async function idsDoFiltro(ctx, filtro, limite = Infinity) {
 // A própria pessoa do alto está no filtro? O banco não filtra por id: o filtro ganha a cidade, o papel, a situação e o
 // dia de entrada dela, e a resposta curta diz se ela está lá.
 async function estaNoFiltro(ctx, f, p) {
-  const dia = diaBr(p.entrada_em);
+  const dia = diaDe(p.entrada_em);
   if ((f.municipio && f.municipio !== p.municipio_cod) || (f.papel && f.papel !== p.papel) || (f.situacao && f.situacao !== p.situacao)) return false;
   if ((f.entrada_de && dia < f.entrada_de) || (f.entrada_ate && dia > f.entrada_ate)) return false;
   return (await idsDoFiltro(ctx, { ...f, municipio: p.municipio_cod, papel: p.papel, situacao: p.situacao, entrada_de: dia, entrada_ate: dia })).has(p.id);
@@ -170,12 +170,12 @@ export async function visaoArvore(area, st, tela) {
     function encher(ul, pessoas, antesDe = null) {
       let primeiro = null;
       for (const p of pessoas) {
-        const nome = nomeDe(p);
+        const nome = nomeOuPessoa(p);
         const li = html(`<li><div class="no${p.dentro ? '' : ' fora'}">
           ${p.n.rede ? `<button type="button" class="abrir-ramo" aria-expanded="false" aria-label="Abrir quem ${esc(nome)} trouxe">${icone('ramo')}</button>` : '<span class="sem-ramo" aria-hidden="true"></span>'}
-          ${avatar(p.id, p.nome)}<span class="no-quem"><button type="button" class="bt link descer">${esc(nome)}</button><span class="t-legenda">${esc(textoDe(PAPEIS, p.papel))}${p.dentro ? '' : ', fora do filtro'}</span></span>
+          ${avatar(p.id, p.nome)}<span class="no-quem"><button type="button" class="bt link descer">${esc(nome)}</button><span class="t-legenda">${esc(nomeDe(PAPEIS, p.papel))}${p.dentro ? '' : ', fora do filtro'}</span></span>
           <span class="meta-barra" aria-hidden="true"><span></span></span>
-          <span class="no-numeros"><button type="button" class="bt link" data-diretas ${p.n.diretas ? '' : 'disabled'}><b>${fNum.format(p.n.diretas)}</b> ${p.n.diretas === 1 ? 'direta' : 'diretas'}</button> · <button type="button" class="bt link" data-na-rede ${p.n.rede ? '' : 'disabled'}><b>${fNum.format(p.n.rede)}</b> na rede</button></span></div></li>`);
+          <span class="no-numeros"><button type="button" class="bt link" data-diretas ${p.n.diretas ? '' : 'disabled'}><b>${fNum(p.n.diretas)}</b> ${p.n.diretas === 1 ? 'direta' : 'diretas'}</button> · <button type="button" class="bt link" data-na-rede ${p.n.rede ? '' : 'disabled'}><b>${fNum(p.n.rede)}</b> na rede</button></span></div></li>`);
         const faixa = li.querySelector('.meta-barra span');
         faixas.push([faixa, p.n.rede]);
         encherFaixa(faixa, maior ? (p.n.rede / maior) * 100 : 0);
@@ -219,20 +219,20 @@ function caminho(r, ctx, tela) {
   if (ctx.tipo === 'total') passo('Toda a rede', '');
   // para a Liderança, o primeiro passo é ela mesma: a rede sem pessoa aberta
   (r.trilha || []).forEach((a, i) => passo(a.nome || `Nível ${a.nivel}`, ctx.tipo === 'lideranca' && i === 0 ? '' : a.id));
-  passo(nomeDe(r.pessoa), null, true);
+  passo(nomeOuPessoa(r.pessoa), null, true);
   // só o nome da pessoa aberta repetiria o título do cartão logo abaixo
   return nav.firstChild.children.length > 1 ? nav : null;
 }
 
 // a pessoa aberta, com os números da rede dela; cada um abre a lista que soma o mesmo valor
 function cartaoDaPessoa(r, n, f, filtrada, tela) {
-  const { ctx } = tela, p = r.pessoa, nome = nomeDe(p);
+  const { ctx } = tela, p = r.pessoa, nome = nomeOuPessoa(p);
   const numero = (rotulo, valor, filtro, titulo) => {
-    const d = html(`<div><dt>${esc(rotulo)}</dt><dd>${filtro && valor ? `<button type="button" class="bt link">${fNum.format(valor)}</button>` : fNum.format(valor ?? 0)}</dd></div>`);
+    const d = html(`<div><dt>${esc(rotulo)}</dt><dd>${filtro && valor ? `<button type="button" class="bt link">${fNum(valor)}</button>` : fNum(valor ?? 0)}</dd></div>`);
     d.querySelector('button')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro, titulo, origem: e.currentTarget }));
     return d;
   };
-  const cartao = html(`<div class="cartao no-aberto"><div class="cab">${avatar(p.id, p.nome)}<span><b>${esc(nome)}</b><span class="apoio">${esc(textoDe(PAPEIS, p.papel))}${p.municipio ? `. ${esc(p.municipio)} - ${esc(p.uf)}` : ''}</span></span></div><dl class="mini-numeros"></dl></div>`);
+  const cartao = html(`<div class="cartao no-aberto"><div class="cab">${avatar(p.id, p.nome)}<span><b>${esc(nome)}</b><span class="apoio">${esc(nomeDe(PAPEIS, p.papel))}${p.municipio ? `. ${esc(p.municipio)} - ${esc(p.uf)}` : ''}</span></span></div><dl class="mini-numeros"></dl></div>`);
   cartao.querySelector('dl').append(numero('Pessoas diretas', n.diretas, { ...f, indicado_por: p.id }, `Diretas de ${nome}`), numero('Pessoas na rede', n.rede, { ...f, sub_rede_de: p.id }, `Rede de ${nome}`),
     // com filtro, o banco não dá estes 2 dentro dele: ficam fora, em vez de mostrar outra conta
     ...(filtrada ? [] : [numero('Pessoas que entraram em 7 dias', n.novos_7d, { sub_rede_de: p.id, chave: 'novos_7d' }, `Rede de ${nome}: entradas em 7 dias`), numero('Municípios da rede', n.cidades)]));

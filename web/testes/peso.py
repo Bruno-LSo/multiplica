@@ -1,5 +1,6 @@
 # web/testes/peso.py
 # Peso do primeiro carregamento de Entrar, App (Acesso total, tela inicial) e Convite, por tipo de arquivo.
+# App conta até a tela pronta; "App inteiro" soma o que a tela Hoje adianta 1 segundo depois (lista e ficha).
 # Conta cada arquivo 1 vez, com cache vazio. Os arquivos do modo exemplo ficam fora: em produção eles não carregam.
 # "gzip" é a conta do arquivo compactado (nível 6), perto do que a Cloudflare manda; a fonte já vem compactada.
 # Uso: py -3.12 web/testes/peso.py [--saida <arquivo.json>]
@@ -29,9 +30,9 @@ def medir(b, abrir):
     pg = ctx.new_page()
     vistos = []
     pg.on("requestfinished", lambda r: vistos.append(r.url) if r.url.startswith(apoio.BASE) else None)
-    abrir(pg, vistos)
-    pg.wait_for_load_state("networkidle")
-    pg.wait_for_timeout(600)
+    if not abrir(pg, vistos):
+        pg.wait_for_load_state("networkidle")
+        pg.wait_for_timeout(600)
     soma = {}
     for f in sorted({arquivo_de(u) for u in vistos}):
         rel = f.relative_to(apoio.RAIZ).as_posix()
@@ -67,6 +68,13 @@ def app(pg, vistos):
     pg.context.new_cdp_session(pg).send("Network.clearBrowserCache")
     pg.reload()
     pg.wait_for_selector(".conteudo .crescimento")
+    return True  # tela pronta: não espera o que vem depois
+
+
+def app_inteiro(pg, vistos):
+    app(pg, vistos)
+    pg.wait_for_timeout(2500)
+    return True
 
 
 def main():
@@ -74,7 +82,7 @@ def main():
     tudo = {}
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome")
-        for nome, abrir in (("Entrar", entrar), ("App", app), ("Convite", convite)):
+        for nome, abrir in (("Entrar", entrar), ("App", app), ("App inteiro", app_inteiro), ("Convite", convite)):
             tudo[nome] = medir(b, abrir)
             print(nome)
             for t, (bruto, gz, n) in sorted(tudo[nome].items()):

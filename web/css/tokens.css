@@ -37,7 +37,6 @@
   --abraco-vivo: #ff7a59;
   --abraco: #96351f;
   --abraco-suave: rgba(255, 122, 89, 0.18);
-  --azul-vivo: #5b8cff;
   --violeta: #6b52c8;
   --ideia: #d99a00;
   --alerta: #7d4200;
@@ -53,6 +52,7 @@
   --logo-b2: #9c2d15;
   --mapa-vazio: #dbe5e8;
   --mapa-traco: #ffffff;
+  --papel: #ffffff; /* fundo do QR, claro nos 2 temas para a câmera ler */
   /* gráfico: anel, barras e faixas */
   --grafico-1: #0a857a;
   --grafico-2: #3f6fe0;
@@ -154,7 +154,6 @@
   --abraco-vivo: #ff8f73;
   --abraco: #ffc0ae;
   --abraco-suave: rgba(255, 122, 89, 0.18);
-  --azul-vivo: #7aa2ff;
   --violeta: #a998ff;
   --ideia: #ffc933;
   --alerta: #ffd08a;

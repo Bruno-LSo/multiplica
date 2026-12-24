@@ -12,8 +12,8 @@ export const MENSAGENS = {
   tempo: 'O servidor demorou para responder. Tente de novo.',
   servidor: 'O servidor teve um problema. Tente de novo em alguns minutos.',
   resposta_invalida: 'O servidor mandou uma resposta que a tela não entende. Tente de novo.',
+  conferir_antes: 'Este pedido pode já ter sido gravado. Abra a tela de novo e confira a lista antes de repetir.',
   funcao_ausente: 'Esta parte ainda não está ligada no servidor.',
-  sem_exemplo: 'Esta parte ainda não tem dado de exemplo.',
   sem_login: 'A sua sessão terminou. Entre de novo.',
   sessao_invalida: 'A sua sessão terminou. Entre de novo.',
   muitas_tentativas: 'Muitas tentativas a partir desta conexão. Espere 10 minutos e tente de novo.',
@@ -22,8 +22,6 @@ export const MENSAGENS = {
   entrada_recusada: 'E-mail ou senha não conferem. Confira e tente de novo.',
   trocar_senha: 'Troque a senha inicial para continuar.',
   senha_repetida: 'A senha nova precisa ser diferente da atual.',
-  senha_errada: 'E-mail ou senha não conferem. Confira e tente de novo.',
-  conta_bloqueada: 'Muitas tentativas com senha errada. Espere 15 minutos e tente de novo.',
   conta_inativa: 'Este login está desligado. Fale com quem administra a sua equipe.',
   senha_atual_errada: 'A senha atual não confere.',
   senha_fraca: 'A senha nova precisa de 10 a 72 caracteres, com letra e número.',
@@ -32,7 +30,6 @@ export const MENSAGENS = {
   senha_sem_letra: 'A senha nova precisa de pelo menos 1 letra.',
   senha_sem_numero: 'A senha nova precisa de pelo menos 1 número.',
   senha_igual_email: 'A senha nova não pode ser igual ao e-mail.',
-  senha_igual: 'A senha nova precisa ser diferente da atual.',
   // permissão
   sem_permissao: 'O seu perfil não faz isso. Peça o acesso a quem coordena a campanha.',
   fora_do_escopo: 'Este item não está na sua área.',
@@ -110,11 +107,15 @@ export const MENSAGENS = {
   slug_invalido: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.',
   slug_reservado: 'Este endereço é reservado. Escolha outro.',
   slug_em_uso: 'Este endereço já está em uso. Escolha outro.',
+  rotulo_invalido: 'O nome do convite tem de 2 a 60 caracteres, sem os sinais < e >.',
+  validade_invalida: 'O prazo do convite fica no futuro. Para parar agora, pause o convite.',
+  periodo_invalido: 'Escolha um período de 1 a 366 dias, com o início antes do fim.',
   tipo_de_link_invalido: 'Escolha o tipo de link: nomeado ou de equipe.',
   dono_de_outra_campanha: 'A pessoa que recebe as indicações é de outra candidatura.',
   // equipe, perfis, gastos, organização (telas da onda D; o texto já fica pronto)
   ja_na_equipe: 'Este login já está na equipe.',
   perfil_fixo: 'Este perfil é fixo e não muda.',
+  perfil_acima_do_seu: 'Este perfil abre mais do que o seu. Peça a quem tem Acesso total.',
   perfil_de_outro_lugar: 'Este perfil é de outra candidatura ou organização.',
   perfil_pede_pessoa: 'Este perfil pede a pessoa da rede ligada ao acesso.',
   perfil_pede_regiao: 'Este perfil pede a região do acesso.',
@@ -186,4 +187,12 @@ export class ErroDados extends Error {
     this.codigo = codigo;
     Object.assign(this, extra);
   }
+}
+
+// Gravação sem resposta: o banco pode ter gravado. O código continua o da falha; incerta diz à tela que dá para repetir.
+const O_QUE_HOUVE = { rede: 'A conexão caiu antes da resposta.', tempo: 'O servidor demorou para responder.', servidor: 'O servidor teve um problema.' };
+export function semResposta(e) {
+  e.message = `${O_QUE_HOUVE[e.codigo] || 'A resposta do servidor veio com defeito.'} O pedido pode ter sido gravado. Tente de novo: a repetição não grava 2 vezes.`;
+  e.incerta = true;
+  return e;
 }

@@ -47,6 +47,18 @@ def wait_for_function(self, expression, *, arg=None, timeout=None, polling=None)
 
 Page.wait_for_function = wait_for_function
 
+# O Chrome só obedece este cabeçalho em endereço seguro, e avisa no console que o ignorou em http://teste.local.
+# No ar é HTTPS. aplicativo.py roda em 127.0.0.1, que o Chrome trata como seguro, com o cabeçalho valendo.
+SO_EM_HTTP = "The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy."
+_on = Page.on
+
+
+def on(self, event, f):
+    return _on(self, event, (lambda m: None if m.text.startswith(SO_EM_HTTP) else f(m)) if event == "console" else f)
+
+
+Page.on = on
+
 VIOLACOES = []
 AVISO_CSP = "csp-violacao:"
 ESCUTA = """addEventListener('securitypolicyviolation', (e) => console.error('%s ' + e.violatedDirective + ' ' + (e.blockedURI || 'inline') + ' em ' + location.pathname));""" % AVISO_CSP

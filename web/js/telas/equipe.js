@@ -4,17 +4,21 @@
    1 vez, na janela, com "Copiar" e o aviso de repassar. Cada acesso abre na janela: mudar perfil, gerar senha nova,
    desativar com "Desfazer". Perfis, em tela própria: os fixos e os criados, com as permissões em nomes claros e o "?". */
 import dados from '../dados.js';
-import { esc, html, fDataCompleta } from '../util.js';
+import { fData } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
-import { ligarCombo } from '../campos/combo.js';
+import { ligarCombo, buscarPessoa } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { baixadorLocal } from './baixar-lista.js';
+import { recarregador } from './recarregar.js';
+import { colunasDa } from './planilhas.js';
 
 // destinos que um perfil pode abrir, com o nome das telas. A tela Rede junta 3 destinos do banco.
 // true no fim: o banco só responde ao perfil Acesso total; quem cria o perfil lê isso ao lado da caixa.
@@ -22,7 +26,7 @@ export const DESTINOS_CAMPANHA = [['inicio', 'Hoje'], ['pessoas', 'Rede: pessoas
   ['equipe', 'Equipe e Perfis', true], ['gastos', 'Gastos'], ['simular', 'Cenários e Aliados'], ['planilhas', 'Planilhas'], ['historico', 'Histórico', true], ['ajustes', 'Ajustes, Metas e Frente', true]];
 export const DESTINOS_ORGANIZACAO = [['candidaturas', 'Candidaturas'], ['convites', 'Convites'], ['acessos', 'Acessos e Perfis', true], ['marca', 'Marca', true], ['historico', 'Histórico', true]];
 // permissões do perfil: nome claro e o que cada uma deixa fazer
-export const PERMISSOES = [
+const PERMISSOES = [
   ['ver_dados_pessoais', 'Ver nome, celular e e-mail das pessoas', 'Sem esta permissão, a pessoa vê só números e cidades, nunca nomes.'],
   ['editar', 'Mudar dados', 'Deixa marcar contato, mudar papel, criar link e incluir gasto. Sem ela, a pessoa só olha.'],
   ['financeiro', 'Ver e lançar gastos', 'Deixa abrir Gastos, incluir gasto, registrar pagamento e aprovar gasto de outra pessoa.'],
@@ -33,20 +37,18 @@ export const PERMISSOES = [
 const semQuebra = (t) => esc(t).replace(/e-mail/g, '<span class="nw">e-mail</span>');
 const TIPO_PERFIL = { acesso_total: 'Acesso total', lideranca: 'Liderança', organizacao: 'Só números', personalizado: 'Criado pela equipe' };
 
-const PLANILHA_EQUIPE = [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { campo: 'ativo', nome: 'Ativo' }, { campo: 'criado_em', nome: 'Desde', tipo: 'data' }];
-const daqui = () => new URLSearchParams(location.hash.split('?')[1]);
 
 export async function telaEquipe(alvo, ctx, params) {
   const org = ctx.tipo === 'organizacao';
   const nome = org ? 'Acessos' : 'Equipe';
-  const [membros, perfis, regioes] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => [])]);
-  const recarregar = () => telaEquipe(alvo, ctx, daqui()).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const [membros, perfis, regioes] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => null)]);
+  const recarregar = recarregador(telaEquipe, alvo, ctx);
   alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: 'Buscar pelo nome',
     linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'desativado', nome: 'Desativados' }],
     escolhas: [{ campo: 'perfil_id', nome: 'Perfil', opcoes: perfis.map((p) => [p.id, p.nome]) }],
     botoes: [botaoAcao('Incluir pessoa', 'incluir-pessoa', (b) => janelaIncluir({ ctx, perfis, regioes, origem: b, depois: recarregar }))],
-    baixar: baixadorLocal({ ctx, nome: 'equipe', titulo: nome, colunas: PLANILHA_EQUIPE, qual: 'equipe' }),
+    baixar: baixadorLocal({ ctx, nome: 'equipe', titulo: nome, colunas: colunasDa('equipe'), qual: 'equipe' }),
     colunas: [{ campo: 'nome', nome: 'Nome', principal: true }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' },
       { campo: 'situacao', nome: 'Situação', formato: (l) => (l.ativo ? 'Ativo' : '<span class="apoio">Desativado</span>') }],
     aoAbrir: (l, b) => janelaAcesso({ ctx, membro: l, perfis, regioes, origem: b, depois: recarregar }),
@@ -57,7 +59,7 @@ export async function telaEquipe(alvo, ctx, params) {
 const podeFazer = (p) => PERMISSOES.filter(([k]) => p[k]).map(([, n]) => n);
 export async function telaPerfis(alvo, ctx, params) {
   const perfis = await dados.perfil_listar(ctx.acesso);
-  const recarregar = () => telaPerfis(alvo, ctx, daqui()).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaPerfis, alvo, ctx);
   const telas = ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA;
   const abre = (p) => telas.filter(([k]) => (p.destinos || []).includes(k)).map(([, n]) => n).join(', ');
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Perfis', ajuda: AJUDAS.perfis, medida: ['perfil', 'perfis'], busca: 'Buscar pelo nome', classe: 'perfis',
@@ -77,6 +79,8 @@ export async function telaPerfis(alvo, ctx, params) {
 
 /* ---------- campos comuns ---------- */
 const opcoesPerfil = (perfis, atual = '') => perfis.map((p) => `<option value="${esc(p.id)}" ${p.id === atual ? 'selected' : ''}>${esc(p.nome)}</option>`).join('');
+// regioes nulo: a lista não carregou
+const SEM_REGIOES = '<p class="apoio" data-sem-regioes>As regiões não carregaram. O campo Região volta quando você abrir esta tela de novo.</p>';
 const opcoesRegiao = (regioes, atual = '') => `<option value="">Todas as regiões</option>${regioes.map((r) => `<option value="${esc(r.id)}" ${r.id === atual ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}`;
 
 // pessoa da rede escolhida na lista com busca (pessoas_listar)
@@ -85,7 +89,7 @@ function campoPessoa(ctx, form) {
   let escolhida = null;
   ligarCombo({
     input: caixa.querySelector('input'),
-    buscar: async (q) => (await dados.pessoas_listar(ctx.acesso, { texto: q }, 1)).linhas.slice(0, 8).map((p) => ({ valor: p.id, texto: p.nome, extra: p.municipio })),
+    buscar: buscarPessoa(ctx),
     aoEscolher: (it) => { escolhida = it; caixa.querySelector('.retorno').textContent = it ? `Pessoa: ${it.texto}.` : ''; },
   });
   form.append(caixa);
@@ -99,7 +103,7 @@ export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, inclu
     <div class="campo"><label for="eq-nome">Nome completo</label><input id="eq-nome" autocomplete="off" maxlength="80"></div>
     <div class="campo"><label for="eq-email">E-mail</label><p class="dica" id="eq-email-d">A pessoa entra na Multiplica com este <span class="nw">e-mail</span>.</p><input id="eq-email" type="email" inputmode="email" autocomplete="off" aria-describedby="eq-email-d"></div>
     <div class="campo"><label for="eq-perfil">Perfil</label><select id="eq-perfil">${opcoesPerfil(perfis.filter((p) => p.tipo !== 'lideranca' || !org))}</select></div>
-    ${org || !regioes.length ? '' : `<div class="campo"><label for="eq-regiao">Região <span class="opc">(opcional)</span></label><select id="eq-regiao">${opcoesRegiao(regioes)}</select></div>`}
+    ${org ? '' : !regioes ? SEM_REGIOES : !regioes.length ? '' : `<div class="campo"><label for="eq-regiao">Região <span class="opc">(opcional)</span></label><select id="eq-regiao">${opcoesRegiao(regioes)}</select></div>`}
     </form>`);
   const lerPessoa = ctx && !org ? campoPessoa(ctx, form) : () => null;
   const erro = html('<p class="retorno erro" role="alert"></p>');
@@ -129,10 +133,10 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
   const org = ctx.tipo === 'organizacao';
   const corpo = html(`<div class="secao">
     <dl class="ficha-dados">${linhaNomeCompleto(m)}<div><dt>E-mail</dt><dd>${esc(m.email || '')}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil || '')}</dd></div>
-      ${m.pessoa ? `<div><dt>Pessoa da rede</dt><dd>${esc(m.pessoa)}</dd></div>` : ''}<div><dt>Desde</dt><dd>${esc(fDataCompleta(m.criado_em))}</dd></div>
+      ${m.pessoa ? `<div><dt>Pessoa da rede</dt><dd>${esc(m.pessoa)}</dd></div>` : ''}<div><dt>Desde</dt><dd>${esc(fData(m.criado_em))}</dd></div>
       <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Desativado'}</dd></div></dl>
     <form class="form-acesso" novalidate><div class="campo"><label for="ac-perfil">Perfil</label><select id="ac-perfil">${opcoesPerfil(perfis, m.perfil_id)}</select></div>
-      ${org ? '' : `<div class="campo"><label for="ac-regiao">Região</label><select id="ac-regiao">${opcoesRegiao(regioes, m.regiao_id || '')}</select></div>`}
+      ${org ? '' : regioes ? `<div class="campo"><label for="ac-regiao">Região</label><select id="ac-regiao">${opcoesRegiao(regioes, m.regiao_id || '')}</select></div>` : SEM_REGIOES}
       <p class="retorno erro" role="alert"></p><button type="submit" class="bt">Gravar o acesso</button></form>
     <div class="acoes"><button type="button" class="bt sec" data-senha>Gerar senha nova</button><button type="button" class="bt sec" data-ativo>${m.ativo ? 'Desativar' : 'Reativar'}</button></div></div>`);
   const j = abrirJanela({ titulo: m.nome || m.email, conteudo: corpo, origem });
@@ -141,7 +145,9 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
     e.preventDefault();
     erro.textContent = '';
     const p = { perfil: corpo.querySelector('#ac-perfil').value };
-    if (!org) p.regiao = corpo.querySelector('#ac-regiao').value || null;
+    // sem a lista de regiões, a região do acesso não vai no pedido: mandar vazio abriria todas
+    const regiao = corpo.querySelector('#ac-regiao');
+    if (regiao) p.regiao = regiao.value || null;
     try { await dados.equipe_mudar(ctx.acesso, m.id, p); j.fechar(); avisar('Acesso gravado.'); depois(); } catch (ex) { erro.textContent = ex.message; }
   });
   corpo.querySelector('[data-senha]').addEventListener('click', (e) => confirmarSenhaNova({ nome: m.nome || m.email, email: m.email, origem: e.currentTarget, gerar: () => dados.equipe_senha_nova(ctx.acesso, m.id) }));
@@ -151,9 +157,7 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
       return;
     }
     j.fechar();
-    avisar(`Acesso de ${m.nome || m.email} desativado.`, {
-      aoConfirmar: () => dados.equipe_mudar(ctx.acesso, m.id, { ativo: false }).then(depois).catch((ex) => avisar(`Não foi possível gravar. ${ex.message}`)),
-    });
+    gravarComAviso(`Acesso de ${m.nome || m.email} desativado.`, () => dados.equipe_mudar(ctx.acesso, m.id, { ativo: false }), { depois });
   });
 }
 

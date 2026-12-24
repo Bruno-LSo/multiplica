@@ -76,6 +76,7 @@ O link de candidatura não é convite de pessoa. A página mostra só o aviso: o
 - **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, entram as colunas de `liderancas.js`. Os números vêm de `rede_abrir`, só da página à vista, até 4 chamadas ao mesmo tempo. Célula que falha diz "não carregou".
 - **Quem trouxe quem** (`arvore.js`): os ramos vêm de `rede_abrir`, só quando abrem, de 30 em 30 pessoas, com "Carregar mais". Com filtro, cada número vem de `pessoas_listar`, por `sub_rede_de` e `indicado_por`. Cada lote com filtro para em 40 chamadas dessa conta, 4 ao mesmo tempo.
 - **Mapa** (`mapa.js`): `mapa_dados` com o grupo do filtro. As medidas "Entraram em 7 dias" e "Lideranças" ligam o filtro do mesmo nome. Tocar no município liga o filtro Cidade. Regiões abre em janela (`regioes.js`).
+- **Busca por nome** (`rede-dados.js`): o perfil que não vê nomes não busca por nome. A tela responde igual, exista a pessoa ou não.
 - **Contagens guardadas** (`rede-dados.js`): a mesma conta não vai 2 vezes ao banco. Uma gravação ou uma visita nova à tela limpa tudo.
 
 ## Visual
@@ -107,11 +108,13 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/dados.js` e `js/rpc.js` | Camada de dados: uma função por função do banco, com os mesmos parâmetros. Sessão no cabeçalho `x-multiplica-sessao`. |
 | `js/rotas-app.js` | Mapa do app: destinos, visões, cartões, ações da busca e endereços antigos. |
 | `js/efeitos.js` | Todos os efeitos de movimento. |
-| `js/regras.js` | Normalização dos campos, máscaras de reais e de inteiro e regra da senha nova, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
+| `js/gravacao.js` | A lista única das funções que só leem. A leitura tenta de novo sozinha em falha de rede. A gravação vai 1 vez só; sem resposta, a tela oferece "Tentar de novo" e confere antes se o banco já gravou. |
+| `js/formato.js` | O único lugar que escreve número, percentual, reais, data e hora, no fuso de Brasília, e que lê número digitado. Tem as máscaras de reais e de inteiro. `testes/formato.test.mjs` falha se outro arquivo formatar por conta própria. |
+| `js/regras.js` | Normalização dos campos e regra da senha nova, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. |
-| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha) e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
+| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Prévia, Seção com o "?", Copiar e Endereço pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
 | `app/` | As páginas do aplicativo e o `versao.json`, que liga e desliga o service worker. |
 | `sw.js` e `js/servico.js` | Service worker e o lado dele na página. Ver "Aplicativo instalável". |
@@ -139,13 +142,18 @@ py -3.12 web/testes/paralelo.py larguras [--capturas <pasta>] [--larguras 390,76
 py -3.12 -I web/ferramentas/contraste.py web/css/tokens.css [--tabela]
 py -3.12 web/testes/peso.py
 py -3.12 web/testes/fluidez.py
+py -3.12 web/testes/numeros.py [bloco ...] [--saida <arquivo.json>]
+py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquivo.json>]
 ```
 
 `paralelo.py` divide a bateria em partes e usa 1 Chrome só. `navegador.py` e `larguras.py` também rodam sozinhos: `py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]`. Com `--servidor 127.0.0.1:8787`, `paralelo.py navegador` roda contra o `wrangler dev`, com a CSP ligada. Não rode `node --test publicacao/testes/` com o `wrangler dev` aberto: o teste monta o pacote de novo e o servidor passa a responder erro 500.
 
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
-- `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo.
+- `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo. "App" vai até a tela Hoje pronta. "App inteiro" soma a janela da lista e a ficha, que carregam 1 segundo depois.
 - `fluidez.py` mede o tempo de quadro em 390 px com a CPU 4 vezes mais lenta.
+- `numeros.py` confere cada número por 2 caminhos: o que a tela mostra e a conta feita em Python, direto de `exemplo/*.json`. O total da lista que o número abre entra na conferência. Rode depois de mudar número, rótulo ou dado de exemplo.
+- `tempo.py` mede o tempo até a tela ficar pronta e as chamadas ao banco, com rede e CPU reduzidas. Com `--raiz`, mede outra cópia da web, para comparar antes e depois.
+- O grupo `teste_texto_com_codigo`, do `navegador.py`, põe código HTML em todo texto do exemplo. Nenhum elemento pode nascer dele. Texto do banco entra na página sempre por `esc()`.
 
 Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select`.
 

@@ -3,6 +3,7 @@
    Quem vê o quê continua vindo de destinos, de meus_acessos: aqui só se diz qual destino do banco abre cada tela.
    Também traduz os endereços antigos (#/inicio, #/pessoas, #/minha_rede, #/mapa) para o lugar novo.
    Sem dependência de tela: os testes do Node importam este arquivo. */
+import { paraBusca } from './regras.js';
 
 // tela: nome, ícone e os destinos do banco que abrem (basta 1). texto: a linha do cartão em Gestão.
 // total: o banco só responde ao perfil Acesso total, mesmo com o destino marcado em outro perfil.
@@ -46,7 +47,7 @@ export const VISOES = [
   { chave: 'mapa', nome: 'Mapa', precisa: ['mapa'] },
 ];
 // lugares da Rede que são um filtro ou uma janela. perfil: tipo de perfil que o banco aceita.
-export const ATALHOS_REDE = [
+const ATALHOS_REDE = [
   { chave: 'liderancas', nome: 'Lideranças', precisa: DA_LISTA, params: { visao: 'lista', grupo: 'liderancas' } },
   { chave: 'regioes', nome: 'Regiões', precisa: ['mapa'], params: { visao: 'mapa', regioes: '1' } },
   { chave: 'pedidos', nome: 'Pedidos de exclusão', precisa: ['pessoas'], perfil: 'acesso_total', params: { visao: 'lista', pedidos: '1' } },
@@ -113,5 +114,4 @@ export const acoesDe = (casca, tipo, perfilTipo) => ACOES.filter((a) => abre(cas
   && (!a.so || a.so.includes(tipo)) && (!a.perfil || a.perfil === perfilTipo));
 
 // busca sem acento e sem ordem: todas as palavras digitadas precisam aparecer
-const plano = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-export const casa = (texto, pedido) => { const t = plano(texto); return plano(pedido).split(/\s+/).filter(Boolean).every((p) => t.includes(p)); };
+export const casa = (texto, pedido) => { const t = paraBusca(texto); return paraBusca(pedido).split(/\s+/).filter(Boolean).every((p) => t.includes(p)); };

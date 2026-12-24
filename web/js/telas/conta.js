@@ -45,7 +45,7 @@ export const acoesDaConta = ({ conta, aoMudarNome, trocarAcesso, sair }) => [
   { nome: 'Sair', icone: 'sair', palavras: 'encerrar', executar: (fechar) => { fechar(); sair(); } },
 ].map((a) => ({ grupo: 'Conta', detalhe: '', ...a }));
 
-export function abrirMinhaConta({ conta, origem = null, aoMudarNome = () => {} }) {
+function abrirMinhaConta({ conta, origem = null, aoMudarNome = () => {} }) {
   const corpo = html(`<div class="minha-conta"><dl class="ficha-dados">
       <div><dt>Nome completo</dt><dd>${esc(conta.nome_completo || conta.nome)}</dd></div>
       <div><dt>E-mail</dt><dd>${esc(conta.email)}</dd></div></dl></div>`);

@@ -2,6 +2,7 @@
    Filtros da lista de pessoas: os mesmos nomes do filtro de pessoas_listar no banco.
    O filtro ativo vai para o endereço (#/rede?cidade=...), para dar para voltar e mandar o link.
    Sem dependência de tela: os testes do Node importam este arquivo. */
+import { fData } from '../formato.js';
 
 // campo do banco, nome na tela e parâmetro no endereço
 export const CAMPOS = [
@@ -25,7 +26,6 @@ export const SITUACOES = [['confirmado', 'Confirmado'], ['pendente', 'A confirma
 export const TIPOS_CONTATO = [['mensagem', 'Mensagem'], ['ligacao', 'Ligação'], ['visita', 'Visita'], ['evento', 'Evento']];
 export const RESULTADOS_CONTATO = [['respondeu', 'Respondeu'], ['sem_resposta', 'Sem resposta'], ['confirmou_apoio', 'Confirmou apoio'], ['numero_errado', 'Número errado'], ['pediu_para_sair', 'Pediu para sair']];
 export const PAPEIS_MUDAR = PAPEIS.filter(([v]) => v !== 'candidato');
-export const textoDe = (lista, valor) => lista.find(([v]) => v === valor)?.[1] || valor;
 
 // tira o que está vazio; o banco recebe só filtro com valor
 export function limpar(filtro) {
@@ -46,7 +46,7 @@ export function doEndereco(busca) {
 // "Cidade: Campinas". nomes: { campo: { valor: texto } } com o que a tela já sabe (nome da cidade, da região, da pessoa).
 export function rotulo(campo, valor, nomes = {}) {
   const c = CAMPOS.find((x) => x.campo === campo);
-  if (/^entrada_/.test(campo) && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return `${c.nome}: ${valor.slice(8)}/${valor.slice(5, 7)}/${valor.slice(0, 4)}`;
+  if (/^entrada_/.test(campo) && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return `${c.nome}: ${fData(valor)}`;
   const fixo = { papel: PAPEIS, situacao: SITUACOES }[campo]?.find(([v]) => v === valor)?.[1];
   return `${c ? c.nome : campo}: ${fixo || nomes[campo]?.[valor] || valor}`;
 }

@@ -2,14 +2,17 @@
    Aliados da candidatura (aliado_listar, aliado_gravar, aliado_tirar, migração 1703): quem traz votos, com a base da última
    eleição, a força do apoio e a relação. O cenário de alianças usa esta lista. */
 import dados from '../dados.js';
-import { esc, html, fNum } from '../util.js';
+import { fNum } from '../formato.js';
+import { esc, html, nomeDe } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
-import { ligarCombo } from '../campos/combo.js';
+import { gravarComAviso } from '../componentes/gravar.js';
+import { ligarCombo, buscarCidade } from '../campos/combo.js';
 import { baixadorLocal } from './baixar-lista.js';
-import { FORCAS, RELACOES, nomeDe, campoNumero } from './simular.js';
+import { FORCAS, RELACOES, campoNumero } from './simular.js';
 import { AJUDAS } from './ajudas.js';
+import { recarregador } from './recarregar.js';
 
 const onde = (a) => (a.municipio ? `${a.municipio} - ${a.uf}` : '');
 const COLUNAS = [{ campo: 'nome', nome: 'Aliado' }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'municipio', nome: 'Cidade' }, { campo: 'uf', nome: 'UF' }, { campo: 'base', nome: 'Votos na última eleição', tipo: 'numero' },
@@ -17,14 +20,14 @@ const COLUNAS = [{ campo: 'nome', nome: 'Aliado' }, { campo: 'cargo', nome: 'Car
 
 export async function telaAliados(alvo, ctx, params) {
   const aliados = await dados.aliado_listar(ctx.acesso);
-  const recarregar = () => telaAliados(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaAliados, alvo, ctx);
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Aliados', ajuda: AJUDAS.aliados, medida: ['aliado', 'aliados'], busca: 'Buscar pelo nome', linhas: aliados,
     toques: FORCAS.map(([k, t]) => ({ campo: 'forca', valor: k, nome: `Apoio ${t.toLowerCase().replace(/a$/, 'o')}` })),
     escolhas: [{ campo: 'relacao', nome: 'Relação', opcoes: RELACOES }],
     botoes: [botaoAcao('Incluir aliado', 'incluir-aliado', (b) => janelaAliado({ ctx, origem: b, depois: recarregar }))],
     baixar: baixadorLocal({ ctx, nome: 'aliados', titulo: 'Aliados', colunas: COLUNAS }),
     colunas: [{ campo: 'nome', nome: 'Aliado', principal: true }, { campo: 'cargo', nome: 'Cargo', formato: (a) => esc(a.cargo || '-') }, { campo: 'municipio', nome: 'Cidade', formato: (a) => esc(onde(a) || '-') },
-      { campo: 'base', nome: 'Votos na última eleição', num: true, formato: (a) => fNum.format(a.base) }, { campo: 'forca', nome: 'Força', formato: (a) => esc(nomeDe(FORCAS, a.forca)) },
+      { campo: 'base', nome: 'Votos na última eleição', num: true, formato: (a) => fNum(a.base) }, { campo: 'forca', nome: 'Força', formato: (a) => esc(nomeDe(FORCAS, a.forca)) },
       { campo: 'relacao', nome: 'Relação', formato: (a) => esc(nomeDe(RELACOES, a.relacao)) }],
     aoAbrir: (a, b) => janelaAliado({ ctx, aliado: a, origem: b, depois: recarregar }),
     vazio: { titulo: 'Nenhum aliado ainda', texto: 'Inclua quem traz votos para a candidatura.' } }));
@@ -44,7 +47,7 @@ function janelaAliado({ ctx, aliado: a = null, origem, depois }) {
   if (a) {
     const tirar = botaoAcao('Tirar aliado', '', () => {
       j.fechar();
-      avisar(`Aliado ${a.nome} tirado.`, { aoConfirmar: () => dados.aliado_tirar(ctx.acesso, a.id).then(depois).catch((ex) => avisar(`Não foi possível gravar. ${ex.message}`)), aoDesfazer: () => {} });
+      gravarComAviso(`Aliado ${a.nome} tirado.`, () => dados.aliado_tirar(ctx.acesso, a.id), { depois });
     }, 'bt sec');
     form.append(tirar);
   }
@@ -52,7 +55,7 @@ function janelaAliado({ ctx, aliado: a = null, origem, depois }) {
   const cid = form.querySelector('#al-cidade');
   ligarCombo({
     input: cid,
-    buscar: async (q) => (await dados.municipios_buscar(q)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf })),
+    buscar: buscarCidade(),
     aoEscolher: (it) => { cidade = it?.valor || null; form.querySelector('.retorno:not(.erro)').textContent = it ? `Escolhida: ${it.texto} (${it.extra}).` : ''; },
   });
   const j = abrirJanela({ titulo: a ? `Mudar o aliado ${a.nome}` : 'Incluir aliado', conteudo: form, estreita: true, origem });

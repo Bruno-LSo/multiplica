@@ -4,7 +4,8 @@
    A mesma lista serve à candidatura, à organização e à plataforma (plataforma_historico).
    Sem detalhe (a plataforma vê o detalhe só onde também é membro), a frase diz só a ação. */
 import dados from '../dados.js';
-import { esc, html, fDataHora, fReais, fNum } from '../util.js';
+import { fNum, fReais, diaDe, fDataHoraFrase } from '../formato.js';
+import { esc, html, nomeDe } from '../util.js';
 import { Painel } from '../componentes/cabecalho.js';
 import { LIMITE_HISTORICO, gravarArquivo } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
@@ -27,6 +28,7 @@ export const ACOES = {
   link_criar: 'criou um convite',
   link_desativar: 'pausou um convite',
   link_reativar: 'reativou um convite',
+  link_mudar: 'mudou um convite',
   planilha: 'baixou uma planilha',
   pessoa_registrar_contato: 'registrou um contato',
   pessoa_marcar_confirmado: 'marcou celular confirmado',
@@ -86,8 +88,8 @@ function acaoComDetalhe(l) {
       return typeof v === 'number' ? `${base}: valor combinado agora é ${fReais(v)}` : base;
     }
     case 'pagamento_incluir': return d.valor ? `${base} de ${fReais(d.valor)}` : base;
-    case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${fNum.format(d.linhas)} ${d.linhas === 1 ? 'linha' : 'linhas'}` : ''}`.replace(' ,', ',');
-    case 'link_criar': case 'link_desativar': case 'link_reativar': return l.alvo_id ? `${base}: ${l.alvo_id}` : base;
+    case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${fNum(d.linhas)} ${d.linhas === 1 ? 'linha' : 'linhas'}` : ''}`.replace(' ,', ',');
+    case 'link_criar': case 'link_desativar': case 'link_reativar': case 'link_mudar': return l.alvo_id ? `${base}: ${l.alvo_id}` : base;
     case 'equipe_mudar':
       if (d.ativo === false) return 'desativou um acesso da equipe';
       if (d.ativo === true) return 'reativou um acesso da equipe';
@@ -113,13 +115,12 @@ export function fraseHistorico(l) {
   return `${quem} ${acaoComDetalhe(l)}.`;
 }
 
-const dataBr = (iso) => fDataHora.format(new Date(iso)).replace(', ', ' às ');
 // período relativo a hoje, calculado na hora (nunca data fixa)
 const PERIODOS = [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
-const desdeDe = (dias) => { const d = new Date(Date.now() - (Number(dias) - 1) * 86400000); return d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); };
+const desdeDe = (dias) => diaDe(Date.now() - (Number(dias) - 1) * 86400000);
 
 // a planilha traz a frase da tela e as partes dela, para filtrar no Excel
-const COLUNAS = [{ nome: 'Quando', valor: (l) => dataBr(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => (TIPOS.find(([k]) => k === l.alvo_tipo) || [, l.alvo_tipo || ''])[1] }];
+export const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(TIPOS, l.alvo_tipo || '') }];
 
 // o Histórico da candidatura, da organização e da plataforma. buscar(filtro, pagina) chama historico_listar ou
 // plataforma_historico. ler(filtro, total) traz as linhas da planilha, até o limite. extras: filtros a mais.
@@ -137,7 +138,7 @@ export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extra
     const [r, todos] = await Promise.all([buscar(filtro, pagina), ativo && semFiltro === null ? buscar({}, 1) : null]);
     if (!ativo) semFiltro = r.total; else if (todos) semFiltro = todos.total;
     total = r.total;
-    nota.innerHTML = total > limite ? `<p class="nota-corte" data-corte>A planilha leva até ${fNum.format(limite)} linhas por arquivo, as mais novas. Esta lista tem ${fNum.format(total)}. Filtre por ação, tipo ou período e baixe em partes.</p>` : '';
+    nota.innerHTML = total > limite ? `<p class="nota-corte" data-corte>A planilha leva até ${fNum(limite)} linhas por arquivo, as mais novas. Esta lista tem ${fNum(total)}. Filtre por ação, tipo ou período e baixe em partes.</p>` : '';
     return { total, total_sem_filtro: semFiltro ?? total, pagina: r.pagina, paginas: Math.max(1, Math.ceil(total / (r.por_pagina || 50))),
       linhas: r.linhas.map((l, i) => ({ ...l, id: `${l.quando}-${i}` })) };
   };
@@ -145,7 +146,7 @@ export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extra
     escolhas: [{ campo: 'acao', nome: 'Ação', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
       { campo: 'alvo_tipo', nome: 'Tipo', opcoes: TIPOS }, { campo: 'periodo', nome: 'Período', opcoes: PERIODOS }, ...extras],
     baixar: async (f) => { const linhas = await ler(paraBanco(f), total); gravarArquivo({ nome: 'historico', titulo: 'Histórico', colunas: COLUNAS, linhas, total: Math.max(total, linhas.length) }); },
-    colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(dataBr(l.quando)) },
+    colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(fDataHoraFrase(l.quando)) },
       // endereço (palavras com hífen) desce inteiro para a linha de baixo, em vez de quebrar no hífen
       { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)).replace(/[a-z0-9]+(?:-[a-z0-9]+){2,}\.?/g, '<span class="inteiro">$&</span>') }] });
 }

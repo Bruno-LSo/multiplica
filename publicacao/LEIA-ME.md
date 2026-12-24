@@ -12,7 +12,7 @@ Endereço: https://multiplica.bruno-ls.workers.dev
 | `worker.mjs` | Worker pequeno. Leva `/`, `/entrar`, `/app` e os endereços antigos para `/app/`, entrega o convite em `/<slug>` e a página "não existe". |
 | `rotas.mjs` | Único lugar com as palavras reservadas e a regra de rota. Mesma regra de slug do banco (`multiplica.norm_slug`). |
 | `cabecalhos.mjs` | Cabeçalhos de segurança (CSP e outros) e de cache. Vale para os arquivos (via `_headers`) e para o Worker. |
-| `montar.mjs` | Monta o pacote em `pacote/` a partir de `web/`. Escreve a versão e a lista de arquivos no `sw.js` e a versão em `app/versao.json`. Recusa o pacote se algo estiver fora da regra. |
+| `montar.mjs` | Monta o pacote em `pacote/` a partir de `web/`. Escreve a versão e a lista de arquivos no `sw.js`, a versão em `app/versao.json` e, em cada página, o aviso dos módulos que ela usa (`modulepreload`). Recusa o pacote se algo estiver fora da regra. |
 | `publicar.mjs` | Ensaio e publicação num comando só. |
 | `paginas/` | Página "não existe" (404) e página de erro (500), no visual da aplicação. |
 | `testes/rotas.test.mjs` | Regra de rota, palavras reservadas, cabeçalhos e pacote (`node --test`). |
@@ -49,12 +49,13 @@ A lista fica em `rotas.mjs`. `RESERVADAS_BANCO` é a cópia das 42 palavras de `
 
 Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `favicon.svg`, `imagens/`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. A pasta `.well-known/` entra quando existe (o `assetlinks.json` do Android). Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
 
-O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 480,6 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
+O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 480,8 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
 
 ## Cabeçalhos
 
 - `Content-Security-Policy`: só a própria origem, o Supabase Arquivologia e o ViaCEP em `connect-src`, `worker-src 'self'` para o service worker, `frame-ancestors 'none'`. Os 2 scripts embutidos entram pelo hash, sem `unsafe-inline` em script: tema e cor da barra, em todas as páginas, e o registro do service worker, em `app.html` e `entrar.html`. O atributo `style` que as telas montam entra por `style-src-attr`.
 - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` e `Strict-Transport-Security`.
+- `Cross-Origin-Opener-Policy: same-origin`: o site que abre a Multiplica não alcança a janela dela. `Cross-Origin-Resource-Policy: same-origin`: outro site não carrega os arquivos daqui.
 - Cache: página HTML com `no-store`. CSS, JS, `vendor/` e `exemplo/` com validação pelo ETag (`max-age=0, must-revalidate`; o navegador recebe 304 quando nada mudou). Fontes com 30 dias. Malha dos municípios (`dados/`), `imagens/` e ícones da aba com 1 dia. `sw.js`, `manifest.webmanifest`, `app/versao.json` e `.well-known/` com `no-cache`: por eles chega a versão nova.
 
 Script embutido novo ou mudado numa página: o `montar.mjs` para com o hash novo. Ponha o hash em `SCRIPTS_EMBUTIDOS`, em `cabecalhos.mjs`.
@@ -151,6 +152,8 @@ O endereço `workers.dev` continua no ar até `workers_dev` virar `false`.
 
 O Wrangler fica em 4.86.0, a última versão que roda no Node 20 desta máquina. O motor local dele aceita data de compatibilidade até 26/04/2026; por isso `compatibility_date` é `2026-04-26`, no teste local e no ar. Com Node 22 ou mais novo, suba o Wrangler e a data juntos.
 
+Ele ainda pede versões com aviso de segurança de `undici`, `sharp`, `ws` e `esbuild`. O campo `overrides` do `package.json` troca as 4 pelas corrigidas. Elas rodam só na máquina que publica e não vão ao ar. Ao subir o Wrangler, tire o campo e rode `npm audit`.
+
 Se o `npm install` falhar com `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, o antivírus está no meio da conexão. Junte o certificado dele à lista do npm só no comando, com `--cafile`. Não desligue a verificação.
 
 ## Limites do plano grátis
@@ -162,7 +165,7 @@ Lidos em 07/12/2026 em https://developers.cloudflare.com/workers/platform/limits
 | Chamadas ao Worker | 100.000 por dia, zeradas à meia-noite UTC (21h em Brasília) | 1 por convite aberto e 1 por entrada aberta por endereço curto ou antigo |
 | Pedidos a arquivo estático | sem limite e sem custo | todo o resto |
 | CPU por chamada | 10 ms | o Worker só decide a rota e busca 1 arquivo |
-| Arquivos por versão | 20.000 | 162 |
+| Arquivos por versão | 20.000 | 170 |
 | Tamanho de 1 arquivo | 25 MiB | o maior tem 826,8 KB (`imagens/icone-1024.png`) |
 
 Ao passar de 100.000 chamadas no dia, o Worker responde com o erro 1027 da Cloudflare até a meia-noite UTC. Os arquivos estáticos continuam no ar: `/app/entrar.html`, `/app/app.html` e o aplicativo instalado abrem, mas o convite por `/<slug>`, `/`, `/entrar` e `/app` param. Não há cobrança: o plano grátis não cobra, só recusa.

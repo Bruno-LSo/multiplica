@@ -3,11 +3,13 @@
    pessoas de cada região. Os formulários abrem na mesma janela, com Voltar.
    aoMudar(): uma região mudou; o filtro Região e as contas da Rede valem de novo a partir do banco. */
 import dados from '../dados.js';
-import { esc, html, plural, anunciar } from '../util.js';
+import { compararNomes, plural } from '../formato.js';
+import { esc, html, anunciar } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { carregarUf, ufDoCodigo } from './geo.js';
@@ -92,15 +94,14 @@ function janelaMunicipios({ ctx, regiao, origem, depois }) {
     caixa.querySelector('.rg-titulo').textContent = `Na região: ${plural(atuais.length, 'município', 'municípios')}`;
     const ul = caixa.querySelector('.rg-atuais');
     ul.innerHTML = atuais.length ? '' : '<li class="apoio">Nenhum município ainda. Use a busca acima.</li>';
-    for (const cod of [...atuais].sort((a, b) => (nomes.get(a) || a).localeCompare(nomes.get(b) || b, 'pt-BR'))) {
+    for (const cod of [...atuais].sort((a, b) => compararNomes(nomes.get(a) || a, nomes.get(b) || b))) {
       const li = html(`<li><span>${esc(nomes.get(cod) || cod)}</span><button type="button" class="bt sec">Tirar</button></li>`);
       li.querySelector('button').addEventListener('click', () => {
         atuais = atuais.filter((c) => c !== cod);
         desenharAtuais();
-        avisar(`${nomes.get(cod) || 'Município'} sai da região.`, {
-          aoConfirmar: () => dados.regiao_municipio_tirar(ctx.acesso, regiao.id, [cod]).then(() => { mudou = true; })
-            .catch((e) => { atuais.push(cod); desenharAtuais(); avisar(`Não foi possível gravar. ${e.message}`); }),
-          aoDesfazer: () => { atuais.push(cod); desenharAtuais(); } });
+        gravarComAviso(`${nomes.get(cod) || 'Município'} sai da região.`, () => dados.regiao_municipio_tirar(ctx.acesso, regiao.id, [cod]), {
+          depois: () => { mudou = true; if (atuais.includes(cod)) { atuais = atuais.filter((c) => c !== cod); desenharAtuais(); } },
+          voltar: () => { atuais.push(cod); desenharAtuais(); } });
       });
       ul.append(li);
     }

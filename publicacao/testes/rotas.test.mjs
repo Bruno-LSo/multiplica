@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { decidirRota, ehSlug, RESERVADAS, RESERVADAS_BANCO, RESERVADAS_SO_WEB } from '../rotas.mjs';
 import { CSP, SEGURANCA, SCRIPTS_EMBUTIDOS, textoHeaders, cabecalhosDoWorker } from '../cabecalhos.mjs';
 import { montar, scriptsEmbutidos, WEB, PACOTE } from '../montar.mjs';
@@ -164,4 +164,21 @@ test('pacote: fora testes, ferramentas, LEIA-ME e Python; raiz só com reservada
   // todo arquivo do pacote é arquivo para a rota, nunca convite
   const conjunto = new Set(arquivos);
   for (const f of arquivos) assert.equal(decidirRota(f, conjunto).tipo, 'arquivo', f);
+});
+
+test('pacote: cada página avisa todos os módulos que usa ao abrir, e só eles', () => {
+  montar({ silencioso: true });
+  const ler = (f) => readFileSync(join(PACOTE, f), 'utf8');
+  for (const [pagina, entrada] of [['convite.html', '/js/convite.js'], ['app/app.html', '/js/app.js'], ['app/entrar.html', '/js/entrar.js']]) {
+    const avisos = [...ler(pagina).matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
+    assert.ok(avisos.length > 10, pagina);
+    assert.deepEqual(avisos, [...new Set(avisos)], `${pagina}: aviso repetido`);
+    for (const m of [entrada, ...avisos]) {
+      for (const [, de] of ler(m).matchAll(/ from '(\.[^']+)';/g)) {
+        const alvo = posix.join(posix.dirname(m), de);
+        assert.ok(alvo === entrada || avisos.includes(alvo), `${pagina}: ${m} usa ${alvo} sem aviso`);
+      }
+    }
+    assert.ok(!avisos.some((m) => /^\/js\/(exemplo|telas)\//.test(m)), `${pagina}: módulo que só carrega quando precisa`);
+  }
 });

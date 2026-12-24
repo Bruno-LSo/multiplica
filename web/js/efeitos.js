@@ -5,7 +5,7 @@
    preferência no meio do uso vale na hora. Laço nenhum roda com a aba escondida. Aparelho que não dá conta fica só com
    o fundo vivo (vigia, abaixo).
    Os tempos vêm de tokens.css. */
-import { fNum, semMovimento } from './util.js';
+import { semMovimento } from './util.js';
 
 const CURVA = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 // lido 1 vez: cada leitura no meio dos efeitos faria o navegador recalcular a página
@@ -91,7 +91,7 @@ export function pulsar(ponto) {
 }
 
 /* ---------- número que sobe ---------- */
-export function contar(alvo, valor, { duracao = tempo('--t-contagem'), casas = 0, formatar = (n) => fNum.format(n) } = {}) {
+export function contar(alvo, valor, { duracao = tempo('--t-contagem'), casas = 0, formatar }) {
   alvo.textContent = formatar(valor);
   if (semEfeito() || document.hidden || !valor) return;
   aoEntrar(alvo, () => subir(alvo, valor, duracao, casas, formatar));

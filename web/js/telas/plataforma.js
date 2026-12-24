@@ -4,18 +4,21 @@
    Criar Frente e Criar Partido trazem o primeiro acesso com a senha 1 vez. Ativar e desativar com "Desfazer".
    Administradores: incluir e tirar; o último não sai. Na Frente, nem partido nem número de urna. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural, fDataCompleta } from '../util.js';
-import { Numero } from '../componentes/numero.js';
+import { fNum, fData, plural } from '../formato.js';
+import { esc, html } from '../util.js';
+import { Numero, textoMedida } from '../componentes/numero.js';
 import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
-import { PARTIDOS } from '../referencias.js';
-import { normSlug, slugDoNome, semAcento } from '../regras.js';
+import { buscarPartido } from '../referencias.js';
+import { normSlug } from '../regras.js';
+import { seguirNome } from '../componentes/slug-do-nome.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { PainelHistorico } from './historico.js';
 import { baixadorLocal } from './baixar-lista.js';
@@ -23,16 +26,12 @@ import { emLotes } from './rede-dados.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
 import { linhaNomeCompleto, grupoExibicao } from '../exibicao.js';
+import { secao } from '../componentes/secao.js';
+import { recarregador } from './recarregar.js';
 
 const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' };
 const TIPOS_ORG = { partido: 'Partido', frente: 'Frente' };
 
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
 
 // soma de cada número nas candidaturas: o número abre a lista das candidaturas com o mesmo total
 function numerosSomados(candidaturas, titulo) {
@@ -49,8 +48,8 @@ function numerosSomados(candidaturas, titulo) {
     g.append(Numero({ rotulo: repete ? `${n.rotulo}, somadas por candidatura` : n.rotulo, valor: n.valor, medida: n.medida, descricao: `Soma de ${plural(candidaturas.length, 'candidatura', 'candidaturas')}.${repete ? ' A cidade com pessoas em 2 candidaturas conta 2 vezes.' : ''}`,
       aoClicar: (b) => abrirJanela({ titulo: `${n.rotulo}: ${titulo}`, origem: b, conteudo: Lista({
         fonte: fonteLocal(candidaturas.map((c) => ({ id: c.campanha_id, nome: c.nome_urna, cargo: c.cargo, valor: (c.numeros || []).find((x) => x.chave === n.chave)?.valor || 0 }))),
-        medida: ['candidatura', 'candidaturas'], medidaSoma: n.medida === 'pessoas' ? ['pessoa', 'pessoas'] : [n.medida, n.medida], rotuloBusca: 'Buscar pela candidatura',
-        colunas: [{ campo: 'nome', nome: 'Candidatura', principal: true }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'valor', nome: n.rotulo, num: true, formato: (l) => fNum.format(l.valor) }] }) }) }));
+        medida: ['candidatura', 'candidaturas'], medidaSoma: [textoMedida(n.medida, 1), textoMedida(n.medida, 2)], rotuloBusca: 'Buscar pela candidatura',
+        colunas: [{ campo: 'nome', nome: 'Candidatura', principal: true }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'valor', nome: n.rotulo, num: true, formato: (l) => fNum(l.valor) }] }) }) }));
   }
   return g;
 }
@@ -58,10 +57,10 @@ function numerosSomados(candidaturas, titulo) {
 // ativar ou desativar com "Desfazer": grava quando o aviso some
 function trocarComDesfazer({ el, texto, gravar, depois }) {
   el.classList.add('saindo');
-  avisar(texto, { aoConfirmar: () => gravar().then(depois).catch((ex) => { el.classList.remove('saindo'); avisar(`Não foi possível gravar. ${ex.message}`); }), aoDesfazer: () => el.classList.remove('saindo') });
+  gravarComAviso(texto, gravar, { depois, voltar: () => el.classList.remove('saindo') });
 }
 
-function linhaCandidatura(c, depois) {
+function linhaDaCandidatura(c, depois) {
   const li = html(`<li data-campanha="${esc(c.campanha_id)}"><span class="quem-l"><b>${esc(c.nome_urna)}</b><span>${esc(c.cargo || '')}. ${esc(SITUACOES[c.situacao] || c.situacao)}.</span></span></li>`);
   const ativa = c.situacao === 'ativa';
   const b = html(`<button type="button" class="bt sec">${ativa ? 'Suspender' : 'Ativar'}</button>`);
@@ -87,14 +86,14 @@ const ORGS = [{ campo: 'nome', nome: 'Organização' }, { nome: 'Tipo', valor: (
 
 export async function telaOrganizacoes(alvo, ctx, params) {
   const r = await dados.plataforma_resumo();
-  const recarregar = () => telaOrganizacoes(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaOrganizacoes, alvo, ctx);
   const todas = semRepetir(r);
   const cartaoOrg = (o) => {
     const card = html(`<article class="cartao candidatura-linha" data-organizacao="${esc(o.organizacao_id)}"><div class="cab"><b>${esc(o.nome)}</b><span class="apoio">${esc(TIPOS_ORG[o.tipo] || o.tipo)}. ${o.ativo ? 'Ativa' : 'Desativada'}. ${esc(plural(o.candidaturas.length, 'candidatura', 'candidaturas'))}.</span></div></article>`);
     if (o.candidaturas.length) {
       card.append(numerosSomados(o.candidaturas, o.nome));
       const det = html('<details class="dias-link"><summary>Ver as candidaturas</summary><ul class="linhas-simples"></ul></details>');
-      for (const c of o.candidaturas) det.querySelector('ul').append(linhaCandidatura(c, recarregar));
+      for (const c of o.candidaturas) det.querySelector('ul').append(linhaDaCandidatura(c, recarregar));
       card.append(det);
     }
     const acoes = html(`<div class="acoes"><a class="bt sec" href="#/plataforma_acessos?alvo=${encodeURIComponent(o.organizacao_id)}">Ver acessos</a></div>`);
@@ -114,7 +113,7 @@ export async function telaOrganizacoes(alvo, ctx, params) {
   const partes = [painel];
   if (r.avulsas?.length) {
     const ul = html('<ul class="linhas-simples cartao"></ul>');
-    for (const c of r.avulsas) ul.append(linhaCandidatura(c, recarregar));
+    for (const c of r.avulsas) ul.append(linhaDaCandidatura(c, recarregar));
     partes.push(secao('Candidaturas sem organização', AJUDAS.avulsas, ul));
   }
   alvo.replaceChildren(...partes);
@@ -146,13 +145,10 @@ function janelaCriarOrg({ tipo, origem, depois }) {
   const j = abrirJanela({ titulo: `Criar ${TIPOS_ORG[tipo]}`, conteudo: form, origem });
   let partido = null;
   if (!frente) {
-    const norm = (s) => semAcento(s).toLowerCase();
-    ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => norm(`${s} ${n}`).includes(norm(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
+    ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: buscarPartido,
       aoEscolher: (it) => { partido = it?.valor || null; $('.retorno[aria-live]').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   } else form.addEventListener('change', () => { $('[data-resp]').hidden = form.querySelector('[name="exibicao"]:checked').value !== 'responsavel'; });
-  let slugTocado = false;
-  $('#og-slug').addEventListener('input', () => { slugTocado = true; });
-  $('#og-nome').addEventListener('input', () => { if (!slugTocado) $('#og-slug').value = $('#og-nome').value.trim() ? slugDoNome($('#og-nome').value) : ''; });
+  seguirNome($('#og-nome'), $('#og-slug'));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nome = $('#og-nome').value.trim(), admNome = $('#og-adm-nome').value.trim(), email = $('#og-adm-email').value.trim();
@@ -173,14 +169,14 @@ function janelaCriarOrg({ tipo, origem, depois }) {
 /* ---------- Administradores ---------- */
 export async function telaAdministradores(alvo, ctx, params) {
   const ativos = (await dados.plataforma_acessos(null)).filter((a) => a.ativo);
-  const recarregar = () => telaAdministradores(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaAdministradores, alvo, ctx);
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Administradores', ajuda: AJUDAS.administradores, medida: ['administrador', 'administradores'], busca: 'Buscar pelo nome', classe: 'links administradores',
     linhas: ativos.map((a) => ({ ...a, id: a.conta })),
     botoes: [botaoAcao('Incluir administrador', 'incluir-administrador', (b) => janelaIncluir({ titulo: 'Incluir administrador', perfis: [{ id: 'admin', nome: 'Administrador' }], origem: b, depois: recarregar,
       incluir: ({ nome, email }) => dados.plataforma_admin_incluir(nome, email) }))],
     baixar: baixadorLocal({ ctx, nome: 'administradores', titulo: 'Administradores', colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'desde', nome: 'Desde', tipo: 'data' }] }),
     cartao: (a) => {
-      const c = html(`<article class="cartao link-cartao" data-admin="${esc(a.email)}"><div class="cab"><b>${esc(a.nome)}</b><span class="apoio">${esc(a.email)}. Desde ${esc(fDataCompleta(a.desde))}.</span></div><div class="acoes"></div></article>`);
+      const c = html(`<article class="cartao link-cartao" data-admin="${esc(a.email)}"><div class="cab"><b>${esc(a.nome)}</b><span class="apoio">${esc(a.email)}. Desde ${esc(fData(a.desde))}.</span></div><div class="acoes"></div></article>`);
       c.querySelector('.acoes').append(
         botaoAcao('Gerar senha nova', '', (b) => confirmarSenhaNova({ nome: a.nome, email: a.email, origem: b, gerar: () => dados.plataforma_senha_nova(a.conta) }), 'bt sec'),
         botaoAcao('Tirar', '', () => {
@@ -208,7 +204,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
     return;
   }
   const membros = await dados.plataforma_acessos(a.id);
-  const recarregar = () => telaAcessosPlataforma(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaAcessosPlataforma, alvo, ctx);
   const perfis = [...new Map(membros.map((m) => [m.perfil_id, { id: m.perfil_id, nome: m.perfil, tipo: m.perfil_tipo }])).values()];
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Acessos', ajuda: AJUDAS.acessosPlataforma, medida: ['acesso', 'acessos'], busca: 'Buscar pelo nome', fixos: { alvo: a.id },
     linhas: membros.map((m) => ({ ...m, id: m.acesso, situacao: m.ativo ? 'Ativo' : 'Tirado' })),
@@ -230,7 +226,7 @@ function janelaAcesso({ m, origem, depois }) {
   corpo.querySelector('[data-senha]').addEventListener('click', (e) => confirmarSenhaNova({ nome: m.nome || m.email, email: m.email, origem: e.currentTarget, gerar: () => dados.plataforma_senha_nova(m.conta) }));
   corpo.querySelector('[data-tirar]')?.addEventListener('click', () => {
     j.fechar();
-    avisar(`Acesso de ${m.nome || m.email} tirado.`, { aoConfirmar: () => dados.plataforma_acesso_tirar(m.acesso).then(depois).catch((ex) => avisar(`Não foi possível gravar. ${ex.message}`)) });
+    gravarComAviso(`Acesso de ${m.nome || m.email} tirado.`, () => dados.plataforma_acesso_tirar(m.acesso), { depois });
   });
 }
 

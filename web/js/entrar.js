@@ -4,7 +4,7 @@
    Com mais de um acesso, a pessoa escolhe numa janela no centro; quem administra a plataforma vê a Plataforma.
    "Perfis para testar" só existe no modo exemplo. */
 import dados from './dados.js';
-import { PERFIS_TESTE, SENHA_TESTE } from './config.js';
+import { CHAVE_ACESSO, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
@@ -14,9 +14,8 @@ import { campoSenha, formSenha, ocupado, livre } from './componentes/senha.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { botaoInstalar, voltarFechaJanela } from './componentes/instalar.js';
-import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
+import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 
-export { CHAVE_ACESSO };
 const raiz = $('#entrar');
 const pedido = new URLSearchParams(location.search);
 
@@ -112,7 +111,7 @@ async function depoisDeEntrar() {
 
 function ir(acesso) {
   sessionStorage.setItem(CHAVE_ACESSO, acesso.acesso);
-  sessionStorage.removeItem('multiplica.origem');
+  sessionStorage.removeItem(CHAVE_ORIGEM);
   location.href = 'app.html';
 }
 
@@ -133,9 +132,9 @@ async function abrir() {
   if (dados.temSessao() && (pedido.has('trocar') || pedido.has('escolher'))) {
     try {
       // ?trocar=1: o app achou a senha inicial; ?escolher=1: o app pediu a troca de candidatura
-      const c = await dados.conta_minha();
+      const [c, todos] = await Promise.all([dados.conta_minha(), pedido.has('trocar') ? null : dados.meus_acessos()]);
       if (pedido.has('trocar') && c.trocar_senha) return telaTrocarSenha({ email: c.email });
-      return telaEscolha(acessosDaConta(c, await dados.meus_acessos()));
+      return telaEscolha(acessosDaConta(c, todos || await dados.meus_acessos()));
     } catch { /* sessão terminou: volta ao login */ }
   }
   telaLogin();

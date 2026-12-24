@@ -2,7 +2,7 @@
    CampoDinheiro: valor em reais com máscara. A pessoa digita só números; o campo mostra 1.250,50 depois de "R$".
    Grava o número (1250.5). zero: aceita 0 (apoio político sem valor). */
 import { campoTexto } from './campo.js';
-import { normReais, mascaraReais } from '../regras.js';
+import { mascaraReais, normReais } from '../formato.js';
 
 export function CampoDinheiro({ rotulo, opcional = false, zero = false, dica = '' }) {
   const c = campoTexto({ rotulo, opcional, dica, regra: (v) => normReais(v, { zero }), mascara: mascaraReais, inputmode: 'numeric', placeholder: '0,00', maxlength: 16 });

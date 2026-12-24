@@ -2,6 +2,7 @@
    Listas de referência do banco que nenhuma função devolve: cargos, tipos de gasto, partidos com candidatura
    em 2026 (TSE) e formas de pagamento. Iguais às cargas banco/cargas/0200_referencia.sql e 0300_partido.sql;
    o teste testes/onda-d.test.mjs confere item por item. */
+import { paraBusca } from './regras.js';
 
 // [chave, nome, abrangência]
 export const CARGOS = [
@@ -60,7 +61,7 @@ export const PARTIDOS = [
   ['SOLIDARIEDADE', 'SOLIDARIEDADE', '77'],
   ['UP', 'UNIDADE POPULAR', '80'],
 ];
+// a busca do campo Partido, pela sigla ou pelo nome
+export const buscarPartido = async (texto) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(texto))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n }));
 // [chave, nome] como o banco aceita em pagamento.forma
 export const FORMAS_PAGAMENTO = [['pix', 'Pix'], ['transferencia', 'Transferência'], ['boleto', 'Boleto'], ['cheque', 'Cheque'], ['especie', 'Dinheiro em espécie']];
-
-export const nomeDe = (lista, chave) => (lista.find((x) => x[0] === chave) || [chave, chave])[1];

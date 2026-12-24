@@ -16,7 +16,7 @@ export function abrirListaPessoas({ ctx, filtro, titulo, origem }) {
 }
 
 // medida: [singular, plural] do que o número soma em cada município
-export function abrirListaCidades({ ctx, indicador, campanha = null, titulo, medida = ['pessoa', 'pessoas'], origem }) {
+function abrirListaCidades({ ctx, indicador, campanha = null, titulo, medida = ['pessoa', 'pessoas'], origem }) {
   const caixa = document.createElement('div');
   caixa.append(Estado.carregando('lista'));
   const j = abrirJanela({ titulo, conteudo: caixa, origem });

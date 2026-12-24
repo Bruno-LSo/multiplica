@@ -4,6 +4,8 @@
    As listas (países, DDDs, redes) vêm de listas_cadastro(). O formato de cada rede e as palavras reservadas são cópia do banco. */
 
 export const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+// para comparar textos: sem acento e em minúsculas. Toda busca da tela usa esta
+export const paraBusca = (s) => semAcento(s).toLowerCase();
 export const digitos = (s) => String(s ?? '').replace(/\D/g, '');
 
 /* ---------- nome ---------- */
@@ -151,7 +153,7 @@ export function normNumeroEndereco(entrada, semNumero) {
 
 /* ---------- rede social ---------- */
 // Cópia do formato de rede_social do banco (migração 01), só para avisar na hora. listas_cadastro() não manda o padrão.
-export const FORMATO_REDE = {
+const FORMATO_REDE = {
   instagram: { padrao: /^[a-z0-9._]{1,30}$/, url: 'https://www.instagram.com/{id}/', link: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#]+)/i, dominios: ['instagram.com'] },
   facebook: { padrao: /^([a-z0-9.]{5,50}|id:[0-9]{5,20})$/, url: 'https://www.facebook.com/{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.|web\.)?(?:facebook|fb)\.com\/(?:profile\.php\?id=([0-9]+)|([^/?#]+))/i, dominios: ['facebook.com', 'fb.com'] },
   tiktok: { padrao: /^[a-z0-9._]{1,23}[a-z0-9_]$/, url: 'https://www.tiktok.com/@{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.|vm\.)?tiktok\.com\/@([^/?#]+)/i, dominios: ['tiktok.com'] },
@@ -218,29 +220,9 @@ export function conferirSenha(s, email = '') {
   return '';
 }
 
-// reais: a pessoa digita só números e o campo mostra 1.250,50 (os 2 últimos são os centavos). Grava o número 1250.5.
-export function mascaraReais(entrada) {
-  const d = digitos(entrada).replace(/^0+(?=\d)/, '').slice(0, 11);
-  if (!d) return '';
-  const c = d.padStart(3, '0');
-  return `${Number(c.slice(0, -2)).toLocaleString('pt-BR')},${c.slice(-2)}`;
-}
-export function normReais(entrada, { zero = false } = {}) {
-  const d = digitos(entrada);
-  if (!d) return { erro: 'Digite o valor em reais.' };
-  const v = Number(d) / 100;
-  if (!zero && v <= 0) return { erro: 'O valor precisa ser maior que zero.' };
-  return { valor: v, rotulo: `R$ ${mascaraReais(d)}` };
-}
-
-// número inteiro com ponto de milhar enquanto digita: 2400000 vira 2.400.000
-export const mascaraInteiro = (entrada) => { const d = digitos(entrada).replace(/^0+(?=\d)/, '').slice(0, 12); return d ? Number(d).toLocaleString('pt-BR') : ''; };
-export const lerInteiro = (entrada) => { const d = digitos(entrada); return d ? Number(d) : null; };
-
 /* ---------- meta da rede ---------- */
 // Parte da meta com 1 casa, por corte: 199 de 200 dá 99,5 e só dá 100 quando a rede chega à meta. Passou da meta: 100.
 export const parteDaMeta = (total, meta) => (!meta || meta <= 0 ? 0 : total >= meta ? 100 : Math.floor((Math.max(0, total) * 1000) / meta) / 10);
-export const fParte = (parte) => `${parte.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 // Dias até a meta no ritmo dos últimos 7 dias. { atingida: true }, { dias } ou null (sem meta ou sem entrada em 7 dias).
 export function previsaoDaMeta({ total, meta, entradas7 }) {
   if (!meta || meta <= 0) return null;

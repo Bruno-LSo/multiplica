@@ -3,15 +3,16 @@
    Identificador (celular, CPF, CEP, código de município) vai como texto: ="00123", para o Excel não tirar zero nem
    virar número. Texto que começa com = + - @ ganha um apóstrofo na frente, para não virar fórmula.
    colunas: [{ campo, nome, tipo? }] com tipo 'id', 'reais', 'numero', 'data' ou texto. Só as colunas pedidas saem. */
+import { fReaisPlanilha, fData } from './formato.js';
 const BOM = '﻿';
 const aspas = (s) => (/[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 export function celula(valor, tipo = '') {
   if (valor === null || valor === undefined || valor === '') return '';
   if (tipo === 'id') return `="${String(valor).replace(/[^0-9A-Za-z+\-./]/g, '')}"`;
-  if (tipo === 'reais') return Number(valor).toFixed(2).replace('.', ',');
+  if (tipo === 'reais') return fReaisPlanilha(Number(valor));
   if (tipo === 'numero') return String(valor).replace('.', ',');
-  if (tipo === 'data') return String(valor).slice(0, 10).split('-').reverse().join('/');
+  if (tipo === 'data') return fData(valor);
   if (typeof valor === 'boolean') return valor ? 'Sim' : 'Não';
   let s = typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;

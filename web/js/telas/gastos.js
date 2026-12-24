@@ -3,24 +3,25 @@
    cada total abre a lista que soma o total. 2 visões: cada gasto e por pessoa. Cada gasto abre na janela:
    registrar pagamento, aprovar (quem registrou não aprova) e corrigir antes da aprovação. Reais no padrão brasileiro. */
 import dados from '../dados.js';
-import { esc, html, plural, fReais, fDataCompleta } from '../util.js';
+import { fReais, centavos, hoje, fData, plural } from '../formato.js';
+import { esc, html, nomeDe } from '../util.js';
 import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Numero } from '../componentes/numero.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { CampoDinheiro } from '../campos/dinheiro.js';
-import { ligarCombo } from '../campos/combo.js';
-import { TIPOS_GASTO, FORMAS_PAGAMENTO, nomeDe } from '../referencias.js';
+import { ligarCombo, buscarPessoa } from '../campos/combo.js';
+import { TIPOS_GASTO, FORMAS_PAGAMENTO } from '../referencias.js';
 import { baixadorLocal } from './baixar-lista.js';
-import { PLANILHAS } from './planilhas.js';
+import { colunasDa } from './planilhas.js';
 import { AJUDAS } from './ajudas.js';
+import { recarregador } from './recarregar.js';
 
-const centavos = (n) => Math.round((n || 0) * 100) / 100;
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
 // linha do gasto pronta para a lista: o que falta pagar e a situação
-const linhaGasto = (g) => ({ ...g, nome: g.pessoa || 'Sem pessoa', a_pagar: g.saldo, situacao: g.aprovado_em ? 'aprovado' : 'a_aprovar', tipo: g.tipo_gasto });
+const linhaGasto = (g) => ({ ...g, nome: g.pessoa || (g.pessoa_id ? 'Pessoa' : 'Sem pessoa'), a_pagar: g.saldo, situacao: g.aprovado_em ? 'aprovado' : 'a_aprovar', tipo: g.tipo_gasto });
 
 // gasto sem pessoa: "Sem pessoa" é texto simples e o gasto abre pelo tipo
 const COLUNAS = [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) => !!l.pessoa_id }, { campo: 'tipo_nome', nome: 'Tipo', abrir: (l) => !l.pessoa_id, formato: (l) => esc(l.tipo_nome || nomeDe(TIPOS_GASTO, l.tipo_gasto)) },
@@ -46,7 +47,7 @@ const PLANILHA_PESSOA = [{ campo: 'nome', nome: 'Quem recebe' }, { campo: 'gasto
 export async function telaGastos(alvo, ctx, params) {
   const r = await dados.gasto_listar(ctx.acesso);
   const gastos = r.gastos.map(linhaGasto);
-  const recarregar = () => telaGastos(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaGastos, alvo, ctx);
   const abrir = (l, b) => janelaGasto({ ctx, gasto: l, origem: b, depois: recarregar });
   const abrirLista = (titulo, linhas, origem, valor = null) => abrirJanela({ titulo, conteudo: listaGastos(linhas, { valor, aoAbrir: abrir }), origem });
   // os 3 totais vêm do banco (totais); cada um abre a lista das linhas que somam o mesmo valor
@@ -87,7 +88,7 @@ export async function telaGastos(alvo, ctx, params) {
       vazio: { titulo: 'Nenhum gasto com pessoa', texto: 'Os gastos registrados não dizem quem recebe.' } })
       : Painel({ ...comum, ajuda: AJUDAS.gastos, medida: ['gasto', 'gastos'], linhas: gastos,
         toques: SITUACAO.map(([valor, n]) => ({ campo: 'situacao', valor, nome: n === 'Aprovado' ? 'Aprovados' : n })), escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: tiposEm(gastos) }],
-        baixar: baixadorLocal({ ctx, nome: 'gastos', titulo: 'Gastos', colunas: PLANILHAS.find((p) => p.qual === 'gastos').colunas, qual: 'gastos' }),
+        baixar: baixadorLocal({ ctx, nome: 'gastos', titulo: 'Gastos', colunas: colunasDa('gastos'), qual: 'gastos' }),
         colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' } }));
   }
   desenhar(params);
@@ -104,7 +105,7 @@ function janelaIncluir({ ctx, origem, depois }) {
   form.append(pessoa);
   ligarCombo({
     input: pessoa.querySelector('input'),
-    buscar: async (q) => (await dados.pessoas_listar(ctx.acesso, { texto: q }, 1)).linhas.slice(0, 8).map((p) => ({ valor: p.id, texto: p.nome, extra: p.municipio })),
+    buscar: buscarPessoa(ctx),
     aoEscolher: (it) => { escolhida = it; pessoa.querySelector('.retorno').textContent = it ? `Recebe: ${it.texto}.` : ''; },
   });
   const valor = CampoDinheiro({ rotulo: 'Valor combinado', zero: true, dica: 'Apoio político sem valor fica com 0,00.' });
@@ -136,8 +137,8 @@ function janelaGasto({ ctx, gasto: g, origem, depois }) {
   const corpo = html(`<div class="secao">
     <dl class="ficha-dados"><div><dt>Tipo</dt><dd>${esc(g.tipo_nome || nomeDe(TIPOS_GASTO, g.tipo_gasto))}</dd></div><div><dt>Combinado</dt><dd>${esc(fReais(g.valor_combinado))}</dd></div>
       <div><dt>Pago</dt><dd>${esc(fReais(g.pago))}</dd></div><div><dt>A pagar</dt><dd>${esc(fReais(g.a_pagar))}</dd></div>
-      <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fDataCompleta(g.aprovado_em))}` : 'A aprovar'}</dd></div></dl>
-    <h3>Pagamentos</h3>${pagamentos.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fDataCompleta(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
+      <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fData(g.aprovado_em))}` : 'A aprovar'}</dd></div></dl>
+    <h3>Pagamentos</h3>${pagamentos.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
     <p class="retorno erro" role="alert"></p><div class="acoes"></div></div>`);
   const j = abrirJanela({ titulo: `Gasto: ${g.nome}`, conteudo: corpo, origem });
   const erro = corpo.querySelector('[role="alert"]');
@@ -154,9 +155,8 @@ function janelaGasto({ ctx, gasto: g, origem, depois }) {
 }
 
 function janelaPagamento({ ctx, gasto: g, origem, depois }) {
-  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const form = html(`<form class="secao" novalidate><p class="apoio">Falta pagar ${esc(fReais(g.a_pagar))}.</p>
-    <div class="campo"><label for="pg-data">Data do pagamento</label><input id="pg-data" type="date" value="${hoje}" max="${hoje}"></div>
+    <div class="campo"><label for="pg-data">Data do pagamento</label><input id="pg-data" type="date" value="${hoje()}" max="${hoje()}"></div>
     <div class="campo"><label for="pg-forma">Forma de pagamento</label><select id="pg-forma">${FORMAS_PAGAMENTO.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div></form>`);
   const valor = CampoDinheiro({ rotulo: 'Valor pago' });
   valor.preencher(g.a_pagar);

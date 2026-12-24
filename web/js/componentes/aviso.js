@@ -11,7 +11,7 @@ function caixa(dono = [...document.querySelectorAll('dialog[open]')].at(-1) || d
   return c;
 }
 
-export function avisar(texto, { aoConfirmar = null, aoDesfazer = null, tempo = 6000 } = {}) {
+export function avisar(texto, { aoConfirmar = null, aoDesfazer = null, acao = null, tempo = 6000 } = {}) {
   const el = html(`<div class="aviso"><p>${esc(texto)}</p></div>`);
   let feito = false;
   const concluir = (gravar) => {
@@ -28,6 +28,11 @@ export function avisar(texto, { aoConfirmar = null, aoDesfazer = null, tempo = 6
     b.addEventListener('click', () => { concluir(false); aoDesfazer?.(); avisar('Ação desfeita.', { tempo: 2500 }); });
     el.append(b);
     document.addEventListener('visibilitychange', aoSair);
+  }
+  if (acao) {
+    const b = html(`<button type="button" class="bt">${esc(acao.rotulo)}</button>`);
+    b.addEventListener('click', () => { concluir(false); acao.aoClicar(); });
+    el.append(b);
   }
   caixa().append(el);
   const relogio = setTimeout(() => concluir(true), tempo);
