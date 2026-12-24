@@ -68,6 +68,18 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `comparar.mjs` | Tabela de diferenças entre os 2 bancos. |
 | `testes/` | `node --test integracao/testes/`: o endereço local não entra no pacote. |
 
+## Defeitos conhecidos do banco
+
+O roteiro mostra estes casos com `DEFEITO` no log e não reprova a rodada por eles. Quando o banco for corrigido, o caso passa a contar como certo. Qualquer outra diferença é `FALHA` e reprova.
+
+| Código | Banco | O que acontece |
+|---|---|---|
+| B1 | 30 e 41 | A rede cai depois da gravação e o Chrome reenvia a chamada sozinho. O banco grava 2 vezes. |
+| B2 | 30 | O perfil sem dados pessoais recebe o link pessoal e, em Gastos, o nome. |
+| B3 | 30 e 41 | O convite da candidatura da Frente mostra partido e número. |
+| T1 | 30 | Com 30.000 pessoas, "Quem trouxe quem" passa do teto de 3 segundos. |
+| T2 | 30 e 41 | Com 30.000 pessoas, a planilha da Rede fica na beira do teto de 3 segundos e pode ser cortada. |
+
 ## O que sai
 
 Em `saida/<banco>-<rodada>/`, na pasta de trabalho: `casos.json`, `telas.json`, `planilhas.json`, `enderecos.json` (cada endereço que o navegador chamou), `chamadas.jsonl` (cada chamada, com senha e token mascarados), `sonda.json`, `permissoes.md`, `capturas/` e `tempo/`. O arquivo `diferencas.md` fica na pasta do segundo banco.
