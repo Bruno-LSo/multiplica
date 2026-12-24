@@ -39,7 +39,7 @@ export const SEGURANCA = {
   'Content-Security-Policy': CSP,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'Strict-Transport-Security': 'max-age=31536000',
   'Cross-Origin-Opener-Policy': 'same-origin', // outro site que abrir a Multiplica não alcança a janela dela
   'Cross-Origin-Resource-Policy': 'same-origin', // outro site não carrega os arquivos daqui

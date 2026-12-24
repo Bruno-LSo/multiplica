@@ -1,0 +1,1074 @@
+# integracao/roteiro.py
+# O roteiro inteiro, pela tela, do banco vazio até a sessão terminada. rodar.mjs sobe a pilha e chama este arquivo.
+# Uso: py -3.12 integracao/roteiro.py --banco 30 --saida <pasta> [--sem-longa] [bloco ...]
+# Sem bloco, roda todos na ordem. Cada bloco guarda em estado.json o que o próximo precisa.
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
+
+import conferir
+from comum import BANCO, PG, RAIZ, Prova, WEB, nv
+from playwright.sync_api import sync_playwright
+
+ELENCO = {  # tudo fictício
+    "plataforma": ("Pessoa Plataforma Teste", "plataforma@exemplo.com.br"),
+    "frente": ("Fernanda Prado Teste", "frente@exemplo.com.br"),
+    "partido": ("Pedro Nogueira Teste", "partido@exemplo.com.br"),
+    "a": ("Ana Coordena Teste", "ana@exemplo.com.br"), "b": ("Beto Coordena Teste", "beto@exemplo.com.br"), "c": ("Clara Coordena Teste", "clara@exemplo.com.br"),
+}
+FRENTE, PARTIDO = "Frente Horizonte", "Partido da Ponte"
+CANDIDATURAS = {  # chave: nome completo, nome de urna, cargo, cidade, número que o Partido grava
+    "a": ("Renata Alves Moreira", "Renata Alves", "depest", None), "b": ("Caio Nunes Ferraz", "Caio Nunes", "vereador", "Campinas"), "c": ("Lia Torres Brandão", "Lia Torres", "depfed", None),
+}
+
+
+def escolher_partido(d, sigla):
+    op = d.locator("[role=option]")
+    op.filter(has=d.page.get_by_text(sigla, exact=True)).first.click()
+
+
+def passo1_plataforma(p):
+    nome, email = ELENCO["plataforma"]
+    linha = p.sql(f"select (plataforma_iniciar('{nome}', '{email}'))::text", escrever=True)
+    p.conta("plataforma", email, json.loads(linha)["senha_inicial"])
+    pg = p.aparelho("plataforma")
+    p.passo("A plataforma entra com a senha inicial, troca a senha e chega a Organizações")
+    p.primeiro_acesso(pg, "plataforma")
+    p.caso("plataforma: abre em Organizações, vazia", nv.titulo(pg) == "Organizações" and "Nenhuma organização ainda" in pg.locator(".conteudo").inner_text())
+    p.passo("A plataforma escolhe como quer aparecer")
+    d = nv.abrir_conta(pg)
+    d.get_by_role("button", name="Minha conta").click()
+    d = pg.locator("dialog.janela[open]").last
+    d.get_by_label("Como quer aparecer").fill("Equipe Multiplica")
+    d.get_by_role("button", name="Gravar", exact=True).click()
+    pg.wait_for_function("[...document.querySelectorAll('.minha-conta .retorno')].some((e) => e.textContent.includes('Você aparece como Equipe Multiplica'))")
+    p.igual("plataforma: o nome escolhido está no banco", p.sql("select nome_exibicao from conta where email = 'plataforma@exemplo.com.br'"), "Equipe Multiplica")
+    p.fechar_janelas(pg)
+    for tipo, chave, nome_org in (("Frente", "frente", FRENTE), ("Partido", "partido", PARTIDO)):
+        p.passo(f"A plataforma cria 1 {tipo} com o primeiro acesso")
+        pg.get_by_role("button", name=f"Criar {tipo}").click()
+        d = pg.locator("dialog.janela[open]")
+        d.locator("#og-nome").fill(nome_org)
+        if tipo == "Partido":
+            d.locator("#og-partido").press_sequentially("PSD")
+            escolher_partido(d, "PSD")
+        nv.continuar(pg)
+        d.locator(f"[name=exibicao][value={'nada' if tipo == 'Frente' else 'marca'}]").check()
+        nv.continuar(pg)
+        d.locator("#og-adm-nome").fill(ELENCO[chave][0])
+        d.locator("#og-adm-email").fill(ELENCO[chave][1])
+        d.get_by_role("button", name=f"Criar {tipo}").click()
+        p.inicial(pg, chave, ELENCO[chave][1])
+        p.aparece(pg, f"{tipo}: entra na lista", nome_org)
+    p.igual("organizações no banco: a Frente não aparece, o Partido aparece", p.sql("select string_agg(tipo || ':' || exibicao, ',' order by tipo) from organizacao"), "frente:nada,partido:marca")
+    p.ver(pg, "plataforma", "organizacoes")
+    p.igual("Organizações: contagem do alto = banco", p.telas[-1]["contagem"], p.um("select count(*) from organizacao"))
+    pg.context.close()
+
+
+def passo2_organizacoes(p):
+    for org, chaves in (("frente", "ab"), ("partido", "c")):
+        pg = p.aparelho(org)
+        p.passo(f"O acesso total da organização {org} entra e troca a senha")
+        p.primeiro_acesso(pg, org)
+        for k in chaves:
+            nome, urna, cargo, cidade = CANDIDATURAS[k]
+            p.passo(f"{org}: cria a candidatura {urna} com o primeiro acesso")
+            pg.get_by_role("button", name="Nova candidatura").click()
+            d = pg.locator("dialog.janela[open]")
+            d.locator("#nc-nome").fill(nome)
+            d.locator("#nc-urna").fill(urna)
+            nv.continuar(pg)
+            d.locator("#nc-cargo").select_option(cargo)
+            d.locator("#nc-uf").select_option("SP")
+            if cidade:
+                d.locator("#nc-cidade").press_sequentially(cidade)
+                d.locator("[role=option]", has_text=re.compile(f"^{cidade}")).first.click()
+            if org == "partido":
+                d.locator("#nc-numero").fill("5577")
+            else:
+                p.caso(f"{org}: a janela não tem partido nem número", d.locator("#nc-numero").count() == 0 and "partido" not in d.locator("form").evaluate("(f) => { const c = f.cloneNode(true); c.querySelectorAll('option').forEach((o) => o.remove()); return c.textContent.toLowerCase(); }"))
+            nv.continuar(pg)
+            d.locator("#nc-adm-nome").fill(ELENCO[k][0])
+            d.locator("#nc-adm-email").fill(ELENCO[k][1])
+            p.e["slugs"][f"campanha_{k}"] = d.locator("#nc-slug").input_value()
+            d.get_by_role("button", name="Criar candidatura").click()
+            p.inicial(pg, k, ELENCO[k][1])
+            p.e["ids"][k] = p.sql(f"select id from campanha where nome_urna = '{urna}'")
+            p.guardar()
+            p.aparece(pg, f"{org}: {urna} entra na lista", urna)
+        pg.context.close()
+
+
+def mudar(p, pg, nome, preencher):
+    d = nv.abrir_mudar(pg, nome)
+    preencher(d)
+    d.get_by_role("button", name="Gravar os dados").click()
+    nv.aviso(pg, "gravados")
+    p.fechar_janelas(pg)
+    p.assentar(pg)
+
+
+def passo3_partidos(p):
+    # a Frente nunca vê partido nem número: quem grava é a plataforma
+    pg = p.aparelho("plataforma")
+    p.abrir(pg, "plataforma")
+    for k, sigla, numero in (("a", "PSD", "55123"), ("b", "MDB", "15456")):
+        urna = CANDIDATURAS[k][1]
+        p.passo(f"A plataforma grava o partido e o número de {urna}")
+        pg.locator("[data-organizacao]", has_text=FRENTE).locator("details:not([open]) summary").click()
+        def preencher(d):
+            d.locator("#md-partido").press_sequentially(sigla)
+            escolher_partido(d, sigla)
+            d.locator("#md-numero").fill(numero)
+        mudar(p, pg, urna, preencher)
+        p.igual(f"{urna}: partido e número no banco", p.sql(f"select partido_sigla || ' ' || numero from campanha where id = '{p.e['ids'][k]}'"), f"{sigla} {numero}")
+    pg.context.close()
+
+
+def criar_perfil(p, pg, nome, destinos, permissoes):
+    p.ir(pg, "perfis")
+    pg.locator("[data-acao=criar-perfil]").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("#pf-nome").fill(nome)
+    for x in destinos:
+        d.locator(f"[name=destino][value={x}]").check()
+    nv.continuar(pg)
+    for x in permissoes:
+        d.locator(f"[name={x}]").check()
+    d.get_by_role("button", name="Criar perfil").click()
+    pg.locator(".perfil-cartao", has_text=nome).wait_for()
+
+
+def incluir_equipe(p, pg, chave, nome, email, perfil, pessoa=None):
+    p.ir(pg, "equipe")
+    pg.locator("[data-acao=incluir-pessoa]").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("#eq-nome").fill(nome)
+    d.locator("#eq-email").fill(email)
+    d.locator("#eq-perfil").select_option(label=perfil)
+    if pessoa:
+        d.locator("#eq-pessoa").press_sequentially(pessoa)
+        d.locator("[role=option]", has_text=pessoa).first.click()
+    d.get_by_role("button", name="Incluir", exact=True).click()
+    p.inicial(pg, chave, email)
+    p.aparece(pg, f"Equipe: {nome} entra na lista", email)
+
+
+def passo4_preparar(p):
+    """cada candidatura: primeiro acesso, ajustes do convite, link nomeado, região e, em A, 2 perfis criados com 1 pessoa em cada"""
+    for k in "abc":
+        urna = CANDIDATURAS[k][1]
+        pg = p.aparelho(f"total {k}")
+        p.passo(f"Acesso total de {urna}: entra e troca a senha")
+        p.primeiro_acesso(pg, k)
+        p.caso(f"{urna}: abre em Hoje", nv.titulo(pg) == "Hoje")
+        p.passo(f"{urna}: ajusta o convite")
+        p.ir(pg, "ajustes")
+        pg.locator(".passos-topo .visao", has_text="Texto").click()
+        texto = f"Venha construir com {urna}"
+        pg.locator("#aj-texto").fill(texto)
+        pg.locator(".passos-topo .visao", has_text="Campos").click()
+        for c in pg.locator("[name=campo]").all():
+            c.check()
+        pg.get_by_role("button", name="Gravar os ajustes").click()
+        pg.wait_for_function("document.querySelector('.avisos')?.innerText.trim()")
+        p.igual(f"{urna}: o banco guarda os campos marcados", p.um(f"select cardinality(campos_cadastro) from campanha where id = '{p.e['ids'][k]}'"), pg.locator("[name=campo]").count())
+        p.passo(f"{urna}: cria o convite nomeado")
+        p.ir(pg, "convites")
+        pg.locator("[data-acao=criar-link]").click()
+        d = pg.locator("dialog.janela[open]")
+        d.locator("#lk-rotulo").press_sequentially(f"Feira de {urna.split()[0]}")
+        pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('Livre')")
+        p.e["slugs"][f"nomeado_{k}"] = d.locator("#lk-slug").input_value()
+        p.guardar()
+        d.get_by_role("button", name="Criar convite").click()
+        pg.locator(f"[data-link={p.e['slugs'][f'nomeado_{k}']}]").wait_for()
+        p.fechar_janelas(pg)
+        p.passo(f"{urna}: cria a região e inclui os municípios")
+        p.ir(pg, "rede?visao=mapa&regioes=1")
+        pg.locator("dialog.janela[open] [data-acao=criar-regiao]").click()
+        d = pg.locator("dialog.janela[open]")
+        d.locator("#rg-nome").fill("Região de Campinas")
+        d.locator("form button[type=submit]").last.click()
+        pg.locator("dialog.janela[open]").get_by_role("button", name="Mudar municípios").first.click()
+        for m in ("Campinas", "Americana"):
+            d.locator("#rg-busca").fill("")
+            d.locator("#rg-busca").press_sequentially(m)
+            d.locator(".rg-achados li", has_text=re.compile(f"^{m} - SP")).get_by_role("button", name="Incluir").click()
+            d.locator(".rg-atuais li", has_text=re.compile(f"^{m} - SP")).wait_for()
+        p.fechar_janelas(pg)
+        p.igual(f"{urna}: a região tem 2 municípios no banco", p.um(f"select count(*) from regiao_municipio m join regiao r on r.id = m.regiao_id where r.campanha_id = '{p.e['ids'][k]}'"), 2)
+        if k == "a":
+            p.passo("Renata Alves: cria o perfil Financeiro e o perfil sem dados pessoais")
+            criar_perfil(p, pg, "Financeiro", ["gastos"], ["financeiro", "editar"])
+            criar_perfil(p, pg, "Mobilização sem nomes", ["inicio", "pessoas", "mapa", "convites", "simular", "planilhas"], [])
+            p.passo("Renata Alves: inclui 1 pessoa em cada perfil criado")
+            incluir_equipe(p, pg, "financeiro", "Fabio Caixa Teste", "financeiro@exemplo.com.br", "Financeiro")
+            incluir_equipe(p, pg, "semnomes", "Sonia Rua Teste", "semnomes@exemplo.com.br", "Mobilização sem nomes")
+        pg.context.close()
+
+
+# nome, celular, cidade, quem convidou (posição; 0 é o convite nomeado), extras
+PESSOAS_A = [
+    ("Marcos Vilela Prado", "11990000101", "São Paulo", 0, {}),
+    ("Joana Peixoto Lima", "19990000102", "Campinas", 1, {"exibicao": "Jô Peixoto"}),
+    ("Rafael Dantas Moura", "19990000103", "Americana", 2, {"rede": "@rafael.dantas"}),
+    ("Beatriz Salles Rocha", "13990000104", "Santos", 3, {"email": "beatriz.salles@exemplo.com.br"}),
+    ("Otávio Brandão Reis", "11990000105", "São Paulo", 4, {"exibicao": "Tavinho"}),
+    ("Miguel Lisboa Couto", "912000106", "Campinas", 5, {"pais": "PT"}),
+    ("Helena Castro Nery", "19990000107", "Campinas", 6, {"cep": "13010111"}),
+    ("Diego Farias Lobo", "12990000108", "São José dos Campos", 7, {}),
+    ("Paula Menezes Cruz", "16990000109", "Ribeirão Preto", 8, {"exibicao": "Paulinha"}),
+    ("Igor Tavares Pinto", "19990000110", "Americana", 2, {}),
+    ("Lívia Ramos Teles", "19990000111", "Campinas", 2, {}),
+    ("Nelson Aguiar Braga", "15990000112", "Sorocaba", 2, {}),
+]
+PESSOAS_B = [("Tânia Borges Leal", "19990000201", "Campinas", 0, {}), ("Vitor Hugo Seabra", "19990000202", "Campinas", 1, {}), ("Yara Fontes Dias", "19990000203", "Campinas", 2, {})]
+PESSOAS_C = [("Wagner Pires Melo", "11990000301", "São Paulo", 0, {}), ("Zilda Ramos Couto", "11990000302", "Guarulhos", 1, {})]
+
+
+def cadastrar(p, slug, pessoa, rotulo, enviar=True):
+    nome, celular, cidade, _, x = pessoa
+    pg = p.aparelho(rotulo, 390, 844, cep="ok" if x.get("cep") else "fora")
+    pg.goto(WEB + slug)
+    pg.wait_for_selector("form.form-convite")
+    pg.get_by_label("Nome completo").fill(nome)
+    if x.get("pais"):
+        pg.get_by_label("País do celular").select_option(x["pais"])
+    pg.get_by_label("Celular com WhatsApp").press_sequentially(celular)
+    pg.locator("summary", has_text="Mais sobre você").click()
+    if x.get("exibicao"):
+        pg.get_by_label("Como quer aparecer").fill(x["exibicao"])
+    if x.get("email"):
+        pg.get_by_label("E-mail").fill(x["email"])
+    if x.get("rede"):
+        pg.locator(".rede-linha input").first.fill(x["rede"])
+    pg.get_by_label("CEP da sua casa").press_sequentially(x.get("cep") or "13010000")
+    if x.get("cep"):
+        pg.wait_for_function("(c) => [...document.querySelectorAll('input')].some((i) => i.value.startsWith(c))", arg=cidade)
+    else:
+        pg.wait_for_function("document.querySelector('.form-convite').innerText.includes('não respondeu')")
+        nv.escolher_cidade(pg, cidade, cidade)
+    pg.locator("[name=cons-cadastro]").check()
+    if pg.locator("[name=cons-mensagens]").count():
+        pg.locator("[name=cons-mensagens]").check()
+    pg.locator("form button[type=submit]").click()
+    return pg
+
+
+def passo5_convite(p):
+    for k, pessoas in (("a", PESSOAS_A), ("b", PESSOAS_B), ("c", PESSOAS_C)):
+        urna, slugs = CANDIDATURAS[k][1], [p.e["slugs"][f"nomeado_{k}"]]
+        p.passo(f"{urna}: {len(pessoas)} pessoas entram pelo convite, cada uma pelo link de quem chamou")
+        for i, x in enumerate(pessoas, 1):
+            pg = cadastrar(p, slugs[x[3]], x, f"convite {k}{i}")
+            pg.locator("#meu-link").wait_for()
+            slugs.append(pg.locator("#meu-link").inner_text().split("/")[-1].strip())
+            chamado = x[4].get("exibicao") or x[0].split()[0]
+            p.caso(f"{x[0]}: agradece pelo nome que aparece", pg.locator("h1").inner_text() == f"Agora é a sua vez, {chamado}", pg.locator("h1").inner_text())
+            pg.context.close()
+        p.e["slugs"][f"pessoas_{k}"] = slugs
+        p.guardar()
+        p.igual(f"{urna}: pessoas no banco pelo convite", p.um(f"select count(*) from pessoa where campanha_id = '{p.e['ids'][k]}' and link_slug is not null and removido_em is null"), len(pessoas))
+    ida = p.e["ids"]["a"]
+    p.igual("A: a cadeia chega ao nível 9", p.um(f"select max(nlevel(caminho)) - min(nlevel(caminho)) + 1 from pessoa where campanha_id = '{ida}' and link_slug is not null"), 9)
+    p.igual("A: 3 nomes de exibição, 1 rede social e 1 celular de fora do Brasil", p.sql(f"select (select count(*) from pessoa where campanha_id = '{ida}' and nome_exibicao is not null) || ' ' || (select count(*) from pessoa_rede where campanha_id = '{ida}') || ' ' || (select count(*) from pessoa where campanha_id = '{ida}' and celular_e164 like '+351%')"), "3 1 1")
+    p.passo("Convite: celular repetido com outro nome, com o mesmo nome, endereço que não existe")
+    s = p.e["slugs"]["pessoas_a"]
+    antes = p.um("select count(*) from pessoa")
+    pg = cadastrar(p, s[0], ("Outra Pessoa Qualquer",) + PESSOAS_A[3][1:3] + (0, {}), "convite repetido")
+    pg.wait_for_function("document.querySelector('.erro-form').textContent.length > 0")
+    p.caso("celular repetido e outro nome: diz e não mostra link", "já está na rede" in pg.locator(".erro-form").inner_text() and pg.locator("#meu-link").count() == 0, pg.locator(".erro-form").inner_text())
+    pg.context.close()
+    pg = cadastrar(p, s[0], ("Beatriz Salles",) + PESSOAS_A[3][1:3] + (0, {}), "convite repetido")
+    pg.locator("#meu-link").wait_for()
+    p.igual("celular repetido e mesmo primeiro nome: o link é o que a pessoa já tem", pg.locator("#meu-link").inner_text().split("/")[-1], s[4])
+    pg.context.close()
+    p.igual("celular repetido: nenhuma pessoa a mais no banco", p.um("select count(*) from pessoa"), antes)
+    pg = p.aparelho("convite inexistente", 390, 844)
+    pg.goto(WEB + "convite-que-nao-existe")
+    pg.get_by_text("Este convite não existe").wait_for()
+    p.caso("endereço que não existe: a tela diz", True)
+    pg.context.close()
+    p.passo("Convite desativado: o Acesso total pausa e o endereço fecha")
+    pg = p.aparelho("total b")
+    p.abrir(pg, "b")
+    p.ir(pg, "convites")
+    slug = p.e["slugs"]["nomeado_b"]
+    pg.locator(f"[data-link={slug}]").get_by_role("button", name="Pausar").click()
+    pg.wait_for_function("(s) => document.querySelector(`[data-link=${s}]`)?.innerText.includes('Pausado')", arg=slug, timeout=12000)
+    pg.context.close()
+    pg = p.aparelho("convite pausado", 390, 844)
+    pg.goto(WEB + slug)
+    pg.get_by_text("Este convite foi desativado").wait_for()
+    p.caso("convite pausado: a tela diz e não pede dado", pg.locator("form").count() == 0)
+    pg.context.close()
+
+
+def ids_da_rede(p, raiz):
+    return set(p.sql(f"with recursive d as (select id from pessoa where indicado_por = '{raiz}' union all select f.id from pessoa f join d on f.indicado_por = d.id) select id from d").split())
+
+
+def ids_de_pessoa(p, rotulo, desde=0):
+    """todo identificador de pessoa do banco que apareceu em alguma resposta para este aparelho"""
+    todos = set(p.sql("select id from pessoa").split())
+    texto = json.dumps([x["resposta"] for x in p.chamadas(desde, rotulo=rotulo)])
+    return todos & set(re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", texto))
+
+
+def passo6_lideranca(p):
+    abrir_longa(p)
+    ida, slugs = p.e["ids"]["a"], p.e["slugs"]["pessoas_a"]
+    joana = p.e["ids"]["joana"] = p.sql(f"select id from pessoa where nome = 'Joana Peixoto Lima'")
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    p.passo("Renata Alves: inclui 1 pessoa na Equipe com o perfil Liderança, ligada à 2ª pessoa da rede")
+    incluir_equipe(p, pg, "lideranca", "Joana Peixoto Lima", "lideranca@exemplo.com.br", "Liderança", "Jô Peixoto")
+    p.igual("Equipe: o acesso ficou ligado à pessoa certa", p.sql(f"select pessoa_id from membro m join conta c on c.id = m.usuario where c.email = 'lideranca@exemplo.com.br'"), joana)
+    pg.context.close()
+    p.passo("Liderança: entra, troca a senha e vê só a própria rede")
+    pg = p.aparelho("lideranca", 390, 844)
+    p.primeiro_acesso(pg, "lideranca")
+    p.igual("Liderança: a barra", nv.destinos_a_vista(pg), ["Hoje", "Rede", "Convites"])
+    p.caso("Liderança: o alto da tela Hoje tem o link dela", slugs[2] in pg.locator(".conteudo").inner_text())
+    conferir.hoje(p, pg, "Liderança", ida, joana)
+    conferir.rede(p, pg, "Liderança", ida, joana)
+    p.ver(pg, "Liderança", "convites")
+    p.ver(pg, "Liderança", "planilhas")
+    for rota in ("equipe", "gastos", "historico", "ajustes"):
+        d = p.ver(pg, "Liderança", rota)
+        p.caso(f"Liderança: {rota} não abre", "não abre" in d["texto"] or "sem permissão" in d["texto"].lower() or "acesso" in d["texto"].lower(), d["texto"][:200])
+    fora = ids_de_pessoa(p, "lideranca") - ids_da_rede(p, joana) - {joana}
+    # rede_abrir diz quem convidou a própria liderança: 1 pessoa acima, que ela já conhece pelo convite
+    acima = p.sql(f"select indicado_por from pessoa where id = '{joana}'")
+    p.igual("Liderança: de fora da rede dela, só quem a convidou, e só em rede_abrir", sorted(fora), [acima])
+    p.igual("Liderança: quem a convidou só aparece em rede_abrir", sorted({x["funcao"] for x in p.chamadas(rotulo="lideranca") if acima in json.dumps(x["resposta"])}), ["rede_abrir"])
+    pg.context.close()
+
+
+def marcar(pg, nome):
+    pg.locator(".conteudo tbody tr", has=pg.locator(".linha-abrir", has_text=re.compile(f"^{nome}$"))).locator("input[type=checkbox]").check()
+
+
+def passo7_total(p):
+    ida = p.e["ids"]["a"]
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    lista = pg.locator(".conteudo")
+    p.passo("Acesso total: registra contato para 2 pessoas")
+    p.ir(pg, "rede?visao=lista")
+    for nome in ("Beatriz Salles Rocha", "Diego Farias Lobo"):
+        marcar(pg, nome)
+    lista.get_by_role("button", name="Registrar contato feito").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Como foi o contato").select_option("ligacao")
+    d.get_by_label("Resultado").select_option("respondeu")
+    d.get_by_role("button", name="Registrar contato", exact=True).click()
+    esperar_banco(p, pg, f"select count(*) from contato_feito where campanha_id = '{ida}'", 2, "contato registrado 1 vez para cada pessoa")
+    p.passo("Acesso total: marca 1 celular confirmado")
+    p.ir(pg, "rede?visao=lista")
+    marcar(pg, "Diego Farias Lobo")
+    lista.get_by_role("button", name="Marcar celular confirmado").click()
+    esperar_banco(p, pg, f"select count(*) from pessoa where campanha_id = '{ida}' and situacao = 'confirmado'", 1, "celular confirmado")
+    p.passo("Acesso total: muda o papel de 1 pessoa para Liderança")
+    p.ir(pg, "rede?visao=lista")
+    marcar(pg, "Beatriz Salles Rocha")
+    lista.get_by_role("button", name="Mudar papel").click()
+    d.get_by_label("Papel novo").select_option("lideranca")
+    d.get_by_role("button", name="Mudar papel").click()
+    esperar_banco(p, pg, f"select count(*) from pessoa where campanha_id = '{ida}' and papel = 'lideranca'", 1, "papel mudado")
+    p.passo("Acesso total: lança 1 gasto de R$ 1.500,00 e 1 pagamento de R$ 500,00")
+    p.ir(pg, "gastos")
+    pg.locator("[data-acao=incluir-gasto]").click()
+    d.locator("#gs-tipo").select_option("evento")
+    d.locator("#gs-pessoa").press_sequentially("Marcos")
+    d.locator("[role=option]", has_text="Marcos Vilela").first.click()
+    d.get_by_label("Valor combinado").press_sequentially("150000")
+    d.get_by_role("button", name="Incluir gasto").click()
+    pg.locator(".conteudo tbody .linha-abrir").first.wait_for()
+    pg.locator(".conteudo tbody .linha-abrir").first.click()
+    d.get_by_role("button", name="Registrar pagamento").click()
+    d.get_by_label("Valor pago").fill("")
+    d.get_by_label("Valor pago").press_sequentially("50000")
+    d.get_by_role("button", name="Registrar pagamento").last.click()
+    esperar_banco(p, pg, "select coalesce(sum(valor), 0)::int from pagamento", 500, "pagamento gravado")
+    p.assentar(pg)
+    d2 = p.ver(pg, "Acesso total", "gastos")
+    p.igual("Gastos: combinado, pago e a pagar = banco", sorted(v for _, v in d2["numeros"]), sorted(p.um(q) for q in ("select sum(valor_combinado)::int from gasto", "select sum(valor)::int from pagamento", "select ((select sum(valor_combinado) from gasto) - (select sum(valor) from pagamento))::int")))
+    p.passo("Acesso total: grava a meta da candidatura")
+    p.ir(pg, "hoje")
+    pg.get_by_role("button", name="Gravar a meta").click()
+    d.locator("#mt-pessoas").press_sequentially("40")
+    d.get_by_role("button", name="Gravar a meta").click()
+    esperar_banco(p, pg, f"select coalesce(meta_pessoas, 0) from campanha where id = '{ida}'", 40, "meta gravada")
+    p.passo("Acesso total: cria 1 cenário")
+    p.ir(pg, "simular")
+    pg.locator("[data-acao=novo-cenario]").click()
+    d.get_by_label("Nome do cenário").fill("Conta de listas")
+    d.get_by_label("Tipo de conta").select_option(label="Quociente eleitoral")
+    nv.continuar(pg)
+    d.get_by_label("Vagas em disputa").press_sequentially("10")
+    for i, (nome, votos) in enumerate((("Lista Um", "50000"), ("Lista Dois", "30000"))):
+        d.locator("[data-nome]").nth(i).fill(nome)
+        d.locator("[data-votos]").nth(i).press_sequentially(votos)
+    d.get_by_label("A sua lista").select_option(label="Lista Um")
+    d.get_by_role("button", name="Criar cenário").click()
+    pg.locator(".cenario-item", has_text="Conta de listas").wait_for()
+    p.igual("cenário no banco", p.um(f"select count(*) from cenario where campanha_id = '{ida}'"), 1)
+    pg.context.close()
+
+
+def esperar_banco(p, pg, consulta, valor, nome, limite=15):
+    """a gravação com Desfazer sai quando o aviso some: espera o banco chegar ao valor"""
+    for _ in range(limite * 4):
+        agora = p.um(consulta)
+        if agora == valor:
+            break
+        pg.wait_for_timeout(250)
+    p.igual(nome, agora, valor)
+
+
+GESTAO_TOTAL = ["gestao", "equipe", "perfis", "metas", "simular", "aliados", "gastos", "planilhas", "historico", "ajustes", "frente"]
+
+
+def passo8_perfis(p):
+    ida = p.e["ids"]["a"]
+    p.passo("Acesso total: cada número de Hoje e da Rede, e cada tela de Gestão")
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    conferir.hoje(p, pg, "Acesso total", ida)
+    csv = conferir.rede(p, pg, "Acesso total", ida)
+    p.caso("Acesso total: a planilha traz o celular", "+5519990000102" in csv or "19990000102" in re.sub(r"\D", "", csv))
+    conferir.convites(p, pg, "Acesso total", ida)
+    conferir.metas(p, pg, "Acesso total")
+    for r in GESTAO_TOTAL:
+        p.ver(pg, "Acesso total", r)
+    conferir.planilhas(p, pg, "Acesso total", ida)
+    conferir.historico(p, pg, "Acesso total", ida)
+    # a planilha da equipe e a do histórico não trazem senha
+    senhas = [c["inicial"] for c in p.e["contas"].values()] + [c["senha"] for c in p.e["contas"].values()]
+    achadas = [k for k, t in p.csvs.items() if any(x in t for x in senhas)]
+    p.igual("nenhuma senha em planilha nenhuma", achadas, [])
+    pg.context.close()
+
+    p.passo("Financeiro: entra, troca a senha, vê Gastos e não o resto")
+    pg = p.aparelho("financeiro")
+    p.primeiro_acesso(pg, "financeiro")
+    p.igual("Financeiro: a barra", nv.destinos_a_vista(pg), ["Gestão"])
+    d = p.ver(pg, "Financeiro", "gastos")
+    p.igual("Financeiro: os totais de Gastos = banco", sorted(v for _, v in d["numeros"]), sorted(p.um(q) for q in ("select sum(valor_combinado)::int from gasto", "select sum(valor)::int from pagamento", "select ((select sum(valor_combinado) from gasto) - (select sum(valor) from pagamento))::int")))
+    for r in ("hoje", "rede", "convites", "equipe", "perfis", "metas", "simular", "historico", "ajustes", "planilhas"):
+        d = p.ver(pg, "Financeiro", r)
+        p.caso(f"Financeiro: {r} não abre", "Voltar para" in d["texto"] or "não abre" in d["texto"] or "Acesso total" in d["texto"], d["texto"][:200])
+    p.igual("Financeiro: nenhuma função fora de Gastos e da própria conta", sorted({x["funcao"] for x in p.chamadas(rotulo="financeiro")} - {"entrar", "senha_trocar", "conta_minha", "meus_acessos"}), ["gasto_listar"])
+    pg.context.close()
+
+    for org, chave, ks in (("Frente", "frente", "ab"), ("Partido", "partido", "c")):
+        p.passo(f"{org}: cada número de cada candidatura")
+        pg = p.aparelho(chave)
+        p.abrir(pg, chave)
+        p.ver(pg, org, "candidaturas")
+        for k in ks:
+            conferir.organizacao(p, pg, org, p.e["ids"][k], CANDIDATURAS[k][1])
+        for r in ("convites", "gestao", "acessos", "perfis", "marca", "historico"):
+            p.ver(pg, org, r)
+        pg.context.close()
+    p.passo("Plataforma: os números somados e as telas de Gestão")
+    pg = p.aparelho("plataforma")
+    p.abrir(pg, "plataforma")
+    conferir.plataforma(p, pg)
+    for r in ("gestao", "plataforma_admins", "plataforma_acessos", "plataforma_historico"):
+        p.ver(pg, "Plataforma", r)
+    pg.context.close()
+
+
+def passo9_titular(p):
+    ida, slugs = p.e["ids"]["a"], p.e["slugs"]["pessoas_a"]
+    p.passo("Convite: 1 titular pede para parar as mensagens e outro pede para apagar o cadastro")
+    for i, valor in ((11, "parar_mensagens"), (12, "excluir")):
+        pg = p.aparelho(f"titular {i}", 390, 844)
+        pg.goto(WEB + slugs[i])
+        pg.get_by_role("button", name="Meus dados").click()
+        pg.get_by_label("Celular do seu cadastro").press_sequentially(PESSOAS_A[i - 1][1])
+        pg.locator(f"[name=pedido][value={valor}]").check()
+        pg.get_by_role("button", name="Enviar o pedido").click()
+        pg.get_by_role("heading", name="Pedido enviado").wait_for()
+        pg.context.close()
+    p.igual("titular: 1 autorização de mensagens retirada no banco", p.um(f"select count(*) from consentimento k join pessoa x on x.id = k.pessoa_id where x.nome = 'Lívia Ramos Teles' and k.tipo = 'mensagens' and k.revogado_em is not null"), 1)
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    conferir.hoje(p, pg, "Acesso total com pedido", ida)
+    p.passo("Acesso total: atende o pedido e apaga o cadastro")
+    p.ir(pg, "rede?visao=lista&pedidos=1")
+    pg.locator(".conteudo .fazer li", has_text="Nelson").get_by_role("button", name="Atender").click()
+    pg.get_by_role("button", name="Apagar o cadastro").click()
+    esperar_banco(p, pg, "select count(*) from pedido_titular where tipo = 'excluir' and atendido_em is null", 0, "pedido atendido")
+    p.igual("cadastro apagado: nome, celular e e-mail saíram do banco", p.um("select count(*) from pessoa where nome like 'Nelson%' or celular_e164 = '+5515990000112'"), 0)
+    p.assentar(pg)
+    conferir.hoje(p, pg, "Acesso total sem o titular", ida)
+    pg.context.close()
+    pg = p.aparelho("titular 12", 390, 844)
+    pg.goto(WEB + slugs[12])
+    pg.wait_for_function("/não existe|desativado/.test(document.querySelector('main, #convite').innerText)")
+    p.caso("o link pessoal de quem saiu fechou", pg.locator("form").count() == 0)
+    pg.context.close()
+
+
+def porta(**estado):
+    urllib.request.urlopen(urllib.request.Request(BANCO + "/_prova", method="POST", data=json.dumps(estado).encode())).read()
+
+
+def passo10_queda(p):
+    """A rede cai no meio da gravação: antes de o pedido chegar ao banco e depois de o banco gravar.
+    Com conexão nova, a queda chega à página e a tela trata. Com conexão reutilizada, o Chrome reenvia o POST sozinho
+    (HttpNetworkTransaction::ShouldResendRequest): a página não sabe, e o banco grava 2 vezes. É o defeito B1."""
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    d = pg.locator("dialog.janela[open]")
+    gastos, contatos, pessoas = ("select count(*) from gasto", "select count(*) from contato_feito", "select count(*) from pessoa")
+
+    def gasto(reais):
+        pg.locator("[data-acao=incluir-gasto]").click()
+        d.locator("#gs-tipo").select_option("outros")
+        d.get_by_label("Valor combinado").press_sequentially(reais)
+        d.get_by_role("button", name="Incluir gasto").click()
+
+    def contato(nome):
+        marcar(pg, nome)
+        pg.locator(".conteudo").get_by_role("button", name="Registrar contato feito").click()
+        d.get_by_label("Como foi o contato").select_option("mensagem")
+        d.get_by_label("Resultado").select_option("sem_resposta")
+        d.get_by_role("button", name="Registrar contato", exact=True).click()
+
+    for modo, reais, nome in (("antes", "11100", "Rafael Dantas Moura"), ("depois", "22200", "Helena Castro Nery")):
+        p.passo(f"Queda da rede {modo} da gravação: incluir gasto e tentar de novo")
+        p.ir(pg, "gastos")
+        pg.reload()
+        nv.esperar_tela(pg)
+        antes, m = p.um(gastos), p.marca()
+        porta(fechar=True)
+        p.ir(pg, "hoje")
+        p.ir(pg, "gastos")  # as conexões abertas antes do fechar terminam aqui
+        porta(falha={"funcao": "gasto_incluir", "modo": modo, "vezes": 1})
+        gasto(reais)
+        pg.wait_for_function("document.querySelector('dialog[open] [role=alert]')?.textContent.trim()")
+        p.caso(f"gasto, queda {modo}: a tela diz que pode ter gravado", "pode ter sido gravado" in d.locator("[role=alert]").last.inner_text(), d.locator("[role=alert]").last.inner_text())
+        p.igual(f"gasto, queda {modo}: o pedido saiu 1 vez", len(p.chamadas(m, funcao="gasto_incluir")), 1)
+        p.igual(f"gasto, queda {modo}: registros antes de repetir", p.um(gastos) - antes, int(modo == "depois"))
+        d.get_by_role("button", name="Incluir gasto").click()
+        nv.aviso(pg, "incluído")
+        p.igual(f"gasto, queda {modo}: depois de repetir, 1 registro", p.um(gastos) - antes, 1)
+        p.passo(f"Queda da rede {modo} da gravação: registrar contato e Tentar de novo no aviso")
+        p.ir(pg, "rede?visao=lista")
+        antes, m = p.um(contatos), p.marca()
+        porta(falha={"funcao": "pessoa_acao", "modo": modo, "vezes": 1})
+        contato(nome)
+        nv.aviso(pg, "Não foi possível confirmar a gravação")
+        p.igual(f"contato, queda {modo}: o pedido saiu 1 vez", len(p.chamadas(m, funcao="pessoa_acao")), 1)
+        p.igual(f"contato, queda {modo}: registros antes de repetir", p.um(contatos) - antes, int(modo == "depois"))
+        m = p.marca()
+        pg.locator(".avisos").get_by_role("button", name="Tentar de novo").click()
+        for _ in range(40):
+            if p.chamadas(m, funcao="pessoa_abrir") and (modo == "depois" or p.chamadas(m, funcao="pessoa_acao")):
+                break
+            pg.wait_for_timeout(100)
+        pg.wait_for_timeout(500)
+        p.igual(f"contato, queda {modo}: depois de Tentar de novo, 1 registro", p.um(contatos) - antes, 1)
+    p.passo("Queda da rede numa leitura: a tela tenta de novo sozinha")
+    m = p.marca()
+    porta(falha={"funcao": "inicio", "modo": "antes", "vezes": 1})
+    p.ir(pg, "hoje")
+    p.caso("leitura: a tela abriu depois de 1 queda", pg.locator(".conteudo button.numero").count() > 0 and [x["status"] for x in p.chamadas(m, funcao="inicio")] == [0, 200], [x["status"] for x in p.chamadas(m, funcao="inicio")])
+
+    p.passo("Queda da rede depois da gravação: convite público")
+    antes, m = p.um(pessoas), p.marca()
+    porta(falha={"funcao": "convite_cadastrar", "modo": "depois", "vezes": 1})
+    cv = cadastrar(p, p.e["slugs"]["nomeado_c"], ("Xênia Lopes Duarte", "11990000303", "São Paulo", 0, {}), "convite queda")
+    cv.wait_for_function("document.querySelector('.erro-form')?.textContent.trim()")
+    p.igual("convite, queda depois: o pedido saiu 1 vez", len(p.chamadas(m, funcao="convite_cadastrar")), 1)
+    cv.locator("form button[type=submit]").click()
+    cv.locator("#meu-link").wait_for()
+    p.igual("convite, queda depois: repetir mostra o link e não cria outra pessoa", p.um(pessoas) - antes, 1)
+    cv.context.close()
+
+    p.passo("Queda da rede com a conexão reutilizada: o Chrome reenvia sozinho")
+    porta(fechar=False)
+    for modo, reais in (("antes", "33300"), ("depois", "44400")):
+        p.ir(pg, "hoje")
+        p.ir(pg, "gastos")
+        pg.reload()
+        nv.esperar_tela(pg)
+        antes, m = p.um(gastos), p.marca()
+        porta(falha={"funcao": "gasto_incluir", "modo": modo, "vezes": 1})
+        gasto(reais)
+        nv.aviso(pg, "incluído")
+        idas, novos = len(p.chamadas(m, funcao="gasto_incluir")), p.um(gastos) - antes
+        if modo == "antes":
+            p.igual("reenvio do Chrome, queda antes: 1 registro", novos, 1)
+        else:
+            p.defeito("B1", "gasto com queda depois da gravação e conexão reutilizada: 1 registro no banco", novos == 1, f"a página chamou 1 vez, chegaram {idas}, o banco gravou {novos}, a tela disse que deu certo")
+    porta(falha=None)
+    pg.context.close()
+
+
+DADO_PESSOAL = """select n from (
+  select nome as n from pessoa where campanha_id = '%s' union select nome_exibicao from pessoa where campanha_id = '%s'
+  union select substr(celular_e164, 4) from pessoa where campanha_id = '%s' union select email from pessoa where campanha_id = '%s'
+  union select slug from link where campanha_id = '%s' and tipo = 'pessoal'
+  union select c.nome from membro m join conta c on c.id = m.usuario where m.campanha_id = '%s' and c.email <> 'semnomes@exemplo.com.br'
+  union select c.email from membro m join conta c on c.id = m.usuario where m.campanha_id = '%s' and c.email <> 'semnomes@exemplo.com.br') x where n is not null"""
+
+
+def achar(valor, procurados, caminho=""):
+    """(caminho do campo, valor) de cada texto da resposta que contém 1 dos procurados"""
+    if isinstance(valor, dict):
+        for k, v in valor.items():
+            yield from achar(v, procurados, f"{caminho}.{k}")
+    elif isinstance(valor, list):
+        for v in valor:
+            yield from achar(v, procurados, caminho + "[]")
+    elif isinstance(valor, str):
+        for x in procurados:
+            if x.lower() in valor.lower():
+                yield caminho, x
+                return
+
+
+def varrer(p, rotulos, procurados, fora=()):
+    """{função e campo: exemplo} das respostas destes aparelhos que trazem 1 dos procurados"""
+    r = {}
+    for x in p.chamadas():
+        if x["rotulo"] in rotulos and x["funcao"] not in fora:
+            for campo, exemplo in achar(x["resposta"], procurados):
+                r.setdefault(f"{x['funcao']}{campo}", exemplo)
+    return r
+
+
+def passo11_semnomes(p):
+    ida = p.e["ids"]["a"]
+    p.passo("Perfil sem a permissão de ver dados pessoais: todas as telas, a ficha, a busca e as planilhas")
+    pg = p.aparelho("semnomes")
+    p.primeiro_acesso(pg, "semnomes")
+    conferir.hoje(p, pg, "Sem nomes", ida)
+    conferir.rede(p, pg, "Sem nomes", ida)
+    p.ir(pg, "rede?visao=lista")
+    pg.locator(".conteudo tbody .linha-abrir").first.click()
+    pg.locator("dialog[open] .ficha-dados").wait_for()
+    p.e["ficha_semnomes"] = pg.locator("dialog[open]").inner_text()
+    p.fechar_janelas(pg)
+    for r in ("convites", "gestao", "simular", "aliados", "equipe", "gastos", "historico", "ajustes", "metas"):
+        p.ver(pg, "Sem nomes", r)
+    p.ir(pg, "convites")
+    p.igual("Sem nomes, que não edita: nenhum Pausar nem Reativar em Convites", pg.locator("[data-link] button", has_text=re.compile("^(Pausar|Reativar)$")).count(), 0)
+    conferir.planilhas(p, pg, "Sem nomes", ida)
+    p.ir(pg, "hoje")
+    respostas = []
+    for nome in ("Joana", "Zuleica Xavante"):
+        pg.keyboard.press("Control+k")
+        pg.locator("#busca-tudo").fill(nome)
+        pg.wait_for_function("(() => { const t = document.querySelector('dialog[open] .retorno').textContent; return t && !t.startsWith('Buscando'); })()")
+        respostas.append(pg.locator("dialog[open]").inner_text())
+        pg.keyboard.press("Escape")
+        pg.wait_for_function("!document.querySelector('dialog[open]')")
+    p.igual("Sem nomes: a busca responde igual para quem está e para quem não está na rede", *respostas)
+    pg.context.close()
+    procurados = p.sql(DADO_PESSOAL % ((ida,) * 7)).splitlines()
+    p.caso("Sem nomes: a varredura procura todos os dados da candidatura", len(procurados) >= 40, len(procurados))
+    achados = varrer(p, {"semnomes"}, procurados)
+    p.e["vazou_semnomes"] = achados
+    for k, t in {**{x["rota"]: x["texto"] for x in p.telas if x["perfil"] == "Sem nomes"}, **{k: t for k, t in p.csvs.items() if k.startswith("semnomes")}, "ficha": p.e["ficha_semnomes"]}.items():
+        a = [x for x in procurados if x.lower() in t.lower()]
+        p.caso(f"Sem nomes: nenhum dado pessoal em {k}", not a, a)
+    if p.banco < 40:  # a versão 7 do banco fecha; até lá, o defeito B2 fica à vista
+        p.defeito("B2", "perfil sem nomes: nenhum dado pessoal nas respostas da rede", not achados, achados)
+    else:
+        p.caso("Sem nomes: nenhum dado pessoal nas respostas da rede", not achados, achados)
+
+
+def passo12_organizacao(p):
+    p.passo("Frente: abre a candidatura Renata Alves, vê a rede e volta")
+    pg = p.aparelho("frente")
+    p.abrir(pg, "frente")
+    urna = CANDIDATURAS["a"][1]
+    pg.get_by_role("button", name=f"Abrir a candidatura de {urna}").click()
+    pg.locator(".faixa-via").wait_for()
+    nv.esperar_tela(pg)
+    p.caso("Frente: a faixa diz onde está e pela organização", f"Você está em {urna}" in pg.locator(".faixa-via").inner_text() and FRENTE in pg.locator(".faixa-via").inner_text(), pg.locator(".faixa-via").inner_text())
+    conferir.hoje(p, pg, "Frente na candidatura", p.e["ids"]["a"])
+    for r in ("rede?visao=lista", "convites", "equipe", "gastos", "ajustes", "frente", "historico"):
+        p.ver(pg, "Frente na candidatura", r)
+    pg.get_by_role("button", name="Voltar à organização").click()
+    pg.wait_for_function("document.querySelector('.conteudo h1')?.textContent === 'Candidaturas'")
+    p.assentar(pg)
+    p.passo("Frente: muda o cargo e a cidade de Caio Nunes")
+
+    def preencher(d):
+        d.locator("#md-cargo").select_option("prefeito")
+        d.locator("#md-cidade").fill("")
+        d.locator("#md-cidade").press_sequentially("Americana")
+        d.locator("[role=option]", has_text=re.compile("^Americana")).first.click()
+    mudar(p, pg, CANDIDATURAS["b"][1], preencher)
+    p.igual("Frente: cargo e cidade no banco, e o partido e o número ficam", p.sql(f"select cargo || ' ' || municipio_cod || ' ' || partido_sigla || ' ' || numero from campanha where id = '{p.e['ids']['b']}'"), "prefeito 3501608 MDB 15456")
+    pg.context.close()
+
+    p.passo("Plataforma: suspende Caio Nunes e o convite fecha; ativa e o convite volta")
+    pg = p.aparelho("plataforma")
+    p.abrir(pg, "plataforma")
+    slug = p.e["slugs"]["campanha_b"]
+    # quem já é da rede B: o link pessoal da 1ª pessoa
+    pessoal = p.e["slugs"]["pessoas_b"][1]
+    for texto, situacao, abre in (("Suspender", "suspensa", False), ("Ativar", "ativa", True)):
+        p.ir(pg, "organizacoes")
+        pg.locator("[data-organizacao]", has_text=FRENTE).locator("details:not([open]) summary").click()
+        pg.get_by_role("button", name=f"{texto} a candidatura de {CANDIDATURAS['b'][1]}").first.click()
+        esperar_banco(p, pg, f"select situacao from campanha where id = '{p.e['ids']['b']}'", situacao, f"candidatura {situacao} no banco")
+        cv = p.aparelho("convite b suspensa" if not abre else "convite b ativa", 390, 844)
+        cv.goto(WEB + pessoal)
+        cv.wait_for_function("document.querySelector('form.form-convite') || /não existe|desativad|não recebe/.test(document.querySelector('#convite').innerText)")
+        p.igual(f"candidatura {situacao}: o convite pede cadastro", cv.locator("form.form-convite").count() == 1, abre)
+        p.e[f"convite_{situacao}"] = cv.locator("#convite").inner_text()[:200]
+        cv.context.close()
+        a = p.aparelho("total b")
+        p.login(a, "b")
+        a.wait_for_timeout(400)
+        p.e[f"total_b_{situacao}"] = a.locator("body").inner_text()[:300]
+        a.context.close()
+    p.passo("Plataforma: desativa a Frente e o acesso dela fecha; ativa e volta")
+    for texto, ativo in (("Desativar", "false"), ("Ativar", "true")):
+        p.ir(pg, "organizacoes")
+        pg.get_by_role("button", name=f"{texto} {FRENTE}").click()
+        esperar_banco(p, pg, "select ativo::text from organizacao where tipo = 'frente'", ativo, f"Frente com ativo = {ativo} no banco")
+        a = p.aparelho("frente")
+        p.login(a, "frente")
+        a.wait_for_timeout(400)
+        entrou = a.locator(".conteudo h1").count() == 1
+        p.igual(f"Frente com ativo = {ativo}: o acesso dela entra", entrou, ativo == "true")
+        p.e[f"frente_{ativo}"] = a.locator("body").inner_text()[:300]
+        a.context.close()
+    pg.context.close()
+
+
+def passo13_sessao(p):
+    p.passo("Gerar senha nova: a sessão aberta termina e a senha antiga não vale")
+    aberta = p.aparelho("financeiro")
+    p.abrir(aberta, "financeiro")
+    p.ir(aberta, "gastos")
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    p.ir(pg, "equipe")
+    pg.locator(".conteudo tbody tr", has_text="financeiro@exemplo.com.br").locator(".linha-abrir").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_role("button", name="Gerar senha nova").click()
+    d.get_by_role("button", name="Gerar senha nova").last.click()
+    antiga = p.e["contas"]["financeiro"]["senha"]
+    nova = nv.senha_da_janela(pg)
+    nv.concluir_senha(pg)
+    p.e["contas"]["financeiro"].update(senha=nova, inicial=nova)
+    p.guardar()
+    aberta.goto(WEB + "app/app.html#/gestao")
+    aberta.locator(".conteudo a", has_text="Gastos").first.click()
+    aberta.wait_for_function("location.pathname.endsWith('/entrar.html')")
+    aberta.get_by_text("A sua sessão terminou").wait_for()
+    p.caso("sessão terminada: volta para a entrada com o aviso", "sessao=terminou" in aberta.url)
+    p.login(aberta, "financeiro", senha=antiga)
+    p.caso("a senha antiga não entra", aberta.locator(".form-entrar .erro").first.inner_text() != "" or "não confere" in aberta.locator("body").inner_text(), aberta.locator("body").inner_text()[:200])
+    aberta.context.close()
+    f = p.aparelho("financeiro")
+    p.primeiro_acesso(f, "financeiro")
+    p.caso("com a senha nova, troca de novo e entra em Gestão", nv.titulo(f) in ("Gestão", "Gastos"), nv.titulo(f))
+    f.context.close()
+    # aparelho: nada do banco em Cache Storage; ao sair, nada da pessoa
+    p.passo("Aplicativo: nenhuma resposta do banco em Cache Storage; ao sair, o aparelho fica limpo")
+    p.ir(pg, "rede?visao=mapa")
+    pg.wait_for_function("navigator.serviceWorker.getRegistration('/app/').then((r) => !!r?.active)")
+    pg.reload()
+    nv.esperar_tela(pg)
+    for r in ("rede?visao=mapa", "hoje", "convites", "gastos"):
+        p.ir(pg, r)
+    cofre = """async () => { const r = []; for (const n of await caches.keys()) for (const q of await (await caches.open(n)).keys()) r.push(n + ' ' + q.url); return r; }"""
+    antes = pg.evaluate(cofre)
+    p.caso("Cache Storage: a casca está guardada", len(antes) > 10, len(antes))
+    p.igual("Cache Storage: nenhuma resposta do banco", [x for x in antes if ":8791" in x or "/rest/" in x or "rpc" in x.split("/")[-1].replace("rpc.js", "")], [])
+    d = nv.abrir_conta(pg)
+    d.get_by_role("button", name="Sair").click()
+    pg.wait_for_function("location.pathname.endsWith('/entrar.html') && document.querySelector('#senha')")
+    guardado = pg.evaluate("({ s: { ...sessionStorage }, l: { ...localStorage } })")
+    p.igual("ao sair: só o tema fica no aparelho", sorted([*guardado["s"], *guardado["l"]]), ["multiplica.tema"])
+    p.igual("ao sair: a malha dos estados sai", [n for n in pg.evaluate("caches.keys()") if "malha" in n], [])
+    pg.goto(WEB + "app/app.html#/hoje")
+    pg.wait_for_function("location.pathname.endsWith('/entrar.html')")
+    p.caso("depois de sair, o app volta para a entrada", True)
+    p.igual("sair: a sessão terminou no banco", p.um("select count(*) from sessao s join conta c on c.id = s.conta_id where c.email = 'ana@exemplo.com.br' and s.encerrada_em is not null") >= 1, True)
+    pg.context.close()
+
+
+def abrir_longa(p):
+    """2 sessões abertas cedo, para passar de 1 minuto e de 15 minutos paradas"""
+    p.longas = []
+    for chave, perfil in (("a", "Acesso total"), ("partido", "Partido")):
+        pg = p.aparelho(f"longa {chave}")
+        p.abrir(pg, chave)
+        p.longas.append((pg, perfil, time.monotonic()))
+
+
+def usar_longa(p, minimo, nome):
+    for pg, perfil, t0 in p.longas:
+        falta = minimo - (time.monotonic() - t0)
+        if falta > 0:
+            print(f"  espero {falta:.0f} s para a sessão passar de {nome}")
+            pg.wait_for_timeout(falta * 1000)
+        m = p.marca()
+        rotas = ["hoje", "rede?visao=lista", "rede?visao=rede", "rede?visao=mapa", "convites", *GESTAO_TOTAL] if perfil == "Acesso total" else ["candidaturas", "convites", "acessos", "perfis", "marca", "historico"]
+        for r in rotas:
+            d = p.ver(pg, f"{perfil} depois de {nome}", r)
+            p.caso(f"sessão de {perfil} com mais de {nome}: {r} abre", not re.search("Tente de novo|Tentar de novo|sessão terminou", d["texto"]), d["texto"][:200])
+        c = p.chamadas(m, rotulo=pg.rotulo)
+        p.igual(f"sessão com mais de {nome}: todas as {len(c)} chamadas de {perfil} com resposta 200", {x["status"] for x in c}, {200})
+        p.longas[p.longas.index((pg, perfil, t0))] = (pg, perfil, time.monotonic())
+    p.igual(f"sessão com mais de {nome}: o banco marcou o uso", p.um("select count(*) from sessao where encerrada_em is null and usada_em > now() - interval '1 minute' and criada_em < now() - interval '1 minute'") >= len(p.longas), True)
+
+
+def passo14_longa(p):
+    p.passo("Sessão parada por mais de 1 minuto: todas as telas abrem")
+    usar_longa(p, 65, "1 minuto")
+    if not p.sem_longa:
+        p.passo("Sessão parada por mais de 15 minutos: todas as telas abrem")
+        usar_longa(p, 15 * 60 + 5, "15 minutos")
+    for pg, *_ in p.longas:
+        pg.context.close()
+
+
+def passo15_varreduras(p):
+    p.passo("Varredura de todas as respostas, telas e planilhas do roteiro")
+    # a Frente e as candidaturas dela: 0 partido e 0 número
+    rotulos = {x["rotulo"] for x in p.chamadas()}
+    da_a = {r for r in rotulos if r in ("total a", "total b", "longa a", "lideranca", "financeiro", "semnomes") or re.match(r"convite [ab]\d|convite (repetido|pausado|b )|titular", r)}
+    proibidos = ["PSD", "MDB", "55123", "15456", "SOCIAL DEMOCRÁTICO", "MOVIMENTO DEMOCRÁTICO BRASILEIRO"]
+    p.caso("varredura: os aparelhos da Frente e das candidaturas dela", len(da_a) >= 20, len(da_a))
+    p.igual("Frente: 0 partido e 0 número em resposta do banco", varrer(p, {"frente"}, proibidos), {})
+    # B3: o banco só esconde quando o link nasce com a Frente (link.organizacao_id). O resto das respostas tem de estar limpo.
+    com_b3 = {"convite_abrir", "inicio", "campanha_abrir", "campanha_ajustar", "historico_listar", "planilha"}
+    p.igual("candidaturas da Frente: 0 partido e 0 número nas respostas fora do defeito B3", varrer(p, da_a, proibidos, com_b3), {})
+    achados = varrer(p, da_a, proibidos)
+    p.defeito("B3", "candidaturas da Frente: 0 partido e 0 número em resposta do banco", not achados, achados)
+    for k in "a":  # o convite de b foi desativado no bloco 5
+        pg = p.aparelho(f"convite b3 {k}")
+        pg.goto(WEB + p.e["slugs"][f"nomeado_{k}"])
+        pg.wait_for_selector(".candidatura .cargo")
+        linha = pg.locator(".candidatura .cargo").first.inner_text()
+        p.defeito("B3", f"convite público da candidatura {k}, da Frente: 0 partido e 0 número na tela", not any(x in linha for x in proibidos), linha)
+        pg.context.close()
+    telas = [t for t in p.telas if t["perfil"].split(",")[0] not in ("Plataforma", "plataforma", "Partido") and not t["perfil"].startswith("Partido")]
+    achados = sorted({(t["perfil"], t["rota"], x) for t in telas for x in proibidos if x in t["texto"]})
+    p.igual("Frente e candidaturas dela: 0 partido e 0 número em tela, fora de Ajustes", [x for x in achados if x[1] != "ajustes"], [])
+    p.defeito("B3", "candidaturas da Frente: 0 partido e 0 número em Ajustes", not achados, achados)
+    p.igual("Frente e candidaturas dela: 0 partido e 0 número em planilha", [(k, x) for k, t in p.csvs.items() if not k.startswith(("plataforma", "partido", "longa partido")) for x in proibidos if x in t], [])
+    p.igual("Frente que não aparece: 0 vez o nome dela para a candidatura e no convite", varrer(p, da_a, [FRENTE]), {})
+    p.igual("Frente que não aparece: 0 vez o nome dela em tela da candidatura", [(t["perfil"], t["rota"]) for t in telas if not t["perfil"].startswith("Frente") and FRENTE in t["texto"]], [])
+    # candidatura A não recebe nada de B nem de C
+    de_a = {r for r in rotulos if r in ("total a", "longa a", "lideranca", "financeiro", "semnomes")}
+    alheios = p.sql(f"select id from pessoa where campanha_id <> '{p.e['ids']['a']}' union select id from campanha where id <> '{p.e['ids']['a']}' union select id from membro where campanha_id <> '{p.e['ids']['a']}' union select id from regiao where campanha_id <> '{p.e['ids']['a']}' union select id from perfil where campanha_id <> '{p.e['ids']['a']}'").split()
+    p.igual(f"candidatura A: 0 de {len(alheios)} identificadores das outras em resposta", varrer(p, de_a, alheios), {})
+    # senha inicial: 1 vez, na resposta de quem criou (a porta mascara: confere que ela não vem em outro campo)
+    iniciais = [c["inicial"] for c in p.e["contas"].values()]
+    p.igual("senha inicial: fora de lista, histórico e qualquer outro campo", varrer(p, rotulos, iniciais), {})
+    p.igual("senha inicial: em nenhuma tela", [(t["perfil"], t["rota"]) for t in p.telas for x in iniciais if x in t["texto"]], [])
+    c = p.chamadas()
+    p.igual(f"0 resposta 5xx em {len(c)} chamadas", [(x["rotulo"], x["funcao"]) for x in c if x["status"] >= 500], [])
+    recusas = {}
+    for x in c:
+        if 400 <= x["status"] < 500:
+            k = f"{x['funcao']} {(x['resposta'] or {}).get('message')}"
+            recusas.setdefault(k, set()).add(x["rotulo"])
+    p.e["recusas"] = {k: sorted(v) for k, v in recusas.items()}
+    p.igual("0 violação de CSP", [e for e in p.erros if "csp-violacao" in e["texto"] or "Content Security Policy" in e["texto"]], [])
+    esperados = re.compile("ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|status of 400")  # CEP sem resposta, queda simulada e recusa do banco
+    p.igual("0 erro no console fora do que o roteiro provoca", sorted({e["texto"][:120] for e in p.erros if not esperados.search(e["texto"])}), [])
+    p.igual("0 pedido para fora do aparelho", sorted(k for k in p.enderecos if not re.search(r"127\.0\.0\.1|^(blob|data):", k)), ["https://viacep.com.br"])
+
+
+def passo16_relogio(p):
+    """O roteiro não consegue esperar dias nem criar pessoa com papel de candidatura: estes ajustes vão direto no banco local.
+    3 pessoas passam a ter entrado há 7, 14 e 30 dias, às 23h50 de São Paulo, e nasce 1 pessoa com papel de candidatura."""
+    p.passo("Relógio (ajuste direto no banco local): entradas no limite de 7, 14 e 30 dias e 1 pessoa com papel de candidatura")
+    ida = p.e["ids"]["a"]
+    p.sql(f"""insert into pessoa (campanha_id, nome, nome_busca, celular_e164, municipio_cod, uf, papel, caminho, nivel)
+      select '{ida}', 'Renata Alves Moreira', '', '+5511990000100', '3550308', 'SP', 'candidato', 'x', 0 where not exists (select 1 from pessoa where campanha_id = '{ida}' and papel = 'candidato');
+      update pessoa p set entrada_em = ((now() at time zone 'America/Sao_Paulo')::date - x.dias + time '23:50') at time zone 'America/Sao_Paulo'
+        from (values ('Igor Tavares Pinto', 7), ('Lívia Ramos Teles', 14), ('Rafael Dantas Moura', 30)) x(nome, dias) where p.nome = x.nome;""", escrever=True)
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    conferir.hoje(p, pg, "Relógio, Acesso total", ida)
+    conferir.rede(p, pg, "Relógio, Acesso total", ida)
+    # o gráfico de 30 dias: a soma escrita na legenda e a lista que ela abre
+    p.ir(pg, "hoje")
+    b = pg.locator("[data-soma-dias]")
+    dita = nv.numero_do_texto(b.inner_text())
+    b.click()
+    lista = nv.total_da_janela(pg)[0]
+    p.fechar_janelas(pg)
+    p.igual("Relógio, entradas em 30 dias: gráfico = lista", dita, lista)
+    pg.context.close()
+    pg = p.aparelho("frente")
+    p.abrir(pg, "frente")
+    p.ver(pg, "Relógio, Frente", "candidaturas")
+    conferir.organizacao(p, pg, "Relógio, Frente", ida, CANDIDATURAS["a"][1])
+    pg.context.close()
+    pg = p.aparelho("plataforma")
+    p.abrir(pg, "plataforma")
+    conferir.plataforma(p, pg, "Relógio, Plataforma")
+    pg.context.close()
+
+
+# perfil, tela, o que fotografar
+CAPTURAS = [("a", "total", ["hoje", "rede?visao=lista", "rede?visao=rede", "rede?visao=mapa", "convites", "gestao", "equipe", "gastos", "simular", "historico"]), ("lideranca", "lideranca", ["hoje", "rede?visao=rede"]), ("financeiro", "financeiro", ["gastos"]),
+            ("semnomes", "sem-nomes", ["hoje", "rede?visao=lista"]), ("frente", "frente", ["candidaturas", "marca"]), ("partido", "partido", ["candidaturas"]), ("plataforma", "plataforma", ["organizacoes", "plataforma_acessos"])]
+
+
+def passo17_capturas(p):
+    p.passo("Capturas das telas principais de cada perfil, 2 temas, 390 e 1366 px")
+    pasta = p.saida / "capturas"
+    pasta.mkdir(exist_ok=True)
+    for largura, altura in ((390, 844), (1366, 900)):
+        for tema in ("claro", "escuro"):
+            def foto(pg, nome):
+                pg.wait_for_timeout(250)
+                pg.screenshot(path=str(pasta / f"{nome}-{largura}-{tema}.jpg"), type="jpeg", quality=80)
+                larga = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
+                p.caso(f"captura {nome} {largura} {tema}: sem rolagem lateral", larga <= 0, larga)
+            pg = p.aparelho("convite captura", largura, altura, tema)
+            pg.goto(WEB + p.e["slugs"]["pessoas_a"][2])
+            pg.wait_for_selector("form.form-convite")
+            foto(pg, "convite")
+            pg.goto(WEB + "app/entrar.html")
+            pg.wait_for_selector("#senha")
+            foto(pg, "entrar")
+            pg.context.close()
+            for chave, nome, rotas in CAPTURAS:
+                pg = p.aparelho(chave + " captura", largura, altura, tema)
+                p.abrir(pg, chave)
+                for r in rotas:
+                    p.ir(pg, r)
+                    foto(pg, f"{nome}-{r.replace('?visao=', '-')}")
+                pg.context.close()
+
+
+TEMPO = [("a", "Acesso total", ["hoje", "rede?visao=lista", "rede?visao=lista&grupo=liderancas", "rede?visao=lista&busca=almeida", "rede?visao=rede", "rede?visao=mapa", "convites", "equipe", "metas", "simular", "aliados", "gastos", "planilhas", "historico", "ajustes"]),
+         ("lideranca", "Liderança", ["hoje", "rede?visao=lista", "rede?visao=rede", "rede?visao=mapa", "convites"]), ("frente", "Frente", ["candidaturas"]), ("plataforma", "Plataforma", ["organizacoes", "plataforma_historico"])]
+PRONTA = "!document.querySelector('[aria-busy=true], [data-estado=carregando]') && !!document.querySelector('.conteudo h1')"
+
+
+def tempo(p):
+    """bloco à parte (rodar.mjs --tempo): enche a candidatura A e mede cada tela aberta do zero, 5 vezes, com a mediana"""
+    ida = p.e["ids"]["a"]
+    for n in p.quantas:
+        p.passo(f"Tempo com {n} pessoas")
+        t0 = time.monotonic()
+        subprocess.run([f"{PG}/psql", "-X", "-q", "-o", os.devnull, "-v", "ON_ERROR_STOP=1", "-v", f"campanha={ida}", "-v", f"quantas={n}", "-h", "127.0.0.1", "-p", "5479", "-U", "postgres", "-d", f"multiplica_{p.banco}", "-f", str(RAIZ / "integracao" / "gerar.sql")], check=True, env={**os.environ, "PGCLIENTENCODING": "UTF8"})
+        print(f"  gerado em {time.monotonic() - t0:.0f} s; na rede: {p.um((conferir.consulta(p.banco, 'rede_total') % ida))}")
+        medidas = p.e.setdefault("tempo", {}).setdefault(str(n), [])
+        medidas.clear()
+        for chave, perfil, rotas in TEMPO:
+            pg = p.aparelho(f"tempo {chave}")
+            p.abrir(pg, chave)
+            for r in rotas:
+                vezes, ruim = [], []
+                for v in range(5):
+                    m, t0 = p.marca(), time.monotonic()
+                    pg.goto(WEB + f"app/app.html?m={n}{v}#/{r}")
+                    pg.wait_for_function(PRONTA)
+                    ms = (time.monotonic() - t0) * 1000
+                    pg.wait_for_load_state("networkidle")  # a chamada que a tela faz por trás termina antes da próxima medida
+                    pg.wait_for_timeout(50)
+                    todas = p.chamadas(m, rotulo=pg.rotulo)
+                    ruim += [f"{x['funcao']} {x['status']} {(x['resposta'] or {}).get('code')} em {x['ms']:.0f} ms" for x in todas if x["status"] != 200]
+                    c = [x for x in todas if x["funcao"] not in ("conta_minha", "meus_acessos")]
+                    vezes.append((ms, max(c, key=lambda x: x["ms"]) if c else None, len(c)))
+                vezes.sort(key=lambda x: x[0])
+                ms, pior, quantas = vezes[2]
+                medidas.append({"perfil": perfil, "tela": r, "pronta_ms": round(ms), "chamadas": quantas, "pior": pior and pior["funcao"], "pior_ms": pior and round(pior["ms"]), "pior_kb": pior and round(pior["bytes"] / 1024)})
+                print("  ", medidas[-1])
+                nome = f"tempo, {n} pessoas, {perfil}, {r}: todas as chamadas com 200"
+                if p.banco < 40 and ruim and all(x.startswith("rede_abrir 500 57014") for x in ruim):
+                    p.defeito("T1", nome, False, ruim)  # rede_abrir passa do teto de 3 segundos do acesso público; a versão 7 do banco resolve
+                else:
+                    p.caso(nome, not ruim, ruim)
+            # planilha inteira: o maior download
+            if chave == "a":
+                p.ir(pg, "rede?visao=lista")
+                m, t0 = p.marca(), time.monotonic()
+                try:
+                    _, csv = p.baixar(pg, lambda: pg.locator(".rede-topo [data-baixar]").click())
+                    linhas = len(nv.linhas_csv(csv)) - 1
+                except Exception:
+                    linhas = -1
+                c = p.chamadas(m, funcao="planilha")
+                medidas.append({"perfil": perfil, "tela": "Baixar planilha da Rede", "pronta_ms": round((time.monotonic() - t0) * 1000), "chamadas": len(c), "pior": "planilha", "pior_ms": round(c[-1]["ms"]) if c else None, "pior_kb": round(c[-1]["bytes"] / 1024) if c else None})
+                print("  ", medidas[-1])
+                nome = f"tempo, {n} pessoas: linhas da planilha = banco"
+                if c and (c[-1]["resposta"] or {}).get("code") == "57014":
+                    p.defeito("T2", nome, False, f"o banco cortou a planilha em {c[-1]['ms']:.0f} ms (teto de 3 segundos)")
+                else:
+                    p.igual(nome, linhas, p.um(conferir.consulta(p.banco, "rede_total") % ida))
+            pg.context.close()
+        p.guardar()
+    p.csvs.clear()
+
+
+BLOCOS = [passo1_plataforma, passo2_organizacoes, passo3_partidos, passo4_preparar, passo5_convite, passo6_lideranca, passo7_total, passo8_perfis, passo9_titular, passo10_queda,
+          passo11_semnomes, passo12_organizacao, passo13_sessao, passo14_longa, passo15_varreduras, passo16_relogio, passo17_capturas]
+A_PARTE = [tempo]  # só quando chamado pelo nome
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--banco", type=int, required=True)
+    a.add_argument("--saida", required=True)
+    a.add_argument("--sem-longa", action="store_true")
+    a.add_argument("--quantas", default="3000,30000")
+    a.add_argument("blocos", nargs="*")
+    o = a.parse_args()
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(channel="chrome", args=["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"])
+        p = Prova(b, o.banco, o.saida)
+        p.sem_longa, p.longas = o.sem_longa, []
+        p.quantas = [int(x) for x in o.quantas.split(",")]
+        for bloco in [*BLOCOS, *(x for x in A_PARTE if x.__name__ in o.blocos)]:
+            if o.blocos and not any(bloco.__name__.startswith(x) for x in o.blocos):
+                continue
+            print(f"\n-- {bloco.__name__}")
+            try:
+                bloco(p)
+            except Exception as e:
+                p.caso(f"{bloco.__name__} parou", False, " | ".join(str(e).splitlines()[:8]) + " em " + str([f"{f.name}:{f.lineno}" for f in traceback.extract_tb(e.__traceback__) if "integracao" in f.filename]))
+                for i, c in enumerate(b.contexts):
+                    for pg in c.pages:
+                        pg.screenshot(path=str(p.saida / f"parou-{bloco.__name__}-{i}.png"))
+                    c.close()
+                break  # o próximo bloco depende deste
+        p.terminar(o.blocos)
+        p.guardar()
+        b.close()
+    falhas = [c for c in p.casos if not c[1]]
+    print(f"\nBanco {o.banco}. Passos: {len(p.passos)}. Conferências: {len(p.casos)}, passaram {len(p.casos) - len(falhas)}, falharam {len(falhas)}.")
+    for c, nome, ok, detalhe in p.defeitos:
+        print(f"  {'passou' if ok else 'DEFEITO DO BANCO'} {c} {nome}: {detalhe}")
+    for f in falhas:
+        print(f"  FALHA {f[0]}: {f[2][:300]}")
+    vistos = {}
+    for e in p.erros:
+        vistos.setdefault(e["texto"][:160], []).append(f"{e['aparelho']} {e['tela'][len(WEB):]}")
+    for t, onde in vistos.items():
+        print(f"  console ({len(onde)}): {t} em {onde[:4]}")
+    sys.exit(1 if falhas else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -88,3 +88,20 @@ test('planilha: nenhum arquivo monta CSV fora de csv.js', () => {
   olhar('../js/');
   assert.deepEqual(achados, ['../js/csv.js']);
 });
+
+test('árvore: a candidatura que o banco não conta na rede fica fora da soma, e a rede dela continua dentro', async () => {
+  const { somaDe } = await import('../js/telas/arvore.js');
+  const nos = [{ dentro: true, n: { rede: 10 } }, { dentro: true, foraDaConta: true, n: { rede: 4 } }, { dentro: false, n: { rede: 2 } }];
+  assert.equal(somaDe(nos), 17);
+});
+
+test('convites: Pausar e Reativar só para quem o banco deixa mudar; sem o campo, vale a regra de antes', async () => {
+  const { acaoDoConvite } = await import('../js/telas/convites.js');
+  assert.equal(acaoDoConvite({ ativo: true }), 'pausar');
+  assert.equal(acaoDoConvite({ ativo: true, pode_mudar: true }), 'pausar');
+  assert.equal(acaoDoConvite({ ativo: true, pode_mudar: false }), null);
+  assert.equal(acaoDoConvite({ ativo: true, meu: true }), null);
+  assert.equal(acaoDoConvite({ ativo: false }), 'reativar');
+  assert.equal(acaoDoConvite({ ativo: false, pode_mudar: false }), null);
+  assert.equal(acaoDoConvite({ ativo: false, vencido: true }), null);
+});

@@ -247,6 +247,12 @@ def teste_slug_inexistente(b):
     pg.goto(apoio.BASE + "convite.html?c=paula-souza")
     pg.wait_for_selector("h1.chamou")
     caso("teste local por convite.html?c=<slug>", pg.locator("h1").inner_text() == "Paula te chamou")
+    # candidatura suspensa pela plataforma ou pela própria equipe: não é falha de conexão
+    apoio.falhar(pg, convite_abrir="campanha_inativa")
+    pg.reload()
+    pg.wait_for_selector(".estado")
+    t = pg.locator("main").inner_text()
+    caso("candidatura suspensa: a tela diz e não manda conferir a conexão", "não recebe cadastros agora" in t and "conexão" not in t and "Tentar de novo" not in t, t)
     ctx.close()
 
 
@@ -2871,7 +2877,7 @@ def teste_rede_perfis(b):
     caso("Perfil criado: sem Pedidos de exclusão, que só o Acesso total abre", pg.locator("[data-toque=pedidos]").count() == 0)
     pg.goto(apoio.BASE + "app/app.html#/rede?visao=lista&pedidos=1")
     pg.wait_for_selector("[data-estado=sem-permissao]")
-    caso("Perfil criado no endereço dos pedidos: sem permissão", True)
+    caso("Perfil criado no endereço dos pedidos: sem permissão, sem cabeçalho da Rede e com a volta", pg.locator(".rede-topo").count() == 0 and pg.get_by_role("button", name="Voltar para Hoje").count() == 1)
     abrir_rede(pg, "visao=rede")
     caso("Árvore com pessoa ligada: mostra a rede inteira, da fonte inicial", pg.locator(".arvore > li").first.locator(".descer").first.inner_text() == "Renata Lobo" and int(pg.locator(".visao-area [data-soma]").get_attribute("data-soma")) == contagem(pg)[0])
     ctx.close()

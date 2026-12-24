@@ -20,7 +20,8 @@ import { PAPEIS } from './filtros.js';
 import { contar, emLotes } from './rede-dados.js';
 
 const LOTE = 30, TETO = 40;
-const somaDe = (nos) => nos.reduce((s, p) => s + p.n.rede + (p.dentro ? 1 : 0), 0);
+// foraDaConta: a pessoa que é a própria candidatura, quando o banco não a conta na rede
+export const somaDe = (nos) => nos.reduce((s, p) => s + p.n.rede + (p.dentro && !p.foraDaConta ? 1 : 0), 0);
 const maiorDe = (nos) => Math.max(0, ...nos.map((p) => p.n.rede));
 const nomeOuPessoa = (p) => p.nome || 'Pessoa';
 
@@ -99,6 +100,11 @@ export async function visaoArvore(area, st, tela) {
       return { nos: await proximo(), proximo, faltam: () => fila.length };
     }
 
+    // a candidatura aparece na árvore, mas o banco pode não contá-la: 1 pergunta, só quando ela está à vista
+    const marcarCandidatura = async (nos) => {
+      const dela = filtrada ? [] : nos.filter((p) => p.papel === 'candidato');
+      if (dela.length && !(await contar(ctx, { papel: 'candidato' }))) dela.forEach((p) => { p.foraDaConta = true; });
+    };
     const contagem = contar(ctx, estado.filtro);
     contagem.catch(() => {}); // quem espera por ela mostra o erro
     const caixa = html('<div class="arvore-caixa"></div>');
@@ -108,6 +114,7 @@ export async function visaoArvore(area, st, tela) {
       // as fontes iniciais; com pessoa ligada ao acesso, só a dela vem do banco
       const raizes = r.pessoa ? [{ ...r.pessoa, rede: r.numeros.rede, diretas: r.numeros.diretas }] : r.diretas || [];
       ramo = await ramos(raizes, null, await contagem);
+      await marcarCandidatura(ramo.nos);
       total = somaDe(ramo.nos);
       maior = maiorDe(ramo.nos);
       if (ramo.nos.length === 1 && !ramo.faltam()) unica = ramo.nos[0].id;
@@ -130,8 +137,9 @@ export async function visaoArvore(area, st, tela) {
         if (doTopo > total && !parcial) nota.append(` Outras ${plural(doTopo - total, 'pessoa', 'pessoas')} não aparecem aqui: ${doTopo - total === 1 ? 'veio' : 'vieram'} de outra fonte inicial ou de fora da sua região.`);
       };
       escrever();
-      caixa.append(nota, lista(ramo, (novos) => {
+      caixa.append(nota, lista(ramo, async (novos) => {
         if (!inteira) return;
+        await marcarCandidatura(novos);
         total += somaDe(novos);
         maior = Math.max(maior, maiorDe(novos));
         faixas.forEach(([el, n]) => encherFaixa(el, maior ? (n / maior) * 100 : 0));

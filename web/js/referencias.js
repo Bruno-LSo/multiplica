@@ -61,7 +61,8 @@ export const PARTIDOS = [
   ['SOLIDARIEDADE', 'SOLIDARIEDADE', '77'],
   ['UP', 'UNIDADE POPULAR', '80'],
 ];
-// a busca do campo Partido, pela sigla ou pelo nome
-export const buscarPartido = async (texto) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(texto))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n }));
+// a busca do campo Partido, pela sigla ou pelo nome. A sigla digitada inteira vem primeiro: "PSD" antes de "PSDB"
+export const buscarPartido = async (texto) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(texto)))
+  .sort((a, b) => (paraBusca(b[0]) === paraBusca(texto)) - (paraBusca(a[0]) === paraBusca(texto))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n }));
 // [chave, nome] como o banco aceita em pagamento.forma
 export const FORMAS_PAGAMENTO = [['pix', 'Pix'], ['transferencia', 'Transferência'], ['boleto', 'Boleto'], ['cheque', 'Cheque'], ['especie', 'Dinheiro em espécie']];

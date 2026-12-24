@@ -42,6 +42,10 @@ export async function telaConvites(alvo, ctx, params) {
     vazio: { titulo: 'Nenhum convite ainda', texto: 'Crie um para um evento, um lugar ou uma pessoa.' } }));
 }
 
+// Pausar ou Reativar. O link próprio e o da campanha não pausam: são a entrada principal da rede. Vencido não volta a valer.
+// pode_mudar vem do banco com a versão 7: falso quando o perfil não edita convites.
+export const acaoDoConvite = (l) => (l.pode_mudar === false ? null : l.ativo ? (l.meu ? null : 'pausar') : l.vencido ? null : 'reativar');
+
 function cartaoDoLink(l, ctx, recarregar) {
   const parado = l.situacao !== 'ativo';
   const detalhes = [l.dono_nome ? `Dono: ${l.dono_nome}` : l.tipo === 'equipe' ? '' : 'Dono: a campanha', l.perfil ? `Perfil escolhido: ${l.perfil}` : '',
@@ -56,8 +60,8 @@ function cartaoDoLink(l, ctx, recarregar) {
   });
   const acoes = c.querySelector('.acoes');
   if (!parado) acoes.append(...acoesDoLink(enderecoDoConvite(l.slug), { mensagem: 'Entre na rede pelo meu link:', tituloQr: `QR de ${nome}` }));
-  // o link próprio e o da campanha não pausam: são a entrada principal da rede
-  if (l.ativo && !l.meu) {
+  const acao = acaoDoConvite(l);
+  if (acao === 'pausar') {
     const b = botaoAcao('Pausar', '', () => {
       const soltar = () => { c.classList.remove('saindo'); b.disabled = false; };
       c.classList.add('saindo');
@@ -65,7 +69,7 @@ function cartaoDoLink(l, ctx, recarregar) {
       gravarComAviso(`Convite ${l.slug} pausado.`, () => dados.link_desativar(ctx.acesso, l.slug), { depois: recarregar, voltar: soltar });
     }, 'bt sec');
     acoes.append(b);
-  } else if (!l.ativo && !l.vencido) { // convite vencido não volta a valer
+  } else if (acao === 'reativar') {
     acoes.append(botaoAcao('Reativar', '', async function reativar(b) {
       b.disabled = true;
       try { await dados.link_reativar(ctx.acesso, l.slug); avisar(`Convite ${l.slug} reativado.`); recarregar(); } catch (e) { b.disabled = false; avisarFalha(e, () => reativar(b)); }
