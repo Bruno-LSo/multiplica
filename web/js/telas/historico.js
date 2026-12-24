@@ -119,7 +119,7 @@ const PERIODOS = [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 d
 const desdeDe = (dias) => diaDe(Date.now() - (Number(dias) - 1) * 86400000);
 
 // a planilha traz a frase da tela e as partes dela, para filtrar no Excel
-const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(TIPOS, l.alvo_tipo || '') }];
+export const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(TIPOS, l.alvo_tipo || '') }];
 
 // o Histórico da candidatura, da organização e da plataforma. buscar(filtro, pagina) chama historico_listar ou
 // plataforma_historico. ler(filtro, total) traz as linhas da planilha, até o limite. extras: filtros a mais.

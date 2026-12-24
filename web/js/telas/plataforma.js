@@ -6,7 +6,7 @@
 import dados from '../dados.js';
 import { fNum, fData, plural } from '../formato.js';
 import { esc, html } from '../util.js';
-import { Numero } from '../componentes/numero.js';
+import { Numero, textoMedida } from '../componentes/numero.js';
 import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
@@ -48,7 +48,7 @@ function numerosSomados(candidaturas, titulo) {
     g.append(Numero({ rotulo: repete ? `${n.rotulo}, somadas por candidatura` : n.rotulo, valor: n.valor, medida: n.medida, descricao: `Soma de ${plural(candidaturas.length, 'candidatura', 'candidaturas')}.${repete ? ' A cidade com pessoas em 2 candidaturas conta 2 vezes.' : ''}`,
       aoClicar: (b) => abrirJanela({ titulo: `${n.rotulo}: ${titulo}`, origem: b, conteudo: Lista({
         fonte: fonteLocal(candidaturas.map((c) => ({ id: c.campanha_id, nome: c.nome_urna, cargo: c.cargo, valor: (c.numeros || []).find((x) => x.chave === n.chave)?.valor || 0 }))),
-        medida: ['candidatura', 'candidaturas'], medidaSoma: n.medida === 'pessoas' ? ['pessoa', 'pessoas'] : [n.medida, n.medida], rotuloBusca: 'Buscar pela candidatura',
+        medida: ['candidatura', 'candidaturas'], medidaSoma: [textoMedida(n.medida, 1), textoMedida(n.medida, 2)], rotuloBusca: 'Buscar pela candidatura',
         colunas: [{ campo: 'nome', nome: 'Candidatura', principal: true }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'valor', nome: n.rotulo, num: true, formato: (l) => fNum(l.valor) }] }) }) }));
   }
   return g;

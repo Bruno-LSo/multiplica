@@ -1361,6 +1361,18 @@ def teste_simular(b):
     caso("Aliados: mudar e tirar pela janela", linha.count() == 0)
     caso("Cenários e Aliados sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
+    # região que já passou da meta: faltam 0 contatos, nunca um número negativo
+    g = json.loads((RAIZ / "exemplo" / "gestao.json").read_text(encoding="utf-8"))
+    next(c for c in g["cenarios"] if c["id"] == "cn-4")["parametros"]["votos"] = 60
+    ctx, pg = nova_pagina(b, 1366, 900)
+    ctx.route(apoio.BASE + "exemplo/gestao.json", lambda r: r.fulfill(status=200, body=json.dumps(g), content_type="application/json"))
+    entrar(pg, "Acesso total")
+    ir(pg, "simular")
+    card = marcar_so(pg, "Meta de 60 mil votos")
+    card.locator("summary").first.click()
+    falta = card.locator("tbody tr").first.locator("td.num").all_inner_texts()
+    caso("Cenários: região acima da meta mostra que faltam 0 contatos", falta[3] == "0" and int(falta[2]) > int(falta[1]), str(falta))
+    ctx.close()
 
 
 def teste_planilhas(b):
@@ -1378,6 +1390,8 @@ def teste_planilhas(b):
         csv = baixar_planilha(pg, qual)
         corpo = [l for l in csv.lstrip("\ufeff").split("\r\n") if l]
         caso(f"Planilha {qual}: BOM, ';' e linhas iguais ao número da tela", csv.startswith("\ufeff") and ";" in corpo[0] and len(corpo) - 1 == int(linhas), f"{len(corpo) - 1} x {linhas}")
+        if qual == "historico":
+            caso("Planilha historico: a frase e as colunas da tela Histórico", corpo[0].split(";") == ["Quando", "Quem", "O que aconteceu", "Tipo"] and not re.search(r"\b[a-z]+_[a-z]+\b", csv), corpo[0])
         caso(f"Planilha {qual}: sem senha nem token", not re.search(r"senha|token|hash", csv.split("\r\n")[0], re.I))
     caso("Planilhas sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()

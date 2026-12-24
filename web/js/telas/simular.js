@@ -37,7 +37,7 @@ function linhasResultado(r) {
       ['Quociente eleitoral', n(r.quociente), med(r.quociente, 'voto por cadeira', 'votos por cadeira'), `Votos válidos divididos por ${com(r.vagas, 'vaga', 'vagas')}`],
       ['Cadeiras da sua lista', n(r.nossa_cadeiras), med(r.nossa_cadeiras, 'cadeira', 'cadeiras'), `${nossa}, de ${com(r.vagas, 'vaga', 'vagas')}`],
       ['Falta para a próxima cadeira', n(r.falta_proxima), med(r.falta_proxima, 'voto', 'votos'), vazio(r.falta_proxima) ? `${nossa} não chega a ${com(r.proxima_cadeira, 'cadeira', 'cadeiras')} com até 2 quocientes a mais` : `A mais para ${nossa} chegar a ${com(r.proxima_cadeira, 'cadeira', 'cadeiras')}`],
-      ['Corte das sobras', n(r.corte_sobras), med(r.corte_sobras, 'voto', 'votos'), 'Lista abaixo de 80% do quociente não disputa as sobras'],
+      ['Corte das sobras', n(r.corte_sobras), med(r.corte_sobras, 'voto', 'votos'), '80% do quociente eleitoral. Lista abaixo disso só entra nas sobras quando nenhuma lista chega a 80%'],
     ];
   }
   if (r.tipo === 'aliancas') {
@@ -85,14 +85,14 @@ function detalhes(r) {
     tabela('Votos esperados por região', [['Região'], ['Votos esperados', 1]], (r.por_regiao || []).map((g) => [esc(g.nome), n(g.valor)]))];
   }
   if (r.tipo === 'dobradinha') {
-    return [tabela('Municípios com mais ganho', [['Cidade'], ['Nossos votos', 1], ['Votos do parceiro', 1], ['Ganho em votos', 1]],
+    return [tabela(`${r.municipios_top?.length === 10 ? 'Os 10 municípios' : 'Municípios'} com mais ganho`, [['Cidade'], ['Nossos votos', 1], ['Votos do parceiro', 1], ['Ganho em votos', 1]],
       (r.municipios_top || []).map((m) => [esc(`${m.nome} (${m.uf})`), n(m.nossos), n(m.parceiro), n(m.ganho)])),
     tabela('Ganho por região', [['Região'], ['Ganho em votos', 1]], (r.por_regiao || []).map((g) => [esc(g.nome), n(g.valor)]))];
   }
   if (r.tipo === 'meta') {
     const t = tabela('Meta por região', [['Região'], ['Meta de votos', 1], ['Contatos para a meta', 1], ['Contatos hoje', 1], ['Contatos que faltam', 1]],
       // contatos hoje fica sem link: o banco conta sem a candidatura, e o filtro da região abre a lista com ela
-      (r.por_regiao || []).map((g) => [esc(g.nome), n(g.meta), n(g.contatos_meta), n(g.contatos_hoje), n(g.falta)]));
+      (r.por_regiao || []).map((g) => [esc(g.nome), n(g.meta), n(g.contatos_meta), n(g.contatos_hoje), vazio(g.falta) ? '-' : n(Math.max(0, g.falta))]));
     const aviso = r.referencia_informada ? null : html('<p class="apoio">Sem a votação de referência, a meta não se divide por região.</p>');
     return [aviso, t];
   }
