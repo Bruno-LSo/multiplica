@@ -89,7 +89,8 @@ test('busca: cada ação aponta para um botão que existe no código da tela', (
 test('busca: a ação só aparece para quem abre a tela', () => {
   const nomes = (tipo, destinos, perfil, mais) => acoesDe(cascaDe(tipo, destinos, perfil, mais), tipo, permissoesDe(acesso(destinos, perfil, mais))).map((a) => a.nome);
   assert.deepEqual(nomes('total', ['inicio', 'gastos', 'planilhas']), ['Incluir gasto', 'Baixar planilha']);
-  assert.deepEqual(nomes('total', ['inicio', 'gastos', 'planilhas'], 'personalizado', { editar: false }), ['Baixar planilha']);
+  // gasto pede só a permissão de gastos; convite pede a de editar
+  assert.deepEqual(nomes('total', ['inicio', 'gastos', 'convites', 'planilhas'], 'personalizado', { editar: false }), ['Incluir gasto', 'Baixar planilha']);
   assert.ok(!nomes('total', ['pessoas', 'mapa']).includes('Criar região'));
   assert.ok(!nomes('organizacao', ['candidaturas', 'convites']).includes('Nova candidatura'));
   assert.ok(nomes('organizacao', ['candidaturas'], 'acesso_total').includes('Nova candidatura'));

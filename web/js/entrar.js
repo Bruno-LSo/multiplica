@@ -8,7 +8,6 @@
 import dados from './dados.js';
 import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
-import { plural } from './formato.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
 import { campoTexto } from './campos/campo.js';
@@ -26,27 +25,6 @@ function topo() {
   const t = html(`<header class="entrar-topo">${marcaHtml()}</header>`);
   t.append(botaoTema());
   return t;
-}
-
-// a contagem à vista; o leitor de tela ouve só o começo e o fim (o texto da contagem fica fora da fala)
-function esperar(ok, nota, segundos) {
-  const fim = Date.now() + segundos * 1000;
-  const texto = (n) => (n >= 60 ? `${plural(Math.floor(n / 60), 'minuto', 'minutos')}${n % 60 ? ` e ${plural(n % 60, 'segundo', 'segundos')}` : ''}` : plural(n, 'segundo', 'segundos'));
-  ok.disabled = true;
-  nota.hidden = false;
-  nota.innerHTML = `<span class="so-leitor">Espere ${texto(segundos)} para tentar de novo.</span><span aria-hidden="true"></span>`;
-  const conta = nota.lastElementChild;
-  const andar = () => {
-    const falta = Math.ceil((fim - Date.now()) / 1000);
-    if (!ok.isConnected) return clearInterval(relogio);
-    if (falta > 0) { conta.textContent = `Espere ${texto(falta)} para tentar de novo.`; return undefined; }
-    clearInterval(relogio);
-    ok.disabled = false;
-    nota.textContent = 'Você já pode tentar de novo.';
-    return undefined;
-  };
-  const relogio = setInterval(andar, 1000);
-  andar();
 }
 
 function telaLogin() {
@@ -75,7 +53,7 @@ function telaLogin() {
     const r = email.ler(); if (r.erro) return email.focar();
     if (!senha.input.value) { erro.textContent = 'Digite a senha.'; return senha.input.focus(); }
     ocupado(ok, 'Entrando');
-    let segundos = 0;
+    let esperar = null;
     try {
       const s = await dados.entrar(r.valor, senha.input.value, manter.querySelector('input').checked);
       if (s.trocar_senha) return telaTrocarSenha({ atual: senha.input.value, email: r.valor });
@@ -83,8 +61,8 @@ function telaLogin() {
     } catch (ex) {
       erro.textContent = ex.message || mensagemDe('login_invalido');
       senha.input.focus();
-      if (ex.espere_segundos > 0) segundos = ex.espere_segundos;
-    } finally { if (ok.isConnected) { livre(ok); if (segundos) esperar(ok, espera, segundos); } }
+      if (ex.espere_segundos > 0) esperar = await import('./componentes/espera.js').then((m) => () => m.esperar(ok, espera, ex.espere_segundos), () => null);
+    } finally { if (ok.isConnected) { livre(ok); esperar?.(); } }
   });
 
   const grade = html('<div class="entrar-grade"></div>');

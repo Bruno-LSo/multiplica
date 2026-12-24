@@ -96,7 +96,7 @@ export const endereco = ({ chave, params }) => { const q = params?.toString(); r
 export const ACOES = [
   { nome: 'Convidar pessoas', tela: 'convites', so: ['total', 'lideranca'], palavras: 'link whatsapp qr chamar' },
   { nome: 'Criar convite', tela: 'convites', botao: 'criar-link', so: ['total', 'lideranca'], pode: 'criarConvite', palavras: 'link evento' },
-  { nome: 'Incluir gasto', tela: 'gastos', botao: 'incluir-gasto', pode: 'editar', palavras: 'pagamento despesa' },
+  { nome: 'Incluir gasto', tela: 'gastos', botao: 'incluir-gasto', palavras: 'pagamento despesa' },
   { nome: 'Incluir pessoa na equipe', tela: 'equipe', botao: 'incluir-pessoa', pode: 'equipe', palavras: 'acesso senha' },
   { nome: 'Criar perfil', tela: 'perfis', botao: 'criar-perfil', pode: 'equipe', palavras: 'permissão equipe' },
   { nome: 'Incluir meta', tela: 'metas', botao: 'incluir-meta', pode: 'ajustes', palavras: 'gravar região' },
