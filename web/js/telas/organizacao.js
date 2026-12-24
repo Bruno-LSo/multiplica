@@ -19,7 +19,8 @@ import { Passos } from '../componentes/passos.js';
 import { PreviaConvite } from '../componentes/previa.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { CamposCandidatura } from '../campos/candidatura.js';
-import { normSlug, slugDoNome } from '../regras.js';
+import { normSlug } from '../regras.js';
+import { seguirNome } from '../componentes/slug-do-nome.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { grupoExibicao } from '../exibicao.js';
 import { abrirNumero } from './abrir-lista.js';
@@ -27,7 +28,6 @@ import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
 import { secao } from '../componentes/secao.js';
 import { CHAVE_ACESSO, CHAVE_ORIGEM, enderecoDoConvite } from '../config.js';
-
 
 // entra na candidatura como Acesso total, pela organização: o acesso é o id da campanha; a volta guarda a organização
 function abrirCandidatura(ctx, campanhaId) {
@@ -39,8 +39,7 @@ function abrirCandidatura(ctx, campanhaId) {
 
 /* ---------- Candidaturas ---------- */
 export async function telaCandidaturas(alvo, ctx) {
-  // a primeira visita usa o resumo que a casca já leu; as outras leem de novo
-  const d = ctx.tomarResumo?.() || await dados.organizacao_resumo(ctx.acesso);
+  const d = await dados.organizacao_resumo(ctx.acesso);
   const nomeOrg = ctx.nome || d.organizacao?.organizacao?.nome || 'Organização'; // na Frente, o nome do convite pode ser o do responsável
   const podeAbrir = ctx.perfilTipo !== 'organizacao';
   const frente = d.organizacao?.contexto === 'frente';
@@ -99,9 +98,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
       <div class="campo"><label for="nc-adm-email">E-mail</label><input id="nc-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>`)],
       conferir: () => { const s = normSlug($('#nc-slug').value); return s.erro ? [s.erro, $('#nc-slug')] : vazio([['#nc-adm-nome', 'Digite o nome do primeiro acesso.'], ['#nc-adm-email', 'Digite o e-mail do primeiro acesso.']]); } }] });
   const j = abrirJanela({ titulo: 'Nova candidatura', conteudo: form, origem });
-  let slugTocado = false;
-  $('#nc-slug').addEventListener('input', () => { slugTocado = true; });
-  $('#nc-urna').addEventListener('input', () => { if (!slugTocado) $('#nc-slug').value = $('#nc-urna').value.trim() ? slugDoNome($('#nc-urna').value) : ''; });
+  seguirNome($('#nc-urna'), $('#nc-slug'));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = { nome: $('#nc-nome').value.trim(), nome_urna: $('#nc-urna').value.trim(), ...campos.ler().valor, slug: normSlug($('#nc-slug').value).valor };

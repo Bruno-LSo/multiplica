@@ -12,7 +12,9 @@ import { acoesDoLink } from '../componentes/acoes-link.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso, avisarFalha } from '../componentes/gravar.js';
-import { normSlug, slugDoNome } from '../regras.js';
+import { normSlug } from '../regras.js';
+import { seguirNome } from '../componentes/slug-do-nome.js';
+import { escolherPessoa } from './escolher-pessoa.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { enderecoDoConvite } from '../config.js';
@@ -100,7 +102,6 @@ function janelaCriar({ ctx, origem, depois }) {
   const ok = form.querySelector('[type="submit"]');
   let estado = { livre: false, slug: '' };
   let dono = null;
-  let slugTocado = false;
 
   // o endereço final aparece enquanto a pessoa digita; o banco diz se está livre
   let espera, pedido = 0;
@@ -124,16 +125,14 @@ function janelaCriar({ ctx, origem, depois }) {
         retornoSlug.textContent = r.mensagem || 'Este endereço não pode ser usado.';
         if (r.sugestao) {
           const s = html(`<button type="button" class="bt link">Usar ${esc(r.sugestao)}</button>`);
-          s.addEventListener('click', () => { slug.value = r.sugestao; slugTocado = true; conferirSlug(); slug.focus(); });
+          s.addEventListener('click', () => { usarSlug(r.sugestao); conferirSlug(); slug.focus(); });
           retornoSlug.append(' ', s);
         }
       }
     } catch (e) { if (meu === pedido) { retornoSlug.className = 'retorno erro'; retornoSlug.textContent = e.message; } }
   }
   const agendar = () => { clearTimeout(espera); espera = setTimeout(conferirSlug, 300); };
-  slug.addEventListener('input', () => { slugTocado = true; agendar(); });
-  // sem endereço escrito à mão, o endereço sai do nome
-  rotulo.addEventListener('input', () => { if (!slugTocado) { slug.value = rotulo.value.trim() ? slugDoNome(rotulo.value) : ''; agendar(); } });
+  const usarSlug = seguirNome(rotulo, slug, agendar);
 
   // tipo Equipe pede o perfil
   form.querySelectorAll('[name="tipo"]').forEach((r) => r.addEventListener('change', async () => {
@@ -152,33 +151,16 @@ function janelaCriar({ ctx, origem, depois }) {
   // dono escolhido pela busca, entre as pessoas da rede
   const buscaDono = form.querySelector('#lk-dono');
   if (buscaDono) {
-    const ul = form.querySelector('.lk-donos');
     const escolhido = form.querySelector('#lk-dono-r');
-    let esperaDono;
-    buscaDono.addEventListener('input', () => {
-      clearTimeout(esperaDono);
-      const texto = buscaDono.value.trim();
-      if (texto.length < 2) { ul.innerHTML = ''; return; }
-      esperaDono = setTimeout(async () => {
-        try {
-          const r = await dados.pessoas_listar(ctx.acesso, { texto }, 1);
-          ul.innerHTML = r.linhas.length ? '' : '<li class="apoio">Nenhuma pessoa com este nome.</li>';
-          for (const p of r.linhas.slice(0, 6)) {
-            const li = html(`<li><span>${esc(p.nome)}<span class="t-legenda"> ${esc(p.municipio)}</span></span><button type="button" class="bt sec">Escolher</button></li>`);
-            li.querySelector('button').addEventListener('click', () => {
-              dono = p.id;
-              ul.innerHTML = '';
-              buscaDono.value = '';
-              escolhido.innerHTML = `Dono: <b>${esc(p.nome)}</b>. `;
-              const tirar = html('<button type="button" class="bt link">Tirar o dono</button>');
-              tirar.addEventListener('click', () => { dono = null; escolhido.textContent = ''; buscaDono.focus(); });
-              escolhido.append(tirar);
-            });
-            ul.append(li);
-          }
-        } catch (e) { ul.innerHTML = `<li class="retorno erro">${esc(e.message)}</li>`; }
-      }, 250);
-    });
+    const busca = escolherPessoa({ ctx, input: buscaDono, ul: form.querySelector('.lk-donos'), aoEscolher: (p) => {
+      dono = p.id;
+      busca.limpar();
+      buscaDono.value = '';
+      escolhido.innerHTML = `Dono: <b>${esc(p.nome)}</b>. `;
+      const tirar = html('<button type="button" class="bt link">Tirar o dono</button>');
+      tirar.addEventListener('click', () => { dono = null; escolhido.textContent = ''; buscaDono.focus(); });
+      escolhido.append(tirar);
+    } });
   }
 
   form.addEventListener('submit', async (e) => {

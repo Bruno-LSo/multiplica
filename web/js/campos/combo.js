@@ -5,6 +5,8 @@
 import dados from '../dados.js';
 import { esc } from '../util.js';
 
+const ESPERA = 200; // a busca começa quando a pessoa para de digitar
+
 export function ligarCombo({ input, buscar, aoEscolher, minimo = 2 }) {
   const caixa = document.createElement('div');
   caixa.className = 'opcoes';
@@ -21,7 +23,7 @@ export function ligarCombo({ input, buscar, aoEscolher, minimo = 2 }) {
   input.setAttribute('aria-controls', ul.id);
   input.autocomplete = 'off';
 
-  let itens = [], ativo = -1, pedido = 0;
+  let itens = [], ativo = -1, pedido = 0, espera;
   const fechar = () => { ul.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
   const marcar = () => {
     ul.querySelectorAll('[role="option"]').forEach((li, i) => li.setAttribute('aria-selected', String(i === ativo)));
@@ -29,8 +31,8 @@ export function ligarCombo({ input, buscar, aoEscolher, minimo = 2 }) {
   };
   async function mostrar() {
     const q = input.value.trim();
-    if (q.length < minimo) { fechar(); return; }
     const meu = ++pedido;
+    if (q.length < minimo) { fechar(); return; }
     let r;
     try { r = await buscar(q); } catch { r = null; }
     if (meu !== pedido) return;
@@ -43,8 +45,8 @@ export function ligarCombo({ input, buscar, aoEscolher, minimo = 2 }) {
     input.setAttribute('aria-expanded', 'true');
     marcar();
   }
-  const escolher = (it) => { input.value = it.texto + (it.extra ? ` - ${it.extra}` : ''); fechar(); aoEscolher(it); };
-  input.addEventListener('input', () => { aoEscolher(null); mostrar(); });
+  const escolher = (it) => { clearTimeout(espera); pedido += 1; input.value = it.texto + (it.extra ? ` - ${it.extra}` : ''); fechar(); aoEscolher(it); };
+  input.addEventListener('input', () => { aoEscolher(null); clearTimeout(espera); espera = setTimeout(mostrar, ESPERA); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !ul.hidden) { e.preventDefault(); e.stopPropagation(); fechar(); return; }
     if (ul.hidden || !itens.length) return;

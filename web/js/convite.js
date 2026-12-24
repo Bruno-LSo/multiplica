@@ -6,12 +6,13 @@
    Meus dados: no link pessoal, a pessoa confirma o celular e pede para parar as mensagens ou apagar o cadastro. */
 import dados from './dados.js';
 import { enderecoDoConvite } from './config.js';
-import { $, esc, html, linkHtml, anunciar, semMovimento } from './util.js';
+import { $, esc, html, linkHtml, semMovimento } from './util.js';
 import { marcaHtml } from './componentes/tema.js';
 import { Estado } from './componentes/estado.js';
 import { abrirJanela } from './componentes/janela.js';
 import { fundoVivo } from './efeitos.js';
-import { qrSvg } from './componentes/qr.js';
+import { CaixaQr } from './componentes/qr.js';
+import { copiarLink, mandarNoWhatsApp } from './componentes/copiar.js';
 import { CampoNome } from './campos/nome.js';
 import { CampoNomeExibicao } from './campos/nome-exibicao.js';
 import { CampoCelular } from './campos/celular.js';
@@ -30,9 +31,9 @@ function lerSlug() {
   const c = busca.get('c');
   if (c) return c.trim().toLowerCase();
   const ultimo = location.pathname.split('/').filter(Boolean).at(-1) || '';
-  return ultimo.endsWith('.html') ? '' : decodeURIComponent(ultimo).toLowerCase();
+  // slug só tem a-z, 0-9 e hífen: endereço que não decodifica vira convite que não existe
+  try { return ultimo.endsWith('.html') ? '' : decodeURIComponent(ultimo).toLowerCase(); } catch { return ''; }
 }
-const semProtocolo = (url) => url.replace(/^https?:\/\//, '');
 const nomeCandidatura = (conv) => conv.apresentacao?.candidatura?.nome_urna || conv.apresentacao?.candidatura?.nome || 'a candidatura';
 // texto do WhatsApp: a tela monta com a candidatura, porque convite_abrir não manda um texto pronto
 const textoConvite = (conv) => `Entre comigo na rede de apoio de ${nomeCandidatura(conv)}. Leva 1 minuto:`;
@@ -175,17 +176,10 @@ function pronto(conv, r, primeiro) {
   const texto = r.repetido ? 'Este celular já está na rede. O seu link continua o mesmo.' : 'Mande o seu link para quem você conhece. Quem entrar por ele fica na sua rede.';
   const bloco = html(`<section class="link-proprio">
       <p class="link-caixa" id="meu-link">${linkHtml(url)}</p>
-      <div class="acoes"><a class="bt" href="https://wa.me/?text=${encodeURIComponent(`${textoConvite(conv)} ${url}`)}" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a><button type="button" class="bt sec" data-copiar>Copiar link</button></div>
-      <div class="qr" aria-busy="true"></div></section>`);
-  bloco.querySelector('[data-copiar]').addEventListener('click', async (e) => {
-    const b = e.currentTarget;
-    try { await navigator.clipboard.writeText(url); b.textContent = 'Link copiado'; anunciar('Link copiado.'); } catch { b.textContent = 'Copie o link acima'; }
-  });
-  qrSvg(url, `QR do link ${semProtocolo(url)}`).then((svg) => {
-    const q = bloco.querySelector('.qr');
-    q.innerHTML = `${svg}<p class="t-legenda">Mostre o QR para quem está perto.</p>`;
-    q.removeAttribute('aria-busy');
-  }).catch(() => bloco.querySelector('.qr').remove());
+      <div class="acoes"><button type="button" class="bt sec" data-copiar>Copiar link</button></div></section>`);
+  copiarLink(bloco.querySelector('[data-copiar]'), url);
+  bloco.querySelector('.acoes').prepend(mandarNoWhatsApp(textoConvite(conv), url));
+  bloco.append(CaixaQr(url));
   return [topo(), html(`<h1>${esc(titulo)}</h1>`), html(`<p class="t-abertura">${esc(texto)}</p>`), bloco];
 }
 

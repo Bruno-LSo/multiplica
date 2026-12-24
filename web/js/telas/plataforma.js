@@ -17,7 +17,8 @@ import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { buscarPartido } from '../referencias.js';
-import { normSlug, slugDoNome } from '../regras.js';
+import { normSlug } from '../regras.js';
+import { seguirNome } from '../componentes/slug-do-nome.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { PainelHistorico } from './historico.js';
 import { baixadorLocal } from './baixar-lista.js';
@@ -147,9 +148,7 @@ function janelaCriarOrg({ tipo, origem, depois }) {
     ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: buscarPartido,
       aoEscolher: (it) => { partido = it?.valor || null; $('.retorno[aria-live]').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   } else form.addEventListener('change', () => { $('[data-resp]').hidden = form.querySelector('[name="exibicao"]:checked').value !== 'responsavel'; });
-  let slugTocado = false;
-  $('#og-slug').addEventListener('input', () => { slugTocado = true; });
-  $('#og-nome').addEventListener('input', () => { if (!slugTocado) $('#og-slug').value = $('#og-nome').value.trim() ? slugDoNome($('#og-nome').value) : ''; });
+  seguirNome($('#og-nome'), $('#og-slug'));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nome = $('#og-nome').value.trim(), admNome = $('#og-adm-nome').value.trim(), email = $('#og-adm-email').value.trim();

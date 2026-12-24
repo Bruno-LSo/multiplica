@@ -13,6 +13,7 @@ import { escolher, CAMPOS_CONTATO } from './lista-pessoas.js';
 import { celularVisivel } from '../regras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { abrirListaPessoas } from './abrir-lista.js';
+import { escolherPessoa } from './escolher-pessoa.js';
 
 const NOME_REDE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', youtube: 'YouTube', kwai: 'Kwai', linkedin: 'LinkedIn', threads: 'Threads' };
 const AUTORIZACAO = { cadastro: 'Guardar o cadastro', mensagens: 'Receber mensagens' };
@@ -100,27 +101,12 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
   function trocarIndicador(p, origem) {
     const form = html(`<form class="secao" novalidate role="search"><p class="apoio">Hoje quem indicou foi ${esc(p.indicado_por_nome || 'outra pessoa')}. Busque a pessoa nova pelo nome.</p>
       <div class="campo"><label for="ti-busca">Nome ou celular</label><input id="ti-busca" type="search" autocomplete="off"></div><ul class="linhas-simples escolha-pessoa" aria-live="polite"></ul></form>`);
-    const ul = form.querySelector('ul');
     const jt = abrirJanela({ titulo: 'Trocar quem indicou', estreita: true, conteudo: form, origem });
-    let espera;
-    const buscar = async () => {
-      const texto = form.querySelector('input').value.trim();
-      if (texto.length < 2) { ul.innerHTML = ''; return; }
-      try {
-        const r = await dados.pessoas_listar(ctx.acesso, { texto }, 1);
-        const opcoes = r.linhas.filter((x) => x.id !== p.id && x.id !== p.indicado_por).slice(0, 8);
-        ul.innerHTML = opcoes.length ? '' : '<li class="apoio">Nenhuma pessoa com este nome.</li>';
-        for (const x of opcoes) {
-          const li = html(`<li><span>${esc(x.nome)}<span class="t-legenda"> ${esc(x.municipio)}</span></span><button type="button" class="bt sec">Escolher</button></li>`);
-          li.querySelector('button').addEventListener('click', () => {
-            jt.fechar();
-            gravarComAviso(`${x.nome} passa a ser quem indicou ${p.nome}.`, () => dados.pessoa_trocar_indicador(ctx.acesso, p.id, x.id), { depois: () => { carregar(); aoMudar?.(); } });
-          });
-          ul.append(li);
-        }
-      } catch (e) { ul.innerHTML = `<li class="retorno erro">${esc(e.message)}</li>`; }
-    };
-    form.querySelector('input').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(buscar, 250); });
+    const { buscar } = escolherPessoa({ ctx, input: form.querySelector('input'), ul: form.querySelector('ul'), serve: (x) => x.id !== p.id && x.id !== p.indicado_por,
+      aoEscolher: (x) => {
+        jt.fechar();
+        gravarComAviso(`${x.nome} passa a ser quem indicou ${p.nome}.`, () => dados.pessoa_trocar_indicador(ctx.acesso, p.id, x.id), { depois: () => { carregar(); aoMudar?.(); } });
+      } });
     form.addEventListener('submit', (e) => { e.preventDefault(); buscar(); });
     form.querySelector('input').focus();
   }
