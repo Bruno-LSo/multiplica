@@ -6,14 +6,16 @@
 -- A própria candidatura vê partido e número só em Ajustes (campanha_abrir e campanha_ajustar).
 
 create or replace function multiplica.esconde_partido(p_organizacao uuid, p_campanha uuid)
-returns boolean language sql stable
+returns boolean language plpgsql stable
 set search_path = multiplica, pg_temp
 as $$
-  select case
-           when p_organizacao is not null then exists (select 1 from organizacao o where o.id = p_organizacao and o.tipo = 'frente')
-           else exists (select 1 from organizacao_campanha oc join organizacao o on o.id = oc.organizacao_id
-                         where oc.campanha_id = p_campanha and oc.situacao = 'ativa' and o.tipo = 'frente' and o.ativo) end;
-$$;
+begin
+  if p_organizacao is not null then
+    return exists (select 1 from organizacao o where o.id = p_organizacao and o.tipo = 'frente');
+  end if;
+  return exists (select 1 from organizacao_campanha oc join organizacao o on o.id = oc.organizacao_id
+                  where oc.campanha_id = p_campanha and oc.situacao = 'ativa' and o.tipo = 'frente' and o.ativo);
+end $$;
 
 CREATE OR REPLACE FUNCTION multiplica.apresentacao(p_slug text DEFAULT NULL::text, p_organizacao uuid DEFAULT NULL::uuid, p_campanha uuid DEFAULT NULL::uuid)
  RETURNS jsonb

@@ -25,11 +25,14 @@ begin
      where f.campanha_id = p_campanha and f.removido_em is null and f.indicado_por is not null
        and (muns is null or f.municipio_cod = any (muns))
      group by 1),
+  -- Soma por quem trouxe antes de abrir o caminho: menos linhas do que 1 por pessoa e por nível.
   redes as (
-    select s::bigint as seq, count(*) as n
-      from conta_pessoas(p_campanha, null, p_regiao, null, '{}') d
-      cross join lateral unnest(string_to_array(ltree2text(d.caminho), '.')) s
-     where p_qual = 'liderancas' and s <> d.seq::text
+    select s::bigint as seq, sum(x.n)::bigint as n
+      from (select ltree2text(subpath(d.caminho, 0, -1)) as acima, count(*) as n
+              from conta_pessoas(p_campanha, null, p_regiao, null, '{}') d
+             where p_qual = 'liderancas' and nlevel(d.caminho) > 1
+             group by 1) x
+      cross join lateral unnest(string_to_array(x.acima, '.')) s
      group by 1)
   select jsonb_strip_nulls(jsonb_build_object(
            'id', p.id,
