@@ -1261,6 +1261,22 @@ def marcar_so(pg, nome):
     return pg.locator(".lado-a-lado .resultado").first
 
 
+def teste_simular_celular(b):
+    """no celular, a tabela aberta de cada tipo de cenário cabe no cartão, e cada número leva o rótulo"""
+    for largura in (320, 390):
+        ctx, pg = nova_pagina(b, largura, 844)
+        entrar(pg, "Acesso total")
+        ir(pg, "simular")
+        for nome in ("Quociente: cenário base", "Alianças com as taxas padrão", "Dobradinha com a candidatura federal", "Meta de 60 mil votos"):
+            card = marcar_so(pg, nome)
+            card.locator("details:not([open]) > summary").evaluate_all("(l) => l.forEach((s) => s.click())")
+            r = card.evaluate("""(c) => { const d = c.getBoundingClientRect().right, t = [...c.querySelectorAll('td, dl > div')];
+              return { total: t.length, fora: t.filter((e) => e.getBoundingClientRect().right > d).map((e) => e.textContent.trim()),
+                semRotulo: t.filter((e) => e.matches('td:not(:first-child)') && !getComputedStyle(e, '::before').content.includes(e.dataset.rotulo)).length }; }""")
+            caso(f"Cenários em {largura} px: {nome} cabe no cartão", r["total"] > 4 and not r["fora"] and not r["semRotulo"], str(r))
+        ctx.close()
+
+
 def teste_simular(b):
     for largura in (1366, 390):
         ctx, pg = nova_pagina(b, largura, 900)
@@ -4303,7 +4319,7 @@ if __name__ == "__main__":
         navegador = apoio.abrir(p)
         grupos = (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_gravacao_atrasada, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
-                  teste_estados, teste_equipe, teste_gastos, teste_simular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
+                  teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,

@@ -71,7 +71,7 @@ function linhasResultado(r) {
 function tabela(titulo, colunas, linhas) {
   if (!linhas.length) return null;
   return html(`<details class="dias-link"><summary>${esc(titulo)}</summary><table class="tabela compacta"><thead><tr>${colunas.map(([nome, num]) => `<th scope="col"${num ? ' class="num"' : ''}>${esc(nome)}</th>`).join('')}</tr></thead>
-    <tbody>${linhas.map((l) => `<tr>${l.map((v, i) => `<td${colunas[i][1] ? ' class="num"' : ''} data-rotulo="${esc(colunas[i][0])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`);
+    <tbody>${linhas.map((l) => `<tr>${l.map((v, i) => `<td${colunas[i][1] ? ' class="num"' : i ? '' : ' class="principal"'} data-rotulo="${esc(colunas[i][0])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`);
 }
 
 function detalhes(r) {

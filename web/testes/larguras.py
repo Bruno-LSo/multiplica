@@ -342,6 +342,11 @@ def main():
                 tela_app("metas", ".meta-item", "metas")
                 janela("Incluir meta", "meta-incluir", campo=".form-meta")
                 tela_app("simular", ".lado-a-lado .resultado", "simular")
+                # cada cenário com as tabelas abertas: nada passa da borda do cartão
+                pg.locator(".conteudo .resultado details:not([open]) > summary").evaluate_all("(l) => l.forEach((s) => s.click())")
+                registrar("simular-tabelas")
+                fora = pg.locator(".conteudo .resultado").evaluate_all("(l) => l.flatMap((c) => { const d = c.getBoundingClientRect().right; return [...c.querySelectorAll('td, dl > div')].filter((e) => e.getBoundingClientRect().right > d).map((e) => e.textContent.trim().slice(0, 40)); })")
+                assert not fora, f"cenário em {largura} px: passa da borda do cartão: {fora[:4]}"
                 janela("Novo cenário", "cenario-novo", [{"#cn-nome": "Cenário de larguras"}], campo="#cn-nome")
                 tela_app("aliados", topo, "aliados")
                 janela("Incluir aliado", "aliado-incluir")
