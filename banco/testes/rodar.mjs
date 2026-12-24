@@ -10,7 +10,7 @@ const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs
   't11_login.mjs', 't12_contas_permissao.mjs', 't13_producao.mjs', 't14_telas_numeros.mjs', 't15_telas_permissao.mjs',
   't16_producao_a4.mjs', 't17_nome.mjs', 't18_exibicao.mjs', 't19_producao_a5.mjs', 't20_medicao_a5.mjs',
   't21_sessao_leitura.mjs', 't22_conta_filtro.mjs', 't23_dado_pessoal.mjs', 't24_perfis_convites.mjs', 't25_producao_b1.mjs',
-  't26_medicao_b1.mjs']
+  't26_medicao_b1.mjs', 't27_chave.mjs']
 const resumo = []
 for (const f of provas) {
   const t0 = Date.now()

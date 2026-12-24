@@ -103,9 +103,10 @@ export async function sessaoDe(db, conta) {
 
 // Executa como um papel do Supabase. conta = id em multiplica.conta (ou null, sem sessão).
 // token: cabeçalho x-multiplica-sessao explícito (para testar sessão forjada, vencida ou encerrada).
-export async function como(db, papel, conta, fn, ip = '203.0.113.10', token = undefined) {
+// extra: outros cabeçalhos da chamada, como x-multiplica-chave.
+export async function como(db, papel, conta, fn, ip = '203.0.113.10', token = undefined, extra = {}) {
   const tok = token !== undefined ? token : conta ? await sessaoDe(db, conta) : null
-  const cab = { 'cf-connecting-ip': ip }
+  const cab = { 'cf-connecting-ip': ip, ...extra }
   if (tok) cab['x-multiplica-sessao'] = tok
   return db.transaction(async (tx) => {
     await tx.exec(`set local role ${papel}`)
@@ -152,8 +153,8 @@ export async function acessoDe(db, email) {
 }
 
 // Chama uma função com a sessão da conta, no papel anon (a tela usa a chave anon). sql devolve 1 coluna chamada r.
-export async function chamar(db, acesso, sql, args = []) {
-  return como(db, 'anon', acesso.usuario, async (tx) => (await tx.query(sql, [acesso.id, ...args])).rows[0].r)
+export async function chamar(db, acesso, sql, args = [], extra = {}) {
+  return como(db, 'anon', acesso.usuario, async (tx) => (await tx.query(sql, [acesso.id, ...args])).rows[0].r, undefined, undefined, extra)
 }
 
 // Acesso novo com um perfil criado para a prova. perfil: colunas de multiplica.perfil. lugar: { campanha } ou { organizacao }.
