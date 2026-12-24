@@ -75,7 +75,7 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
   if (convida) acoes.append(html('<a class="bt" href="#/convites">Convidar pessoas</a>'));
   if (veRede) acoes.append(html('<a class="bt sec" href="#/rede">Ver a rede</a>'));
   // sem meta gravada: quem muda os ajustes grava daqui
-  if (d.meta && !meta && ctx.casca.gestao.includes('metas') && ctx.perfilTipo === 'acesso_total') {
+  if (d.meta && !meta && ctx.casca.gestao.includes('metas') && ctx.pode.ajustes) {
     const b = html('<button type="button" class="bt sec">Gravar a meta</button>');
     b.addEventListener('click', async () => {
       try {
@@ -201,6 +201,6 @@ export async function telaHoje(alvo, ctx) {
   if (base.children.length) partes.push(base);
   alvo.replaceChildren(...partes);
   // sem rede agora: o toque tenta de novo e avisa
-  setTimeout(() => Promise.all([modLista(), modFicha()]).catch(() => {}), ADIANTAR_MS);
+  setTimeout(() => Promise.all([modLista(), modFicha(), import('./rede-dados.js').then((m) => m.metricas())]).catch(() => {}), ADIANTAR_MS);
 }
 

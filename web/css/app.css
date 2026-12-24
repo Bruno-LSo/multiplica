@@ -305,7 +305,6 @@ dialog .avisos { --fundo-livre: 0px; }
 /* o sublinhado fica só no nome, não nas iniciais */
 .linha-abrir:has(.com-avatar) { text-decoration: none; }
 .linha-abrir .com-avatar > span:last-child { text-decoration: underline; text-decoration-color: var(--linha-forte); text-underline-offset: 3px; }
-.nao-carregou { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0 var(--espaco-1); color: var(--critico); }
 .visao-area { display: grid; gap: var(--espaco-4); min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .meta-linha { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--espaco-1) var(--espaco-3); color: var(--tinta-2); }
 .linhas-simples { display: grid; }
@@ -332,7 +331,6 @@ dialog .avisos { --fundo-livre: 0px; }
 .caminho li[aria-current] { min-height: var(--alvo); }
 .no-aberto { display: grid; gap: var(--espaco-3); }
 .no-aberto .cab b { font: var(--t-subtitulo); }
-.no-aberto > .bt { justify-self: start; }
 .mini-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: var(--espaco-2); }
 .mini-numeros div { display: grid; padding: var(--espaco-2) var(--espaco-3); border-radius: var(--raio); background: var(--cheio); }
 .mini-numeros dt, .resultado dt { font: var(--t-legenda); color: var(--tinta-2); }
@@ -424,6 +422,10 @@ dialog .avisos { --fundo-livre: 0px; }
 .link-cartao.parado { opacity: 0.75; }
 .saindo { opacity: 0.45; }
 .dias-link summary { cursor: pointer; min-height: var(--alvo); display: flex; align-items: center; color: var(--multiplica); font-weight: 500; }
+.periodo { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espaco-3); }
+.periodo .campo { flex: 1 1 140px; min-width: 0; }
+.dias-convite [data-dias] { display: grid; gap: var(--espaco-3); }
+.baixando progress { width: 100%; height: 10px; accent-color: var(--multiplica); }
 .tabela.compacta td, .tabela.compacta th { padding: 6px var(--espaco-2); }
 .form-link .acoes { display: grid; gap: 0; }
 .lk-donos:empty, .lk-donos + .retorno:empty { display: none; }

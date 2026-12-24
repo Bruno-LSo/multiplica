@@ -64,7 +64,8 @@ function abrirMinhaConta({ conta, origem = null, aoMudarNome = () => {} }) {
     if (r.erro) return campo.focar();
     ocupado(gravar, 'Gravando');
     try {
-      const nova = await dados.conta_nome_mudar(r.valor ?? '');
+      let nova = await dados.conta_nome_mudar(r.valor ?? '');
+      if (nova.repetida) nova = await dados.conta_minha(); // já gravado: o nome vem da leitura
       Object.assign(conta, nova);
       campo.input.value = nova.nome_exibicao || '';
       aoMudarNome(nova.nome);

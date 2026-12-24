@@ -1,6 +1,6 @@
 /* web/js/telas/plataforma.js
    Telas da administração da plataforma (decisão D16): Organizações (plataforma_resumo), Administradores e Acessos
-   (plataforma_acessos) e Histórico (plataforma_historico). Cada número soma as candidaturas e abre a lista que dá o mesmo total.
+   (plataforma_acessos) e Histórico (plataforma_historico). Os números da plataforma vêm prontos do banco (totais); os de cada organização somam as candidaturas dela. Todo número abre a lista por candidatura.
    Criar Frente e Criar Partido trazem o primeiro acesso com a senha 1 vez. Ativar e desativar com "Desfazer".
    Administradores: incluir e tirar; o último não sai. Na Frente, nem partido nem número de urna. */
 import dados from '../dados.js';
@@ -33,19 +33,23 @@ const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada'
 const TIPOS_ORG = { partido: 'Partido', frente: 'Frente' };
 
 
-// soma de cada número nas candidaturas: o número abre a lista das candidaturas com o mesmo total
-function numerosSomados(candidaturas, titulo) {
+// soma de cada número nas candidaturas de uma organização: o banco só manda a soma da plataforma inteira
+function somar(candidaturas) {
   const porChave = new Map();
   for (const c of candidaturas) for (const n of c.numeros || []) {
     const x = porChave.get(n.chave) || { ...n, valor: 0 };
     x.valor += n.valor;
     porChave.set(n.chave, x);
   }
+  return [...porChave.values()];
+}
+// numeros prontos do banco contam cada município 1 vez; a soma da tela conta por candidatura, e o rótulo diz isso
+function grade(candidaturas, titulo, numeros = null) {
   const g = html('<div class="numeros"></div>');
-  for (const n of porChave.values()) {
-    // o banco conta cidades por candidatura: a cidade com pessoas em 2 candidaturas entra 2 vezes na soma. O rótulo diz isso
-    const repete = n.medida === 'municípios' && candidaturas.length > 1;
-    g.append(Numero({ rotulo: repete ? `${n.rotulo}, somadas por candidatura` : n.rotulo, valor: n.valor, medida: n.medida, descricao: `Soma de ${plural(candidaturas.length, 'candidatura', 'candidaturas')}.${repete ? ' A cidade com pessoas em 2 candidaturas conta 2 vezes.' : ''}`,
+  for (const n of numeros || somar(candidaturas)) {
+    const municipios = n.medida === 'municípios' && candidaturas.length > 1, repete = municipios && !numeros;
+    const nota = !municipios ? '' : numeros ? ' Cada cidade conta 1 vez, mesmo com pessoas em 2 candidaturas.' : ' A cidade com pessoas em 2 candidaturas conta 2 vezes.';
+    g.append(Numero({ rotulo: repete ? `${n.rotulo}, somados por candidatura` : n.rotulo, valor: n.valor, medida: n.medida, descricao: `De ${plural(candidaturas.length, 'candidatura', 'candidaturas')}.${nota}`,
       aoClicar: (b) => abrirJanela({ titulo: `${n.rotulo}: ${titulo}`, origem: b, conteudo: Lista({
         fonte: fonteLocal(candidaturas.map((c) => ({ id: c.campanha_id, nome: c.nome_urna, cargo: c.cargo, valor: (c.numeros || []).find((x) => x.chave === n.chave)?.valor || 0 }))),
         medida: ['candidatura', 'candidaturas'], medidaSoma: [textoMedida(n.medida, 1), textoMedida(n.medida, 2)], rotuloBusca: 'Buscar pela candidatura',
@@ -79,7 +83,7 @@ function linhaDaCandidatura(c, depois) {
 }
 
 /* ---------- Organizações ---------- */
-// a candidatura ligada a 2 organizações vem 2 vezes no resumo do banco; na soma da plataforma ela conta 1 vez
+// a candidatura ligada a 2 organizações vem 2 vezes no resumo do banco; na lista por candidatura ela aparece 1 vez
 export const semRepetir = (r) => [...new Map([...r.organizacoes.flatMap((o) => o.candidaturas), ...(r.avulsas || [])].map((c) => [c.campanha_id, c])).values()];
 const ORGS = [{ campo: 'nome', nome: 'Organização' }, { nome: 'Tipo', valor: (o) => TIPOS_ORG[o.tipo] || o.tipo }, { nome: 'Situação', valor: (o) => (o.ativo ? 'Ativa' : 'Desativada') }, { nome: 'Candidaturas', tipo: 'numero', valor: (o) => o.candidaturas.length },
   { nome: 'Nomes das candidaturas', valor: (o) => o.candidaturas.map((c) => c.nome_urna).join(', ') }];
@@ -87,11 +91,11 @@ const ORGS = [{ campo: 'nome', nome: 'Organização' }, { nome: 'Tipo', valor: (
 export async function telaOrganizacoes(alvo, ctx, params) {
   const r = await dados.plataforma_resumo();
   const recarregar = recarregador(telaOrganizacoes, alvo, ctx);
-  const todas = semRepetir(r);
+  const { totais } = r;
   const cartaoOrg = (o) => {
     const card = html(`<article class="cartao candidatura-linha" data-organizacao="${esc(o.organizacao_id)}"><div class="cab"><b>${esc(o.nome)}</b><span class="apoio">${esc(TIPOS_ORG[o.tipo] || o.tipo)}. ${o.ativo ? 'Ativa' : 'Desativada'}. ${esc(plural(o.candidaturas.length, 'candidatura', 'candidaturas'))}.</span></div></article>`);
     if (o.candidaturas.length) {
-      card.append(numerosSomados(o.candidaturas, o.nome));
+      card.append(grade(o.candidaturas, o.nome));
       const det = html('<details class="dias-link"><summary>Ver as candidaturas</summary><ul class="linhas-simples"></ul></details>');
       for (const c of o.candidaturas) det.querySelector('ul').append(linhaDaCandidatura(c, recarregar));
       card.append(det);
@@ -107,8 +111,9 @@ export async function telaOrganizacoes(alvo, ctx, params) {
     linhas: r.organizacoes.map((o) => ({ ...o, id: o.organizacao_id, situacao: o.ativo ? 'ativa' : 'desativada' })),
     toques: [{ campo: 'tipo', valor: 'frente', nome: 'Frentes' }, { campo: 'tipo', valor: 'partido', nome: 'Partidos' }, { campo: 'situacao', valor: 'desativada', nome: 'Desativadas' }],
     botoes: ['frente', 'partido'].map((tipo) => botaoAcao(`Criar ${TIPOS_ORG[tipo]}`, `criar-${tipo}`, (b) => janelaCriarOrg({ tipo, origem: b, depois: recarregar }), tipo === 'frente' ? 'bt' : 'bt sec')),
-    baixar: baixadorLocal({ ctx, nome: 'organizacoes', titulo: 'Organizações', colunas: ORGS }),
-    antes: todas.length ? secao('Números da plataforma', AJUDAS.plataformaNumeros, html(`<p class="apoio" data-candidaturas="${todas.length}">Soma de ${esc(plural(todas.length, 'candidatura', 'candidaturas'))}. Cada candidatura conta 1 vez.</p>`), numerosSomados(todas, 'por candidatura')) : null,
+    // o banco não tem a planilha de organizações: sai do que a tela já leu
+    baixar: baixadorLocal({ nome: 'organizacoes', titulo: 'Organizações', colunas: ORGS }),
+    antes: totais.candidaturas ? secao('Números da plataforma', AJUDAS.plataformaNumeros, html(`<p class="apoio" data-candidaturas="${totais.candidaturas}">Soma de ${esc(plural(totais.candidaturas, 'candidatura', 'candidaturas'))}. Cada candidatura conta 1 vez.</p>`), grade(semRepetir(r), 'por candidatura', totais.numeros)) : null,
     cartao: cartaoOrg, vazio: { titulo: 'Nenhuma organização ainda', texto: 'Crie a primeira Frente ou o primeiro Partido.' } });
   const partes = [painel];
   if (r.avulsas?.length) {
@@ -118,6 +123,9 @@ export async function telaOrganizacoes(alvo, ctx, params) {
   }
   alvo.replaceChildren(...partes);
 }
+
+// a resposta com a senha se perdeu: acha a conta pelo e-mail, no lugar (nulo: administradores), e gera outra
+const gerarPelaLista = async (lugar, email) => dados.plataforma_senha_nova((await dados.plataforma_acessos(lugar)).find((x) => x.email === email).conta);
 
 function janelaCriarOrg({ tipo, origem, depois }) {
   const frente = tipo === 'frente';
@@ -160,7 +168,8 @@ function janelaCriarOrg({ tipo, origem, depois }) {
     try {
       const r = await dados.plataforma_organizacao_criar(d, admNome, email);
       j.fechar();
-      mostrarSenhaInicial({ titulo: `${TIPOS_ORG[tipo]} ${nome} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, aoFechar: depois });
+      mostrarSenhaInicial({ titulo: `${TIPOS_ORG[tipo]} ${nome} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aoFechar: depois,
+        gerar: async () => gerarPelaLista((await dados.plataforma_resumo()).organizacoes.find((o) => o.slug === d.slug || o.nome === nome).organizacao_id, email.toLowerCase()) });
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
   $('#og-nome').focus();
@@ -173,8 +182,8 @@ export async function telaAdministradores(alvo, ctx, params) {
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Administradores', ajuda: AJUDAS.administradores, medida: ['administrador', 'administradores'], busca: 'Buscar pelo nome', classe: 'links administradores',
     linhas: ativos.map((a) => ({ ...a, id: a.conta })),
     botoes: [botaoAcao('Incluir administrador', 'incluir-administrador', (b) => janelaIncluir({ titulo: 'Incluir administrador', perfis: [{ id: 'admin', nome: 'Administrador' }], origem: b, depois: recarregar,
-      incluir: ({ nome, email }) => dados.plataforma_admin_incluir(nome, email) }))],
-    baixar: baixadorLocal({ ctx, nome: 'administradores', titulo: 'Administradores', colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'desde', nome: 'Desde', tipo: 'data' }] }),
+      incluir: ({ nome, email }) => dados.plataforma_admin_incluir(nome, email), gerar: (email) => gerarPelaLista(null, email) }))],
+    baixar: baixadorLocal({ nome: 'administradores', titulo: 'Administradores', chave: 'conta', ler: () => dados.plataforma_planilha('administradores'), colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'desde', nome: 'Desde', tipo: 'data' }] }),
     cartao: (a) => {
       const c = html(`<article class="cartao link-cartao" data-admin="${esc(a.email)}"><div class="cab"><b>${esc(a.nome)}</b><span class="apoio">${esc(a.email)}. Desde ${esc(fData(a.desde))}.</span></div><div class="acoes"></div></article>`);
       c.querySelector('.acoes').append(
@@ -211,8 +220,8 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
     toques: [{ campo: 'situacao', valor: 'Ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'Tirado', nome: 'Tirados' }],
     escolhas: perfis.length > 1 ? [{ campo: 'perfil_id', nome: 'Perfil', opcoes: perfis.map((p) => [p.id, p.nome]) }] : [],
     botoes: [botaoAcao('Incluir acesso', 'incluir-acesso', (b) => (perfis.length ? janelaIncluir({ titulo: `Incluir acesso em ${a.nome}`, perfis, origem: b, depois: recarregar,
-      incluir: ({ nome, email, perfil }) => dados.plataforma_acesso_incluir(a.id, nome, email, perfil) }) : avisar('Este lugar ainda não tem perfil com acesso. Crie o primeiro acesso pela organização.')))],
-    baixar: baixadorLocal({ ctx, nome: 'acessos', titulo: `Acessos de ${a.nome}`, colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { campo: 'situacao', nome: 'Situação' }] }),
+      incluir: ({ nome, email, perfil }) => dados.plataforma_acesso_incluir(a.id, nome, email, perfil), gerar: (email) => gerarPelaLista(a.id, email) }) : avisar('Este lugar ainda não tem perfil com acesso. Crie o primeiro acesso pela organização.')))],
+    baixar: baixadorLocal({ nome: 'acessos', titulo: `Acessos de ${a.nome}`, chave: 'acesso', ler: () => dados.plataforma_planilha('acessos', a.id), colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { nome: 'Situação', valor: (m) => (m.ativo ? 'Ativo' : 'Tirado') }] }),
     antes: html(`<p class="lugar-atual"><b>${esc(a.nome)}</b>. ${esc(a.tipo)}. <a class="bt link" href="#/plataforma_acessos">Escolher outro lugar</a></p>`),
     colunas: [{ campo: 'nome', nome: 'Nome', principal: true }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { campo: 'situacao', nome: 'Situação' }],
     aoAbrir: (m, b) => janelaAcesso({ m, origem: b, depois: recarregar }),
@@ -236,10 +245,12 @@ const LIMITE_PLATAFORMA = 2000;
 export async function telaHistoricoPlataforma(alvo, ctx, params) {
   const r = await dados.plataforma_resumo();
   alvo.replaceChildren(PainelHistorico({ ctx, params, ajuda: AJUDAS.historicoPlataforma, limite: LIMITE_PLATAFORMA, buscar: (f, p) => dados.plataforma_historico(f, p),
-    ler: async (f, total) => {
+    ler: async (f) => {
+      const { total, linhas } = await dados.plataforma_historico(f, 1);
       const paginas = Array.from({ length: Math.ceil(Math.min(total, LIMITE_PLATAFORMA) / 50) }, () => []);
-      await emLotes(paginas.map((_, i) => i), async (i) => { paginas[i] = (await dados.plataforma_historico(f, i + 1)).linhas; });
-      return paginas.flat();
+      paginas[0] = linhas;
+      await emLotes(paginas.map((_, i) => i).slice(1), async (i) => { paginas[i] = (await dados.plataforma_historico(f, i + 1)).linhas; });
+      return { total, linhas: paginas.flat() };
     },
     extras: [{ campo: 'organizacao', nome: 'Organização', opcoes: r.organizacoes.map((o) => [o.organizacao_id, o.nome]) }, { campo: 'campanha', nome: 'Candidatura', opcoes: semRepetir(r).map((c) => [c.campanha_id, c.nome_urna]) }] }));
 }

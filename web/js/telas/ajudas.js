@@ -50,11 +50,11 @@ export const AJUDAS = {
   },
   quemTrouxe: {
     oque: 'A árvore da rede: quem trouxe quem, a partir da fonte inicial.',
-    como: 'Toque na seta para ver quem a pessoa trouxe. Toque no nome para abrir a rede dela. O caminho no alto sobe de volta. Com um filtro ligado, cada número conta só quem está no filtro.',
+    como: 'Toque na seta para ver quem a pessoa trouxe. Toque no nome para abrir a rede dela. O caminho no alto sobe de volta. Com um filtro ligado, a árvore mostra o caminho até quem está no filtro.',
     exemplo: 'Renata Lobo trouxe Paula Souza. Paula trouxe 6 pessoas diretas e tem 14 na rede.',
   },
   liderancas: {
-    oque: 'Pessoas com 3 indicações diretas ou mais, ou marcadas como liderança. Quando cabem numa página, as mais ativas vêm primeiro: mais entradas na rede em 14 dias.',
+    oque: 'Pessoas com 3 indicações diretas ou mais, ou marcadas como liderança. As mais ativas vêm primeiro: mais entradas na rede em 14 dias.',
     como: 'Toque num número para ver a lista que soma o número. Toque em Ver a rede para abrir a árvore. Toque no nome para abrir a ficha.',
     exemplo: 'Paula Souza: 3 pessoas entraram em 14 dias, 14 pessoas na rede.',
   },
@@ -74,18 +74,23 @@ export const AJUDAS = {
     exemplo: 'Região Litoral com Santos, Guarujá e São Vicente.',
   },
   links: {
-    oque: 'Os seus convites. O nomeado serve a um evento, um lugar ou uma pessoa. O de equipe cadastra na rede quem vai trabalhar na campanha e não dá acesso ao app.',
-    como: 'Toque em Criar convite e dê um nome curto. Copie o link, mande no WhatsApp ou mostre o QR. Pausar tira o link do ar e tem Desfazer. Toque no número para ver na Rede quem entrou. O acesso ao app nasce em Gestão, Equipe.',
-    exemplo: 'festa-do-peao: 120 visitas e 18 pessoas que entraram. O 18 abre as 18 pessoas na Rede.',
+    oque: 'Os seus convites. O nomeado serve a um evento, um lugar ou uma pessoa. O de equipe cadastra quem vai trabalhar na campanha e abre um pedido de acesso.',
+    como: 'Toque em Criar convite e dê um nome curto. Copie o link, mande no WhatsApp ou mostre o QR. Pausar tira o link do ar e tem Desfazer. Mudar convite troca o nome, o dono e o prazo. Ver por dia mostra visitas e entradas no período que você escolher. Quem pediu acesso espera em Gestão, Equipe.',
+    exemplo: 'festa-do-peao: 120 visitas e 18 pessoas que entraram. Ver quem entrou abre as 18 pessoas na Rede.',
   },
   equipe: {
     oque: 'Quem entra no app da candidatura, com o perfil de cada pessoa. A senha não aparece aqui.',
     como: 'Toque em Incluir pessoa. A senha inicial aparece 1 vez, para você copiar e repassar. Toque no nome para mudar o perfil, gerar senha nova ou desativar.',
     exemplo: 'Lia Martins, Acesso total. Otávio Reis, Financeiro.',
   },
+  pedidosDeAcesso: {
+    oque: 'Quem se cadastrou pelo convite de equipe e espera a confirmação. Nenhum acesso nasce sozinho.',
+    como: 'Toque em Aprovar, confira o e-mail e o perfil. A senha inicial aparece 1 vez, para você copiar e repassar. Recusar tem Desfazer.',
+    exemplo: 'Ana Prado pediu o perfil Liderança em 24/12. Depois de aprovada, ela entra com o e-mail e a senha inicial.',
+  },
   perfis: {
     oque: 'Cada perfil diz as telas que a pessoa abre e o que ela pode fazer.',
-    como: 'Toque em Criar perfil. Marque as telas e as permissões. A tela com Acesso total entre parênteses só abre para esse perfil. Toque no ? de cada permissão para ler o que ela libera.',
+    como: 'Toque em Criar perfil. Marque as telas e as permissões. Quem não tem Acesso total só cria perfil com o mesmo que o seu, ou menos. Toque no ? de cada permissão para ler o que ela libera.',
     exemplo: 'Financeiro: abre Hoje, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
   },
   gastos: {
@@ -115,7 +120,7 @@ export const AJUDAS = {
   },
   historico: {
     oque: 'Quem fez o quê e quando, do mais novo ao mais antigo. Senha nunca aparece aqui.',
-    como: 'Filtre pela ação, pelo tipo e pelo período. Baixar planilha leva o filtro ligado, com até 20.000 linhas por arquivo.',
+    como: 'Filtre pela ação, pelo tipo e pelo período. Baixar planilha leva o filtro ligado, com até 20.000 linhas por arquivo. Com mais linhas, Baixar por período traz o resto.',
     exemplo: 'Lia Martins incluiu o acesso de Otávio Reis, em 02/12 às 10:15.',
   },
   ajustes: {
@@ -130,13 +135,13 @@ export const AJUDAS = {
   },
   vinculo: {
     oque: 'Liga esta candidatura a um Partido ou a uma Frente, com o convite que a organização mandou.',
-    como: 'Cole o endereço do convite da organização e toque em Entrar na organização.',
+    como: 'Veja no alto se a candidatura já está ligada. Para ligar, abra o convite da organização ou cole o endereço dele e toque em Entrar na organização.',
     exemplo: 'O Partido Exemplo manda o convite. Depois de ligada, a candidatura aparece para o partido.',
   },
   convitesOrg: {
-    oque: 'O convite que liga uma candidatura que já existe a esta organização. Aberto no navegador, o link só mostra um aviso.',
-    como: 'Copie o link e mande a quem coordena a candidatura. A pessoa entra na Multiplica e cola o link em Gestão, Frente.',
-    exemplo: 'A candidatura de Caio Prado cola o link e passa a aparecer em Candidaturas.',
+    oque: 'O convite que liga uma candidatura que já existe a esta organização. O link não liga a candidatura sozinho.',
+    como: 'Copie o link e mande a quem coordena a candidatura. A pessoa abre o link, entra na Multiplica e confirma em Gestão, Frente.',
+    exemplo: 'A candidatura de Caio Prado confirma a ligação e passa a aparecer em Candidaturas.',
   },
   marca: {
     oque: 'O que os candidatos e o convite de cada candidatura mostram da organização. Frente: a marca, o nome do responsável ou nada. Partido: a marca ou nada.',
@@ -156,7 +161,7 @@ export const AJUDAS = {
   plataformaNumeros: {
     oque: 'Cada número soma todas as candidaturas da plataforma.',
     como: 'Toque em um número para ver a lista por candidatura, com o mesmo total.',
-    exemplo: 'Pessoas na rede: 200. A lista mostra 160 da Renata e 40 do Caio. A cidade com pessoas em 2 candidaturas conta 2 vezes na soma de cidades.',
+    exemplo: 'Pessoas na rede: 200. A lista mostra 160 da Renata e 40 do Caio. A cidade com pessoas em 2 candidaturas conta 1 vez.',
   },
   organizacoes: {
     oque: 'Os Partidos e as Frentes da plataforma, com as candidaturas de cada um.',

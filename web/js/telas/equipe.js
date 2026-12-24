@@ -2,9 +2,11 @@
    Equipe da candidatura e Acessos da organização (equipe_listar, perfil_listar): quem tem acesso e com qual perfil.
    Incluir pessoa: nome, e-mail, perfil, região e pessoa da rede (estes 2 só na candidatura). A senha inicial aparece
    1 vez, na janela, com "Copiar" e o aviso de repassar. Cada acesso abre na janela: mudar perfil, gerar senha nova,
-   desativar com "Desfazer". Perfis, em tela própria: os fixos e os criados, com as permissões em nomes claros e o "?". */
+   desativar com "Desfazer". Perfis, em tela própria: os fixos e os criados, com as permissões em nomes claros e o "?".
+   Pedidos de acesso (equipe_pedido_listar): quem entrou pelo link de equipe espera aqui. Aprovar cria o acesso.
+   Quem não edita a equipe só lê. Quem não é Acesso total só dá e muda perfil com o mesmo que o seu, ou menos. */
 import dados from '../dados.js';
-import { fData } from '../formato.js';
+import { fData, fDataHoraFrase, plural } from '../formato.js';
 import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
@@ -13,18 +15,18 @@ import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
+import { secao } from '../componentes/secao.js';
 import { ligarCombo, buscarPessoa } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { recarregador } from './recarregar.js';
-import { colunasDa } from './planilhas.js';
+import { planilhaDe } from './planilhas.js';
 
 // destinos que um perfil pode abrir, com o nome das telas. A tela Rede junta 3 destinos do banco.
-// true no fim: o banco só responde ao perfil Acesso total; quem cria o perfil lê isso ao lado da caixa.
 export const DESTINOS_CAMPANHA = [['inicio', 'Hoje'], ['pessoas', 'Rede: pessoas'], ['minha_rede', 'Rede: só a própria'], ['mapa', 'Rede: mapa e regiões'], ['convites', 'Convites'],
-  ['equipe', 'Equipe e Perfis', true], ['gastos', 'Gastos'], ['simular', 'Cenários e Aliados'], ['planilhas', 'Planilhas'], ['historico', 'Histórico', true], ['ajustes', 'Ajustes, Metas e Frente', true]];
-export const DESTINOS_ORGANIZACAO = [['candidaturas', 'Candidaturas'], ['convites', 'Convites'], ['acessos', 'Acessos e Perfis', true], ['marca', 'Marca', true], ['historico', 'Histórico', true]];
+  ['equipe', 'Equipe e Perfis'], ['gastos', 'Gastos'], ['simular', 'Cenários e Aliados'], ['planilhas', 'Planilhas'], ['historico', 'Histórico'], ['ajustes', 'Ajustes e Metas']];
+export const DESTINOS_ORGANIZACAO = [['candidaturas', 'Candidaturas'], ['convites', 'Convites'], ['acessos', 'Acessos e Perfis'], ['marca', 'Marca'], ['historico', 'Histórico']];
 // permissões do perfil: nome claro e o que cada uma deixa fazer
 const PERMISSOES = [
   ['ver_dados_pessoais', 'Ver nome, celular e e-mail das pessoas', 'Sem esta permissão, a pessoa vê só números e cidades, nunca nomes.'],
@@ -35,46 +37,105 @@ const PERMISSOES = [
 ];
 // "e-mail" nunca quebra no hífen
 const semQuebra = (t) => esc(t).replace(/e-mail/g, '<span class="nw">e-mail</span>');
+const SEM_NOME = 'Pessoa sem nome à vista';
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const TIPO_PERFIL = { acesso_total: 'Acesso total', lideranca: 'Liderança', organizacao: 'Só números', personalizado: 'Criado pela equipe' };
 
+// o que cada perfil abre e pode fazer, em nomes claros
+const podeFazer = (p) => PERMISSOES.filter(([k]) => p[k]).map(([, n]) => n);
+const NOME_DESTINO = Object.fromEntries([...DESTINOS_CAMPANHA, ...DESTINOS_ORGANIZACAO]);
+const abreDe = (p) => (p.destinos || []).map((k) => NOME_DESTINO[k]).filter(Boolean).join(', ');
+export const COLUNAS_PERFIL = [{ campo: 'nome', nome: 'Perfil' }, { nome: 'Tipo', valor: (p) => TIPO_PERFIL[p.tipo] || p.tipo }, { nome: 'Telas que abre', valor: abreDe }, { nome: 'O que pode fazer', valor: (p) => podeFazer(p).join('. ') }];
 
 export async function telaEquipe(alvo, ctx, params) {
   const org = ctx.tipo === 'organizacao';
   const nome = org ? 'Acessos' : 'Equipe';
-  const [membros, perfis, regioes] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => null)]);
+  const [membros, perfis, regioes, pedidos] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => null),
+    org ? { total: 0, linhas: [] } : dados.equipe_pedido_listar(ctx.acesso)]);
   const recarregar = recarregador(telaEquipe, alvo, ctx);
-  alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: 'Buscar pelo nome',
+  const servem = perfis.filter(ctx.pode.cabe); // os perfis que este acesso pode dar
+  alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: ctx.pode.verDados ? 'Buscar pelo nome' : null,
     linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'desativado', nome: 'Desativados' }],
     escolhas: [{ campo: 'perfil_id', nome: 'Perfil', opcoes: perfis.map((p) => [p.id, p.nome]) }],
-    botoes: [botaoAcao('Incluir pessoa', 'incluir-pessoa', (b) => janelaIncluir({ ctx, perfis, regioes, origem: b, depois: recarregar }))],
-    baixar: baixadorLocal({ ctx, nome: 'equipe', titulo: nome, colunas: colunasDa('equipe'), qual: 'equipe' }),
-    colunas: [{ campo: 'nome', nome: 'Nome', principal: true }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' },
+    botoes: ctx.pode.equipe ? [botaoAcao('Incluir pessoa', 'incluir-pessoa', (b) => janelaIncluir({ ctx, perfis: servem, regioes, origem: b, depois: recarregar }))] : [],
+    baixar: baixadorLocal({ nome: 'equipe', titulo: nome, colunas: planilhaDe('equipe').colunas, ler: () => dados.planilha(ctx.acesso, org ? 'acessos' : 'equipe') }),
+    antes: pedidos.total ? secaoPedidos({ ctx, pedidos, perfis: servem, regioes, depois: recarregar }) : null,
+    colunas: [{ campo: 'nome', nome: 'Nome', principal: true, formato: (l) => esc(l.nome || SEM_NOME) }, ...(ctx.pode.verDados ? [{ campo: 'email', nome: 'E-mail' }] : []), { campo: 'perfil', nome: 'Perfil' },
       { campo: 'situacao', nome: 'Situação', formato: (l) => (l.ativo ? 'Ativo' : '<span class="apoio">Desativado</span>') }],
-    aoAbrir: (l, b) => janelaAcesso({ ctx, membro: l, perfis, regioes, origem: b, depois: recarregar }),
-    vazio: { titulo: 'Nenhum acesso ainda', texto: 'Toque em Incluir pessoa.' } }));
+    aoAbrir: (l, b) => janelaAcesso({ ctx, membro: l, perfis: servem, regioes, origem: b, depois: recarregar }),
+    vazio: { titulo: 'Nenhum acesso ainda', texto: ctx.pode.equipe ? 'Toque em Incluir pessoa.' : 'Quem coordena a equipe inclui o primeiro.' } }));
 }
 
+/* ---------- pedidos de acesso ---------- */
+function secaoPedidos({ ctx, pedidos, perfis, regioes, depois }) {
+  const ul = html('<ul class="linhas-simples pedidos-acesso"></ul>');
+  for (const p of pedidos.linhas) {
+    const nome = p.nome || SEM_NOME;
+    const li = html(`<li data-pedido="${esc(p.pedido)}"><span class="quem-l"><b>${esc(nome)}</b><span>${esc(`Perfil pedido: ${p.perfil}. Pediu em ${fDataHoraFrase(p.pedido_em)}.${p.ja_estava ? ' Já estava na rede.' : ''}`)}</span></span></li>`);
+    if (p.pode_decidir) {
+      const acoes = html('<div class="acoes"></div>');
+      acoes.append(botaoAcao('Aprovar', '', (b) => janelaAprovar({ ctx, pedido: p, nome, perfis, regioes, origem: b, depois })),
+        botaoAcao('Recusar', '', () => {
+          li.classList.add('saindo');
+          gravarComAviso(`Pedido de ${nome} recusado.`, () => dados.equipe_pedido_recusar(ctx.acesso, p.pedido), { depois, voltar: () => li.classList.remove('saindo') });
+        }, 'bt sec'));
+      acoes.querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', `${b.textContent} o pedido de ${nome}`));
+      li.append(acoes);
+    }
+    ul.append(li);
+  }
+  const s = secao(plural(pedidos.total, 'pedido de acesso', 'pedidos de acesso'), AJUDAS.pedidosDeAcesso, ul);
+  s.classList.add('cartao');
+  return s;
+}
+
+function janelaAprovar({ ctx, pedido: p, nome, perfis, regioes, origem, depois }) {
+  // sem o e-mail à vista, o banco usa o do pedido; o campo só troca ou completa
+  const dica = p.email ? 'A pessoa entra na Multiplica com este e-mail.' : p.tem_email ? 'O pedido já tem e-mail. Preencha só para trocar.' : 'O pedido veio sem e-mail. Digite o da pessoa.';
+  const form = html(`<form class="secao form-equipe" novalidate>
+    <div class="campo"><label for="pa-email">E-mail</label><p class="dica" id="pa-email-d">${semQuebra(dica)}</p><input id="pa-email" type="email" inputmode="email" autocomplete="off" aria-describedby="pa-email-d" value="${esc(p.email || '')}"></div>
+    <div class="campo"><label for="pa-perfil">Perfil</label><select id="pa-perfil">${opcoesPerfil(perfis, p.perfil_id)}</select></div>
+    ${campoRegiao('pa-regiao', regioes)}<p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Aprovar o acesso</button></form>`);
+  const j = abrirJanela({ titulo: `Aprovar o acesso de ${nome}`, conteudo: form, origem });
+  const erro = form.querySelector('[role="alert"]'), ok = form.querySelector('[type="submit"]'), campo = form.querySelector('#pa-email');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    erro.textContent = '';
+    const email = campo.value.trim();
+    if (email ? !EMAIL.test(email) : !p.tem_email) { erro.textContent = 'Digite um e-mail válido.'; return campo.focus(); }
+    ok.disabled = true;
+    try {
+      const r = await dados.equipe_pedido_aprovar(ctx.acesso, p.pedido, { ...(email && email !== p.email ? { email } : {}), perfil: form.querySelector('#pa-perfil').value, regiao: form.querySelector('#pa-regiao')?.value || null });
+      j.fechar();
+      mostrarSenhaInicial({ titulo: 'Acesso aprovado', email: email || nome, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, gerar: senhaPeloEmail(ctx, email), aoFechar: depois });
+    } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
+  });
+}
+// a resposta com a senha se perdeu: acha o acesso pelo e-mail e gera outra
+const senhaPeloEmail = (ctx, email) => async () => {
+  const m = (await dados.equipe_listar(ctx.acesso)).find((x) => email && x.email === email.toLowerCase());
+  if (!m) throw new Error('O acesso está na lista de Equipe. Abra a pessoa e toque em Gerar senha nova.');
+  return dados.equipe_senha_nova(ctx.acesso, m.id);
+};
+
 /* ---------- perfis ---------- */
-const podeFazer = (p) => PERMISSOES.filter(([k]) => p[k]).map(([, n]) => n);
 export async function telaPerfis(alvo, ctx, params) {
   const perfis = await dados.perfil_listar(ctx.acesso);
   const recarregar = recarregador(telaPerfis, alvo, ctx);
-  const telas = ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA;
-  const abre = (p) => telas.filter(([k]) => (p.destinos || []).includes(k)).map(([, n]) => n).join(', ');
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Perfis', ajuda: AJUDAS.perfis, medida: ['perfil', 'perfis'], busca: 'Buscar pelo nome', classe: 'perfis',
     linhas: perfis.map((p) => ({ ...p, origem: p.fixo ? 'fixo' : 'criado' })),
     toques: [{ campo: 'origem', valor: 'fixo', nome: 'Fixos' }, { campo: 'origem', valor: 'criado', nome: 'Criados pela equipe' }],
-    botoes: [botaoAcao('Criar perfil', 'criar-perfil', (b) => janelaPerfil({ ctx, origem: b, depois: recarregar }))],
-    baixar: baixadorLocal({ ctx, nome: 'perfis', titulo: 'Perfis', colunas: [{ campo: 'nome', nome: 'Perfil' }, { nome: 'Tipo', valor: (p) => TIPO_PERFIL[p.tipo] || p.tipo }, { nome: 'Telas que abre', valor: abre }, { nome: 'O que pode fazer', valor: (p) => podeFazer(p).join('. ') }] }),
+    botoes: ctx.pode.equipe ? [botaoAcao('Criar perfil', 'criar-perfil', (b) => janelaPerfil({ ctx, origem: b, depois: recarregar }))] : [],
+    baixar: baixadorLocal({ nome: 'perfis', titulo: 'Perfis', colunas: COLUNAS_PERFIL, ler: () => dados.planilha(ctx.acesso, 'perfis') }),
     cartao: (p) => {
       const pode = podeFazer(p);
       const c = html(`<article class="cartao perfil-cartao"><div class="cab"><b>${esc(p.nome)}</b><span class="apoio">${esc(TIPO_PERFIL[p.tipo] || p.tipo)}${p.fixo ? '. Perfil fixo' : ''}</span></div>
-        <p>Abre: ${esc(abre(p) || 'nenhuma tela')}.</p><p class="apoio">${pode.length ? semQuebra(pode.join('. ')) + '.' : 'Sem permissão a mais: só olha os números.'}</p></article>`);
-      if (!p.fixo) { const a = html('<div class="acoes"></div>'); a.append(botaoAcao('Mudar perfil', '', (b) => janelaPerfil({ ctx, perfil: p, origem: b, depois: recarregar }), 'bt sec')); c.append(a); }
+        <p>Abre: ${esc(abreDe(p) || 'nenhuma tela')}.</p><p class="apoio">${pode.length ? semQuebra(pode.join('. ')) + '.' : 'Sem permissão a mais: só olha os números.'}</p></article>`);
+      if (!p.fixo && ctx.pode.equipe && ctx.pode.cabe(p)) { const a = html('<div class="acoes"></div>'); a.append(botaoAcao('Mudar perfil', '', (b) => janelaPerfil({ ctx, perfil: p, origem: b, depois: recarregar }), 'bt sec')); c.append(a); }
       return c;
     },
-    vazio: { titulo: 'Nenhum perfil ainda', texto: 'Toque em Criar perfil.' } }));
+    vazio: { titulo: 'Nenhum perfil ainda', texto: ctx.pode.equipe ? 'Toque em Criar perfil.' : 'Quem coordena a equipe cria o primeiro.' } }));
 }
 
 /* ---------- campos comuns ---------- */
@@ -82,6 +143,8 @@ const opcoesPerfil = (perfis, atual = '') => perfis.map((p) => `<option value="$
 // regioes nulo: a lista não carregou
 const SEM_REGIOES = '<p class="apoio" data-sem-regioes>As regiões não carregaram. O campo Região volta quando você abrir esta tela de novo.</p>';
 const opcoesRegiao = (regioes, atual = '') => `<option value="">Todas as regiões</option>${regioes.map((r) => `<option value="${esc(r.id)}" ${r.id === atual ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}`;
+
+const campoRegiao = (id, regioes) => (!regioes ? SEM_REGIOES : !regioes.length ? '' : `<div class="campo"><label for="${id}">Região <span class="opc">(opcional)</span></label><select id="${id}">${opcoesRegiao(regioes)}</select></div>`);
 
 // pessoa da rede escolhida na lista com busca (pessoas_listar)
 function campoPessoa(ctx, form) {
@@ -97,15 +160,15 @@ function campoPessoa(ctx, form) {
 }
 
 /* ---------- incluir pessoa ---------- */
-export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, incluir = null, titulo = 'Incluir pessoa' }) {
+export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, incluir = null, gerar = null, titulo = 'Incluir pessoa' }) {
   const org = !ctx || ctx.tipo === 'organizacao';
   const form = html(`<form class="secao form-equipe" novalidate>
     <div class="campo"><label for="eq-nome">Nome completo</label><input id="eq-nome" autocomplete="off" maxlength="80"></div>
     <div class="campo"><label for="eq-email">E-mail</label><p class="dica" id="eq-email-d">A pessoa entra na Multiplica com este <span class="nw">e-mail</span>.</p><input id="eq-email" type="email" inputmode="email" autocomplete="off" aria-describedby="eq-email-d"></div>
     <div class="campo"><label for="eq-perfil">Perfil</label><select id="eq-perfil">${opcoesPerfil(perfis.filter((p) => p.tipo !== 'lideranca' || !org))}</select></div>
-    ${org ? '' : !regioes ? SEM_REGIOES : !regioes.length ? '' : `<div class="campo"><label for="eq-regiao">Região <span class="opc">(opcional)</span></label><select id="eq-regiao">${opcoesRegiao(regioes)}</select></div>`}
+    ${org ? '' : campoRegiao('eq-regiao', regioes)}
     </form>`);
-  const lerPessoa = ctx && !org ? campoPessoa(ctx, form) : () => null;
+  const lerPessoa = ctx && !org && ctx.pode.verDados ? campoPessoa(ctx, form) : () => null;
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Incluir</button>');
   form.append(erro, ok);
@@ -115,13 +178,13 @@ export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, inclu
     erro.textContent = '';
     const nome = form.querySelector('#eq-nome').value.trim(), email = form.querySelector('#eq-email').value.trim();
     if (nome.split(/\s+/).length < 2) { erro.textContent = 'Digite o nome completo.'; return form.querySelector('#eq-nome').focus(); }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erro.textContent = 'Digite um e-mail válido.'; return form.querySelector('#eq-email').focus(); }
+    if (!EMAIL.test(email)) { erro.textContent = 'Digite um e-mail válido.'; return form.querySelector('#eq-email').focus(); }
     ok.disabled = true;
     try {
       const perfil = form.querySelector('#eq-perfil').value;
       const r = incluir ? await incluir({ nome, email, perfil }) : await dados.equipe_incluir(ctx.acesso, nome, email, perfil, form.querySelector('#eq-regiao')?.value || null, lerPessoa());
       j.fechar();
-      mostrarSenhaInicial({ titulo: 'Acesso incluído', email, senha: r.senha_inicial, conta_nova: r.conta_nova, aoFechar: depois });
+      mostrarSenhaInicial({ titulo: 'Acesso incluído', email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, gerar: gerar ? () => gerar(email.toLowerCase()) : senhaPeloEmail(ctx, email), aoFechar: depois });
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
   form.querySelector('#eq-nome').focus();
@@ -131,15 +194,19 @@ export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, inclu
 /* ---------- um acesso ---------- */
 function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
   const org = ctx.tipo === 'organizacao';
+  // perfis já vem com o teto: acesso de perfil acima do meu abre só para ler
+  const muda = ctx.pode.equipe && perfis.some((p) => p.id === m.perfil_id);
+  const quem = m.nome || m.email || SEM_NOME;
   const corpo = html(`<div class="secao">
-    <dl class="ficha-dados">${linhaNomeCompleto(m)}<div><dt>E-mail</dt><dd>${esc(m.email || '')}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil || '')}</dd></div>
+    <dl class="ficha-dados">${linhaNomeCompleto(m)}${m.email ? `<div><dt>E-mail</dt><dd>${esc(m.email)}</dd></div>` : ''}<div><dt>Perfil</dt><dd>${esc(m.perfil || '')}</dd></div>
       ${m.pessoa ? `<div><dt>Pessoa da rede</dt><dd>${esc(m.pessoa)}</dd></div>` : ''}<div><dt>Desde</dt><dd>${esc(fData(m.criado_em))}</dd></div>
       <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Desativado'}</dd></div></dl>
-    <form class="form-acesso" novalidate><div class="campo"><label for="ac-perfil">Perfil</label><select id="ac-perfil">${opcoesPerfil(perfis, m.perfil_id)}</select></div>
+    ${muda ? `<form class="form-acesso" novalidate><div class="campo"><label for="ac-perfil">Perfil</label><select id="ac-perfil">${opcoesPerfil(perfis, m.perfil_id)}</select></div>
       ${org ? '' : regioes ? `<div class="campo"><label for="ac-regiao">Região</label><select id="ac-regiao">${opcoesRegiao(regioes, m.regiao_id || '')}</select></div>` : SEM_REGIOES}
       <p class="retorno erro" role="alert"></p><button type="submit" class="bt">Gravar o acesso</button></form>
-    <div class="acoes"><button type="button" class="bt sec" data-senha>Gerar senha nova</button><button type="button" class="bt sec" data-ativo>${m.ativo ? 'Desativar' : 'Reativar'}</button></div></div>`);
-  const j = abrirJanela({ titulo: m.nome || m.email, conteudo: corpo, origem });
+    <div class="acoes"><button type="button" class="bt sec" data-senha>Gerar senha nova</button><button type="button" class="bt sec" data-ativo>${m.ativo ? 'Desativar' : 'Reativar'}</button></div>` : `<p class="apoio" data-so-ler>${ctx.pode.equipe ? 'Este acesso tem um perfil acima do seu. Só quem tem Acesso total muda.' : 'O seu perfil abre a Equipe só para ler.'}</p>`}</div>`);
+  const j = abrirJanela({ titulo: quem, conteudo: corpo, origem });
+  if (!muda) return;
   const erro = corpo.querySelector('[role="alert"]');
   corpo.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -150,14 +217,14 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
     if (regiao) p.regiao = regiao.value || null;
     try { await dados.equipe_mudar(ctx.acesso, m.id, p); j.fechar(); avisar('Acesso gravado.'); depois(); } catch (ex) { erro.textContent = ex.message; }
   });
-  corpo.querySelector('[data-senha]').addEventListener('click', (e) => confirmarSenhaNova({ nome: m.nome || m.email, email: m.email, origem: e.currentTarget, gerar: () => dados.equipe_senha_nova(ctx.acesso, m.id) }));
+  corpo.querySelector('[data-senha]').addEventListener('click', (e) => confirmarSenhaNova({ nome: quem, email: m.email || quem, origem: e.currentTarget, gerar: () => dados.equipe_senha_nova(ctx.acesso, m.id) }));
   corpo.querySelector('[data-ativo]').addEventListener('click', async () => {
     if (!m.ativo) {
       try { await dados.equipe_mudar(ctx.acesso, m.id, { ativo: true }); j.fechar(); avisar('Acesso reativado.'); depois(); } catch (ex) { erro.textContent = ex.message; }
       return;
     }
     j.fechar();
-    gravarComAviso(`Acesso de ${m.nome || m.email} desativado.`, () => dados.equipe_mudar(ctx.acesso, m.id, { ativo: false }), { depois });
+    gravarComAviso(`Acesso de ${quem} desativado.`, () => dados.equipe_mudar(ctx.acesso, m.id, { ativo: false }), { depois });
   });
 }
 
@@ -166,30 +233,34 @@ export function confirmarSenhaNova({ nome, email, origem, gerar }) {
   const corpo = html(`<div class="secao"><p>A senha atual de <b>${esc(nome)}</b> deixa de valer. A senha nova aparece 1 vez, para você repassar.</p><p class="retorno erro" role="alert"></p>
     <div class="acoes"><button type="button" class="bt">Gerar senha nova</button></div></div>`);
   const j = abrirJanela({ titulo: 'Gerar senha nova', conteudo: corpo, estreita: true, origem });
-  corpo.querySelector('.bt').addEventListener('click', async (e) => {
-    e.currentTarget.disabled = true;
+  const ok = corpo.querySelector('.bt');
+  ok.addEventListener('click', async () => {
+    ok.disabled = true;
     try {
       const r = await gerar();
       j.fechar();
-      mostrarSenhaInicial({ titulo: 'Senha nova', email, senha: r.senha_inicial, conta_nova: true });
-    } catch (ex) { e.currentTarget.disabled = false; corpo.querySelector('[role="alert"]').textContent = ex.message; }
+      mostrarSenhaInicial({ titulo: 'Senha nova', email, senha: r.senha_inicial, conta_nova: true, repetida: r.repetida, gerar });
+    } catch (ex) { ok.disabled = false; corpo.querySelector('[role="alert"]').textContent = ex.message; }
   });
 }
 
 /* ---------- criar e mudar perfil ---------- */
 function janelaPerfil({ ctx, perfil = null, origem, depois }) {
-  const destinos = ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA;
+  const { cabe } = ctx.pode;
+  // só o que este acesso pode dar
+  const destinos = (ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA).filter(([k]) => cabe({ destinos: [k] }));
   const tem = (k) => (perfil ? !!perfil[k] : false);
   const form = html('<form class="secao form-perfil" novalidate></form>');
   const campoNome = html(`<div class="campo"><label for="pf-nome">Nome do perfil</label><input id="pf-nome" maxlength="60" autocomplete="off" value="${esc(perfil?.nome || '')}" placeholder="Financeiro"></div>`);
   const telas = html(`<fieldset class="campo"><legend>Telas que o perfil abre</legend>
-    <p class="dica" id="pf-so-total">Com <span class="nw">(Acesso total)</span>: o banco só abre a tela para o perfil Acesso total. Neste perfil, a pessoa lê o motivo no lugar da tela.${ctx.tipo === 'organizacao' ? '' : ' Metas abre só para ler.'}</p>
-    <div class="caixas">${destinos.map(([k, n, soTotal]) => `<label class="caixa"><input type="checkbox" name="destino" value="${k}" ${perfil?.destinos?.includes(k) ? 'checked' : ''}${soTotal ? ' aria-describedby="pf-so-total"' : ''}><span>${esc(n)}${soTotal ? ' <span class="apoio nw">(Acesso total)</span>' : ''}</span></label>`).join('')}</div></fieldset>`);
+    ${ctx.pode.total ? '' : '<p class="dica">O perfil criado por você abre as mesmas telas que o seu, ou menos.</p>'}${ctx.tipo === 'organizacao' ? '' : '<p class="dica">Frente, papel das pessoas e regiões ficam só com o perfil Acesso total.</p>'}
+    <div class="caixas">${destinos.map(([k, n]) => `<label class="caixa"><input type="checkbox" name="destino" value="${k}" ${perfil?.destinos?.includes(k) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>`);
   const permissoes = html('<fieldset class="campo"><legend>O que o perfil pode fazer</legend><div class="caixas permissoes"></div></fieldset>');
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const caixa = permissoes.querySelector('.permissoes');
   for (const [k, nome, texto] of PERMISSOES) {
     if (ctx.tipo === 'organizacao' && ['so_propria_rede', 'preso_a_regiao'].includes(k)) continue;
+    if (!cabe({ [k]: true })) continue;
     const linha = html(`<div class="permissao"><label class="caixa"><input type="checkbox" name="${k}" ${tem(k) ? 'checked' : ''}><span>${semQuebra(nome)}</span></label></div>`);
     linha.append(Ajuda(nome, [texto]));
     caixa.append(linha);

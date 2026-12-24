@@ -1,24 +1,44 @@
 /* web/js/componentes/senha-inicial.js
    Mostra a senha inicial 1 vez, na janela de quem criou o acesso: a senha, "Copiar" e o aviso de repassar.
    A senha não fica em lista, histórico nem planilha: ao fechar a janela, ela some da tela.
-   Conta que já existia não ganha senha: a janela diz que a pessoa entra com a senha que já tem. */
+   Conta que já existia não ganha senha: a janela diz que a pessoa entra com a senha que já tem.
+   repetida: a gravação entrou e a resposta com a senha se perdeu. gerar() traz uma senha nova, no mesmo lugar. */
 import { esc, html } from '../util.js';
 import { abrirJanela } from './janela.js';
 import { ligarCopiar } from './copiar.js';
 
-export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, conta_nova = !!senha, origem = null, aoFechar = null }) {
-  const corpo = html(`<div class="secao senha-inicial"></div>`);
-  if (conta_nova && senha) {
+export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, conta_nova = !!senha, repetida = false, gerar = null, origem = null, aoFechar = null }) {
+  const corpo = html('<div class="secao senha-inicial"></div>');
+  const ok = html('<button type="button" class="bt sec">Concluir</button>');
+  const mostrar = (s) => {
     corpo.innerHTML = `<p>Senha inicial de <b>${esc(email)}</b>:</p>
-      <p class="senha-caixa"><code>${esc(senha)}</code></p>
+      <p class="senha-caixa"><code>${esc(s)}</code></p>
       <div class="acoes"><button type="button" class="bt" data-copiar>Copiar a senha</button></div>
       <p class="nota" role="note">Repasse a senha à pessoa por um canal seguro. Ela aparece só agora. No primeiro acesso, a pessoa troca a senha.</p>`;
-    ligarCopiar(corpo.querySelector('[data-copiar]'), senha, { feito: 'Senha copiada', senao: 'Copie a senha acima' });
-  } else {
+    ligarCopiar(corpo.querySelector('[data-copiar]'), s, { feito: 'Senha copiada', senao: 'Copie a senha acima' });
+    corpo.append(ok);
+  };
+  if (repetida) {
+    corpo.innerHTML = `<p>O acesso de <b>${esc(email)}</b> foi gravado, mas a conexão caiu antes de a senha chegar. Essa senha se perdeu.</p>
+      <p class="apoio">Gere uma senha nova para repassar. Se a pessoa já tinha login na Multiplica, ela entra com a senha que já tem: nesse caso, toque em Concluir.</p>
+      <p class="retorno erro" role="alert"></p><div class="acoes"><button type="button" class="bt" data-gerar>Gerar senha nova</button></div>`;
+    corpo.querySelector('[data-gerar]').addEventListener('click', async (e) => {
+      const b = e.currentTarget, erro = corpo.querySelector('[role="alert"]');
+      b.disabled = true;
+      erro.textContent = '';
+      try {
+        const r = await gerar();
+        if (r.senha_inicial) { mostrar(r.senha_inicial); return; }
+        erro.textContent = 'A conexão caiu de novo antes de a senha chegar. Gere outra.';
+      } catch (ex) { erro.textContent = ex.message; }
+      b.disabled = false;
+    });
+    corpo.append(ok);
+  } else if (conta_nova && senha) mostrar(senha);
+  else {
     corpo.innerHTML = `<p><b>${esc(email)}</b> já tem login na Multiplica.</p><p class="apoio">A pessoa entra com a senha que já tem. Não há senha nova para repassar.</p>`;
+    corpo.append(ok);
   }
-  const ok = html('<button type="button" class="bt sec">Concluir</button>');
-  corpo.append(ok);
   const j = abrirJanela({ titulo, conteudo: corpo, estreita: true, origem, aoFechar });
   ok.addEventListener('click', () => j.fechar());
   return j;

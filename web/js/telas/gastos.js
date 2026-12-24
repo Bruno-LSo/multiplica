@@ -14,7 +14,7 @@ import { CampoDinheiro } from '../campos/dinheiro.js';
 import { ligarCombo, buscarPessoa } from '../campos/combo.js';
 import { TIPOS_GASTO, FORMAS_PAGAMENTO } from '../referencias.js';
 import { baixadorLocal } from './baixar-lista.js';
-import { colunasDa } from './planilhas.js';
+import { planilhaDe } from './planilhas.js';
 import { AJUDAS } from './ajudas.js';
 import { recarregador } from './recarregar.js';
 
@@ -55,7 +55,7 @@ export async function telaGastos(alvo, ctx, params) {
   // por pessoa: o que cada pessoa tem a receber. Gasto sem pessoa não entra na contagem de pessoas
   const semPessoa = gastos.filter((g) => !g.pessoa_id);
   const porPessoa = Object.values(gastos.filter((g) => g.pessoa_id).reduce((a, g) => {
-    a[g.pessoa_id] ??= { id: g.pessoa_id, nome: g.pessoa, gastos: 0, valor_combinado: 0, pago: 0, a_pagar: 0 };
+    a[g.pessoa_id] ??= { id: g.pessoa_id, nome: g.nome, gastos: 0, valor_combinado: 0, pago: 0, a_pagar: 0 };
     const p = a[g.pessoa_id];
     p.gastos++;
     for (const k of ['valor_combinado', 'pago', 'a_pagar']) p[k] = centavos(p[k] + g[k]);
@@ -78,9 +78,10 @@ export async function telaGastos(alvo, ctx, params) {
     const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', antes,
       visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']],
         aoEscolher: (v) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : {}); ctx.mudarEndereco?.(n); desenhar(n); alvo.querySelector(`[data-ver="${v}"]`)?.focus(); } } : null,
-      botoes: [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] };
+      botoes: ctx.pode.editar ? [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] : [] };
     alvo.replaceChildren(pessoa ? Painel({ ...comum, ajuda: AJUDAS.gastosPessoa, medida: ['pessoa', 'pessoas'], fixos: { por: 'pessoa' }, linhas: porPessoa,
-      baixar: baixadorLocal({ ctx, nome: 'gastos-por-pessoa', titulo: 'Gastos por pessoa', colunas: PLANILHA_PESSOA }),
+      // a soma por pessoa só existe nesta tela: o banco não tem esta planilha
+      baixar: baixadorLocal({ nome: 'gastos-por-pessoa', titulo: 'Gastos por pessoa', colunas: PLANILHA_PESSOA }),
       colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true }, { campo: 'gastos', nome: 'Gastos', num: true },
         { campo: 'valor_combinado', nome: 'Combinado', num: true, formato: (l) => esc(fReais(l.valor_combinado)) },
         { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) }, { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) }],
@@ -88,8 +89,8 @@ export async function telaGastos(alvo, ctx, params) {
       vazio: { titulo: 'Nenhum gasto com pessoa', texto: 'Os gastos registrados não dizem quem recebe.' } })
       : Painel({ ...comum, ajuda: AJUDAS.gastos, medida: ['gasto', 'gastos'], linhas: gastos,
         toques: SITUACAO.map(([valor, n]) => ({ campo: 'situacao', valor, nome: n === 'Aprovado' ? 'Aprovados' : n })), escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: tiposEm(gastos) }],
-        baixar: baixadorLocal({ ctx, nome: 'gastos', titulo: 'Gastos', colunas: colunasDa('gastos'), qual: 'gastos' }),
-        colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' } }));
+        baixar: baixadorLocal({ nome: 'gastos', titulo: 'Gastos', colunas: planilhaDe('gastos').colunas, ler: () => dados.planilha(ctx.acesso, 'gastos') }),
+        colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: ctx.pode.editar ? 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' : 'Quem tem a permissão Mudar dados inclui o primeiro.' } }));
   }
   desenhar(params);
 }
@@ -102,12 +103,15 @@ function janelaIncluir({ ctx, origem, depois }) {
     <div class="campo"><label for="gs-tipo">Tipo de gasto</label><select id="gs-tipo"><option value="">Escolha o tipo</option>${opcoesTipo()}</select></div></form>`);
   const pessoa = html('<div class="campo"><label for="gs-pessoa">Quem recebe <span class="opc">(opcional)</span></label><p class="dica" id="gs-pessoa-d">Digite o nome e toque na pessoa da rede.</p><input id="gs-pessoa" aria-describedby="gs-pessoa-d"><p class="retorno" aria-live="polite"></p></div>');
   let escolhida = null;
-  form.append(pessoa);
-  ligarCombo({
-    input: pessoa.querySelector('input'),
-    buscar: buscarPessoa(ctx),
-    aoEscolher: (it) => { escolhida = it; pessoa.querySelector('.retorno').textContent = it ? `Recebe: ${it.texto}.` : ''; },
-  });
+  // sem ver nomes, o perfil não busca pessoa: o gasto entra sem dizer quem recebe
+  if (ctx.pode.verDados) {
+    form.append(pessoa);
+    ligarCombo({
+      input: pessoa.querySelector('input'),
+      buscar: buscarPessoa(ctx),
+      aoEscolher: (it) => { escolhida = it; pessoa.querySelector('.retorno').textContent = it ? `Recebe: ${it.texto}.` : ''; },
+    });
+  }
   const valor = CampoDinheiro({ rotulo: 'Valor combinado', zero: true, dica: 'Apoio político sem valor fica com 0,00.' });
   form.append(valor.el, html('<label class="caixa"><input type="checkbox" id="gs-spce"><span>Já lançado na prestação de contas (SPCE)</span></label>'));
   const erro = html('<p class="retorno erro" role="alert"></p>');
@@ -144,6 +148,7 @@ function janelaGasto({ ctx, gasto: g, origem, depois }) {
   const erro = corpo.querySelector('[role="alert"]');
   const acoes = corpo.querySelector('.acoes');
   const botao = (texto, classe, fazer) => { const b = html(`<button type="button" class="${classe}">${esc(texto)}</button>`); b.addEventListener('click', fazer); acoes.append(b); };
+  if (!ctx.pode.editar) return;
   if (g.a_pagar > 0) botao('Registrar pagamento', 'bt', (e) => janelaPagamento({ ctx, gasto: g, origem: e.currentTarget, depois: () => { j.fechar(); depois(); } }));
   if (!g.aprovado_em) {
     botao('Aprovar', 'bt sec', async () => {

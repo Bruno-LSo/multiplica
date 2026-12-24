@@ -1,37 +1,40 @@
 /* web/js/telas/gestao.js
    Gestão: 1 cartão por assunto que o perfil abre, com 1 número ou 1 situação e a medida. O cartão leva ao assunto; nele,
-   "Voltar para Gestão". Os cartões aparecem na hora, e cada número chega depois, até 4 chamadas ao mesmo tempo.
-   Assunto marcado no perfil que o banco só abre para Acesso total não vira cartão: a nota embaixo diz o motivo e o que fazer. */
+   "Voltar para Gestão". Os cartões aparecem na hora, e os números chegam juntos, em 1 chamada (gestao_resumo). O cartão que
+   o banco não trouxe sai: o perfil não abre o assunto.
+   Assunto marcado no perfil que só o Acesso total abre não vira cartão: a nota embaixo diz o motivo e o que fazer. */
 import dados from '../dados.js';
-import { fNum, fReais, fLista } from '../formato.js';
+import { fNum, fReais, fLista, plural } from '../formato.js';
 import { esc, html } from '../util.js';
 import { icone } from '../componentes/icones.js';
 import { TELAS } from '../rotas-app.js';
-import { organizacaoVisivel } from '../apresentacao.js';
-import { emLotes } from './rede-dados.js';
 import { planilhasDoPerfil } from './planilhas.js';
 
 const conta = (n, um, varios) => [fNum(n), n === 1 ? um : varios];
-const ativos = (l) => l.filter((x) => x.ativo !== false).length;
-const acessos = async (ctx) => conta(ativos(await dados.equipe_listar(ctx.acesso)), 'acesso ativo', 'acessos ativos');
-// chave da tela -> [número ou situação, medida]
+const contar = (um, varios) => (x) => conta(x.valor, um, varios);
+const acessos = (x) => { const [n, m] = conta(x.valor, 'acesso ativo', 'acessos ativos'); return [n, x.pedidos ? `${m}. ${plural(x.pedidos, 'pedido de acesso', 'pedidos de acesso')}` : m]; };
+// chave do cartão -> o que mostrar: [número ou situação, medida]
 const RESUMO = {
-  equipe: acessos,
-  acessos,
-  perfis: async (ctx) => conta((await dados.perfil_listar(ctx.acesso)).length, 'perfil', 'perfis'),
-  metas: async (ctx) => conta((await dados.meta_listar(ctx.acesso)).length, 'meta', 'metas'),
-  simular: async (ctx) => conta((await dados.cenario_listar(ctx.acesso)).length, 'cenário', 'cenários'),
-  aliados: async (ctx) => conta((await dados.aliado_listar(ctx.acesso)).length, 'aliado', 'aliados'),
-  gastos: async (ctx) => [fReais((await dados.gasto_listar(ctx.acesso)).totais.saldo), 'a pagar'],
-  planilhas: async (ctx) => conta(planilhasDoPerfil(ctx).length, 'planilha para baixar', 'planilhas para baixar'),
-  historico: async (ctx) => conta((await dados.historico_listar(ctx.acesso, {}, 1)).total, 'registro', 'registros'),
-  ajustes: async (ctx) => ((await dados.campanha_abrir(ctx.acesso)).situacao === 'ativa' ? ['Ativa', 'recebe cadastros'] : ['Suspensa', 'não recebe cadastros']),
-  frente: async (ctx) => { const o = organizacaoVisivel({ acesso: ctx }); return o ? ['Ligada', `a ${o}`] : ['Sem nome', 'de organização à vista']; },
-  marca: async (ctx) => ({ marca: ['A marca', 'aparece no convite'], responsavel: ['O responsável', 'aparece no convite'], nada: ['Nada', 'aparece no convite'] })[(await dados.organizacao_resumo(ctx.acesso)).exibicao] || ['A marca', 'aparece no convite'],
-  plataforma_admins: async () => conta(ativos(await dados.plataforma_acessos(null)), 'administrador', 'administradores'),
-  plataforma_acessos: async () => { const [r, { semRepetir }] = await Promise.all([dados.plataforma_resumo(), import('./plataforma.js')]); return conta(r.organizacoes.length + semRepetir(r).length, 'organização ou candidatura', 'organizações e candidaturas'); },
-  plataforma_historico: async () => conta((await dados.plataforma_historico({}, 1)).total, 'registro', 'registros'),
+  equipe: acessos, acessos,
+  perfis: contar('perfil', 'perfis'), metas: contar('meta', 'metas'), simular: contar('cenário', 'cenários'), aliados: contar('aliado', 'aliados'),
+  gastos: (x) => [fReais(x.valor), 'a pagar'],
+  planilhas: contar('planilha para baixar', 'planilhas para baixar'),
+  historico: contar('registro', 'registros'), plataforma_historico: contar('registro', 'registros'),
+  ajustes: (x) => (x.situacao === 'ativa' ? ['Ativa', 'recebe cadastros'] : ['Suspensa', 'não recebe cadastros']),
+  frente: (x) => { const nomes = x.lista.map((o) => o.nome).filter(Boolean); return x.ligada ? ['Ligada', nomes.length ? `a ${fLista(nomes)}` : 'a uma organização'] : ['Não ligada', 'a uma organização']; },
+  marca: (x) => [{ marca: 'A marca', responsavel: 'O responsável', nada: 'Nada' }[x.exibicao], 'aparece no convite'],
+  plataforma_admins: contar('administrador', 'administradores'),
+  plataforma_acessos: contar('organização ou candidatura', 'organizações e candidaturas'),
 };
+// a plataforma não tem gestao_resumo: 1 chamada por cartão
+async function daPlataforma() {
+  const [admins, r, h] = await Promise.all([dados.plataforma_acessos(null), dados.plataforma_resumo(), dados.plataforma_historico({}, 1)]);
+  return { plataforma_admins: { valor: admins.filter((a) => a.ativo).length }, plataforma_acessos: { valor: r.totais.organizacoes + r.totais.candidaturas }, plataforma_historico: { valor: h.total } };
+}
+async function daCandidatura(ctx) {
+  const r = await dados.gestao_resumo(ctx.acesso);
+  return { ...r, planilhas: { valor: planilhasDoPerfil(ctx, (p) => !p.cartao || p.cartao in r).length } };
+}
 
 export async function telaGestao(alvo, ctx) {
   const { gestao, negadas } = ctx.casca;
@@ -42,17 +45,19 @@ export async function telaGestao(alvo, ctx) {
   }
   alvo.replaceChildren(html('<h1>Gestão</h1>'), lista);
   if (negadas.length) {
-    alvo.append(html(`<section class="cartao nota-perfil" data-negadas><h2>Assuntos que o seu perfil ainda não abre</h2><p>O seu perfil tem ${esc(fLista(negadas.map((k) => TELAS[k].nome)))}. O banco só abre estes assuntos para o perfil Acesso total.</p><p class="apoio">O que fazer: peça a quem coordena a campanha para trocar o seu perfil por Acesso total.</p></section>`));
+    alvo.append(html(`<section class="cartao nota-perfil" data-negadas><h2>Assuntos que o seu perfil ainda não abre</h2><p>O seu perfil tem ${esc(fLista(negadas.map((k) => TELAS[k].nome)))}. Só o perfil Acesso total abre ${negadas.length === 1 ? 'este assunto' : 'estes assuntos'}.</p><p class="apoio">O que fazer: peça a quem coordena a campanha para trocar o seu perfil por Acesso total.</p></section>`));
   }
-  emLotes(gestao, async (k) => {
-    const r = lista.querySelector(`[data-cartao="${k}"] .resumo`);
-    try {
-      const [valor, medida] = await RESUMO[k](ctx);
-      r.innerHTML = `<span class="valor">${esc(valor)}</span> <span class="medida">${esc(medida)}</span>`;
-    } catch (e) {
-      if (e.codigo === 'sessao_invalida') return;
-      r.innerHTML = '<span class="medida">O número não carregou. Toque para abrir.</span>';
+  const resumos = [...lista.querySelectorAll('.resumo')];
+  (ctx.tipo === 'plataforma' ? daPlataforma() : daCandidatura(ctx)).then((r) => {
+    for (const el of resumos) {
+      const cartao = el.closest('.cartao'), k = cartao.dataset.cartao;
+      if (!r[k]) { cartao.remove(); continue; }
+      const [valor, medida] = RESUMO[k](r[k]);
+      el.innerHTML = `<span class="valor">${esc(valor)}</span> <span class="medida">${esc(medida)}</span>`;
+      el.removeAttribute('aria-busy');
     }
-    r.removeAttribute('aria-busy');
+  }).catch((e) => {
+    if (e.codigo === 'sessao_invalida') return;
+    for (const el of resumos) { el.innerHTML = '<span class="medida">O número não carregou. Toque para abrir.</span>'; el.removeAttribute('aria-busy'); }
   });
 }
