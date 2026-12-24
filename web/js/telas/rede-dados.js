@@ -36,6 +36,14 @@ export async function semNomes(ctx, linhas, buscou = false) {
   if (ctx.semNomes === undefined && linhas.length) ctx.semNomes = linhas.every((l) => !l.nome);
   return !!ctx.semNomes;
 }
+// pessoas_listar com texto. A versão 7 do banco recusa a busca desse perfil: vale como "não vê nomes", não como falha.
+export async function buscarPessoas(ctx, filtro, pagina = 1) {
+  try { return await dados.pessoas_listar(ctx.acesso, filtro, pagina); } catch (e) {
+    if (!filtro.texto || e.codigo !== 'sem_permissao') throw e;
+    ctx.semNomes = true;
+    return { total: 0, linhas: [] };
+  }
+}
 
 // a fila de pedidos: cada leitura entra no Histórico, então a contagem usa a última
 export const contarPedidos = (ctx) => uma(`pedidos:${ctx.acesso}`, () => dados.titular_listar(ctx.acesso).then((r) => r.total ?? r.linhas.length));

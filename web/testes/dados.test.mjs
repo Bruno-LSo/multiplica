@@ -141,11 +141,11 @@ test('gravação: falha de rede, de tempo ou do servidor gera 1 chamada', async 
     assert.equal(n, 1, nome);
   }
 });
-test('gravação: toda função que o banco declara stable é leitura, e nenhuma que grava está na lista', () => {
-  const volatilidade = (nome) => [...sql.matchAll(new RegExp(`create or replace function multiplica\\.${nome}\\([^)]*\\)[\\s\\S]{0,120}?language \\w+ (stable|volatile)`, 'gi'))].at(-1)?.[1];
-  // volatile no banco só por contar o limite de uso, renovar a sessão ou montar a conta: não gravam o que a pessoa mandou
-  const soLeem = ['listas_cadastro', 'municipios_buscar', 'conta_minha', 'cenario_calcular'];
-  for (const nome of Object.keys(PARAMS)) assert.equal(LEITURAS.has(nome), volatilidade(nome) === 'stable' || soLeem.includes(nome), nome);
+test('gravação: a função que grava ou anota no Histórico não está na lista de leitura, e toda outra está', () => {
+  // volatile não diz nada: desde a migração 30, a leitura com login também é volatile, para renovar a sessão. Vale o corpo.
+  const corpo = (nome) => [...sql.matchAll(new RegExp(`create (?:or replace )?function multiplica\\.${nome}\\([\\s\\S]*?\\$(\\w*)\\$([\\s\\S]*?)\\$\\1\\$`, 'gi'))].at(-1)?.[2];
+  const grava = /\b(insert into|delete from|update \w+( \w+)? set|auditar(_conta)?\(|senha_nova_gravar\()/i;
+  for (const nome of Object.keys(PARAMS)) { assert.ok(corpo(nome), nome); assert.equal(LEITURAS.has(nome), !grava.test(corpo(nome)), nome); }
   for (const nome of [...LEITURAS, ...REGISTRAM]) assert.ok(nome in PARAMS, nome);
 });
 const gasto = { p_acesso: 'a', p_dados: { tipo_gasto: 'outros', pessoa: null, valor_combinado: 10 } };
@@ -240,4 +240,17 @@ test('apresentação: quem vê o cadastro, pelos 4 casos', () => {
   assert.equal(textoQuemVe({ apresentacao: { contexto: 'frente', organizacao: null, candidatura: c } }),
     'Quem guarda e quem vê o seu cadastro: a candidatura de Renata Lobo e a coordenação da candidatura.');
   assert.equal(textoOrganizacao({ contexto: 'frente', organizacao: { nome: 'Marta Quintela' } }), 'Com o apoio de Marta Quintela');
+});
+test('busca por nome: a recusa do banco vale como "não vê nomes"; outra falha continua falha', async () => {
+  const { default: dados } = await import('../js/dados.js');
+  const { buscarPessoas, semNomes } = await import('../js/telas/rede-dados.js');
+  const original = dados.pessoas_listar;
+  try {
+    dados.pessoas_listar = async () => { throw new ErroDados('sem_permissao'); };
+    const ctx = { acesso: 'a' };
+    assert.equal(await semNomes(ctx, (await buscarPessoas(ctx, { texto: 'ana' })).linhas, true), true);
+    await assert.rejects(buscarPessoas({ acesso: 'a' }, { uf: 'SP' }), (e) => e.codigo === 'sem_permissao');
+    dados.pessoas_listar = async () => { throw new ErroDados('rede'); };
+    await assert.rejects(buscarPessoas({ acesso: 'a' }, { texto: 'ana' }), (e) => e.codigo === 'rede');
+  } finally { dados.pessoas_listar = original; }
 });

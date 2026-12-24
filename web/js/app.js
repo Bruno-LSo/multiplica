@@ -230,8 +230,8 @@ async function iniciar() {
     abrirBusca({
       origem, itens: itensDaBusca(casca, ctx, acoesDaConta(daConta)),
       buscarPessoas: vePessoas ? async (q) => {
-        const { semNomes } = await import('./telas/rede-dados.js');
-        const r = ctx.semNomes ? { linhas: [] } : await dados.pessoas_listar(ctx.acesso, { texto: q }, 1);
+        const { semNomes, buscarPessoas } = await import('./telas/rede-dados.js');
+        const r = ctx.semNomes ? { linhas: [] } : await buscarPessoas(ctx, { texto: q });
         if (await semNomes(ctx, r.linhas, true)) return { total: 0, linhas: [], aviso: 'O seu perfil não vê nomes, então não busca pessoas.' };
         return { total: r.total, linhas: r.linhas.slice(0, 8).map((p) => ({ id: p.id, nome: p.nome || 'Pessoa', detalhe: `${p.municipio} - ${p.uf}` })) };
       } : null,

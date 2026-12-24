@@ -21,7 +21,7 @@ import { recarregador } from './recarregar.js';
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
 // linha do gasto pronta para a lista: o que falta pagar e a situação
-const linhaGasto = (g) => ({ ...g, nome: g.pessoa || 'Sem pessoa', a_pagar: g.saldo, situacao: g.aprovado_em ? 'aprovado' : 'a_aprovar', tipo: g.tipo_gasto });
+const linhaGasto = (g) => ({ ...g, nome: g.pessoa || (g.pessoa_id ? 'Pessoa' : 'Sem pessoa'), a_pagar: g.saldo, situacao: g.aprovado_em ? 'aprovado' : 'a_aprovar', tipo: g.tipo_gasto });
 
 // gasto sem pessoa: "Sem pessoa" é texto simples e o gasto abre pelo tipo
 const COLUNAS = [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) => !!l.pessoa_id }, { campo: 'tipo_nome', nome: 'Tipo', abrir: (l) => !l.pessoa_id, formato: (l) => esc(l.tipo_nome || nomeDe(TIPOS_GASTO, l.tipo_gasto)) },

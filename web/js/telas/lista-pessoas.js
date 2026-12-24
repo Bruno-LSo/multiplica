@@ -10,7 +10,7 @@ import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
-import { semNomes } from './rede-dados.js';
+import { semNomes, buscarPessoas } from './rede-dados.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
 
 const POR_PAGINA = 50;
@@ -90,7 +90,7 @@ export const COLUNAS_PESSOAS = Object.values(COLUNAS);
 export function ListaPessoas({ ctx, fixo = {}, inicial = {}, aoAbrir = null, rede = null }) {
   let totalBase = null;
   const fonte = async (extra, pagina) => {
-    const r = await dados.pessoas_listar(ctx.acesso, { ...fixo, ...extra }, pagina);
+    const r = await buscarPessoas(ctx, { ...fixo, ...extra }, pagina);
     const sem_busca = await semNomes(ctx, r.linhas, !!extra.texto);
     if (sem_busca && extra.texto) { const { texto: _, ...resto } = extra; return fonte(resto, 1); }
     // "4 de 11": o total sem os filtros que a pessoa ligou. A Rede conta a base dela.
