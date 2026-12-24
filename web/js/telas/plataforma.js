@@ -60,7 +60,7 @@ function trocarComDesfazer({ el, texto, gravar, depois }) {
   gravarComAviso(texto, gravar, { depois, voltar: () => el.classList.remove('saindo') });
 }
 
-function linhaCandidatura(c, depois) {
+function linhaDaCandidatura(c, depois) {
   const li = html(`<li data-campanha="${esc(c.campanha_id)}"><span class="quem-l"><b>${esc(c.nome_urna)}</b><span>${esc(c.cargo || '')}. ${esc(SITUACOES[c.situacao] || c.situacao)}.</span></span></li>`);
   const ativa = c.situacao === 'ativa';
   const b = html(`<button type="button" class="bt sec">${ativa ? 'Suspender' : 'Ativar'}</button>`);
@@ -93,7 +93,7 @@ export async function telaOrganizacoes(alvo, ctx, params) {
     if (o.candidaturas.length) {
       card.append(numerosSomados(o.candidaturas, o.nome));
       const det = html('<details class="dias-link"><summary>Ver as candidaturas</summary><ul class="linhas-simples"></ul></details>');
-      for (const c of o.candidaturas) det.querySelector('ul').append(linhaCandidatura(c, recarregar));
+      for (const c of o.candidaturas) det.querySelector('ul').append(linhaDaCandidatura(c, recarregar));
       card.append(det);
     }
     const acoes = html(`<div class="acoes"><a class="bt sec" href="#/plataforma_acessos?alvo=${encodeURIComponent(o.organizacao_id)}">Ver acessos</a></div>`);
@@ -113,7 +113,7 @@ export async function telaOrganizacoes(alvo, ctx, params) {
   const partes = [painel];
   if (r.avulsas?.length) {
     const ul = html('<ul class="linhas-simples cartao"></ul>');
-    for (const c of r.avulsas) ul.append(linhaCandidatura(c, recarregar));
+    for (const c of r.avulsas) ul.append(linhaDaCandidatura(c, recarregar));
     partes.push(secao('Candidaturas sem organização', AJUDAS.avulsas, ul));
   }
   alvo.replaceChildren(...partes);
