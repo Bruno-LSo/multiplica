@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: Para citar este software, use estes metadados.
+title: "Multiplica: rede de apoio"
+abstract: Plataforma de rede de apoiadores para candidaturas eleitorais, com link próprio por apoiador.
+type: software
+authors:
+  - alias: Bruno-LSO
+keywords:
+  - rede de apoiadores
+  - campanha eleitoral
+  - aplicativo instalável
+  - Postgres
+  - Supabase
+  - Cloudflare Workers
+repository-code: https://github.com/Bruno-LSo/multiplica
+url: https://multiplica.bruno-ls.workers.dev
+version: 1.0.0
+date-released: 2026-12-24

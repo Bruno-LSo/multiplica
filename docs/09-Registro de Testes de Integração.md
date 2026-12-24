@@ -1,0 +1,143 @@
+# Registro de Testes de Integração
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 09. Registro de Testes de Integração | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+## Escopo
+
+| Camada | O que prova | Pasta |
+|---|---|---|
+| Banco | Migrações, regras, permissão, números e tempo | `banco/testes` |
+| Prova real | A web de verdade contra o banco de verdade, com todos os perfis | `integracao` |
+
+Nenhum teste deste documento chama a produção.
+
+## Ferramentas
+
+| Ferramenta | Versão | Uso |
+|---|---|---|
+| PGlite | 0.6.1 | Postgres dentro do Node |
+| PostgreSQL | 17 | Banco da prova real |
+| PostgREST | 17.2 | Porta do banco, como no Supabase |
+| Wrangler | 4.86.0 | Web com as rotas e os cabeçalhos da publicação |
+| Playwright com Google Chrome | a instalada na máquina | O roteiro pela tela |
+
+## Como rodar
+
+Banco:
+
+```
+cd banco/testes
+npm install
+node rodar.mjs
+```
+
+Prova real, na raiz do repositório:
+
+```
+node integracao/rodar.mjs --rodadas 2 --tempo
+```
+
+Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse tempo de propósito. O que instalar está em `integracao/LEIA-ME.md`.
+
+## Casos de teste: banco
+
+| ID | Prova | O que prova | Requisitos | Casos |
+|---|---|---|---|---:|
+| CT-20 | t1 | Ida, volta e nova ida das migrações | R-02 | 6 |
+| CT-21 | t2 | Formato de nome, celular, e-mail, CPF, CEP, redes e slug | RF-002 | 116 |
+| CT-22 | t3 | Unicidade por candidatura e funções públicas | RF-001, RF-002, RF-005 | 32 |
+| CT-23 | t4 | Permissão | RNF-002, RNF-009 | 77 |
+| CT-24 | t5 | Frente sem partido em nenhuma saída | RF-045 | 146 |
+| CT-25 | t6 | Números iguais à lista e à consulta direta | RF-016, RNF-010 | 93 |
+| CT-26 | t7 | Rede em 6 níveis e troca de quem indicou | RF-019, RF-023 | 26 |
+| CT-27 | t8 | Tempo, planos e filtros | RNF-016 | 9 |
+| CT-28 | t9 | Celular repetido e pedido do titular | RF-005, RF-006, RF-024 | 56 |
+| CT-29 | t10 | Países e partidos | RF-002 | 20 |
+| CT-30 | t11 | Login, sessão, espera e senha inicial | RF-009 a RF-011 | 68 |
+| CT-31 | t12 | Permissão com o login próprio, organização e plataforma | RF-012, RF-041, RF-046 a RF-049 | 87 |
+| CT-32 | t13 | Ida e volta da versão 3 sobre o estado da produção | R-02 | 18 |
+| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 215 |
+| CT-34 | t15 | Permissão das funções de gestão | RF-032 a RF-038 | 82 |
+| CT-35 | t16 | Ida e volta da versão 4 sobre o estado da produção | R-02 | 21 |
+| CT-36 | t17 | Nome que aparece | RF-013 | 90 |
+| CT-37 | t18 | Organização que aparece ou não, e dados da candidatura | RF-007, RF-043, RF-044 | 165 |
+| CT-38 | t19 | Ida e volta da versão 5 sobre o estado da produção | R-02 | 29 |
+| CT-39 | t20 | Tempo antes e depois da versão 5 | RNF-016 | 11 |
+| CT-40 | t21 | Sessão em leitura e regra das 12 horas | RNF-004 | 68 |
+| CT-41 | t22 | O mesmo filtro em 4 saídas, com o mesmo total | RF-018, RF-021 | 150 |
+| CT-42 | t23 | Dado pessoal: toda função liberada, com 6 perfis sem a permissão | RNF-007 | 387 |
+| CT-43 | t24 | Perfis criados, teto, planilhas e convites | RF-026, RF-031, RF-036 | 115 |
+| CT-44 | t25 | Da produção para a versão 7, migração por migração | R-02 | 106 |
+| CT-45 | t26 | Tempo antes e depois da versão 7 | RNF-016 | 26 |
+| CT-46 | t27 | Chave da gravação | RF-054 | 39 |
+| CT-47 | t28 | Origem, espera, destinos, convite sem aviso e exclusão no Histórico | RF-005, RF-011, RNF-005, RNF-006 | 107 |
+| CT-48 | t29 | Contrato das telas e contagens | RF-028, RF-036 | 97 |
+| CT-49 | t30 | Planilha em páginas igual à inteira | RF-036 | 19 |
+| CT-50 | t31 | Pedido de acesso pelo link de equipe | RF-030 | 35 |
+| CT-51 | t32 | Volta e nova ida de cada migração da versão 8 | R-02 | 43 |
+| | **Total** | | | **2.559** |
+
+Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
+
+## Casos de teste: prova real
+
+| ID | Passos do roteiro | O que prova | Requisitos |
+|---|---|---|---|
+| CT-60 | 1 a 4 | Plataforma, organizações, Partidos e preparo das candidaturas | RF-042, RF-046 |
+| CT-61 | 5 e 6 | Convite público e Liderança | RF-001 a RF-003, RF-017 |
+| CT-62 | 7 e 8 | Acesso total e perfis criados, em todas as telas | RF-014 a RF-039 |
+| CT-63 | 7b | Do link de equipe até a pessoa entrar com a senha inicial | RF-030 |
+| CT-64 | 9 | Pedido do titular, do link até o atendimento | RF-006, RF-024 |
+| CT-65 | 10 | A rede cai depois da gravação: 2 envios, 1 registro | RF-054 |
+| CT-66 | 11 e 11b | Perfil sem dado pessoal e perfil que só consulta | RNF-007, RF-031 |
+| CT-67 | 12 | Organização e candidatura aberta por ela | RF-040, RF-041 |
+| CT-68 | 13 a 14 | Sessão, espera na entrada e sessão aberta por mais de 15 minutos | RF-011, RNF-004 |
+| CT-69 | 15 a 17 | Varredura das telas, mudança de dia e capturas | RNF-010 |
+| CT-70 | sonda | Cada função com cada perfil, na própria candidatura e em outra | RNF-002, RNF-009 |
+| CT-71 | tempo | Telas e planilha com 3.000 e 30.000 pessoas | RNF-016 |
+
+Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
+
+## Resultado da última execução
+
+| Prova | Data | Código | Resultado | Fonte |
+|---|---|---|---|---|
+| Banco, 32 provas | 24/12/2026 | `banco-b2`, `da66f92` | 2.559 de 2.559 | Relatório da frente do banco |
+| Banco, repetição de 12 das 32 provas | 24/12/2026 | `banco-b2` | 1.118 de 1.118 | Conferência da coordenação |
+| API local | 24/12/2026 | migração 50 | 10 de 10 | Relatório da frente do banco |
+| Roteiro, 1ª rodada | 24/12/2026 | `web-contrato-8`, migração 50 | 597 de 597 | Relatório da frente da web |
+| Roteiro, 2ª rodada | 24/12/2026 | `web-contrato-8`, migração 50 | 597 de 597 | Relatório da frente da web |
+| Tempo | 24/12/2026 | `web-contrato-8`, migração 50 | 55 de 55 | Relatório da frente da web |
+| Sonda | 24/12/2026 | `web-contrato-8`, migração 50 | 1.769 chamadas, 0 vazamento | Relatório da frente da web |
+
+Observações da execução:
+
+1. A bateria inteira do banco não foi repetida para este documento. As pastas `banco/migracoes` e `banco/testes` são as mesmas de `da728b0`.
+2. O roteiro passou na 3ª tentativa. Nas 2 primeiras, o servidor local de teste prendeu 1 pedido por mais de 12 segundos.
+3. O último commit do PR 20 só acrescenta testes. As baterias inteiras não foram repetidas depois dele.
+4. Na 1ª rodada, a t28 falhou em 1 caso. O erro estava na prova. Corrigida, ela passou em 107 de 107.
+5. A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias.
+
+## Execuções anteriores
+
+| Data | Versão do banco | Provas | Casos |
+|---|---|---:|---:|
+| 24/12/2026 | 7, migração 41 | 26 | 2.196 |
+| 23/12/2026 | 6, migração 30 | 21 | 1.435 |
+| 07/12/2026 | 5, migração 29 | 20 | 1.368 |
+| 06/12/2026 | 4, migração 25 | 16 | 1.065 |
+| 06/12/2026 | 3, migração 19 | 13 | 697 |
+
+## Ainda sem teste de integração
+
+- Origem inventada na produção (`cf-connecting-ip`). Depende das migrações 31 a 50.
+- Extensão `safeupdate` do Supabase, que o Postgres local não tem.
+- Serviço real de CEP. Os testes usam uma resposta simulada.

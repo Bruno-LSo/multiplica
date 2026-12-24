@@ -1,0 +1,134 @@
+# Registro de Testes de Sistema
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 10. Registro de Testes de Sistema | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+## Escopo
+
+Os testes de sistema usam a tela como a pessoa usa: tocam, digitam, voltam e conferem o que aparece. Eles cobrem as telas, as larguras, os números, o aplicativo instalável, a publicação, o contraste e o tempo.
+
+## Ferramentas
+
+| Ferramenta | Uso |
+|---|---|
+| Python 3.12 com Playwright | Controla o Google Chrome |
+| `web/testes/paralelo.py` | Divide a bateria em partes, num Chrome só |
+| `wrangler dev` | Servidor local com as rotas e a política de conteúdo |
+| PWABuilder | Relatório do aplicativo |
+
+## Como rodar
+
+Na raiz do repositório:
+
+```
+py -3.12 web/testes/paralelo.py navegador
+py -3.12 web/testes/paralelo.py larguras
+py -3.12 web/testes/paralelo.py numeros
+py -3.12 -I web/ferramentas/contraste.py web/css/tokens.css
+py -3.12 web/testes/peso.py
+py -3.12 web/testes/tempo.py
+py -3.12 web/testes/fluidez.py
+```
+
+Publicação e aplicativo, com o pacote montado:
+
+```
+node publicacao/montar.mjs
+py -3.12 publicacao/testes/aplicativo.py
+node publicacao/testes/conferir_rotas.mjs http://127.0.0.1:8787
+py -3.12 web/testes/paralelo.py navegador --servidor 127.0.0.1:8787 --partes 4
+```
+
+As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o WhatsApp são simulados.
+
+## Critérios de aceitação
+
+1. Nenhum caso com falha e nenhum erro no console da página.
+2. Nenhuma rolagem lateral, sobreposição, palavra quebrada ou texto cortado.
+3. Alvo de toque com 44 px.
+4. Texto com contraste mínimo de 4,5:1.
+5. Número da tela igual à conta feita por outro caminho.
+6. Nenhuma violação da política de conteúdo.
+
+## Casos de teste
+
+| ID | Bateria | O que prova | Requisitos |
+|---|---|---|---|
+| CT-80 | `navegador.py`, grupos do convite | Cadastro, erros, celular repetido, Meus dados, convite de equipe | RF-001 a RF-008, RF-030 |
+| CT-81 | `navegador.py`, grupos da entrada | Login, troca da senha inicial, espera e escolha do acesso | RF-009 a RF-013 |
+| CT-82 | `navegador.py`, grupos de Hoje e da Rede | Meta, ações, filtros, árvore, mapa, regiões e ficha | RF-014 a RF-024 |
+| CT-83 | `navegador.py`, grupos de Convites e Gestão | Cada ação de cada assunto, com gravação e recusa | RF-025 a RF-039 |
+| CT-84 | `navegador.py`, grupos de organização e plataforma | Candidaturas, Marca, acessos e histórico | RF-040 a RF-049 |
+| CT-85 | `navegador.py`, `teste_acessibilidade` | Teclado, foco, rótulo e alvo de toque | RNF-013 |
+| CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
+| CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
+| CT-88 | `larguras.py` | 7 larguras, 2 temas | RNF-012 |
+| CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
+| CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
+| CT-91 | `conferir_rotas.mjs` | Rotas e cabeçalhos no servidor | RF-001, RF-008 |
+| CT-92 | `contraste.py` | Texto e borda sobre o pior fundo | RNF-013 |
+| CT-93 | `tempo.py` e `peso.py` | Tempo até a tela pronta, chamadas e tamanho | RNF-016 |
+| CT-94 | PWABuilder, no endereço publicado | Manifesto, ícones e service worker | RNF-014 |
+
+As larguras são 280, 320, 390, 768, 1366, 1920 e 2560 px.
+
+## Resultado da última execução
+
+| Bateria | Data | Código | Resultado |
+|---|---|---|---|
+| Navegador, dados de exemplo | 24/12/2026 | `web-contrato-8` | 1.264 casos, 0 falha |
+| Navegador com a CSP ligada | 24/12/2026 | `web-contrato-8` | 1.262 casos, 0 falha, 0 violação |
+| Larguras | 24/12/2026 | `web-contrato-8` | 2.016 telas, 0 problema |
+| Números por 2 caminhos | 24/12/2026 | `web-contrato-8` | 510 conferências, 0 diferença |
+| Aplicativo instalável | 24/12/2026 | `web-contrato-8` | 67 casos, 0 falha |
+| Rotas e cabeçalhos | 24/12/2026 | `web-contrato-8` | 44 de 44 |
+| Contraste | 24/12/2026 | `eab747c`, medido para este documento | 504 pares, 0 abaixo do mínimo |
+| Dependências da publicação (`npm audit`) | 24/12/2026 | `web-contrato-8` | 0 vulnerabilidade |
+| PWABuilder | 24/12/2026 | versão no ar naquele dia | 0 erro, 0 aviso, 3 itens opcionais |
+
+Fonte das linhas sem outra indicação: relatório da frente da web. As baterias de navegador não foram repetidas para este documento. O último commit do ramo só acrescenta testes, e as baterias inteiras não rodaram de novo depois dele.
+
+### Tempo até a tela ficar pronta
+
+Modo exemplo, com rede e CPU reduzidas, mediana de 3 rodadas, em 24/12/2026. "Antes" é a `main` em `da728b0`.
+
+| Tela | Antes (ms) | Chamadas antes | Depois (ms) | Chamadas depois |
+|---|---:|---:|---:|---:|
+| Convite público | não medido | não medido | 2.241 | 2 |
+| Entrar | 1.639 | 0 | 1.595 | 0 |
+| Hoje, ao abrir o app | 2.444 | 3 | 2.326 | 3 |
+| Rede: Lista | 1.698 | 2 | 1.714 | 3 |
+| Rede: Quem trouxe quem | 944 | 3 | 695 | 2 |
+| Rede: Mapa | 1.134 | 1 | 984 | 1 |
+| Convites | 787 | 1 | 755 | 1 |
+| Gestão | 1.316 | 8 | 995 | 1 |
+| Equipe | 758 | 3 | 796 | 4 |
+| Planilhas | 346 | 5 | 289 | 1 |
+| Frente | 148 | 0 | 269 | 1 |
+
+Lista, Equipe e Frente ganharam 1 chamada cada. Elas trazem os rótulos do banco, os pedidos de acesso e a ligação com a organização.
+
+### Tamanho da primeira carga, compactada
+
+| Página | HTML | CSS | JavaScript | Fonte | Outro | Total em bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Convite | 519 | 8.399 | 47.658 | 69.488 | 0 | 126.064 |
+| Entrar | 676 | 9.065 | 37.026 | 69.488 | 341 | 116.596 |
+| App, até Hoje | 769 | 19.301 | 61.317 | 69.488 | 341 | 151.216 |
+
+## Fora da cobertura atual
+
+| Item | Situação |
+|---|---|
+| Android e iPhone reais | Não iniciado |
+| Safari e Firefox | Não iniciado |
+| Leitor de tela | Não iniciado |
+| Tempo da produção, com pessoas usando ao mesmo tempo | Não iniciado |
+| Pacotes das lojas | Não iniciado |

@@ -1,0 +1,98 @@
+# Registro de Contribuição
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 11. Registro de Contribuição | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+## Visão Geral
+
+Este registro usa as datas reais do `git log` e do registro da operação. As horas são de Brasília. Todo o trabalho é de Bruno-LSO.
+
+O ramo `web-contrato-8` tem 220 commits em 24/12/2026: 199 de trabalho e 21 de junção. Das junções, 19 são de PR integrado.
+
+| Dia | Commits |
+|---|---:|
+| 19/11/2026 | 2 |
+| 20/11/2026 | 7 |
+| 21/11/2026 | 1 |
+| 22/11/2026 | 1 |
+| 06/12/2026 | 45 |
+| 07/12/2026 | 28 |
+| 23/12/2026 | 43 |
+| 24/12/2026 | 93 |
+| **Total** | **220** |
+
+## Etapa 1: proposta e protótipo (19/11 a 22/11/2026)
+
+| Tarefa | Responsável | Data | Situação |
+|---|---|---|---|
+| Proposta e protótipo navegável, versões 1 e 2 | Bruno-LSO | 19/11/2026 | Concluído |
+| Versões 3 a 7: perfis, link de convite, marca Multiplica, visual limpo e cadastro normalizado | Bruno-LSO | 20/11/2026 | Concluído |
+| Versão 8: fluxo por perfil | Bruno-LSO | 21/11/2026 | Concluído |
+| Versão 9: mapa, regiões e cenários em toda largura | Bruno-LSO | 22/11/2026 | Concluído |
+
+## Etapa 2: banco, login e primeira publicação (06/12 e 07/12/2026)
+
+| PR | Entrega | Responsável | Integrado em | Situação |
+|---|---|---|---|---|
+| 1 | Banco: schema, cargas e provas | Bruno-LSO | 06/12/2026, 12h54 | Concluído |
+| 2 | Base da web: convite, entrada e início | Bruno-LSO | 06/12/2026, 12h54 | Concluído |
+| 3 | Login próprio, organização que vê tudo e plataforma | Bruno-LSO | 06/12/2026, 16h40 | Concluído |
+| 4 | Web ligada ao banco e telas da candidatura | Bruno-LSO | 06/12/2026, 17h12 | Concluído |
+| 5 | Banco: metas, ajustes, cenários, gastos e planilhas | Bruno-LSO | 06/12/2026, 21h58 | Concluído |
+| 6 | Telas da organização, da plataforma e de gestão | Bruno-LSO | 07/12/2026, 02h38 | Concluído |
+| 7 | Banco: nome que aparece e organização que escolhe aparecer | Bruno-LSO | 07/12/2026, 03h09 | Concluído |
+| 8 | Publicação na Cloudflare, com convite por endereço curto | Bruno-LSO | 07/12/2026, 03h48 | Concluído |
+| 9 | Web: nome que aparece, exibição e Mudar dados | Bruno-LSO | 07/12/2026, 05h28 | Concluído |
+
+O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço ficou no ar durante a pausa.
+
+## Etapa 3: visual novo e aplicativo (23/12 e 24/12/2026)
+
+| PR | Entrega | Responsável | Integrado em | Situação |
+|---|---|---|---|---|
+| 10 | Visual de vidro, 4 destinos, busca e tela Hoje | Bruno-LSO | 23/12/2026, 15h06 | Concluído e no ar |
+| 11 | Rede com 1 cabeçalho e 3 visões | Bruno-LSO | 23/12/2026, 17h03 | Concluído e no ar |
+| 13 | Convite em 1 tela, Convites, Gestão e páginas de erro | Bruno-LSO | 23/12/2026, 19h37 | Concluído e no ar |
+| 14 | Aplicativo instalável e ícone novo | Bruno-LSO | 23/12/2026, 22h37 | Concluído e no ar |
+| 15 | Registro do service worker onde o PWABuilder procura | Bruno-LSO | 24/12/2026, 00h17 | Concluído e no ar |
+
+## Etapa 4: números, segurança e prova real (24/12/2026)
+
+| PR | Entrega | Responsável | Integrado em | Situação |
+|---|---|---|---|---|
+| 12 | Banco versão 6: leitura com login depois de 1 minuto de sessão | Bruno-LSO | 24/12/2026, 00h53 | Concluído e aplicado |
+| 16 | Banco versão 7: filtro único, dado pessoal e perfis | Bruno-LSO | 24/12/2026, 03h44 | Integrado. Aguarda aplicação |
+| 17 | Web: números, limpeza, segurança e tempo | Bruno-LSO | 24/12/2026, 06h57 | Concluído e no ar |
+| 18 | Prova real local, com todos os perfis | Bruno-LSO | 24/12/2026, 11h57 | Concluído e no ar |
+| 19 | Banco versão 8: gravação única, origem, planilha em páginas e pedido de acesso | Bruno-LSO | 24/12/2026, 13h41 | Integrado. Aguarda aplicação |
+| 20 | Web no contrato da versão 8 | Bruno-LSO | aberto em 24/12/2026, 19h01 | Aprovado. Aguarda o banco |
+
+## Etapa 5: documentação (24/12/2026)
+
+| Tarefa | Responsável | Data | Situação |
+|---|---|---|---|
+| Documentos 01 a 13, README e `citation.cff` | Bruno-LSO | 24/12/2026 | Em conferência |
+
+## Próximas etapas
+
+| Tarefa | Depende de | Situação |
+|---|---|---|
+| Aplicar as migrações 31 a 50 | Ok do dono do produto | Não iniciado |
+| Integrar e publicar o PR 20 e a documentação | Migrações aplicadas | Não iniciado |
+| Corrigir os defeitos 4 a 7 do documento 07 | Nova frente do banco e da web | Não iniciado |
+| Página de homologação | Decisão do dono do produto | Não iniciado |
+| Teste em aparelhos reais | Aparelhos | Não iniciado |
+
+## Comunicação e Colaboração
+
+1. Cada frente trabalha em 1 ramo e entrega 1 PR.
+2. O PR traz o que mudou, as provas e o que falta.
+3. A coordenação confere, decide e integra.
+4. Cada decisão fica registrada com autor e data. A especificação cita essa origem.
