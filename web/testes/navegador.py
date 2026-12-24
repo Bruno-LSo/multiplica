@@ -3883,6 +3883,54 @@ def teste_numeros_e_rotulos(b):
     ctx.close()
 
 
+def teste_perfil_sem_nomes(b):
+    """perfil sem a permissão de ver dados pessoais: nem a busca nem o link dizem quem é a pessoa"""
+    ctx, pg, _ = pagina_espiada(b)
+    gestao = json.loads((RAIZ / "exemplo" / "gestao.json").read_text(encoding="utf-8"))
+    next(p for p in gestao["perfis"] if p["id"] == "pf-renata-fin")["destinos"] = ["inicio", "pessoas", "mapa", "gastos"]
+    ctx.route(apoio.BASE + "exemplo/gestao.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(gestao)))
+    entrar(pg, "Financeiro")
+    pg.locator(".conteudo .numero").first.click()
+    total_da_janela(pg)
+    d = pg.locator("dialog[open]")
+    caso("Sem ver nomes: a lista de um número não tem busca por nome", not d.locator("input[type=search]").first.is_visible())
+    d.locator("tbody .linha-abrir").first.click()
+    d.locator(".ficha-dados").wait_for()
+    caso("Sem ver nomes: a ficha não mostra o link de quem convidou", "Entrou pelo link" not in d.inner_text() and "Entrada" in d.inner_text())
+    while d.count():
+        pg.keyboard.press("Escape")
+    ir(pg, "rede?visao=lista")
+    pg.wait_for_function("document.querySelector('.conteudo tbody tr') && document.querySelector('.rede-busca').hidden")
+    caso("Sem ver nomes: a Rede não tem busca por nome", not pg.locator(".rede-busca").is_visible())
+    ir(pg, "rede?visao=lista&busca=Paula")
+    pg.wait_for_function("!location.hash.includes('busca') && document.querySelector('.conteudo tbody tr')")
+    caso("Sem ver nomes: o endereço com um nome perde o filtro", contagem(pg)[0] == 161, str(contagem(pg)))
+    chamadas(pg)
+    pg.keyboard.press("Control+k")
+    d.locator("#busca-tudo").fill("Paula")
+    pg.wait_for_function("document.querySelector('dialog[open] .retorno').textContent.includes('não vê nomes')")
+    caso("Sem ver nomes: a busca diz o motivo e não pergunta ao banco", "pessoas_listar" not in chamadas(pg))
+    # app recém-aberto, sem nenhuma lista lida: nome que existe e nome que não existe dão a mesma resposta
+    respostas = []
+    for nome in ("Paula", "Zuleica Xavante"):
+        ir(pg, "hoje")
+        pg.reload()
+        pg.wait_for_selector(".conteudo .numero")
+        pg.keyboard.press("Control+k")
+        d.locator("#busca-tudo").fill(nome)
+        pg.wait_for_function("(() => { const t = document.querySelector('dialog[open] .retorno').textContent; return t && !t.startsWith('Buscando'); })()")
+        respostas.append(d.inner_text())
+        pg.keyboard.press("Escape")
+    caso("Sem ver nomes: a busca responde igual para quem está e para quem não está na rede", respostas[0] == respostas[1] and "não vê nomes" in respostas[0], str(respostas))
+    totais = []
+    for nome in ("Paula", "Zuleica"):
+        pg.goto(apoio.BASE + "app/app.html?r=" + nome[:2] + "#/rede?visao=lista&busca=" + nome)
+        pg.wait_for_function("!location.hash.includes('busca') && document.querySelector('.conteudo tbody tr')")
+        totais.append(contagem(pg)[0])
+    caso("Sem ver nomes: abrir o app já com um nome no endereço não diz quem está na rede", totais == [161, 161], str(totais))
+    ctx.close()
+
+
 def teste_acoes_cenarios(b):
     ctx, pg, _ = pagina_espiada(b)
     entrar(pg, "Acesso total")
@@ -4162,7 +4210,7 @@ if __name__ == "__main__":
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
-                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
+                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

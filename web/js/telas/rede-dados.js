@@ -29,6 +29,14 @@ export const contar = (ctx, filtro) => uma(nomeDaConta(ctx, filtro), () => dados
 // a Lista já trouxe o total: não pede de novo
 export const guardarConta = (ctx, filtro, total) => guardado.set(nomeDaConta(ctx, filtro), Promise.resolve(total));
 
+// Perfil sem "ver dados pessoais" recebe as pessoas sem nome. Para ele não há busca por nome: achar 0 ou 1 diria se a
+// pessoa está na rede. Quando a busca não acha ninguém, a lista sem filtro diz qual é o caso, 1 vez só.
+export async function semNomes(ctx, linhas, buscou = false) {
+  if (ctx.semNomes === undefined && !linhas.length && buscou) linhas = (await dados.pessoas_listar(ctx.acesso, {}, 1)).linhas;
+  if (ctx.semNomes === undefined && linhas.length) ctx.semNomes = linhas.every((l) => !l.nome);
+  return !!ctx.semNomes;
+}
+
 // a fila de pedidos: cada leitura entra no Histórico, então a contagem usa a última
 export const contarPedidos = (ctx) => uma(`pedidos:${ctx.acesso}`, () => dados.titular_listar(ctx.acesso).then((r) => r.total ?? r.linhas.length));
 export const guardarPedidos = (ctx, n) => guardado.set(`pedidos:${ctx.acesso}`, Promise.resolve(n));

@@ -121,6 +121,8 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   };
 
   function desenharResumo(r) {
+    // o perfil não vê nomes: buscar por nome diria se a pessoa está na lista
+    if (topo && r.sem_busca) { caixaFiltros.firstElementChild.hidden = true; delete st.extra.texto; }
     const n = r.total;
     const total = ativos().length
       ? `<span class="total" data-total="${n}">${fNum(n)}</span><span>de ${fNum(r.total_sem_filtro)} ${nomeMedida(r.total_sem_filtro)}</span>`

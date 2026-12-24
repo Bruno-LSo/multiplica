@@ -52,6 +52,7 @@ export function abrirBusca({ itens, buscarPessoas = null, aoAbrirPessoa = null, 
     retorno.textContent = pessoas?.erro ? `Não foi possível buscar pessoas. ${pessoas.erro}`
       : erroCidades && q.length >= 2 ? `Não foi possível buscar cidades. ${erroCidades}`
       : espera ? espera
+        : pessoas?.aviso && !visiveis.length ? pessoas.aviso
         : visiveis.length ? ''
           : buscarPessoas ? 'Nada encontrado. Confira a escrita, ou digite só o primeiro nome, o celular ou uma cidade com pessoas na rede.' : 'Nada encontrado. Digite o nome de uma tela ou de uma ação.';
   }

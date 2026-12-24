@@ -16,7 +16,7 @@ import { escolherNaLista } from '../componentes/escolha-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { rotulo } from './filtros.js';
 import { TOQUES, GRUPOS, lerEstado, escreverEstado, comFiltro, temFiltro, motivo, naoAceitos, nomeDoCampo, indicadorDoMapa } from './rede-estado.js';
-import { contar, guardarConta, contarPedidos, guardarPedidos, esquecer, cidadesDaRede, regioesDaRede, minhaPessoa } from './rede-dados.js';
+import { contar, guardarConta, contarPedidos, guardarPedidos, esquecer, semNomes, cidadesDaRede, regioesDaRede, minhaPessoa } from './rede-dados.js';
 
 const VISOES = {
   lista: async () => (await import('./pessoas.js')).visaoLista,
@@ -111,6 +111,12 @@ export async function telaRede(alvo, ctx, params) {
     if (antes) $('[data-mais]').focus();
   }
 
+  // quem não vê nomes também não busca por nome: o total de 0 ou 1 diria se a pessoa está na rede
+  function tirarBusca() {
+    $('.rede-busca').hidden = true;
+    if (st.filtro.texto) mudar(comFiltro(st, 'texto', ''), { trocarPasso: true });
+  }
+
   /* ---------- contagem ---------- */
   let vezConta = 0;
   const conta = $('.contagem');
@@ -155,6 +161,7 @@ export async function telaRede(alvo, ctx, params) {
       if (espera) espera.ok(n); else atualizarConta(Promise.resolve(n));
       espera = null;
     },
+    semNomes: tirarBusca,
     semTotal: (e) => { espera?.nao(e); espera = null; },
   };
   // a Lista e a fila trazem o próprio total: a contagem espera por elas, sem outra chamada
@@ -295,6 +302,8 @@ export async function telaRede(alvo, ctx, params) {
 
   async function abrir(p) {
     st = lerEstado(p, visoes);
+    // endereço com um nome: antes de contar, confere se o perfil pode buscar
+    if (st.filtro.texto && veLista && await semNomes(ctx, [], true).catch(() => false)) st = comFiltro(st, 'texto', '');
     if (document.activeElement === campoBusca) campoBusca.value = st.filtro.texto || '';
     ctx.mudarEndereco(p.has('visao') || temFiltro(st) ? escreverEstado(st) : p);
     desenharTopo();

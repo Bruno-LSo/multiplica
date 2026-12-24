@@ -66,7 +66,8 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       item('Segmento', esc(p.segmento)), item('Endereço', esc(end)),
       item('Título de eleitor', p.titulo ? esc(`${p.titulo.numero}, zona ${p.titulo.zona}, seção ${p.titulo.secao}`) : ''),
       item('Entrada', `${esc(fDataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),
-      item('Entrou pelo link', p.entrou_pelo_link ? esc(p.entrou_pelo_link) : ''),
+      // o endereço costuma sair do nome de quem convidou: sem ver nomes, a ficha não mostra
+      item('Entrou pelo link', p.nome && p.entrou_pelo_link ? esc(p.entrou_pelo_link) : ''),
       item('Rede desta pessoa', numero(p.rede, 'rede')),
       item('Convidadas por ela', numero(p.diretas, 'diretas')),
     ].join('')}</dl>`);

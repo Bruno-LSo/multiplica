@@ -28,7 +28,7 @@ export async function visaoLista(area, st, tela) {
   const lideres = Liderancas({ ctx, verRede: tela.verRede, lista: () => lista, aoOrdenar: (texto) => { nota.textContent = texto; } });
   lista = ListaPessoas({ ctx, inicial: st.filtro, rede: {
     colunas: ligado ? lideres.colunas : COLUNAS_PESSOAS,
-    aoCarregar: (r, filtro) => { lideres.esquecer(); nota.hidden = !ligado || !r.linhas.length; if (ligado) nota.textContent = lideres.ordem(r); tela.chegou(r.total, filtro); },
+    aoCarregar: (r, filtro) => { if (r.sem_busca) tela.semNomes(); lideres.esquecer(); nota.hidden = !ligado || !r.linhas.length; if (ligado) nota.textContent = lideres.ordem(r); tela.chegou(r.total, filtro); },
     aoFalhar: tela.semTotal, aoLimpar: tela.limpar, aoMudar: tela.mudou,
     aoDesenhar: (linhas) => { if (ligado) lideres.carregar(linhas); },
   }, aoAbrir: (l, b) => abrirFicha({ ctx, id: l.id, origem: b, aoMudar: () => lista.mudou() }) });

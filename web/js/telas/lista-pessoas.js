@@ -10,6 +10,7 @@ import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { semNomes } from './rede-dados.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
 
 const POR_PAGINA = 50;
@@ -90,11 +91,13 @@ export function ListaPessoas({ ctx, fixo = {}, inicial = {}, aoAbrir = null, red
   let totalBase = null;
   const fonte = async (extra, pagina) => {
     const r = await dados.pessoas_listar(ctx.acesso, { ...fixo, ...extra }, pagina);
+    const sem_busca = await semNomes(ctx, r.linhas, !!extra.texto);
+    if (sem_busca && extra.texto) { const { texto: _, ...resto } = extra; return fonte(resto, 1); }
     // "4 de 11": o total sem os filtros que a pessoa ligou. A Rede conta a base dela.
     const temExtra = Object.keys(extra).some((k) => !(k in fixo));
     if (!rede && temExtra && totalBase == null) totalBase = (await dados.pessoas_listar(ctx.acesso, fixo, 1)).total;
     if (!temExtra) totalBase = r.total;
-    return { total: r.total, total_sem_filtro: totalBase, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || POR_PAGINA))), linhas: r.linhas };
+    return { sem_busca, total: r.total, total_sem_filtro: totalBase, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || POR_PAGINA))), linhas: r.linhas };
   };
   let lista;
   // depois de gravar, a base também pode ter mudado
