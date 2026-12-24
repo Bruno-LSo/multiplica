@@ -10,13 +10,12 @@ import { $, esc, html, semMovimento } from './util.js';
 import { icone } from './componentes/icones.js';
 import { Navegacao } from './componentes/navegacao.js';
 import { Estado } from './componentes/estado.js';
-import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
+import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { voltarFechaJanela } from './componentes/instalar.js';
-
-const CHAVE_ORIGEM = 'multiplica.origem';
+import { CHAVE_ACESSO, CHAVE_ORIGEM } from './config.js';
 
 // cada tela carrega o próprio arquivo na primeira vez; formato: o esqueleto enquanto chega
 const modulo = (arquivo, nome) => async () => (await import(`./telas/${arquivo}.js`))[nome];

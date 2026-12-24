@@ -5,7 +5,7 @@
    Sem detalhe (a plataforma vê o detalhe só onde também é membro), a frase diz só a ação. */
 import dados from '../dados.js';
 import { fNum, fReais, diaDe, fDataHoraFrase } from '../formato.js';
-import { esc, html } from '../util.js';
+import { esc, html, nomeDe } from '../util.js';
 import { Painel } from '../componentes/cabecalho.js';
 import { LIMITE_HISTORICO, gravarArquivo } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
@@ -119,7 +119,7 @@ const PERIODOS = [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 d
 const desdeDe = (dias) => diaDe(Date.now() - (Number(dias) - 1) * 86400000);
 
 // a planilha traz a frase da tela e as partes dela, para filtrar no Excel
-const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => (TIPOS.find(([k]) => k === l.alvo_tipo) || [, l.alvo_tipo || ''])[1] }];
+const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(TIPOS, l.alvo_tipo || '') }];
 
 // o Histórico da candidatura, da organização e da plataforma. buscar(filtro, pagina) chama historico_listar ou
 // plataforma_historico. ler(filtro, total) traz as linhas da planilha, até o limite. extras: filtros a mais.

@@ -5,12 +5,12 @@
    O total da lista é o total do banco para o mesmo filtro: o número do cartão e a lista somam igual. */
 import dados from '../dados.js';
 import { fDataHora, plural } from '../formato.js';
-import { esc, html, iniciais } from '../util.js';
+import { esc, html, iniciais, nomeDe } from '../util.js';
 import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
-import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, textoDe, rotulo } from './filtros.js';
+import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
 
 const POR_PAGINA = 50;
 
@@ -58,7 +58,7 @@ function acoesDo(ctx, recarregar) {
     if (!v) return;
     const ids = linhas.map((l) => l.id);
     limpar();
-    gravarComAviso(`Papel ${textoDe(PAPEIS, v.papel)} para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'mudar_papel', v), { depois: recarregar });
+    gravarComAviso(`Papel ${nomeDe(PAPEIS, v.papel)} para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'mudar_papel', v), { depois: recarregar });
   } };
   const planilha = { rotulo: 'Baixar planilha', executar: async (linhas, limpar) => {
     try {
@@ -77,8 +77,8 @@ export const avatar = (id, nome) => `<span class="avatar c${([...String(id)].red
 export const COLUNAS = {
   nome: { campo: 'nome', nome: 'Nome', principal: true, formato: (l) => `<span class="com-avatar">${avatar(l.id, l.nome)}<span>${esc(l.nome || 'Pessoa')}</span></span>` },
   cidade: { campo: 'municipio', nome: 'Cidade', formato: (l) => `${esc(l.municipio)} - ${esc(l.uf)}` },
-  celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(textoDe(SITUACOES, l.situacao))}</span>` },
-  papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(textoDe(PAPEIS, l.papel)) },
+  celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(nomeDe(SITUACOES, l.situacao))}</span>` },
+  papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(nomeDe(PAPEIS, l.papel)) },
   entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora(l.entrada_em)) },
   indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe' },
 };

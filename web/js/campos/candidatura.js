@@ -7,9 +7,9 @@
    ler(): { valor } pronto para p_dados, ou { erro, focar }. */
 import dados from '../dados.js';
 import { esc, html } from '../util.js';
-import { CARGOS, PARTIDOS } from '../referencias.js';
+import { CARGOS, buscarPartido } from '../referencias.js';
 import { paraBusca } from '../regras.js';
-import { ligarCombo } from './combo.js';
+import { ligarCombo, buscarCidade } from './combo.js';
 
 // o banco manda o nome do cargo; o exemplo guarda às vezes no feminino ("Deputada Estadual")
 const raiz = (t) => paraBusca(t || '').split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
@@ -37,11 +37,11 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
 
   let sigla = inicial.partido_sigla || null;
   if (partido === 'editar') {
-    ligarCombo({ input: $(`#${id}-partido`), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
+    ligarCombo({ input: $(`#${id}-partido`), minimo: 1, buscar: buscarPartido,
       aoEscolher: (it) => { sigla = it?.valor || null; $(`#${id}-partido`).closest('.campo').querySelector('.retorno').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   }
   let cidade = inicial.municipio || null, cidadeTocada = false;
-  ligarCombo({ input: $(`#${id}-cidade`), buscar: async (q) => (await dados.municipios_buscar(q, $(`#${id}-uf`).value || null)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf })),
+  ligarCombo({ input: $(`#${id}-cidade`), buscar: buscarCidade(() => $(`#${id}-uf`).value || null),
     aoEscolher: (it) => { cidade = it?.valor || null; cidadeTocada = true; $('[data-cidade] .retorno').textContent = it ? `Cidade: ${it.texto}.` : ''; } });
   $(`#${id}-cidade`).addEventListener('input', () => { cidade = null; cidadeTocada = true; });
   const abrangencia = () => (CARGOS.find(([k]) => k === $(`#${id}-cargo`).value) || [])[2];

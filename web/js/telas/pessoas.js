@@ -13,7 +13,7 @@ import { Liderancas } from './liderancas.js';
 import { abrirFicha } from './ficha.js';
 import { nomeCompletoDiferente } from '../exibicao.js';
 
-function secao(titulo, ...filhos) {
+function area(titulo, ...filhos) {
   const s = html(`<section class="secao" aria-label="${esc(titulo)}"></section>`);
   s.append(...filhos);
   return s;
@@ -32,7 +32,7 @@ export async function visaoLista(area, st, tela) {
     aoFalhar: tela.semTotal, aoLimpar: tela.limpar, aoMudar: tela.mudou,
     aoDesenhar: (linhas) => { if (ligado) lideres.carregar(linhas); },
   }, aoAbrir: (l, b) => abrirFicha({ ctx, id: l.id, origem: b, aoMudar: () => lista.mudou() }) });
-  const s = secao('Lista de pessoas', nota, lista);
+  const s = area('Lista de pessoas', nota, lista);
   // sem Gestão na barra, as outras planilhas da pessoa ficam aqui
   if (ctx.casca.soltas.includes('planilhas')) s.append(html('<p class="apoio">Números e links de convite em planilha: <a class="bt link" href="#/planilhas">Planilhas</a></p>'));
   area.replaceChildren(s);
@@ -46,7 +46,7 @@ export async function visaoPedidos(area, st, tela) {
   const linhas = r.linhas || [];
   tela.chegou(r.total ?? linhas.length, null);
   if (!linhas.length) {
-    area.replaceChildren(secao('Pedidos de exclusão', Estado.vazio({ titulo: 'Nenhum pedido aberto', texto: 'Quando um titular pedir a exclusão pelo link pessoal, o pedido aparece aqui com o prazo.' })));
+    area.replaceChildren(area('Pedidos de exclusão', Estado.vazio({ titulo: 'Nenhum pedido aberto', texto: 'Quando um titular pedir a exclusão pelo link pessoal, o pedido aparece aqui com o prazo.' })));
     return;
   }
   const ul = html('<ul class="fazer"></ul>');
@@ -57,7 +57,7 @@ export async function visaoPedidos(area, st, tela) {
     li.querySelector('button').addEventListener('click', (e) => confirmarAtender(ctx, p, e.currentTarget, () => tela.mudou()));
     ul.append(li);
   }
-  area.replaceChildren(secao('Pedidos de exclusão', html('<p class="apoio">Do prazo mais curto ao mais longo.</p>'), ul));
+  area.replaceChildren(area('Pedidos de exclusão', html('<p class="apoio">Do prazo mais curto ao mais longo.</p>'), ul));
 }
 
 function confirmarAtender(ctx, p, origem, depois) {

@@ -6,6 +6,9 @@ export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 const MAPA_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => MAPA_ESC[c]);
 
+// o nome de uma chave numa lista [[chave, nome]]; chave fora da lista aparece como veio
+export const nomeDe = (lista, chave) => lista.find(([k]) => k === chave)?.[1] || chave;
+
 export const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Cria elemento a partir de HTML. Use só com texto já passado por esc().

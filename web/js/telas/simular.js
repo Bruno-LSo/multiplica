@@ -6,7 +6,7 @@
    Comparar: 2 cenários lado a lado na tela larga e um embaixo do outro na estreita. */
 import dados from '../dados.js';
 import { fNum, fDecimal, fIndice, fPercentual, mascaraInteiro, lerInteiro, lerDecimal } from '../formato.js';
-import { esc, html } from '../util.js';
+import { esc, html, nomeDe } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Estado } from '../componentes/estado.js';
@@ -16,11 +16,11 @@ import { gravarComAviso } from '../componentes/gravar.js';
 import { digitos } from '../regras.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
+import { recarregador } from './recarregar.js';
 
 export const TIPOS = [['quociente', 'Quociente eleitoral'], ['aliancas', 'Alianças'], ['dobradinha', 'Dobradinha'], ['meta', 'Meta de votos']];
 export const FORCAS = [['forte', 'Forte'], ['media', 'Média'], ['fraca', 'Fraca']];
 export const RELACOES = [['mesmo_partido', 'Mesmo partido'], ['federacao', 'Federação'], ['outro_partido', 'Outro partido'], ['sem_partido', 'Sem partido']];
-export const nomeDe = (lista, k) => (lista.find(([x]) => x === k) || [])[1] || k;
 const vazio = (v) => v === null || v === undefined || Number.isNaN(v);
 const n = (v) => (vazio(v) ? '-' : fNum(v));
 const pct = (v) => (vazio(v) ? '-' : fPercentual(v));
@@ -109,7 +109,7 @@ function cartaoResultado(c, r) {
 const LIMITE = 2;
 export async function telaSimular(alvo, ctx, params) {
   const cenarios = await dados.cenario_listar(ctx.acesso);
-  const recarregar = () => telaSimular(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaSimular, alvo, ctx);
   // comparar: os 2 primeiros já chegam escolhidos; marcar outro tira o mais antigo da comparação
   let marcados = cenarios.slice(0, LIMITE).map((c) => c.id);
   const lado = html('<div class="lado-a-lado" aria-live="polite"></div>');

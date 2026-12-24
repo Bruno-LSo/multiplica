@@ -3,41 +3,42 @@
    O número de cada meta abre a lista com o mesmo total. Só o Acesso total inclui, muda e tira; outro perfil só lê. */
 import dados from '../dados.js';
 import { fNum, fPercentual, fData, mascaraInteiro, lerInteiro, plural } from '../formato.js';
-import { esc, html } from '../util.js';
+import { esc, html, nomeDe } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
-import { ligarCombo } from '../campos/combo.js';
+import { ligarCombo, buscarPessoa, buscarCidade } from '../campos/combo.js';
 import { parteDaMeta } from '../regras.js';
 import { encherFaixa } from '../efeitos.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
+import { recarregador } from './recarregar.js';
 
 const ALVOS = [['campanha', 'A candidatura inteira'], ['regiao', 'Uma região'], ['municipio', 'Uma cidade'], ['pessoa', 'A rede de uma pessoa']];
 const DE = [['campanha', 'Candidatura'], ['regiao', 'Região'], ['municipio', 'Cidade'], ['pessoa', 'Rede de uma pessoa']];
-const nomeDe = (m) => (m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede');
+const nomeDaMeta = (m) => (m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede');
 const parte = (m) => (m.pessoas ? parteDaMeta(m.atual, m.pessoas) : 0);
-const COLUNAS = [{ campo: 'nome', nome: 'Meta de' }, { nome: 'Tipo', valor: (m) => DE.find(([k]) => k === m.alvo_tipo)[1] }, { campo: 'atual', nome: 'Pessoas hoje', tipo: 'numero' },
+const COLUNAS = [{ campo: 'nome', nome: 'Meta de' }, { nome: 'Tipo', valor: (m) => nomeDe(DE, m.alvo_tipo) }, { campo: 'atual', nome: 'Pessoas hoje', tipo: 'numero' },
   { campo: 'pessoas', nome: 'Meta em pessoas', tipo: 'numero' }, { nome: 'Parte da meta', valor: (m) => fPercentual(parte(m)) }, { campo: 'ate', nome: 'Até', tipo: 'data' }];
 
 export async function telaMetas(alvo, ctx, params) {
   const metas = await dados.meta_listar(ctx.acesso);
   const muda = ctx.perfilTipo === 'acesso_total';
-  const recarregar = () => telaMetas(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaMetas, alvo, ctx);
   const abrir = async (b, meta = null) => {
     try { janelaMeta({ ctx, campanha: await dados.campanha_abrir(ctx.acesso), meta, origem: b, depois: recarregar }); } catch (e) { avisar(`Não foi possível abrir a meta. ${e.message}`); }
   };
   const tipos = DE.filter(([k]) => metas.some((m) => m.alvo_tipo === k));
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Metas', ajuda: AJUDAS.metas, medida: ['meta', 'metas'], busca: 'Buscar pelo nome', classe: 'metas',
-    linhas: metas.map((m) => ({ ...m, nome: nomeDe(m), situacao: m.atual >= m.pessoas ? 'batida' : 'aberta' })),
+    linhas: metas.map((m) => ({ ...m, nome: nomeDaMeta(m), situacao: m.atual >= m.pessoas ? 'batida' : 'aberta' })),
     toques: [{ campo: 'situacao', valor: 'aberta', nome: 'Em andamento' }, { campo: 'situacao', valor: 'batida', nome: 'Batidas' }],
     escolhas: tipos.length > 1 ? [{ campo: 'alvo_tipo', nome: 'Tipo', opcoes: tipos }] : [],
     botoes: muda ? [botaoAcao('Incluir meta', 'incluir-meta', (b) => abrir(b))] : [],
     baixar: baixadorLocal({ ctx, nome: 'metas', titulo: 'Metas', colunas: COLUNAS }),
     cartao: (m) => {
-      const li = html(`<article class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(m.nome)}</b><span class="apoio">${esc([DE.find(([k]) => k === m.alvo_tipo)[1], m.ate ? `Até ${fData(m.ate)}` : 'Sem prazo'].join('. '))}.</span></div>
+      const li = html(`<article class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(m.nome)}</b><span class="apoio">${esc([nomeDe(DE, m.alvo_tipo), m.ate ? `Até ${fData(m.ate)}` : 'Sem prazo'].join('. '))}.</span></div>
         <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver as ${fNum(m.atual)} pessoas de ${esc(m.nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${fPercentual(parte(m))} da meta.</span></span>
         <span class="meta-barra" aria-hidden="true"><span></span></span></article>`);
       encherFaixa(li.querySelector('.meta-barra span'), parte(m));
@@ -88,8 +89,8 @@ export function janelaMeta({ ctx, campanha: c, meta = null, alvo = 'regiao', ori
     ligarCombo({
       input: escolha.querySelector('input'),
       buscar: tipo === 'municipio'
-        ? async (q) => (await dados.municipios_buscar(q, (c.candidatura?.ufs || []).length === 1 ? c.candidatura.ufs[0] : null)).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf }))
-        : async (q) => (await dados.pessoas_listar(ctx.acesso, { texto: q }, 1)).linhas.slice(0, 8).map((p) => ({ valor: p.id, texto: p.nome, extra: p.municipio })),
+        ? buscarCidade(() => ((c.candidatura?.ufs || []).length === 1 ? c.candidatura.ufs[0] : null))
+        : buscarPessoa(ctx),
       aoEscolher: (it) => { alvoId = it?.valor || null; escolha.querySelector('.retorno').textContent = it ? `Escolhido: ${it.texto}.` : ''; },
     });
   }

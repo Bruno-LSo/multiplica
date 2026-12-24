@@ -13,6 +13,11 @@ export const SCHEMA = 'multiplica';
 // no ar, ou o servidor local no teste. Com domínio próprio, fixe aqui (exemplo: 'https://multipliqueai.com.br'),
 // para que o link copiado no endereço antigo já saia com o domínio novo. Sem barra no fim.
 export const ENDERECO_PUBLICO = '';
+export const enderecoDoConvite = (slug) => `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
+
+// O que a aba lembra (sessionStorage) e sai ao sair da conta: o acesso aberto e a organização de onde a pessoa veio.
+export const CHAVE_ACESSO = 'multiplica.acesso';
+export const CHAVE_ORIGEM = 'multiplica.origem';
 
 const CHAVE_MODO = 'multiplica.modo';
 function lerModo() {

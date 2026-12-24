@@ -15,7 +15,7 @@
    muda os filtros por filtrar(filtros, colunas), recebe cada resposta em aoCarregar(resposta, filtros), a falha em aoFalhar(erro), e limpa em aoLimpar().
    aoDesenhar(linhas): depois de cada desenho da tabela, para a coluna que chega depois (Lideranças).
    O elemento devolvido tem recarregar(), para depois de gravar uma ação, e ordenar(comparar), das linhas da página. */
-import { esc, html, novoId, anunciar } from '../util.js';
+import { esc, html, novoId, anunciar, nomeDe } from '../util.js';
 import { fNum } from '../formato.js';
 import { paraBusca } from '../regras.js';
 import { Estado } from './estado.js';
@@ -115,7 +115,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   const ativos = () => Object.entries(st.extra);
   const textoFiltro = (campo, valor) => {
     const f = filtros.find((x) => x.campo === campo);
-    if (f) return `${f.nome}: ${(f.opcoes.find(([v]) => v === valor) || [, valor])[1]}`;
+    if (f) return `${f.nome}: ${nomeDe(f.opcoes, valor)}`;
     if (rotuloFiltro) return rotuloFiltro(campo, valor);
     return campo === 'texto' ? `Nome: ${valor}` : `${campo}: ${valor}`;
   };

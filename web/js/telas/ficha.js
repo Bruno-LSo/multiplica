@@ -4,10 +4,10 @@
    Trocar quem indicou só aparece para o Acesso total; o banco confere a permissão de novo. */
 import dados from '../dados.js';
 import { fData, fDataHora, plural } from '../formato.js';
-import { esc, html } from '../util.js';
+import { esc, html, nomeDe } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { Estado } from '../componentes/estado.js';
-import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, textoDe } from './filtros.js';
+import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO } from './filtros.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { escolher, CAMPOS_CONTATO } from './lista-pessoas.js';
 import { celularVisivel } from '../regras.js';
@@ -40,7 +40,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
     j.titulo(p.nome || 'Ficha da pessoa');
     const celular = p.celular ? p.celular.replace(/\D/g, '') : '';
     const end = p.endereco ? [p.endereco.logradouro, p.endereco.sem_numero ? 'sem número' : p.endereco.numero, p.endereco.complemento, p.endereco.bairro, p.endereco.cep].filter(Boolean).join(', ') : '';
-    const topo = html(`<div class="ficha-topo"><span class="situacao ${esc(p.situacao)}">${esc(textoDe(SITUACOES, p.situacao))}</span><span class="apoio">${esc(textoDe(PAPEIS, p.papel))}. ${esc(p.municipio)} - ${esc(p.uf)}</span></div>`);
+    const topo = html(`<div class="ficha-topo"><span class="situacao ${esc(p.situacao)}">${esc(nomeDe(SITUACOES, p.situacao))}</span><span class="apoio">${esc(nomeDe(PAPEIS, p.papel))}. ${esc(p.municipio)} - ${esc(p.uf)}</span></div>`);
     const acoes = html('<div class="acoes"></div>');
     if (celular) acoes.append(html(`<a class="bt" href="https://wa.me/${esc(celular)}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a>`));
     const contato = html('<button type="button" class="bt sec">Registrar contato feito</button>');
@@ -85,7 +85,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       partes.push(bloco('Autorizações', html(`<ul class="linhas-simples">${p.consentimentos.map((k) => `<li><span>${esc(AUTORIZACAO[k.tipo] || k.tipo)}</span><span class="t-legenda">${k.revogado_em ? `Retirada em ${esc(fDataHora(k.revogado_em))}` : `Dada em ${esc(fDataHora(k.aceito_em))}`}</span></li>`).join('')}</ul>`)));
     }
     partes.push(bloco('Contatos feitos', p.contatos?.length
-      ? html(`<ul class="linhas-simples">${p.contatos.map((k) => `<li><span>${esc(textoDe(TIPOS_CONTATO, k.tipo))}: ${esc(textoDe(RESULTADOS_CONTATO, k.resultado))}</span><span class="t-legenda">${esc(fDataHora(k.quando))}</span></li>`).join('')}</ul>`)
+      ? html(`<ul class="linhas-simples">${p.contatos.map((k) => `<li><span>${esc(nomeDe(TIPOS_CONTATO, k.tipo))}: ${esc(nomeDe(RESULTADOS_CONTATO, k.resultado))}</span><span class="t-legenda">${esc(fDataHora(k.quando))}</span></li>`).join('')}</ul>`)
       : html('<p class="apoio">Nenhum contato registrado.</p>')));
     caixa.replaceChildren(...partes);
   }

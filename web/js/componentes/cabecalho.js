@@ -5,7 +5,7 @@
    toques: [{ campo, valor, nome }]. escolhas: [{ campo, nome, opcoes: [[valor, texto]] }]. Filtro ligado vai no endereço.
    visoes: { nome, atual, opcoes: [[chave, nome]], aoEscolher(chave) }: 2 jeitos de ver o mesmo assunto. fixos: o que fica sempre no endereço.
    baixar(filtros, linhas): monta a planilha com o que está à vista. linhas só vem na fonte local. */
-import { esc, html } from '../util.js';
+import { esc, html, nomeDe } from '../util.js';
 import { fNum } from '../formato.js';
 import { icone } from './icones.js';
 import { Ajuda } from './ajuda.js';
@@ -47,7 +47,6 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
   if (!toques.length && !escolhas.length) faixa.remove();
   if (campo) campo.value = f.texto || '';
 
-  const textoDe = (e, v) => (e.opcoes.find(([x]) => x === v) || [, v])[1];
   function desenharFiltros() {
     const foco = faixa.contains(document.activeElement) ? document.activeElement.dataset.f : null;
     const pecas = toques.map((t, i) => {
@@ -55,7 +54,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
       return html(`<button type="button" class="toque" data-f="t${i}" data-toque="${esc(t.valor)}" aria-pressed="${ligado}">${esc(t.nome)}${ligado ? '<span class="x" aria-hidden="true">×</span>' : ''}</button>`);
     });
     for (const e of escolhas) {
-      const v = f[e.campo], texto = v ? `${e.nome}: ${textoDe(e, v)}` : e.nome;
+      const v = f[e.campo], texto = v ? `${e.nome}: ${nomeDe(e.opcoes, v)}` : e.nome;
       pecas.push(html(`<span class="toque-duplo${v ? ' ligado' : ''}"><button type="button" class="toque" data-f="e-${e.campo}" data-escolha="${e.campo}" aria-pressed="${!!v}" aria-haspopup="dialog">${esc(texto)}</button>${v ? `<button type="button" class="tirar" data-f="x-${e.campo}" data-tirar="${e.campo}" aria-label="Tirar o filtro ${esc(texto)}"><span aria-hidden="true">×</span></button>` : ''}</span>`));
     }
     if (Object.keys(f).length) pecas.push(html('<button type="button" class="bt link" data-f="limpar" data-limpar>Limpar filtros</button>'));

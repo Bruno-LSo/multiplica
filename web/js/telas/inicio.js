@@ -6,7 +6,7 @@
    candidaturas (fim do arquivo): uma linha por candidatura da organização, com os números; nunca nomes de pessoas. */
 import dados from '../dados.js';
 import { fNum, fPercentual, fDia, fDataHora, plural } from '../formato.js';
-import { ENDERECO_PUBLICO } from '../config.js';
+import { enderecoDoConvite } from '../config.js';
 import { esc, html, linkHtml, iniciais } from '../util.js';
 import { parteDaMeta, previsaoDaMeta } from '../regras.js';
 import { contar, desenharAnel, encherFaixa, crescerBarras, pulsar } from '../efeitos.js';
@@ -18,13 +18,9 @@ import { abrirListaPessoas, abrirNumero } from './abrir-lista.js';
 import { abrirFicha } from './ficha.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { AJUDAS } from './ajudas.js';
+import { secao } from '../componentes/secao.js';
+import { recarregador } from './recarregar.js';
 
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
 // na tela Hoje, a seção é o próprio cartão
 function cartao(...args) { const s = secao(...args); s.classList.add('cartao'); return s; }
 
@@ -165,13 +161,9 @@ function fontes(linhas, ctx) {
   return ul;
 }
 
-export function urlDoLink(slug) {
-  return `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
-}
-
 // cartão do link pessoal, com WhatsApp, copiar e QR: o alto da tela Hoje da Liderança
 export function cartaoLink(slug) {
-  const url = urlDoLink(slug);
+  const url = enderecoDoConvite(slug);
   const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p><div class="acoes"></div></div>`);
   c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Entre na rede pelo meu link:' }));
   return c;
@@ -181,7 +173,7 @@ export function cartaoLink(slug) {
 export async function telaHoje(alvo, ctx) {
   const d = await dados.inicio(ctx.acesso);
   const lider = ctx.tipo === 'lideranca';
-  const recarregar = () => telaHoje(alvo, ctx).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaHoje, alvo, ctx);
   const partes = [html('<h1 class="so-leitor">Hoje</h1>')];
   if (lider && d.meu_link) partes.push(secao('Seu link de convite', AJUDAS.link, cartaoLink(d.meu_link)));
 

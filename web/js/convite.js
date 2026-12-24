@@ -5,7 +5,7 @@
    Depois do envio: o link próprio, com WhatsApp, "Copiar link" e QR.
    Meus dados: no link pessoal, a pessoa confirma o celular e pede para parar as mensagens ou apagar o cadastro. */
 import dados from './dados.js';
-import { ENDERECO_PUBLICO } from './config.js';
+import { enderecoDoConvite } from './config.js';
 import { $, esc, html, linkHtml, anunciar, semMovimento } from './util.js';
 import { marcaHtml } from './componentes/tema.js';
 import { Estado } from './componentes/estado.js';
@@ -32,7 +32,6 @@ function lerSlug() {
   const ultimo = location.pathname.split('/').filter(Boolean).at(-1) || '';
   return ultimo.endsWith('.html') ? '' : decodeURIComponent(ultimo).toLowerCase();
 }
-const enderecoDe = (slug) => `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
 const semProtocolo = (url) => url.replace(/^https?:\/\//, '');
 const nomeCandidatura = (conv) => conv.apresentacao?.candidatura?.nome_urna || conv.apresentacao?.candidatura?.nome || 'a candidatura';
 // texto do WhatsApp: a tela monta com a candidatura, porque convite_abrir não manda um texto pronto
@@ -171,7 +170,7 @@ function convite(conv, listas) {
 
 /* ---------- depois do envio ---------- */
 function pronto(conv, r, primeiro) {
-  const url = enderecoDe(r.slug);
+  const url = enderecoDoConvite(r.slug);
   const titulo = r.repetido ? `Você já está na rede, ${primeiro}` : `Agora é a sua vez, ${primeiro}`;
   const texto = r.repetido ? 'Este celular já está na rede. O seu link continua o mesmo.' : 'Mande o seu link para quem você conhece. Quem entrar por ele fica na sua rede.';
   const bloco = html(`<section class="link-proprio">

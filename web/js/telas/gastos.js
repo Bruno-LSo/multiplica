@@ -4,18 +4,19 @@
    registrar pagamento, aprovar (quem registrou não aprova) e corrigir antes da aprovação. Reais no padrão brasileiro. */
 import dados from '../dados.js';
 import { fReais, centavos, hoje, fData, plural } from '../formato.js';
-import { esc, html } from '../util.js';
+import { esc, html, nomeDe } from '../util.js';
 import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Numero } from '../componentes/numero.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { CampoDinheiro } from '../campos/dinheiro.js';
-import { ligarCombo } from '../campos/combo.js';
-import { TIPOS_GASTO, FORMAS_PAGAMENTO, nomeDe } from '../referencias.js';
+import { ligarCombo, buscarPessoa } from '../campos/combo.js';
+import { TIPOS_GASTO, FORMAS_PAGAMENTO } from '../referencias.js';
 import { baixadorLocal } from './baixar-lista.js';
-import { PLANILHAS } from './planilhas.js';
+import { colunasDa } from './planilhas.js';
 import { AJUDAS } from './ajudas.js';
+import { recarregador } from './recarregar.js';
 
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
@@ -46,7 +47,7 @@ const PLANILHA_PESSOA = [{ campo: 'nome', nome: 'Quem recebe' }, { campo: 'gasto
 export async function telaGastos(alvo, ctx, params) {
   const r = await dados.gasto_listar(ctx.acesso);
   const gastos = r.gastos.map(linhaGasto);
-  const recarregar = () => telaGastos(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaGastos, alvo, ctx);
   const abrir = (l, b) => janelaGasto({ ctx, gasto: l, origem: b, depois: recarregar });
   const abrirLista = (titulo, linhas, origem, valor = null) => abrirJanela({ titulo, conteudo: listaGastos(linhas, { valor, aoAbrir: abrir }), origem });
   // os 3 totais vêm do banco (totais); cada um abre a lista das linhas que somam o mesmo valor
@@ -87,7 +88,7 @@ export async function telaGastos(alvo, ctx, params) {
       vazio: { titulo: 'Nenhum gasto com pessoa', texto: 'Os gastos registrados não dizem quem recebe.' } })
       : Painel({ ...comum, ajuda: AJUDAS.gastos, medida: ['gasto', 'gastos'], linhas: gastos,
         toques: SITUACAO.map(([valor, n]) => ({ campo: 'situacao', valor, nome: n === 'Aprovado' ? 'Aprovados' : n })), escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: tiposEm(gastos) }],
-        baixar: baixadorLocal({ ctx, nome: 'gastos', titulo: 'Gastos', colunas: PLANILHAS.find((p) => p.qual === 'gastos').colunas, qual: 'gastos' }),
+        baixar: baixadorLocal({ ctx, nome: 'gastos', titulo: 'Gastos', colunas: colunasDa('gastos'), qual: 'gastos' }),
         colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' } }));
   }
   desenhar(params);
@@ -104,7 +105,7 @@ function janelaIncluir({ ctx, origem, depois }) {
   form.append(pessoa);
   ligarCombo({
     input: pessoa.querySelector('input'),
-    buscar: async (q) => (await dados.pessoas_listar(ctx.acesso, { texto: q }, 1)).linhas.slice(0, 8).map((p) => ({ valor: p.id, texto: p.nome, extra: p.municipio })),
+    buscar: buscarPessoa(ctx),
     aoEscolher: (it) => { escolhida = it; pessoa.querySelector('.retorno').textContent = it ? `Recebe: ${it.texto}.` : ''; },
   });
   const valor = CampoDinheiro({ rotulo: 'Valor combinado', zero: true, dica: 'Apoio político sem valor fica com 0,00.' });

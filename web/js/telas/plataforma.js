@@ -16,8 +16,8 @@ import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
-import { PARTIDOS } from '../referencias.js';
-import { normSlug, slugDoNome, paraBusca } from '../regras.js';
+import { buscarPartido } from '../referencias.js';
+import { normSlug, slugDoNome } from '../regras.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { PainelHistorico } from './historico.js';
 import { baixadorLocal } from './baixar-lista.js';
@@ -25,16 +25,12 @@ import { emLotes } from './rede-dados.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
 import { linhaNomeCompleto, grupoExibicao } from '../exibicao.js';
+import { secao } from '../componentes/secao.js';
+import { recarregador } from './recarregar.js';
 
 const SITUACOES = { ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' };
 const TIPOS_ORG = { partido: 'Partido', frente: 'Frente' };
 
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
 
 // soma de cada número nas candidaturas: o número abre a lista das candidaturas com o mesmo total
 function numerosSomados(candidaturas, titulo) {
@@ -89,7 +85,7 @@ const ORGS = [{ campo: 'nome', nome: 'Organização' }, { nome: 'Tipo', valor: (
 
 export async function telaOrganizacoes(alvo, ctx, params) {
   const r = await dados.plataforma_resumo();
-  const recarregar = () => telaOrganizacoes(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaOrganizacoes, alvo, ctx);
   const todas = semRepetir(r);
   const cartaoOrg = (o) => {
     const card = html(`<article class="cartao candidatura-linha" data-organizacao="${esc(o.organizacao_id)}"><div class="cab"><b>${esc(o.nome)}</b><span class="apoio">${esc(TIPOS_ORG[o.tipo] || o.tipo)}. ${o.ativo ? 'Ativa' : 'Desativada'}. ${esc(plural(o.candidaturas.length, 'candidatura', 'candidaturas'))}.</span></div></article>`);
@@ -148,7 +144,7 @@ function janelaCriarOrg({ tipo, origem, depois }) {
   const j = abrirJanela({ titulo: `Criar ${TIPOS_ORG[tipo]}`, conteudo: form, origem });
   let partido = null;
   if (!frente) {
-    ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
+    ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: buscarPartido,
       aoEscolher: (it) => { partido = it?.valor || null; $('.retorno[aria-live]').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   } else form.addEventListener('change', () => { $('[data-resp]').hidden = form.querySelector('[name="exibicao"]:checked').value !== 'responsavel'; });
   let slugTocado = false;
@@ -174,7 +170,7 @@ function janelaCriarOrg({ tipo, origem, depois }) {
 /* ---------- Administradores ---------- */
 export async function telaAdministradores(alvo, ctx, params) {
   const ativos = (await dados.plataforma_acessos(null)).filter((a) => a.ativo);
-  const recarregar = () => telaAdministradores(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaAdministradores, alvo, ctx);
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Administradores', ajuda: AJUDAS.administradores, medida: ['administrador', 'administradores'], busca: 'Buscar pelo nome', classe: 'links administradores',
     linhas: ativos.map((a) => ({ ...a, id: a.conta })),
     botoes: [botaoAcao('Incluir administrador', 'incluir-administrador', (b) => janelaIncluir({ titulo: 'Incluir administrador', perfis: [{ id: 'admin', nome: 'Administrador' }], origem: b, depois: recarregar,
@@ -209,7 +205,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
     return;
   }
   const membros = await dados.plataforma_acessos(a.id);
-  const recarregar = () => telaAcessosPlataforma(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaAcessosPlataforma, alvo, ctx);
   const perfis = [...new Map(membros.map((m) => [m.perfil_id, { id: m.perfil_id, nome: m.perfil, tipo: m.perfil_tipo }])).values()];
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Acessos', ajuda: AJUDAS.acessosPlataforma, medida: ['acesso', 'acessos'], busca: 'Buscar pelo nome', fixos: { alvo: a.id },
     linhas: membros.map((m) => ({ ...m, id: m.acesso, situacao: m.ativo ? 'Ativo' : 'Tirado' })),

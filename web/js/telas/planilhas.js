@@ -37,6 +37,8 @@ export const PLANILHAS = [
     colunas: [{ campo: 'quando', nome: 'Quando', tipo: 'data' }, { campo: 'quem', nome: 'Quem' }, { campo: 'acao', nome: 'Ação' }, { campo: 'alvo_tipo', nome: 'Tipo' }] },
 ];
 
+export const colunasDa = (qual) => PLANILHAS.find((p) => p.qual === qual).colunas;
+
 // O perfil baixa a planilha quando abre a tela que ela resume: equipe e histórico, só Acesso total no banco.
 // A de pessoas e a de lideranças saem da Rede, com os filtros; aqui ficam só para o perfil que não abre a Lista.
 const temLista = (ctx) => !!ctx.casca?.visoes.some((v) => v.chave === 'lista');

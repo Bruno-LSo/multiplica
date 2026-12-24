@@ -3,6 +3,7 @@
    troca obrigatória da senha inicial com a regra à vista, "Esqueci a senha" e a mensagem de sessão terminada.
    Com mais de um acesso, a pessoa escolhe numa janela no centro; quem administra a plataforma vê a Plataforma.
    "Perfis para testar" só existe no modo exemplo. */
+import { CHAVE_ACESSO, CHAVE_ORIGEM } from './config.js';
 import dados from './dados.js';
 import { PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
@@ -14,9 +15,8 @@ import { campoSenha, formSenha, ocupado, livre } from './componentes/senha.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { botaoInstalar, voltarFechaJanela } from './componentes/instalar.js';
-import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
+import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 
-export { CHAVE_ACESSO };
 const raiz = $('#entrar');
 const pedido = new URLSearchParams(location.search);
 
@@ -112,7 +112,7 @@ async function depoisDeEntrar() {
 
 function ir(acesso) {
   sessionStorage.setItem(CHAVE_ACESSO, acesso.acesso);
-  sessionStorage.removeItem('multiplica.origem');
+  sessionStorage.removeItem(CHAVE_ORIGEM);
   location.href = 'app.html';
 }
 

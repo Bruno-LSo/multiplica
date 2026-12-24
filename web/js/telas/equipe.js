@@ -13,10 +13,12 @@ import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
-import { ligarCombo } from '../campos/combo.js';
+import { ligarCombo, buscarPessoa } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { baixadorLocal } from './baixar-lista.js';
+import { recarregador } from './recarregar.js';
+import { colunasDa } from './planilhas.js';
 
 // destinos que um perfil pode abrir, com o nome das telas. A tela Rede junta 3 destinos do banco.
 // true no fim: o banco só responde ao perfil Acesso total; quem cria o perfil lê isso ao lado da caixa.
@@ -35,20 +37,18 @@ export const PERMISSOES = [
 const semQuebra = (t) => esc(t).replace(/e-mail/g, '<span class="nw">e-mail</span>');
 const TIPO_PERFIL = { acesso_total: 'Acesso total', lideranca: 'Liderança', organizacao: 'Só números', personalizado: 'Criado pela equipe' };
 
-const PLANILHA_EQUIPE = [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { campo: 'ativo', nome: 'Ativo' }, { campo: 'criado_em', nome: 'Desde', tipo: 'data' }];
-const daqui = () => new URLSearchParams(location.hash.split('?')[1]);
 
 export async function telaEquipe(alvo, ctx, params) {
   const org = ctx.tipo === 'organizacao';
   const nome = org ? 'Acessos' : 'Equipe';
   const [membros, perfis, regioes] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => [])]);
-  const recarregar = () => telaEquipe(alvo, ctx, daqui()).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaEquipe, alvo, ctx);
   alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: 'Buscar pelo nome',
     linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'desativado', nome: 'Desativados' }],
     escolhas: [{ campo: 'perfil_id', nome: 'Perfil', opcoes: perfis.map((p) => [p.id, p.nome]) }],
     botoes: [botaoAcao('Incluir pessoa', 'incluir-pessoa', (b) => janelaIncluir({ ctx, perfis, regioes, origem: b, depois: recarregar }))],
-    baixar: baixadorLocal({ ctx, nome: 'equipe', titulo: nome, colunas: PLANILHA_EQUIPE, qual: 'equipe' }),
+    baixar: baixadorLocal({ ctx, nome: 'equipe', titulo: nome, colunas: colunasDa('equipe'), qual: 'equipe' }),
     colunas: [{ campo: 'nome', nome: 'Nome', principal: true }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' },
       { campo: 'situacao', nome: 'Situação', formato: (l) => (l.ativo ? 'Ativo' : '<span class="apoio">Desativado</span>') }],
     aoAbrir: (l, b) => janelaAcesso({ ctx, membro: l, perfis, regioes, origem: b, depois: recarregar }),
@@ -59,7 +59,7 @@ export async function telaEquipe(alvo, ctx, params) {
 const podeFazer = (p) => PERMISSOES.filter(([k]) => p[k]).map(([, n]) => n);
 export async function telaPerfis(alvo, ctx, params) {
   const perfis = await dados.perfil_listar(ctx.acesso);
-  const recarregar = () => telaPerfis(alvo, ctx, daqui()).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaPerfis, alvo, ctx);
   const telas = ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA;
   const abre = (p) => telas.filter(([k]) => (p.destinos || []).includes(k)).map(([, n]) => n).join(', ');
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Perfis', ajuda: AJUDAS.perfis, medida: ['perfil', 'perfis'], busca: 'Buscar pelo nome', classe: 'perfis',
@@ -87,7 +87,7 @@ function campoPessoa(ctx, form) {
   let escolhida = null;
   ligarCombo({
     input: caixa.querySelector('input'),
-    buscar: async (q) => (await dados.pessoas_listar(ctx.acesso, { texto: q }, 1)).linhas.slice(0, 8).map((p) => ({ valor: p.id, texto: p.nome, extra: p.municipio })),
+    buscar: buscarPessoa(ctx),
     aoEscolher: (it) => { escolhida = it; caixa.querySelector('.retorno').textContent = it ? `Pessoa: ${it.texto}.` : ''; },
   });
   form.append(caixa);

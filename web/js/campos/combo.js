@@ -2,6 +2,7 @@
    Lista com busca, presa a um campo de texto (padrão combobox da ARIA).
    buscar(texto) devolve [{ valor, texto, extra? }]. A busca ignora acento quando a fonte ignora.
    Setas escolhem, Enter confirma, Esc fecha. */
+import dados from '../dados.js';
 import { esc } from '../util.js';
 
 export function ligarCombo({ input, buscar, aoEscolher, minimo = 2 }) {
@@ -54,3 +55,7 @@ export function ligarCombo({ input, buscar, aoEscolher, minimo = 2 }) {
   input.addEventListener('blur', () => setTimeout(fechar, 150));
   return { escolher, caixa };
 }
+
+// as 2 buscas que os formulários usam: pessoa da rede e cidade (uf: só as do estado)
+export const buscarPessoa = (ctx) => async (texto) => (await dados.pessoas_listar(ctx.acesso, { texto }, 1)).linhas.slice(0, 8).map((p) => ({ valor: p.id, texto: p.nome, extra: p.municipio }));
+export const buscarCidade = (uf = () => null) => async (texto) => (await dados.municipios_buscar(texto, uf())).municipios.map((m) => ({ valor: m.cod, texto: m.nome, extra: m.uf }));

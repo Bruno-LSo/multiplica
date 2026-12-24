@@ -14,8 +14,9 @@ import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso, avisarFalha } from '../componentes/gravar.js';
 import { normSlug, slugDoNome } from '../regras.js';
 import { abrirListaPessoas } from './abrir-lista.js';
-import { urlDoLink } from './inicio.js';
 import { AJUDAS } from './ajudas.js';
+import { enderecoDoConvite } from '../config.js';
+import { recarregador } from './recarregar.js';
 
 const SITUACAO = { ativo: 'Ativo', vencido: 'Vencido', pausado: 'Pausado' };
 const TIPO = { pessoal: 'Pessoal', nomeado: 'Nomeado', equipe: 'De equipe' };
@@ -23,7 +24,7 @@ const situacaoDe = (l) => (!l.ativo ? 'pausado' : l.vencido ?? (!!l.validade && 
 
 export async function telaConvites(alvo, ctx, params) {
   const links = await dados.link_listar(ctx.acesso);
-  const recarregar = () => telaConvites(alvo, ctx, new URLSearchParams(location.hash.split('?')[1])).catch((e) => avisar(`Não foi possível carregar. ${e.message}`));
+  const recarregar = recarregador(telaConvites, alvo, ctx);
   // o link próprio vem primeiro: o pessoal; no Acesso total sem link pessoal, o da campanha
   const meu = links.find((l) => l.tipo === 'pessoal' && l.ativo) || links.find((l) => l.tipo === 'nomeado' && !l.dono && l.ativo);
   const ordem = ['ativo', 'vencido', 'pausado'];
@@ -44,7 +45,7 @@ function cartaoDoLink(l, ctx, recarregar) {
   const detalhes = [l.dono_nome ? `Dono: ${l.dono_nome}` : l.tipo === 'equipe' ? '' : 'Dono: a campanha', l.perfil ? `Perfil escolhido: ${l.perfil}` : '',
     l.validade ? `Vale até ${fData(l.validade)}` : 'Sem prazo'].filter(Boolean).join('. ');
   const nome = l.meu ? (l.tipo === 'pessoal' ? 'Seu link' : 'Link da campanha') : l.rotulo || l.slug;
-  const c = html(`<article class="cartao link-cartao${parado ? ' parado' : ''}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(nome)}</b><span class="situacao ${l.situacao}">${SITUACAO[l.situacao]}</span><span class="link-endereco">${linkHtml(urlDoLink(l.slug))}</span><span class="apoio">${esc(TIPO[l.tipo] || l.tipo)}. ${esc(detalhes)}.${l.tipo === 'equipe' ? ' Quem entra vira pessoa da rede, sem acesso ao app.' : ''}</span></div>
+  const c = html(`<article class="cartao link-cartao${parado ? ' parado' : ''}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(nome)}</b><span class="situacao ${l.situacao}">${SITUACAO[l.situacao]}</span><span class="link-endereco">${linkHtml(enderecoDoConvite(l.slug))}</span><span class="apoio">${esc(TIPO[l.tipo] || l.tipo)}. ${esc(detalhes)}.${l.tipo === 'equipe' ? ' Quem entra vira pessoa da rede, sem acesso ao app.' : ''}</span></div>
     <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div><div><dt>Pessoas que entraram</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" data-entraram aria-label="Ver na Rede ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum(l.cadastros)}</button>` : '0'}</dd></div></dl><div class="acoes"></div></article>`);
   c.querySelector('[data-entraram]')?.addEventListener('click', (e) => {
     // a Rede aceita o filtro do link; o perfil sem a Lista vê as mesmas pessoas na janela
@@ -52,7 +53,7 @@ function cartaoDoLink(l, ctx, recarregar) {
     else abrirListaPessoas({ ctx, filtro: { link: l.slug }, titulo: `Entraram pelo link ${l.slug}`, origem: e.currentTarget });
   });
   const acoes = c.querySelector('.acoes');
-  if (!parado) acoes.append(...acoesDoLink(urlDoLink(l.slug), { mensagem: 'Entre na rede pelo meu link:', tituloQr: `QR de ${nome}` }));
+  if (!parado) acoes.append(...acoesDoLink(enderecoDoConvite(l.slug), { mensagem: 'Entre na rede pelo meu link:', tituloQr: `QR de ${nome}` }));
   // o link próprio e o da campanha não pausam: são a entrada principal da rede
   if (l.ativo && !l.meu) {
     const b = botaoAcao('Pausar', '', () => {
@@ -109,14 +110,14 @@ function janelaCriar({ ctx, origem, depois }) {
     if (n.erro) { retornoSlug.className = 'retorno erro'; retornoSlug.textContent = n.erro; slug.setAttribute('aria-invalid', 'true'); estado = { livre: false }; return; }
     const meu = ++pedido;
     retornoSlug.className = 'retorno';
-    retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(urlDoLink(n.valor))}</b>. Conferindo.`;
+    retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(enderecoDoConvite(n.valor))}</b>. Conferindo.`;
     try {
       const r = await dados.slug_livre(n.valor);
       if (meu !== pedido) return;
       estado = { livre: r.livre, slug: r.slug || n.valor };
       if (r.livre) {
         slug.removeAttribute('aria-invalid');
-        retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(urlDoLink(estado.slug))}</b>. Livre.`;
+        retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(enderecoDoConvite(estado.slug))}</b>. Livre.`;
       } else {
         slug.setAttribute('aria-invalid', 'true');
         retornoSlug.className = 'retorno erro';

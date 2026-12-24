@@ -4,7 +4,6 @@
 import { esc, html } from '../util.js';
 import { abrirJanela } from './janela.js';
 
-export const CHAVE_ACESSO = 'multiplica.acesso';
 export const ACESSO_PLATAFORMA = 'plataforma';
 export const DESTINOS_PLATAFORMA = ['organizacoes', 'plataforma_acessos', 'plataforma_historico'];
 

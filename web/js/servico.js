@@ -3,6 +3,7 @@
    O registro mora no HTML de app.html e entrar.html (registrarServico): o PWABuilder procura o texto dele ali.
    Qualquer falha aqui só escreve um aviso no console: o site funciona igual sem o service worker. */
 import { avisoFixo } from './componentes/aviso.js';
+import { CHAVE_ACESSO, CHAVE_ORIGEM } from './config.js';
 
 const MEIA_HORA = 30 * 60 * 1000;
 let fixo = null;
@@ -63,6 +64,6 @@ export function ligarServico() {
 // Sair da conta: a sessão sai por dados.js; aqui saem o acesso escolhido e a malha dos estados que a pessoa abriu.
 // Ficam o tema e o modo, que são do aparelho e não da pessoa.
 export async function limparAparelho() {
-  for (const chave of ['multiplica.acesso', 'multiplica.origem']) sessionStorage.removeItem(chave);
+  for (const chave of [CHAVE_ACESSO, CHAVE_ORIGEM]) sessionStorage.removeItem(chave);
   try { await globalThis.caches?.delete('multiplica-malha'); } catch { /* navegador sem Cache Storage */ }
 }

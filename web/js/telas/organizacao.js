@@ -10,7 +10,6 @@ import dados from '../dados.js';
 import { fNum, plural } from '../formato.js';
 import { esc, html, linkHtml } from '../util.js';
 import { Numero } from '../componentes/numero.js';
-import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
@@ -24,20 +23,11 @@ import { normSlug, slugDoNome } from '../regras.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { grupoExibicao } from '../exibicao.js';
 import { abrirNumero } from './abrir-lista.js';
-import { urlDoLink } from './inicio.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
-import { CHAVE_ACESSO } from '../componentes/escolha-acesso.js';
+import { secao } from '../componentes/secao.js';
+import { CHAVE_ACESSO, CHAVE_ORIGEM, enderecoDoConvite } from '../config.js';
 
-export { CHAVE_ACESSO };
-export const CHAVE_ORIGEM = 'multiplica.origem';
-
-function secao(titulo, ajuda, ...filhos) {
-  const s = html(`<section class="secao"><div class="secao-topo"><h2>${esc(titulo)}</h2></div></section>`);
-  if (ajuda) s.querySelector('.secao-topo').append(Ajuda(titulo, ajuda));
-  s.append(...filhos);
-  return s;
-}
 
 // entra na candidatura como Acesso total, pela organização: o acesso é o id da campanha; a volta guarda a organização
 export function abrirCandidatura(ctx, campanhaId) {
@@ -134,7 +124,7 @@ export async function telaConvitesOrg(alvo, ctx, params) {
     linhas: links.map((l) => ({ ...l, id: l.slug, nome: `${l.rotulo || 'Convite de candidatura'} ${l.slug}`, situacao: l.ativo ? 'ativo' : 'pausado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' }],
     cartao: (l) => {
-      const url = urlDoLink(l.slug);
+      const url = enderecoDoConvite(l.slug);
       const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(l.rotulo || 'Convite de candidatura')}</b><span class="situacao ${l.situacao}">${l.ativo ? 'Ativo' : 'Pausado'}</span><span class="link-endereco">${linkHtml(url)}</span>
         <span class="apoio">De candidatura. Dono: ${esc(ctx.nome || 'a organização')}. O link não liga a candidatura sozinho: aberto no navegador, só mostra um aviso.</span>
         <span class="apoio">Para ligar, quem coordena a candidatura entra na Multiplica e cola o endereço em Gestão, Frente.</span></div>
