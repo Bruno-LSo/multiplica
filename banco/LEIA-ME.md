@@ -546,7 +546,7 @@ Milissegundos, mediana de 3 chamadas depois de aquecer, no PGlite 0.3 (Postgres 
 | pessoa_abrir | Acesso total | 55,0 | 7,4 | 827,9 | 20,8 |
 | historico_listar | Acesso total | 16,9 | 6,2 | 55,5 | 22,8 |
 | planilha liderancas | Acesso total | 6.523,5 | 126,9 | não terminou | 4.177,0 |
-| planilha historico | Acesso total | 2.195,6 | 145,9 | não terminou | 758,8 |
+| planilha historico | Acesso total | 2.195,6 | 145,9 | não medido | 758,8 |
 | inicio | Liderança | 119,1 | 22,1 | 905,1 | 66,6 |
 | pessoas_listar | Liderança | 35,8 | 16,2 | 242,3 | 35,0 |
 | pessoas_listar texto | Liderança | 44,5 | 10,2 | 343,9 | 31,2 |
@@ -572,7 +572,7 @@ Milissegundos, mediana de 3 chamadas depois de aquecer, no PGlite 0.3 (Postgres 
 
 Duas linhas da tabela sobem por ruído das 3 repetições: `rede_abrir` do perfil regional com 5.000 pessoas e `pessoas_listar liderancas` da Liderança com 100.000. Em 25 pares alternados, deram de 26,9 para 27,3 ms e de 577,4 para 391,9 ms.
 
-Planilhas com 100.000 pessoas no estado anterior: a de lideranças foi parada sem terminar.
+Planilhas com 100.000 pessoas no estado anterior: a de lideranças foi parada sem terminar e a do histórico não foi medida.
 
 ## 12. Códigos de erro
 
