@@ -2,8 +2,10 @@
    Faz o papel da entrada do Supabase na frente do PostgREST local: confere a chave pública e diz de onde veio a chamada
    (cf-connecting-ip). Anota cada chamada, com a resposta inteira, num arquivo por linha: é a prova do que cada perfil recebe.
    Senha e token não entram na anotação. POST /_prova muda o rótulo, a origem e a falha de rede simulada:
-     { rotulo, origem, falha: { funcao, modo: 'antes' | 'depois', vezes } }
-   antes: a conexão cai sem o pedido chegar ao banco. depois: o banco grava e a resposta se perde. */
+     { rotulo, origem, fechar, falha: { funcao, modo: 'antes' | 'depois', vezes } }
+   antes: a conexão cai sem o pedido chegar ao banco. depois: o banco grava e a resposta se perde.
+   fechar: a porta encerra cada conexão depois da resposta. Sem ele o Chrome reutiliza a conexão e, se ela cai sem resposta,
+   reenvia o POST sozinho, sem a página saber. */
 import { appendFileSync } from 'node:fs';
 import { Agent, createServer, request } from 'node:http';
 
@@ -12,13 +14,14 @@ const SEGREDO = /^(p_senha|p_atual|p_nova|token|senha_inicial)$/;
 export const semSegredo = (texto) => { try { return JSON.parse(texto, (k, v) => (SEGREDO.test(k) && v ? '***' : v)); } catch { return texto.slice(0, 300); } };
 
 export function abrirPorta({ porta, destino, chave, arquivo }) {
-  const estado = { rotulo: '', origem: '198.51.100.1', falha: null };
+  const estado = { rotulo: '', origem: '198.51.100.1', falha: null, fechar: false };
   // conexão nova por chamada: o PostgREST fecha a conexão parada e a reutilizada daria falha que não é do produto
   const fila = new Agent({ keepAlive: false, maxSockets: 10 });
   const servidor = createServer(async (req, res) => {
     const corpo = await ler(req);
     if (req.url === '/_prova') { Object.assign(estado, JSON.parse(corpo)); res.end('ok'); return; }
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] || '*', 'Access-Control-Allow-Methods': 'POST, GET', 'Access-Control-Max-Age': '3600' };
+    if (estado.fechar) cors.Connection = 'close';
     if (req.method === 'OPTIONS') { res.writeHead(200, cors); res.end(); return; }
     if (req.headers.apikey !== chave) { res.writeHead(401, cors); res.end('{"message":"Invalid API key"}'); return; }
     const funcao = req.url.replace('/rest/v1/rpc/', '');

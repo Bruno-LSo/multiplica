@@ -50,10 +50,11 @@ class Prova:
     def __init__(self, navegador, banco, saida):
         self.b, self.banco, self.saida = navegador, banco, Path(saida)
         self.registro = self.saida / "chamadas.jsonl"
-        self.casos, self.passos, self.telas, self.erros, self.enderecos = [], [], [], [], {}
+        self.defeitos, self.casos, self.passos, self.telas, self.erros, self.enderecos = [], [], [], [], [], {}
         self.arquivo = self.saida / "estado.json"
         self.e = json.loads(self.arquivo.read_text("utf-8")) if self.arquivo.exists() else {"contas": {}, "slugs": {}, "ids": {}}
         self.origens = 0
+        self.csvs = {}  # planilhas baixadas: perfil e nome -> texto
 
     # ---------- registro ----------
     def passo(self, texto):
@@ -63,6 +64,11 @@ class Prova:
     def caso(self, nome, ok, detalhe=""):
         self.casos.append((nome, bool(ok), str(detalhe)))
         print(("  ok    " if ok else "  FALHA ") + nome + (f"  ({str(detalhe)[:300]})" if detalhe != "" and not ok else ""))
+
+    def defeito(self, codigo, nome, ok, detalhe=""):
+        """conferência que falha por defeito do banco já relatado: conta à parte, sempre à vista. Quando passar, tire o código."""
+        self.defeitos.append((codigo, nome, bool(ok), str(detalhe)))
+        print(f"  {'passou' if ok else 'DEFEITO'} {codigo} {nome}  ({str(detalhe)[:300]})")
 
     def igual(self, nome, *valores):
         self.caso(nome, len({json.dumps(v, sort_keys=True, default=str) for v in valores}) == 1, " x ".join(map(str, valores)))
@@ -195,7 +201,9 @@ class Prova:
     def baixar(self, pg, clicar):
         with pg.expect_download() as d:
             clicar()
-        return d.value.suggested_filename, nv.baixado(d.value)
+        nome, texto = d.value.suggested_filename, nv.baixado(d.value)
+        self.csvs[f"{pg.rotulo}: {nome}"] = texto
+        return nome, texto
 
     def fechar_janelas(self, pg):
         while pg.locator("dialog.janela[open]").count():
@@ -204,5 +212,6 @@ class Prova:
 
     def terminar(self):
         (self.saida / "telas.json").write_text(json.dumps(self.telas, ensure_ascii=False, indent=1), "utf-8")
-        (self.saida / "casos.json").write_text(json.dumps({"passos": self.passos, "casos": self.casos, "erros": self.erros}, ensure_ascii=False, indent=1), "utf-8")
+        (self.saida / "casos.json").write_text(json.dumps({"passos": self.passos, "casos": self.casos, "defeitos": self.defeitos, "erros": self.erros}, ensure_ascii=False, indent=1), "utf-8")
+        (self.saida / "planilhas.json").write_text(json.dumps(self.csvs, ensure_ascii=False, indent=1), "utf-8")
         (self.saida / "enderecos.json").write_text(json.dumps(self.enderecos, indent=1), "utf-8")

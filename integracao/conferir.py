@@ -88,3 +88,78 @@ def rede(p, pg, perfil, campanha, raiz=None):
     linhas = nv.linhas_csv(csv)
     p.igual(f"{perfil}, Rede: linhas da planilha = banco", len(linhas) - 1, pelo_banco(p, campanha, "rede_total", raiz))
     return csv
+
+
+def convites(p, pg, perfil, campanha):
+    d = p.ver(pg, perfil, "convites")
+    p.igual(f"{perfil}, Convites: contagem = banco", d["contagem"], p.um(f"select count(*) from link where campanha_id = '{campanha}' and tipo <> 'pessoal'"))
+    # o convite nomeado: visitas e quem entrou, e a lista que o número abre
+    slug = p.e["slugs"]["nomeado_a"]
+    c = pg.locator(f"[data-link={slug}]")
+    entraram = nv.numero_do_texto(c.locator("[data-entraram]").inner_text())
+    c.locator("[data-entraram]").click()
+    pg.wait_for_function("location.hash.startsWith('#/rede')")
+    p.assentar(pg)
+    p.igual(f"{perfil}, Convites: quem entrou = lista = banco", entraram, nv.contagem(pg)[0], p.um(f"select count(*) from pessoa where link_slug = '{slug}' and removido_em is null"))
+
+
+def metas(p, pg, perfil):
+    p.ver(pg, perfil, "metas")
+    botoes = pg.locator(".meta-item .num-bt")
+    for i in range(botoes.count()):
+        atual = int(botoes.nth(i).get_attribute("data-atual"))
+        botoes.nth(i).click()
+        total = nv.total_da_janela(pg)[0]
+        p.fechar_janelas(pg)
+        p.igual(f"{perfil}, Metas, meta {i + 1}: atual = lista = banco", atual, total, pelo_banco(p, p.e["ids"]["a"], "rede_total"))
+
+
+LINHAS = {"links": "select count(*) from link where campanha_id = '%s' and tipo <> 'pessoal'", "gastos": "select count(*) from gasto where campanha_id = '%s'", "equipe": "select count(*) from membro where campanha_id = '%s'"}
+
+
+def planilhas(p, pg, perfil, campanha):
+    p.ver(pg, perfil, "planilhas")
+    for q in [e.get_attribute("data-planilha") for e in pg.locator("[data-planilha]").all()]:
+        item = pg.locator(f"[data-planilha={q}]")
+        dita = int(item.locator("[data-linhas]").get_attribute("data-linhas"))
+        if not dita:
+            continue
+        _, csv = p.baixar(pg, lambda: item.locator("button", has_text="Baixar").click())
+        linhas = len(nv.linhas_csv(csv)) - 1
+        if q in LINHAS:
+            p.igual(f"{perfil}, Planilhas, {q}: linhas ditas = arquivo = banco", dita, linhas, p.um(LINHAS[q] % campanha))
+        else:  # o download entra no histórico depois da contagem
+            p.caso(f"{perfil}, Planilhas, {q}: linhas ditas = arquivo", dita <= linhas <= dita + 8, f"{dita} x {linhas}")
+
+
+def historico(p, pg, perfil, campanha):
+    d = p.ver(pg, perfil, "historico")
+    p.igual(f"{perfil}, Histórico: contagem = banco", d["contagem"], p.um(f"select count(*) from auditoria where campanha_id = '{campanha}'"))
+
+
+def organizacao(p, pg, org, campanha, urna):
+    card = pg.locator(f"[data-campanha='{campanha}']")
+    chaves = chaves_da_tela(p, pg.rotulo, "organizacao_resumo", campanha)
+    for i in range(card.locator("button.numero").count()):
+        n = card.locator("button.numero").nth(i)
+        nome, valor = n.locator(".nome").inner_text(), int(n.get_attribute("data-valor"))
+        n.click()
+        total, soma = nv.total_da_janela(pg)
+        p.fechar_janelas(pg)
+        p.igual(f"{org}, {urna}, {nome}: tela = lista por município = banco", valor, total if soma is None else soma, pelo_banco(p, campanha, chaves[nome.lower()]))
+
+
+def plataforma(p, pg):
+    p.ver(pg, "Plataforma", "organizacoes")
+    r = p.chamadas(rotulo=pg.rotulo, funcao="plataforma_resumo", status=200)[-1]["resposta"]
+    chaves = {n["rotulo"].lower(): n["chave"] for o in r["organizacoes"] for c in o["candidaturas"] for n in c["numeros"]}
+    ids = p.sql("select id from campanha").split()
+    botoes = pg.locator(".conteudo .numeros").first.locator("button.numero")
+    for i in range(botoes.count()):
+        n = botoes.nth(i)
+        nome, valor = n.locator(".nome").inner_text(), int(n.get_attribute("data-valor"))
+        chave = next(v for k, v in chaves.items() if nome.lower().startswith(k))
+        n.click()
+        _, soma = nv.total_da_janela(pg)
+        p.fechar_janelas(pg)
+        p.igual(f"Plataforma, {nome}: tela = soma da lista = banco", valor, soma, sum(pelo_banco(p, c, chave) for c in ids))
