@@ -81,6 +81,22 @@ test('páginas: as de /app/ ligam o manifesto e as marcas do iOS; o convite não
   assert.doesNotMatch(ler('js/convite.js'), /servico\.js|instalar\.js/);
 });
 
+test('registro do service worker: escrito no HTML do app e da entrada, onde o PWABuilder procura, e fora do convite', () => {
+  // a expressão é a de ServiceWorkerDetector.cs, no repositório do PWABuilder; a busca inteira dele fica em aplicativo.py
+  const registro = (f) => ler(f).match(/navigator\.serviceWorker\.register\(\s*(['"])(.*?)\1/)?.[2];
+  for (const f of ['app/app.html', 'app/entrar.html']) {
+    assert.equal(registro(f), '/sw.js', f);
+    assert.match(ler(f), /scope: '\/app\/', updateViaCache: 'none'/, f);
+    // script embutido depois do CSS espera o CSS chegar e atrasa o módulo da página: medido, 200 ms a mais em rede lenta
+    assert.ok(ler(f).indexOf('registrarServico') < ler(f).indexOf('rel="stylesheet"'), `${f}: registro antes do CSS`);
+  }
+  assert.doesNotMatch(ler('convite.html'), /serviceWorker/);
+  // a página só declara: quem chama é servico.js, depois de ler a chave de desligar
+  const servico = ler('js/servico.js');
+  assert.doesNotMatch(servico, /serviceWorker\.register\(/, 'o registro mora num lugar só');
+  assert.ok(servico.indexOf("chave === 'desligado'") < servico.indexOf('registrarServico?.()'), 'a chave vem antes do registro');
+});
+
 /* ---------- service worker ---------- */
 const CASCA = daCasca(listar(WEB));
 function ligar({ rede = async () => new Response('da rede'), guardado = {} } = {}) {

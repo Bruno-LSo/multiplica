@@ -6,6 +6,7 @@
 <title>Multiplica</title>
 <meta name="theme-color" content="#e9f0f3">
 <script>if ((document.documentElement.dataset.tema = localStorage.getItem('multiplica.tema') === 'escuro' ? 'escuro' : 'claro') === 'escuro') document.querySelector('[name=theme-color]').content = '#0a1524';</script>
+<script>globalThis.registrarServico = () => navigator.serviceWorker.register('/sw.js', { scope: '/app/', updateViaCache: 'none' });</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

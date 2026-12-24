@@ -17,7 +17,7 @@ Endereço: https://multiplica.bruno-ls.workers.dev
 | `paginas/` | Página "não existe" (404) e página de erro (500), no visual da aplicação. |
 | `testes/rotas.test.mjs` | Regra de rota, palavras reservadas, cabeçalhos e pacote (`node --test`). |
 | `testes/aplicativo.test.mjs` | Regras do service worker, do manifesto e dos ícones (`node --test`). |
-| `testes/aplicativo.py` | O aplicativo no Chrome: cache, versão nova, desligamento, sem rede, instalar, Voltar e área segura. |
+| `testes/aplicativo.py` | O aplicativo no Chrome: cache, versão nova, desligamento, sem rede, instalar, Voltar, área segura e a busca do PWABuilder pelo service worker. |
 | `testes/servidor.mjs` | Servidor de teste com o Worker e o `_headers` do pacote. O `aplicativo.py` usa. |
 | `testes/conferir_rotas.mjs` | Confere rotas e cabeçalhos contra um servidor: o `wrangler dev` ou o endereço no ar. |
 | `testes/navegador_publicado.py` | Roda a bateria `web/testes/navegador.py` contra o servidor, com a CSP ligada. |
@@ -53,7 +53,7 @@ O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 480,6 KB 
 
 ## Cabeçalhos
 
-- `Content-Security-Policy`: só a própria origem, o Supabase Arquivologia e o ViaCEP em `connect-src`, `worker-src 'self'` para o service worker, `frame-ancestors 'none'`. O script embutido de cada página (tema e cor da barra) entra pelo hash, sem `unsafe-inline` em script. O atributo `style` que as telas montam entra por `style-src-attr`.
+- `Content-Security-Policy`: só a própria origem, o Supabase Arquivologia e o ViaCEP em `connect-src`, `worker-src 'self'` para o service worker, `frame-ancestors 'none'`. Os 2 scripts embutidos entram pelo hash, sem `unsafe-inline` em script: tema e cor da barra, em todas as páginas, e o registro do service worker, em `app.html` e `entrar.html`. O atributo `style` que as telas montam entra por `style-src-attr`.
 - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` e `Strict-Transport-Security`.
 - Cache: página HTML com `no-store`. CSS, JS, `vendor/` e `exemplo/` com validação pelo ETag (`max-age=0, must-revalidate`; o navegador recebe 304 quando nada mudou). Fontes com 30 dias. Malha dos municípios (`dados/`), `imagens/` e ícones da aba com 1 dia. `sw.js`, `manifest.webmanifest`, `app/versao.json` e `.well-known/` com `no-cache`: por eles chega a versão nova.
 
@@ -91,6 +91,8 @@ py -3.12 publicacao/testes/conferir_banco_real.py --servidor 127.0.0.1:8787
 ```
 
 O `node --test` monta o pacote: rode antes de subir o `wrangler dev`. O `aplicativo.py` usa o pacote montado e servidor próprio: rode o `montar.mjs` antes. Confira também se a porta 8787 está livre: no Windows, 2 servidores podem abrir a mesma porta, e o antigo responde.
+
+**Pedido parado por 10 segundos ou mais, neste notebook**: a causa não é o servidor. Medido em 23/12/2026: abrir processo e abrir conexão param juntos por cerca de 10 segundos, enquanto relógio, disco e conexão aberta seguem. O padrão é de filtro de segurança do Windows. Rode a bateria com menos partes: `paralelo.py navegador --servidor <endereço> --partes 4`.
 
 Ensaiar (nada vai ao ar):
 

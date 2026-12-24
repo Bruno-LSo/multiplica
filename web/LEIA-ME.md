@@ -166,7 +166,8 @@ A Multiplica instala no celular e no computador pelo navegador. As lojas usam pa
 |---|---|---|
 | Manifesto | `manifest.webmanifest` | Nome, ícones, 5 telas e 4 atalhos: Hoje, Rede, Convites e Criar convite. |
 | Alcance | `scope: "/app/"` | Só `/app/` abre dentro do aplicativo. O convite, em `/<slug>`, abre no navegador. A barra no fim é obrigatória: o alcance casa pelo começo do endereço, e sem ela `/apparecida` entraria. |
-| Service worker | `sw.js`, registrado por `js/servico.js` | Guarda os arquivos da casca e a malha do mapa já usada. O convite não registra. |
+| Service worker | `sw.js` | Guarda os arquivos da casca e a malha do mapa já usada. O convite não registra. |
+| Registro | `registrarServico`, no HTML de `app/app.html` e `app/entrar.html` | Quem chama é `js/servico.js`, 1 segundo depois do `load` e depois de ler `app/versao.json`. O texto fica no HTML porque o PWABuilder procura ali. Fica antes do CSS: depois dele, o App abria cerca de 200 ms mais tarde em rede lenta. |
 | Instalar | `js/componentes/instalar.js` | O botão aparece na entrada e na conta quando dá para instalar. Some depois. No iPhone e no iPad, abre o passo a passo. |
 | Sem internet | `app/sem-conexao.html` | Tela própria, sem número guardado. |
 
@@ -205,7 +206,9 @@ Sem "Manter neste aparelho", o aplicativo pede o login de novo quando é fechado
 
 ### Gerar os pacotes no PWABuilder
 
-O PWABuilder lê o endereço no ar. Publique antes.
+O PWABuilder lê o endereço no ar. Publique antes. Ele guarda o HTML por 30 minutos: depois de publicar, espere esse tempo para repetir o relatório.
+
+Ele acha o service worker de 2 formas. Primeiro, baixa o HTML e procura `navigator.serviceWorker.register('...')`, sem abrir os scripts ligados. Se não acha, abre a página no Chrome e pergunta pelo registro por até 10 segundos. Não tire o registro do HTML: o grupo `pwabuilder` do `aplicativo.py` confere as 2 formas.
 
 1. Abra https://www.pwabuilder.com.
 2. Cole `https://multiplica.bruno-ls.workers.dev` e inicie o teste.

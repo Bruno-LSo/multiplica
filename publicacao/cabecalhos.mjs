@@ -8,9 +8,10 @@ import { SUPABASE_URL } from '../web/js/config.js';
 // Serviço de CEP que a tela já usa (web/js/campos/cidade.js).
 export const CEP = 'https://viacep.com.br';
 
-// Hash do script embutido em cada página (tema antes de pintar). O montar.mjs recusa página com outro script.
+// Hash de cada script embutido: o tema antes de pintar e o registro do service worker. O montar.mjs recusa página com outro script.
 export const SCRIPTS_EMBUTIDOS = {
   'sha256-JZckkfp46dirQ9WS5Q5sIwgo78K8mmX7vp02YQ4ncFA=': 'tema e cor da barra (todas as páginas)',
+  'sha256-Xq3sOTKl0uOJjC1puWQXe3/A4G+4cSiVoydCVyHEy6U=': 'registro do service worker (app.html e entrar.html)',
 };
 
 const hashes = Object.keys(SCRIPTS_EMBUTIDOS).map((h) => `'${h}'`).join(' ');
