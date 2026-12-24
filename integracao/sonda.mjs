@@ -1,12 +1,13 @@
 /* integracao/sonda.mjs
    Tabela de permissão: cada função que o público pode chamar x cada perfil, por HTTP, na candidatura do perfil e numa alheia.
    Usa as pessoas e os ids que o roteiro criou. Toda chamada leva Prefer: tx=rollback: nada fica gravado.
-   Uso: node integracao/sonda.mjs --banco 30 --saida <pasta>. Grava sonda.json e permissoes.md.
+   Uso: node integracao/sonda.mjs --banco 50 --saida <pasta>. Grava sonda.json e permissoes.md.
    Falha se uma função não tiver prova aqui, se um perfil ler ou mudar candidatura alheia, ou se houver resposta 5xx. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BANCO, psql } from './pilha.mjs';
 import { SUPABASE_CHAVE_PUBLICA } from '../web/js/config.js';
+import { grava } from '../web/js/gravacao.js';
 
 const args = process.argv.slice(2);
 const valor = (nome) => args[args.indexOf(nome) + 1];
@@ -25,7 +26,7 @@ async function chamar(funcao, corpo, token = null, desfazer = true) {
   return { status: r.status, corpo: c };
 }
 
-const PERFIS = [['plataforma', 'Plataforma'], ['frente', 'Frente, Acesso total'], ['partido', 'Partido, Acesso total'], ['a', 'Candidatura, Acesso total'], ['lideranca', 'Liderança'], ['financeiro', 'Financeiro'], ['semnomes', 'Sem dados pessoais']];
+const PERFIS = [['plataforma', 'Plataforma'], ['frente', 'Frente, Acesso total'], ['partido', 'Partido, Acesso total'], ['a', 'Candidatura, Acesso total'], ['lideranca', 'Liderança'], ['financeiro', 'Financeiro'], ['semnomes', 'Sem dados pessoais'], ['consulta', 'Só leitura']];
 // o que existe numa candidatura, para montar os argumentos
 function mundo(k) {
   const c = e.ids[k];
@@ -33,7 +34,7 @@ function mundo(k) {
   const org = um(`select organizacao_id from organizacao_campanha where campanha_id = '${c}'`);
   const uma = (t, extra = '') => um(`select id from ${t} where campanha_id = '${c}' ${extra} limit 1`) || '00000000-0000-4000-8000-000000000000';
   return { campanha: c, membro, org, orgMembro: um(`select id from membro where organizacao_id = '${org}' limit 1`), pessoa: uma('pessoa', "and removido_em is null and indicado_por is not null order by nivel desc"), outra: uma('pessoa', 'and indicado_por is null and removido_em is null'),
-    regiao: uma('regiao'), gasto: uma('gasto', 'and aprovado_em is null'), perfil: uma('perfil', 'and not fixo'), fixo: uma('perfil', "and tipo = 'lideranca'"), aliado: uma('aliado'), cenario: uma('cenario'), meta: uma('meta'), pedido: uma('pedido_titular', 'and atendido_em is null'), alvo: uma('membro', `and id <> '${membro}'`).replace(/^0{8}.*/, membro), orgPerfil: um(`select id from perfil where organizacao_id = '${org}' and tipo = 'acesso_total'`),
+    regiao: uma('regiao'), gasto: uma('gasto', 'and aprovado_em is null'), perfil: uma('perfil', 'and not fixo'), fixo: uma('perfil', "and tipo = 'lideranca'"), aliado: uma('aliado'), cenario: uma('cenario'), meta: uma('meta'), pedido: uma('pedido_titular', 'and atendido_em is null'), alvo: uma('membro', `and id <> '${membro}'`).replace(/^0{8}.*/, membro), acesso: uma('pedido_acesso', "and situacao = 'aberto'"), orgPerfil: um(`select id from perfil where organizacao_id = '${org}' and tipo = 'acesso_total'`),
     slug: e.slugs[`nomeado_${k}`], conta: um(`select usuario from membro where id = '${membro}'`) };
 }
 const cen = { tipo: 'quociente', nome: 'Sonda', parametros: { vagas: 10, nossa: 0, listas: [{ nome: 'Um', votos: 5000 }, { nome: 'Dois', votos: 3000 }] } };
@@ -44,15 +45,17 @@ async function entrar(k) {
   if (!r.corpo?.token) throw new Error(`${k} não entrou: ${JSON.stringify(r.corpo)}`);
   return r.corpo.token;
 }
-for (const k of ['plataforma', 'frente', 'partido', 'a', 'b', 'c', 'lideranca', 'financeiro', 'semnomes']) tokens[k] = await entrar(k);
+for (const k of ['plataforma', 'frente', 'partido', 'a', 'b', 'c', 'lideranca', 'financeiro', 'semnomes', 'consulta']) tokens[k] = await entrar(k);
 for (const k of ['a', 'b', 'c']) {
   const { membro: ac } = mundo(k);
   const [slug, cel] = sql(`select l.slug || ' ' || substr(p.celular_e164, 4) from link l join pessoa p on p.id = l.dono_pessoa where p.campanha_id = '${e.ids[k]}' and l.tipo = 'pessoal' and l.ativo and p.celular_e164 like '+55%' order by p.nivel desc limit 1`).split(' ');
   for (const [f, corpo] of [['aliado_gravar', { p_acesso: ac, p_dados: { nome: 'Aliada da Sonda', forca: 'forte', relacao: 'outro_partido', base: 100 } }], ['meta_gravar', { p_acesso: ac, p_dados: { alvo_tipo: 'municipio', alvo_id: '3509502', pessoas: 20 } }],
     ['cenario_gravar', { p_acesso: ac, p_dados: cen }], ['gasto_incluir', { p_acesso: ac, p_dados: { tipo_gasto: 'outros', valor_combinado: 80 } }], ['perfil_criar', { p_acesso: ac, p_dados: { nome: 'Perfil da Sonda', destinos: ['convites'] } }],
-    ['titular_pedir', { p_slug: slug, p_pais: 'BR', p_celular: cel, p_tipo: 'excluir' }]]) {
+    ['titular_pedir', { p_slug: slug, p_pais: 'BR', p_celular: cel, p_tipo: 'excluir' }],
+    ['link_criar', { p_acesso: ac, p_slug: `sonda-equipe-${k}`, p_tipo: 'equipe', p_rotulo: 'Equipe da Sonda', p_perfil: um(`select id from perfil where campanha_id = '${e.ids[k]}' and tipo = 'acesso_total'`) }],
+    ['convite_cadastrar', { p_slug: `sonda-equipe-${k}`, p_dados: { nome: 'Pedido da Sonda', celular: `1199000950${'abc'.indexOf(k)}`, email: `pedido.${k}@exemplo.com.br`, municipio: '3550308', canal: 'link', consentimentos: { cadastro: true } } }]]) {
     const x = await chamar(f, corpo, tokens[k], false);
-    if (x.status >= 300) throw new Error(`preparar ${k}, ${f}: ${JSON.stringify(x.corpo)}`);
+    if (x.status >= 300 || x.corpo?.ok === false) throw new Error(`preparar ${k}, ${f}: ${JSON.stringify(x.corpo)}`);
   }
 }
 // 2º administrador da plataforma: tirar o único é recusado por desenho
@@ -87,6 +90,8 @@ const ARGS = {
   plataforma_resumo: () => ({}), plataforma_organizacao_criar: () => ({ p_dados: { tipo: 'frente', nome: 'Sonda Frente', slug: novoSlug, exibicao: 'nada' }, p_admin_nome: 'Sonda de Teste', p_admin_email: email }), plataforma_organizacao_mudar: (ac, m) => ({ p_organizacao: m.org, p_dados: { ativo: true } }),
   plataforma_candidatura_mudar: (ac, m) => ({ p_campanha: m.campanha, p_dados: { situacao: 'ativa' } }), plataforma_acessos: (ac, m) => ({ p_alvo: m.campanha }), plataforma_acesso_incluir: (ac, m) => ({ p_alvo: m.campanha, p_nome: 'Sonda de Teste', p_email: email, p_perfil: m.perfil }), plataforma_acesso_tirar: (ac, m) => ({ p_membro: m.membro }),
   plataforma_senha_nova: (ac, m) => ({ p_conta: m.conta }), plataforma_admin_incluir: () => ({ p_nome: 'Sonda de Teste', p_email: email }), plataforma_admin_tirar: () => ({ p_conta: admin }), plataforma_historico: () => ({ p_filtro: {}, p_pagina: 1 }), plataforma_planilha: (ac, m) => ({ p_qual: 'acessos', p_alvo: m.campanha }),
+  gestao_resumo: (ac) => ({ p_acesso: ac }), planilhas_contar: (ac) => ({ p_acesso: ac }), planilha_pagina: (ac) => ({ p_acesso: ac, p_qual: 'pessoas', p_filtro: {}, p_depois: null }),
+  equipe_pedido_listar: (ac) => ({ p_acesso: ac }), equipe_pedido_aprovar: (ac, m) => ({ p_acesso: ac, p_pedido: m.acesso, p_dados: {} }), equipe_pedido_recusar: (ac, m) => ({ p_acesso: ac, p_pedido: m.acesso }),
 };
 const funcoes = sql("select distinct proname from pg_proc where pronamespace = 'multiplica'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1").split('\n').map((x) => x.trim());
 const semProva = funcoes.filter((f) => !(f in ARGS));
@@ -137,6 +142,8 @@ await Promise.all(Array.from({ length: 4 }, async () => { for (let x = fila.shif
 linhas.sort((x, y) => x.funcao.localeCompare(y.funcao));
 // quem devolveu o que não era dele
 const lidas = linhas.filter((l) => (l.alvo !== 'própria' && l.codigo === 'devolveu') || (/^Sess|^Sem s/.test(l.perfil) && !PUBLICAS.has(l.funcao) && l.funcao !== 'sair' && l.codigo !== 'sessao_invalida'));
+// perfil sem edição que gravou na candidatura
+const gravou = linhas.filter((l) => ['Só leitura', 'Sem dados pessoais'].includes(l.perfil) && l.codigo === 'devolveu' && l.alvo === 'própria' && !daConta.has(l.funcao) && grava(l.funcao));
 // função que ninguém conseguiu chamar: os argumentos daqui estão errados, e a recusa dos outros não prova nada
 const nunca = funcoes.filter((f) => f in ARGS && f !== 'entrar' && !linhas.some((l) => l.funcao === f && l.codigo === 'devolveu'));
 const cinco = linhas.filter((l) => l.status >= 500 || l.status === 0);
@@ -152,5 +159,6 @@ console.log(`Sonda, banco ${banco}: ${funcoes.length} funções, ${linhas.length
 for (const f of semProva) console.log(`  FALHA função sem prova: ${f}`);
 for (const f of nunca) console.log(`  FALHA ninguém conseguiu chamar: ${f}`);
 for (const l of lidas) console.log(`  FALHA ${l.perfil}, ${l.funcao}, ${l.alvo}: ${l.codigo}`);
+for (const l of gravou) console.log(`  FALHA ${l.perfil} gravou sem a permissão de editar: ${l.funcao}`);
 for (const l of cinco) console.log(`  FALHA ${l.perfil}, ${l.funcao}: resposta ${l.status} ${l.codigo}`);
-process.exit(semProva.length || nunca.length || lidas.length || cinco.length ? 1 : 0);
+process.exit(semProva.length || nunca.length || lidas.length || cinco.length || gravou.length ? 1 : 0);

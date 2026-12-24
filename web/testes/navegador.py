@@ -4554,7 +4554,7 @@ def teste_permissao_do_banco(b):
                 erros.append(rota)
         caso(f"{email}: nenhuma tela em erro", not erros and not pg.erros, f"{erros} {pg.erros[:2]}")
         if not edita:
-            caso(f"{email}: quem só lê não vê botão de gravar", not botoes, str(botoes))
+            caso(f"{email}: quem só lê não vê botão de gravar, fora de Gastos, que tem permissão própria", botoes == [("gastos", "Incluir gasto")], str(botoes))
             caso(f"{email}: quem vê dado pessoal lê os nomes", len(achados) > 0)
         if not ve:
             caso(f"{email}: sem dado pessoal, nenhum nome de pessoa na tela", not achados, str(achados[:4]))

@@ -78,7 +78,7 @@ export async function telaGastos(alvo, ctx, params) {
     const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', antes,
       visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']],
         aoEscolher: (v) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : {}); ctx.mudarEndereco?.(n); desenhar(n); alvo.querySelector(`[data-ver="${v}"]`)?.focus(); } } : null,
-      botoes: ctx.pode.editar ? [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] : [] };
+      botoes: [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] }; // quem abre Gastos lança: o banco pede só a permissão de gastos
     alvo.replaceChildren(pessoa ? Painel({ ...comum, ajuda: AJUDAS.gastosPessoa, medida: ['pessoa', 'pessoas'], fixos: { por: 'pessoa' }, linhas: porPessoa,
       // a soma por pessoa só existe nesta tela: o banco não tem esta planilha
       baixar: baixadorLocal({ nome: 'gastos-por-pessoa', titulo: 'Gastos por pessoa', colunas: PLANILHA_PESSOA }),
@@ -90,7 +90,7 @@ export async function telaGastos(alvo, ctx, params) {
       : Painel({ ...comum, ajuda: AJUDAS.gastos, medida: ['gasto', 'gastos'], linhas: gastos,
         toques: SITUACAO.map(([valor, n]) => ({ campo: 'situacao', valor, nome: n === 'Aprovado' ? 'Aprovados' : n })), escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: tiposEm(gastos) }],
         baixar: baixadorLocal({ nome: 'gastos', titulo: 'Gastos', colunas: planilhaDe('gastos').colunas, ler: () => dados.planilha(ctx.acesso, 'gastos') }),
-        colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: ctx.pode.editar ? 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' : 'Quem tem a permissão Mudar dados inclui o primeiro.' } }));
+        colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' } }));
   }
   desenhar(params);
 }
@@ -148,7 +148,6 @@ function janelaGasto({ ctx, gasto: g, origem, depois }) {
   const erro = corpo.querySelector('[role="alert"]');
   const acoes = corpo.querySelector('.acoes');
   const botao = (texto, classe, fazer) => { const b = html(`<button type="button" class="${classe}">${esc(texto)}</button>`); b.addEventListener('click', fazer); acoes.append(b); };
-  if (!ctx.pode.editar) return;
   if (g.a_pagar > 0) botao('Registrar pagamento', 'bt', (e) => janelaPagamento({ ctx, gasto: g, origem: e.currentTarget, depois: () => { j.fechar(); depois(); } }));
   if (!g.aprovado_em) {
     botao('Aprovar', 'bt sec', async () => {

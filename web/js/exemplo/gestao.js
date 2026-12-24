@@ -376,7 +376,7 @@ export function funcoesGestao(S) {
         aprovados: aprovados.length, combinado_aprovado: somar(aprovados, 'valor_combinado'), a_aprovar: aAprovar.length, combinado_a_aprovar: somar(aAprovar, 'valor_combinado') } };
     },
     gasto_incluir({ p_acesso, p_dados: d = {} }, token) {
-      const c = contexto(token, p_acesso); exigirFinanceiro(c); exigir(c, 'editar');
+      const c = contexto(token, p_acesso); exigirFinanceiro(c);
       if (!TIPOS_GASTO.some((t) => t[0] === d.tipo_gasto)) erro('tipo_gasto_invalido');
       const v = d.tipo_gasto === 'apoio' && !d.valor_combinado ? 0 : d.valor_combinado;
       if (!(v === 0 || valorOk(v))) erro('dados_invalidos', 'Informe o valor combinado em reais.');
@@ -388,7 +388,7 @@ export function funcoesGestao(S) {
       return g.id;
     },
     gasto_mudar({ p_acesso, p_gasto, p_dados: d = {} }, token) {
-      const c = contexto(token, p_acesso); exigirFinanceiro(c); exigir(c, 'editar');
+      const c = contexto(token, p_acesso); exigirFinanceiro(c);
       const g = gastoDa(c, p_gasto);
       // mesma ordem de recusas do banco (migração 1704)
       if (g.aprovado_por) erro('gasto_ja_aprovado', 'Este gasto já foi aprovado e não muda mais.');
@@ -408,7 +408,7 @@ export function funcoesGestao(S) {
       return { gasto: g.id, valor_combinado: v, tipo_gasto: t };
     },
     pagamento_incluir({ p_acesso, p_gasto, p_dados: d = {} }, token) {
-      const c = contexto(token, p_acesso); exigirFinanceiro(c); exigir(c, 'editar');
+      const c = contexto(token, p_acesso); exigirFinanceiro(c);
       const g = gastoDa(c, p_gasto);
       if (!FORMAS_PAGAMENTO.some((x) => x[0] === d.forma)) erro('forma_invalida', 'Escolha a forma de pagamento na lista.');
       if (!valorOk(d.valor) || !/^\d{4}-\d{2}-\d{2}$/.test(d.data || '')) erro('dados_invalidos', 'Informe a data e o valor do pagamento.');
@@ -419,7 +419,7 @@ export function funcoesGestao(S) {
       return p.id;
     },
     gasto_aprovar({ p_acesso, p_gasto }, token) {
-      const c = contexto(token, p_acesso); exigirFinanceiro(c); exigir(c, 'editar');
+      const c = contexto(token, p_acesso); exigirFinanceiro(c);
       const g = gastoDa(c, p_gasto);
       if (g.registrado_por === c.conta.email) erro('quem_registra_nao_aprova');
       if (g.aprovado_em) erro('gasto_ja_aprovado');
