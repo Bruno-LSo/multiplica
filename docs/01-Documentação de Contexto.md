@@ -1,0 +1,136 @@
+# Documentação de Contexto
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 01. Documentação de Contexto | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+## Introdução
+
+A Multiplica é uma plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador recebe um link próprio, chama quem conhece, e cada pessoa que entra fica ligada a quem a trouxe. A plataforma serve a qualquer cargo, em qualquer estado e em qualquer partido.
+
+O projeto começou em 19/11/2026, com uma proposta e um protótipo navegável. A aplicação real, com banco de dados e login, começou em 06/12/2026. A primeira publicação foi em 07/12/2026, em <https://multiplica.bruno-ls.workers.dev>.
+
+Este repositório guarda as 3 partes:
+
+| Parte | Pasta | O que é |
+|---|---|---|
+| Protótipo e proposta | raiz e `app/` | Demonstração com dados fictícios, sem banco |
+| Aplicação | `web/` e `publicacao/` | Site e aplicativo instalável, com o servidor de rotas |
+| Banco e prova real | `banco/` e `integracao/` | Migrações, funções, testes e a prova da web contra o banco |
+
+## Problema
+
+Os problemas saíram do desenho da aplicação (06/12/2026) e da comparação com o protótipo.
+
+| Nº | Tema | Situação sem a Multiplica | Consequência |
+|---|---|---|---|
+| P-01 | Origem do apoio | A candidatura não sabe quem trouxe cada pessoa | Não há como reconhecer nem apoiar quem mobiliza |
+| P-02 | Cadastro | Nome, celular e cidade chegam em texto livre | Cadastro repetido e número que não fecha |
+| P-03 | Autorização | A pessoa entra em lista sem registro de quando e como autorizou | Risco com a LGPD e com a Resolução TSE nº 23.610/2019 |
+| P-04 | Direito do titular | Não há caminho para parar as mensagens ou apagar o cadastro | Pedido sem resposta e sem prazo |
+| P-05 | Números | O mesmo número sai de contas diferentes | Cada tela mostra um valor |
+| P-06 | Permissão | Quem tem a planilha vê tudo | Dado pessoal exposto a quem não precisa dele |
+| P-07 | Várias candidaturas | Partido e Frente juntam planilhas de cada candidatura | Visão atrasada e trabalho repetido |
+| P-08 | Gastos | Combinado, pago e a pagar ficam em lugares diferentes | Saldo desconhecido e gasto sem aprovação |
+| P-09 | Uso na rua | Sistema pesado e feito para computador | O apoiador desiste no celular |
+
+## Objetivos
+
+**Objetivo geral.** Organizar a rede de apoiadores de uma candidatura, do convite à gestão, com a origem de cada pessoa registrada e com o dado pessoal protegido.
+
+**Objetivos específicos.**
+
+1. Dar a cada apoiador um link próprio, em endereço curto.
+2. Cadastrar com dado normalizado e sem repetição dentro da candidatura.
+3. Registrar cada autorização e atender o pedido do titular em até 48 horas.
+4. Mostrar o mesmo número em toda tela, e abrir a lista que o compõe.
+5. Decidir a permissão no banco, por perfil.
+6. Reunir as candidaturas de um Partido ou de uma Frente.
+7. Funcionar no celular, no computador e como aplicativo instalado, sem custo mensal de hospedagem.
+
+| Objetivo | Problemas que resolve |
+|---|---|
+| 1 | P-01, P-09 |
+| 2 | P-02 |
+| 3 | P-03, P-04 |
+| 4 | P-05 |
+| 5 | P-06 |
+| 6 | P-07 |
+| 7 | P-08, P-09 |
+
+## Justificativa
+
+- **Lei.** Opinião política é dado pessoal sensível (LGPD, art. 5º, II). O titular pode pedir acesso, correção e exclusão (art. 18). A propaganda eleitoral segue a Resolução TSE nº 23.610/2019.
+- **Separação entre candidaturas.** Uma candidatura não vê nem recebe a base de outra. A regra vem do art. 31 da mesma resolução.
+- **Mercado.** A coordenação abriu as páginas de 9 referências em 06/12/2026. Nas páginas abertas, nenhuma juntava 3 coisas: organização acima de candidaturas de vários partidos, rede de vários níveis e link próprio do apoiador.
+- **Custo.** A hospedagem usa o plano grátis da Cloudflare, e o banco usa um projeto Supabase que já existia.
+
+A validação do texto de autorização por advogado eleitoral está **a confirmar**.
+
+## Público-Alvo
+
+| Público | O que precisa | Onde usa |
+|---|---|---|
+| Apoiador | Entrar na rede em 1 minuto e chamar mais gente | Celular, pelo link |
+| Liderança | Ver a própria rede e saber quem chamar | Celular |
+| Equipe da candidatura | Acompanhar a meta, a equipe, os gastos e os pedidos | Celular e computador |
+| Partido e Frente | Ver as candidaturas juntas e abrir cada uma | Computador |
+| Administração da plataforma | Criar organizações e cuidar dos acessos | Computador |
+
+### Mapa de partes interessadas
+
+```mermaid
+flowchart TB
+    subgraph usam["Usam a plataforma"]
+        AP[Apoiador]
+        LI[Liderança]
+        EQ[Equipe da candidatura]
+        OR[Partido ou Frente]
+        PL[Administração da plataforma]
+    end
+    subgraph decidem["Decidem e mantêm"]
+        BR[Bruno-LSO: dono do produto]
+        CO[Coordenação técnica da operação]
+    end
+    subgraph regulam["Dão a regra"]
+        TSE[Tribunal Superior Eleitoral]
+        ANPD[Autoridade Nacional de Proteção de Dados]
+    end
+    subgraph fornecem["Fornecem serviço ou dado"]
+        CF[Cloudflare: hospedagem]
+        SB[Supabase: banco]
+        IB[IBGE: municípios e população]
+        VC[ViaCEP: endereço pelo CEP]
+    end
+    PL --> OR --> EQ --> LI --> AP
+    BR --> CO --> PL
+    regulam -.-> EQ
+    regulam -.-> CO
+    fornecem --> CO
+```
+
+| Parte | Interesse | Influência no projeto |
+|---|---|---|
+| Bruno-LSO | Produto no ar, simples e sem custo novo | Decide escopo, custo e escrita na produção |
+| Coordenação técnica | Desenho único, prova e publicação | Integra, aplica o banco e publica |
+| Candidatura | Rede crescendo e número confiável | Define campos, metas e equipe |
+| Partido ou Frente | Visão das candidaturas | Escolhe o que aparece no convite |
+| Apoiador | Entrar rápido e sair quando quiser | Autoriza, para as mensagens ou apaga o cadastro |
+| TSE e ANPD | Cumprimento da norma | Dão os limites do que se pode guardar |
+
+## Situação em 24/12/2026
+
+| Item | Situação |
+|---|---|
+| Aplicação | No ar desde 07/12/2026 |
+| Banco em produção | Migrações 1 a 30 aplicadas |
+| Banco pronto | Migrações 31 a 50 integradas na `main`, à espera de aplicação |
+| Web pronta para o banco novo | PR 20, aprovado, à espera da aplicação das migrações |
+
+Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).
