@@ -210,8 +210,12 @@ class Prova:
             pg.locator("dialog.janela[open] [data-fechar]:visible").last.click()  # Fechar, ou Voltar na página de cima
             pg.wait_for_timeout(80)
 
-    def terminar(self):
+    def terminar(self, blocos=()):
+        """arquivos da rodada; bloco chamado à parte grava com o nome dele, sem apagar os da rodada inteira"""
+        self.saida, inteira = (self.saida / "-".join(blocos) if blocos else self.saida), self.saida
+        self.saida.mkdir(exist_ok=True)
         (self.saida / "telas.json").write_text(json.dumps(self.telas, ensure_ascii=False, indent=1), "utf-8")
         (self.saida / "casos.json").write_text(json.dumps({"passos": self.passos, "casos": self.casos, "defeitos": self.defeitos, "erros": self.erros}, ensure_ascii=False, indent=1), "utf-8")
         (self.saida / "planilhas.json").write_text(json.dumps(self.csvs, ensure_ascii=False, indent=1), "utf-8")
         (self.saida / "enderecos.json").write_text(json.dumps(self.enderecos, indent=1), "utf-8")
+        self.saida = inteira

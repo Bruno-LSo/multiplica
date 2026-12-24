@@ -5,6 +5,7 @@
    A contagem do alto vem de pessoas_listar, com o mesmo filtro. Visão que não aceita um filtro ligado não mostra número:
    diz qual é e o que fazer. O controle que não vale na visão fica desligado, com o motivo escrito nele. */
 import dados from '../dados.js';
+import { abrePedidos } from '../rotas-app.js';
 import { fNum, plural } from '../formato.js';
 import { esc, html, anunciar } from '../util.js';
 import { icone } from '../componentes/icones.js';
@@ -30,7 +31,7 @@ export async function telaRede(alvo, ctx, params) {
   const { visoes, atalhos } = ctx.casca;
   const lider = ctx.tipo === 'lideranca';
   const veLista = visoes.some((v) => v.chave === 'lista');
-  const vePedidos = atalhos.some((a) => a.chave === 'pedidos');
+  const vePedidos = abrePedidos(ctx.casca, ctx.destinos, params);
   esquecer(); // cada visita à tela conta de novo
   const permitido = (p) => (!p.get('visao') || visoes.some((v) => v.chave === p.get('visao'))) && (p.get('pedidos') !== '1' || vePedidos);
   if (!permitido(params)) throw semAcesso();

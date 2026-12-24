@@ -68,6 +68,10 @@ export function cascaDe(tipo, destinos, perfilTipo = null) {
   return { barra, gestao, negadas, soltas: (c.soltas || []).filter(pode), visoes: daRede(VISOES, tipo, destinos), atalhos: daRede(ATALHOS_REDE, tipo, destinos, perfilTipo), inicial: barra[0] || gestao[0] };
 }
 
+// A fila de pedidos: o Acesso total sempre vê. Para o perfil criado com a lista de pessoas, quem decide é o banco:
+// o número só vem em Hoje quando ele libera, então o endereço abre a fila e a resposta dele aparece na tela.
+export const abrePedidos = (casca, destinos, params) => casca.atalhos.some((a) => a.chave === 'pedidos') || (params.get('pedidos') === '1' && destinos.includes('pessoas') && casca.visoes.some((v) => v.chave === 'lista'));
+
 export const abre = (casca, chave) => casca.barra.includes(chave) || casca.gestao.includes(chave) || casca.soltas.includes(chave);
 // o destino da barra que fica marcado e para onde "Voltar" leva: a tela de Gestão volta para Gestão
 export const paiDe = (casca, chave) => (casca.barra.includes(chave) ? chave : casca.gestao.includes(chave) ? 'gestao' : casca.soltas.includes(chave) ? 'rede' : null);

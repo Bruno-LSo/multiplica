@@ -149,8 +149,8 @@ def organizacao(p, pg, org, campanha, urna):
         p.igual(f"{org}, {urna}, {nome}: tela = lista por município = banco", valor, total if soma is None else soma, pelo_banco(p, campanha, chaves[nome.lower()]))
 
 
-def plataforma(p, pg):
-    p.ver(pg, "Plataforma", "organizacoes")
+def plataforma(p, pg, perfil="Plataforma"):
+    p.ver(pg, perfil, "organizacoes")
     r = p.chamadas(rotulo=pg.rotulo, funcao="plataforma_resumo", status=200)[-1]["resposta"]
     chaves = {n["rotulo"].lower(): n["chave"] for o in r["organizacoes"] for c in o["candidaturas"] for n in c["numeros"]}
     ids = p.sql("select id from campanha").split()
@@ -162,4 +162,4 @@ def plataforma(p, pg):
         n.click()
         _, soma = nv.total_da_janela(pg)
         p.fechar_janelas(pg)
-        p.igual(f"Plataforma, {nome}: tela = soma da lista = banco", valor, soma, sum(pelo_banco(p, c, chave) for c in ids))
+        p.igual(f"{perfil}, {nome}: tela = soma da lista = banco", valor, soma, sum(pelo_banco(p, c, chave) for c in ids))

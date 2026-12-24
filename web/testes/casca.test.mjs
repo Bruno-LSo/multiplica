@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { TELAS, ACOES, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe, casa } from '../js/rotas-app.js';
+import { TELAS, ACOES, cascaDe, abre, abrePedidos, paiDe, lugarNovo, endereco, acoesDe, casa } from '../js/rotas-app.js';
 import { parteDaMeta, previsaoDaMeta } from '../js/regras.js';
 import { fPercentual } from '../js/formato.js';
 import { iniciais } from '../js/util.js';
@@ -33,6 +33,16 @@ test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
   assert.deepEqual(cascaDe('organizacao', ['candidaturas']).barra, ['candidaturas']); // só números: sem Gestão vazia
   assert.deepEqual(cascaDe('organizacao', ['candidaturas', 'convites', 'acessos', 'marca', 'historico']).gestao, ['acessos', 'perfis', 'marca', 'historico']);
   assert.deepEqual(cascaDe('plataforma', ['organizacoes', 'plataforma_acessos', 'plataforma_historico']).barra, ['organizacoes', 'gestao']);
+});
+
+test('casca: o número de pedidos em Hoje abre a fila também no perfil criado; a Liderança e quem não tem a lista ficam de fora', () => {
+  const fila = new URLSearchParams('visao=lista&pedidos=1'), sem = new URLSearchParams('visao=lista');
+  const ve = (tipo, destinos, perfil, p) => abrePedidos(cascaDe(tipo, destinos, perfil), destinos, p);
+  assert.equal(ve('total', TOTAL, 'acesso_total', sem), true);
+  assert.equal(ve('total', ['inicio', 'pessoas'], 'personalizado', fila), true);
+  assert.equal(ve('total', ['inicio', 'pessoas'], 'personalizado', sem), false); // sem o número, nenhum botão a mais
+  assert.equal(ve('total', ['inicio', 'gastos'], 'personalizado', fila), false);
+  assert.equal(ve('lideranca', ['inicio', 'minha_rede'], 'lideranca', fila), false);
 });
 
 test('casca: perfil criado abre na primeira tela que ele tem; sem tela, inicial fica vazia', () => {

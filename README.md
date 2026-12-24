@@ -50,6 +50,16 @@ Voltar à versão anterior, na pasta `publicacao`:
 npx wrangler rollback -m "volta à versão anterior" -y
 ```
 
+## Prova real
+
+A web de verdade contra o banco de verdade, no próprio computador, com todos os perfis e sem chamar a produção:
+
+```
+node integracao/rodar.mjs
+```
+
+Detalhe em `integracao/LEIA-ME.md`.
+
 ## Como abrir o protótipo
 
 Abra pelo GitHub Pages do repositório. Para abrir no próprio computador, sirva a pasta por um servidor local, por exemplo `python -m http.server`. Aberto direto do disco, o navegador bloqueia a leitura dos arquivos de dados.

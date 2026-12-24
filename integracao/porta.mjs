@@ -45,5 +45,6 @@ export function abrirPorta({ porta, destino, chave, arquivo }) {
     ida.on('error', (e) => { anotar(502, Buffer.from(JSON.stringify({ message: e.message }))); if (!res.headersSent) res.writeHead(502, cors); res.end(); });
     ida.end(corpo);
   });
+  servidor.keepAliveTimeout = 20 * 60 * 1000; // a porta não fecha conexão parada: a queda só acontece quando o roteiro pede
   return new Promise((ok, erro) => { servidor.on('error', erro); servidor.listen(porta, '127.0.0.1', () => ok({ fechar: () => { servidor.closeAllConnections(); servidor.close(); fila.destroy(); } })); });
 }

@@ -4,14 +4,16 @@
 # Sem bloco, roda todos na ordem. Cada bloco guarda em estado.json o que o próximo precisa.
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 import time
 import traceback
 import urllib.request
 
 import conferir
-from comum import BANCO, Prova, WEB, nv
+from comum import BANCO, PG, RAIZ, Prova, WEB, nv
 from playwright.sync_api import sync_playwright
 
 ELENCO = {  # tudo fictício
@@ -682,7 +684,10 @@ def passo11_semnomes(p):
     for k, t in {**{x["rota"]: x["texto"] for x in p.telas if x["perfil"] == "Sem nomes"}, **{k: t for k, t in p.csvs.items() if k.startswith("semnomes")}, "ficha": p.e["ficha_semnomes"]}.items():
         a = [x for x in procurados if x.lower() in t.lower()]
         p.caso(f"Sem nomes: nenhum dado pessoal em {k}", not a, a)
-    p.caso("Sem nomes: nenhum dado pessoal nas respostas da rede", not achados, achados)
+    if p.banco < 40:  # a versão 7 do banco fecha; até lá, o defeito B2 fica à vista
+        p.defeito("B2", "perfil sem nomes: nenhum dado pessoal nas respostas da rede", not achados, achados)
+    else:
+        p.caso("Sem nomes: nenhum dado pessoal nas respostas da rede", not achados, achados)
 
 
 def passo12_organizacao(p):
@@ -724,7 +729,7 @@ def passo12_organizacao(p):
         esperar_banco(p, pg, f"select situacao from campanha where id = '{p.e['ids']['b']}'", situacao, f"candidatura {situacao} no banco")
         cv = p.aparelho("convite b suspensa" if not abre else "convite b ativa", 390, 844)
         cv.goto(WEB + pessoal)
-        cv.wait_for_function("document.querySelector('form.form-convite') || /não existe|desativad|suspens|não está/.test(document.querySelector('#convite').innerText)")
+        cv.wait_for_function("document.querySelector('form.form-convite') || /não existe|desativad|não recebe/.test(document.querySelector('#convite').innerText)")
         p.igual(f"candidatura {situacao}: o convite pede cadastro", cv.locator("form.form-convite").count() == 1, abre)
         p.e[f"convite_{situacao}"] = cv.locator("#convite").inner_text()[:200]
         cv.context.close()
@@ -873,7 +878,127 @@ def passo15_varreduras(p):
     p.igual("0 pedido para fora do aparelho", sorted(k for k in p.enderecos if not re.search(r"127\.0\.0\.1|^(blob|data):", k)), ["https://viacep.com.br"])
 
 
-BLOCOS = [passo1_plataforma, passo2_organizacoes, passo3_partidos, passo4_preparar, passo5_convite, passo6_lideranca, passo7_total, passo8_perfis, passo9_titular, passo10_queda, passo11_semnomes, passo12_organizacao, passo13_sessao, passo14_longa, passo15_varreduras]
+def passo16_relogio(p):
+    """O roteiro não consegue esperar dias nem criar pessoa com papel de candidatura: estes ajustes vão direto no banco local.
+    3 pessoas passam a ter entrado há 7, 14 e 30 dias, às 23h50 de São Paulo, e nasce 1 pessoa com papel de candidatura."""
+    p.passo("Relógio (ajuste direto no banco local): entradas no limite de 7, 14 e 30 dias e 1 pessoa com papel de candidatura")
+    ida = p.e["ids"]["a"]
+    p.sql(f"""insert into pessoa (campanha_id, nome, nome_busca, celular_e164, municipio_cod, uf, papel, caminho, nivel)
+      select '{ida}', 'Renata Alves Moreira', '', '+5511990000100', '3550308', 'SP', 'candidato', 'x', 0 where not exists (select 1 from pessoa where campanha_id = '{ida}' and papel = 'candidato');
+      update pessoa p set entrada_em = ((now() at time zone 'America/Sao_Paulo')::date - x.dias + time '23:50') at time zone 'America/Sao_Paulo'
+        from (values ('Igor Tavares Pinto', 7), ('Lívia Ramos Teles', 14), ('Rafael Dantas Moura', 30)) x(nome, dias) where p.nome = x.nome;""", escrever=True)
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    conferir.hoje(p, pg, "Relógio, Acesso total", ida)
+    conferir.rede(p, pg, "Relógio, Acesso total", ida)
+    # o gráfico de 30 dias: a soma escrita na legenda e a lista que ela abre
+    p.ir(pg, "hoje")
+    b = pg.locator("[data-soma-dias]")
+    dita = nv.numero_do_texto(b.inner_text())
+    b.click()
+    lista = nv.total_da_janela(pg)[0]
+    p.fechar_janelas(pg)
+    p.igual("Relógio, entradas em 30 dias: gráfico = lista", dita, lista)
+    pg.context.close()
+    pg = p.aparelho("frente")
+    p.abrir(pg, "frente")
+    p.ver(pg, "Relógio, Frente", "candidaturas")
+    conferir.organizacao(p, pg, "Relógio, Frente", ida, CANDIDATURAS["a"][1])
+    pg.context.close()
+    pg = p.aparelho("plataforma")
+    p.abrir(pg, "plataforma")
+    conferir.plataforma(p, pg, "Relógio, Plataforma")
+    pg.context.close()
+
+
+# perfil, tela, o que fotografar
+CAPTURAS = [("a", "total", ["hoje", "rede?visao=lista", "rede?visao=rede", "rede?visao=mapa", "convites", "gestao", "equipe", "gastos", "simular", "historico"]), ("lideranca", "lideranca", ["hoje", "rede?visao=rede"]), ("financeiro", "financeiro", ["gastos"]),
+            ("semnomes", "sem-nomes", ["hoje", "rede?visao=lista"]), ("frente", "frente", ["candidaturas", "marca"]), ("partido", "partido", ["candidaturas"]), ("plataforma", "plataforma", ["organizacoes", "plataforma_acessos"])]
+
+
+def passo17_capturas(p):
+    p.passo("Capturas das telas principais de cada perfil, 2 temas, 390 e 1366 px")
+    pasta = p.saida / "capturas"
+    pasta.mkdir(exist_ok=True)
+    for largura, altura in ((390, 844), (1366, 900)):
+        for tema in ("claro", "escuro"):
+            def foto(pg, nome):
+                pg.wait_for_timeout(250)
+                pg.screenshot(path=str(pasta / f"{nome}-{largura}-{tema}.jpg"), type="jpeg", quality=80)
+                larga = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
+                p.caso(f"captura {nome} {largura} {tema}: sem rolagem lateral", larga <= 0, larga)
+            pg = p.aparelho("convite captura", largura, altura, tema)
+            pg.goto(WEB + p.e["slugs"]["pessoas_a"][2])
+            pg.wait_for_selector("form.form-convite")
+            foto(pg, "convite")
+            pg.goto(WEB + "app/entrar.html")
+            pg.wait_for_selector("#senha")
+            foto(pg, "entrar")
+            pg.context.close()
+            for chave, nome, rotas in CAPTURAS:
+                pg = p.aparelho(chave + " captura", largura, altura, tema)
+                p.abrir(pg, chave)
+                for r in rotas:
+                    p.ir(pg, r)
+                    foto(pg, f"{nome}-{r.replace('?visao=', '-')}")
+                pg.context.close()
+
+
+TEMPO = [("a", "Acesso total", ["hoje", "rede?visao=lista", "rede?visao=lista&grupo=liderancas", "rede?visao=lista&busca=almeida", "rede?visao=rede", "rede?visao=mapa", "convites", "equipe", "metas", "simular", "aliados", "gastos", "planilhas", "historico", "ajustes"]),
+         ("lideranca", "Liderança", ["hoje", "rede?visao=lista", "rede?visao=rede", "rede?visao=mapa", "convites"]), ("frente", "Frente", ["candidaturas"]), ("plataforma", "Plataforma", ["organizacoes", "plataforma_historico"])]
+PRONTA = "!document.querySelector('[aria-busy=true], [data-estado=carregando]') && !!document.querySelector('.conteudo h1')"
+
+
+def tempo(p):
+    """bloco à parte (rodar.mjs --tempo): enche a candidatura A e mede cada tela aberta do zero, 5 vezes, com a mediana"""
+    ida = p.e["ids"]["a"]
+    for n in p.quantas:
+        p.passo(f"Tempo com {n} pessoas")
+        t0 = time.monotonic()
+        subprocess.run([f"{PG}/psql", "-X", "-q", "-o", os.devnull, "-v", "ON_ERROR_STOP=1", "-v", f"campanha={ida}", "-v", f"quantas={n}", "-h", "127.0.0.1", "-p", "5479", "-U", "postgres", "-d", f"multiplica_{p.banco}", "-f", str(RAIZ / "integracao" / "gerar.sql")], check=True, env={**os.environ, "PGCLIENTENCODING": "UTF8"})
+        print(f"  gerado em {time.monotonic() - t0:.0f} s; na rede: {p.um((conferir.consulta(p.banco, 'rede_total') % ida))}")
+        medidas = p.e.setdefault("tempo", {}).setdefault(str(n), [])
+        medidas.clear()
+        for chave, perfil, rotas in TEMPO:
+            pg = p.aparelho(f"tempo {chave}")
+            p.abrir(pg, chave)
+            for r in rotas:
+                vezes = []
+                for v in range(5):
+                    m, t0 = p.marca(), time.monotonic()
+                    pg.goto(WEB + f"app/app.html?m={n}{v}#/{r}")
+                    pg.wait_for_function(PRONTA)
+                    ms = (time.monotonic() - t0) * 1000
+                    pg.wait_for_timeout(50)
+                    c = [x for x in p.chamadas(m, rotulo=pg.rotulo) if x["funcao"] not in ("conta_minha", "meus_acessos")]
+                    vezes.append((ms, max(c, key=lambda x: x["ms"]) if c else None, len(c)))
+                vezes.sort(key=lambda x: x[0])
+                ms, pior, quantas = vezes[2]
+                ruim = [x["status"] for x in p.chamadas(m, rotulo=pg.rotulo) if x["status"] != 200]
+                medidas.append({"perfil": perfil, "tela": r, "pronta_ms": round(ms), "chamadas": quantas, "pior": pior and pior["funcao"], "pior_ms": pior and round(pior["ms"]), "pior_kb": pior and round(pior["bytes"] / 1024)})
+                print("  ", medidas[-1])
+                p.caso(f"tempo, {n} pessoas, {perfil}, {r}: todas as chamadas com 200", not ruim, ruim)
+            # planilha inteira: o maior download
+            if chave == "a":
+                p.ir(pg, "rede?visao=lista")
+                m, t0 = p.marca(), time.monotonic()
+                try:
+                    _, csv = p.baixar(pg, lambda: pg.locator(".rede-topo [data-baixar]").click())
+                    linhas = len(nv.linhas_csv(csv)) - 1
+                except Exception:
+                    linhas = -1
+                c = p.chamadas(m, funcao="planilha")
+                medidas.append({"perfil": perfil, "tela": "Baixar planilha da Rede", "pronta_ms": round((time.monotonic() - t0) * 1000), "chamadas": len(c), "pior": "planilha", "pior_ms": round(c[-1]["ms"]) if c else None, "pior_kb": round(c[-1]["bytes"] / 1024) if c else None})
+                print("  ", medidas[-1])
+                p.igual(f"tempo, {n} pessoas: linhas da planilha = banco", linhas, p.um(conferir.consulta(p.banco, "rede_total") % ida))
+            pg.context.close()
+        p.guardar()
+    p.csvs.clear()
+
+
+BLOCOS = [passo1_plataforma, passo2_organizacoes, passo3_partidos, passo4_preparar, passo5_convite, passo6_lideranca, passo7_total, passo8_perfis, passo9_titular, passo10_queda,
+          passo11_semnomes, passo12_organizacao, passo13_sessao, passo14_longa, passo15_varreduras, passo16_relogio, passo17_capturas]
+A_PARTE = [tempo]  # só quando chamado pelo nome
 
 
 def main():
@@ -881,13 +1006,15 @@ def main():
     a.add_argument("--banco", type=int, required=True)
     a.add_argument("--saida", required=True)
     a.add_argument("--sem-longa", action="store_true")
+    a.add_argument("--quantas", default="3000,30000")
     a.add_argument("blocos", nargs="*")
     o = a.parse_args()
     with sync_playwright() as pw:
         b = pw.chromium.launch(channel="chrome", args=["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"])
         p = Prova(b, o.banco, o.saida)
         p.sem_longa, p.longas = o.sem_longa, []
-        for bloco in BLOCOS:
+        p.quantas = [int(x) for x in o.quantas.split(",")]
+        for bloco in [*BLOCOS, *(x for x in A_PARTE if x.__name__ in o.blocos)]:
             if o.blocos and not any(bloco.__name__.startswith(x) for x in o.blocos):
                 continue
             print(f"\n-- {bloco.__name__}")
@@ -900,7 +1027,8 @@ def main():
                         pg.screenshot(path=str(p.saida / f"parou-{bloco.__name__}-{i}.png"))
                     c.close()
                 break  # o próximo bloco depende deste
-        p.terminar()
+        p.terminar(o.blocos)
+        p.guardar()
         b.close()
     falhas = [c for c in p.casos if not c[1]]
     print(f"\nBanco {o.banco}. Passos: {len(p.passos)}. Conferências: {len(p.casos)}, passaram {len(p.casos) - len(falhas)}, falharam {len(falhas)}.")

@@ -65,8 +65,7 @@ export function criarBanco(n) {
 }
 
 // cópia da web com o endereço do banco local, montada pelo montar.mjs de verdade: Worker, rotas, CSP e service worker iguais
-export function montarSite() {
-  const site = join(PASTA, 'site');
+export function montarSite(site = join(PASTA, 'site')) {
   rmSync(site, { recursive: true, force: true });
   mkdirSync(site, { recursive: true });
   const fora = /[\\/](node_modules|pacote|testes|ferramentas|\.wrangler|__pycache__)$/;
