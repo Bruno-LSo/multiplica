@@ -148,6 +148,7 @@ def main():
                     fechar()
 
                 def entrar(perfil, escolher=0, email=None):
+                    pg.goto(apoio.BASE + "paula-souza")  # fora do app: ele voltaria sozinho para a entrada ao perder a sessão
                     pg.evaluate("localStorage.removeItem('multiplica.sessao'); sessionStorage.clear()")
                     apoio.falhar(pg)
                     pg.goto(apoio.BASE + "app/entrar.html")
@@ -186,6 +187,18 @@ def main():
                 pg.goto(apoio.BASE + "joao-mendes")
                 pg.wait_for_selector("h1.chamou")
                 registrar("convite-frente")
+                pg.goto(apoio.BASE + "equipe-renata")
+                pg.wait_for_selector("form.form-convite")
+                registrar("convite-equipe", longa=True)
+                pg.get_by_label("Nome completo").fill("Joana Larguras")
+                pg.get_by_label("Celular com WhatsApp").press_sequentially("19987654321")
+                pg.get_by_label("E-mail").fill("joana.larguras@exemplo.com.br")
+                pg.get_by_label("Cidade", exact=True).press_sequentially("campinas")
+                pg.locator("[role=option]", has_text=re.compile("^Campinas")).first.click()
+                pg.locator("[name=cons-cadastro]").check()
+                pg.locator("form button[type=submit]").click()
+                pg.locator("[data-espera]").wait_for()
+                registrar("convite-equipe-pronto", longa=True)
                 pg.goto(apoio.BASE + "nao-existe-este")
                 pg.wait_for_selector("[data-estado=vazio]")
                 registrar("convite-inexistente")
@@ -282,7 +295,7 @@ def main():
                 pg.locator(".foco-nome").wait_for()
                 registrar("rede-mapa-municipio", longa=True)
                 tela_app("rede?visao=mapa&grupo=liderancas", ".mapa-svg path", "rede-mapa-liderancas")
-                tela_app("rede?visao=mapa&papel=lideranca", ".visao-area [data-estado=vazio]", "rede-mapa-recusa")
+                tela_app("rede?visao=mapa&papel=lideranca&grupo=novos_7d", ".mapa-svg path", "rede-mapa-filtro")
                 pg.goto(apoio.BASE + "app/app.html#/rede?visao=regioes")
                 pg.locator("dialog[open] .regiao").first.wait_for()
                 registrar("rede-regioes")
@@ -296,10 +309,10 @@ def main():
                 registrar("regiao-municipios")
                 pg.locator("dialog[open]").get_by_role("button", name="Voltar").last.click()
                 fechar()
-                # falha de rede: numa célula das Lideranças e na visão inteira
-                apoio.falhar(pg, rede_abrir="rede")
+                # falha de rede: na lista de lideranças e na visão inteira
+                apoio.falhar(pg, liderancas_listar="rede")
                 pg.goto(apoio.BASE + "app/app.html?f=1#/rede?visao=lista&grupo=liderancas")
-                pg.locator(".nao-carregou").first.wait_for()
+                pg.wait_for_selector(".visao-area [data-estado=erro]")
                 registrar("rede-liderancas-falha")
                 apoio.falhar(pg, pessoas_listar="servidor")
                 pg.goto(apoio.BASE + "app/app.html?f=2#/rede")
@@ -323,10 +336,13 @@ def main():
                 registrar("criar-convite")
                 fechar()
                 janela(pg.locator(".link-cartao").first.get_by_role("button", name="Mostrar QR"), "convite-qr", campo=".qr svg")
+                janela(pg.get_by_role("button", name="Mudar convite").first, "convite-mudar")
+                janela(pg.get_by_role("button", name="Ver por dia").first, "convite-por-dia", campo="[data-dias] p")
                 tela_app("convites?busca=xyzxyz", ".conteudo [data-estado=vazio]", "convites-vazio")
 
                 # Gestão, 1 tela por assunto
                 tela_app("equipe", topo, "equipe")
+                janela(pg.locator("[data-pedido]").get_by_role("button", name="Aprovar"), "equipe-aprovar", campo="#pa-email")
                 pg.get_by_role("button", name="Incluir pessoa").click()
                 pg.locator("dialog[open] #eq-nome").fill("Pessoa de Teste Larguras")
                 pg.locator("dialog[open] #eq-email").fill("larguras@exemplo.com.br")
@@ -337,6 +353,20 @@ def main():
                 pg.locator("dialog[open]").get_by_role("button", name="Concluir").click()
                 pg.wait_for_function("!document.querySelector('dialog[open]')")
                 janela(pg.locator(".conteudo .linha-abrir").first, "equipe-acesso", campo=".form-acesso")
+                # a resposta com a senha se perdeu
+                pg.get_by_role("button", name="Incluir pessoa").click()
+                pg.locator("dialog[open] #eq-nome").fill("Senha Perdida")
+                pg.locator("dialog[open] #eq-email").fill("senha.perdida@exemplo.com.br")
+                apoio.falhar(pg, equipe_incluir="gravou:rede")
+                pg.locator("dialog[open] [type=submit]").click()
+                pg.wait_for_function("document.querySelector('dialog[open] [role=alert]').textContent.trim()")
+                registrar("equipe-incluir-sem-resposta")
+                apoio.falhar(pg)
+                pg.locator("dialog[open] [type=submit]").click()
+                pg.locator("dialog[open] [data-gerar]").wait_for()
+                registrar("senha-perdida")
+                pg.locator("dialog[open]").get_by_role("button", name="Concluir").click()
+                pg.wait_for_function("!document.querySelector('dialog[open]')")
                 tela_app("perfis", ".perfil-cartao", "perfis")
                 janela("Criar perfil", "perfil-criar", [{"input[type=text], input:not([type])": "Comunicação", "input[type=checkbox]": True}])
                 tela_app("metas", ".meta-item", "metas")
@@ -376,6 +406,16 @@ def main():
                 registrar("estado-erro")
                 apoio.falhar(pg)
 
+                # planilha em páginas: a 2ª página fica sem resposta e o progresso fica à vista
+                pg.evaluate("sessionStorage.setItem('multiplica.exemplo.por_pagina', '50')")
+                tela_app("rede", topo, "rede-antes-de-baixar", longa=False)
+                pg.evaluate("() => new MutationObserver((_, o) => { if (document.querySelector('.baixando')) { o.disconnect(); sessionStorage.setItem('multiplica.exemplo.falhar', '{\"planilha_pagina\":\"segurar\"}'); } }).observe(document.body, { childList: true, subtree: true })")
+                pg.locator(".rede-topo [data-baixar]").click()
+                pg.locator("dialog[open] .baixando").wait_for()
+                registrar("planilha-em-paginas")
+                pg.locator("dialog[open]").get_by_role("button", name="Cancelar").click()
+                apoio.falhar(pg)
+
                 # Liderança
                 entrar("Liderança")
                 tela_app("hoje", ".conteudo h2", "hoje-lideranca")
@@ -397,6 +437,15 @@ def main():
                 entrar("Financeiro")
                 tela_app("hoje", ".cartao-rede", "hoje-financeiro")
                 tela_app("gestao", GESTAO, "gestao-financeiro")
+
+                # perfis criados: sem dado pessoal e só leitura
+                entrar(None, email="semnomes@exemplo.com.br")
+                tela_app("rede", topo, "rede-sem-nomes")
+                tela_app("equipe", topo, "equipe-sem-nomes")
+                tela_app("historico", topo, "historico-sem-nomes")
+                entrar(None, email="consulta@exemplo.com.br")
+                tela_app("convites", ".link-cartao", "convites-so-leitura")
+                tela_app("ajustes", ".previa-convite", "ajustes-so-leitura")
 
                 # Organizações
                 entrar("Partido")

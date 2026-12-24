@@ -87,7 +87,7 @@ function cartaoDoLink(l, ctx, recarregar) {
 /* ---------- Ver por dia ---------- */
 function janelaDias({ ctx, link: l, origem }) {
   // a 1ª vez vai sem datas: o banco responde os últimos 30 dias, e os campos mostram o período dele
-  const corpo = html(`<div class="secao dias-convite"><form class="periodo" novalidate>
+  const corpo = html(`<div class="secao dias-convite"><p><b class="inteiro">${esc(l.slug)}</b></p><form class="periodo" novalidate>
       <div class="campo"><label for="ld-de">De</label><input id="ld-de" type="date" max="${hoje()}"></div>
       <div class="campo"><label for="ld-ate">Até</label><input id="ld-ate" type="date" max="${hoje()}"></div>
       <button type="submit" class="bt sec">Ver o período</button></form><p class="retorno erro" role="alert"></p><div data-dias aria-live="polite"></div></div>`);
@@ -113,7 +113,7 @@ function janelaDias({ ctx, link: l, origem }) {
     ok.disabled = false;
   }
   corpo.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); ler(); });
-  abrirJanela({ titulo: `Convite ${l.slug} por dia`, conteudo: corpo, origem });
+  abrirJanela({ titulo: 'Convite por dia', conteudo: corpo, origem });
   ler();
 }
 

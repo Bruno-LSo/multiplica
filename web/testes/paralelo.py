@@ -3,6 +3,7 @@
 # cada parte os próprios contextos, isolados: preferência, armazenamento e rotas de uma parte não passam para outra.
 # Uso: py -3.12 web/testes/paralelo.py navegador [grupo ...]
 #      py -3.12 web/testes/paralelo.py larguras [--capturas <pasta>] [--larguras 390,768] [--telas simular,ajustes]
+#      py -3.12 web/testes/paralelo.py numeros [bloco ...]
 #      opções: --partes 8 (partes ao mesmo tempo); --servidor 127.0.0.1:8787 (com navegador: roda a bateria de
 #      publicacao/testes/navegador_publicado.py contra o wrangler dev, com a CSP ligada)
 # A saída mostra só as falhas e a soma. O texto inteiro de cada parte fica em <pasta temporária>/multiplica-testes.
@@ -47,6 +48,8 @@ def main():
     if qual == "larguras":
         # (nome da parte, arquivo, opções)
         lotes = [(f"{t}-{w}", "larguras.py", ["--tema", t, "--larguras", str(w)] + (["--capturas", capturas] if capturas else []) + (["--telas", telas] if telas else [])) for w in reversed(larguras) for t in ("claro", "escuro")]
+    elif qual == "numeros":
+        lotes = [(x, "numeros.py", [x]) for x in so or subprocess.run([sys.executable, str(AQUI / "numeros.py"), "--blocos"], capture_output=True, text=True, encoding="utf-8").stdout.split()]
     else:
         grupos = so or subprocess.run([sys.executable, str(AQUI / "navegador.py"), "--grupos"], capture_output=True, text=True, encoding="utf-8").stdout.split()
         alvo, extra = ("../../publicacao/testes/navegador_publicado.py", ["--servidor", servidor]) if servidor else ("navegador.py", [])
@@ -87,6 +90,9 @@ def main():
         if qual == "larguras":
             m = re.search(r"Telas medidas: (\d+)\. Com problema: (\d+)", out)
             ruins = [x for x in out.splitlines() if x.endswith("<<") or x.startswith("         ")]
+        elif qual == "numeros":
+            m = re.search(r"Números conferidos: (\d+), não conferem: (\d+), blocos com erro: 0", out)
+            ruins = [x for x in out.splitlines() if x.startswith("FALHA")]
         else:
             m = re.search(r"Casos: (\d+), passaram: \d+, falharam: (\d+)", out)
             ruins = [x for x in out.splitlines() if x.startswith("FALHA")]
@@ -100,7 +106,7 @@ def main():
             ruins += ["parte sem resultado", *(out + err).strip().splitlines()[-6:]]
         for x in ruins:
             print(f"[{nome}] {x}")
-    medida, ruim = ("Telas medidas", "com problema") if qual == "larguras" else ("Casos", "falharam")
+    medida, ruim = ("Telas medidas", "com problema") if qual == "larguras" else ("Números conferidos", "não conferem") if qual == "numeros" else ("Casos", "falharam")
     print(f"{medida}: {total}, {ruim}: {falhas}" + (f", violações de CSP: {csp}" if servidor else "") + f". {len(lotes)} partes, 1 navegador, {time.monotonic() - inicio:.0f} s.")
     sys.exit(1 if falhas or csp else 0)
 

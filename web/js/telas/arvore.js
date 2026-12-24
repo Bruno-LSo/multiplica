@@ -32,7 +32,7 @@ export async function visaoArvore(area, st, tela) {
     if (meu !== vez) return;
     tela.chegou(r.total, estado.filtro);
     // o banco conta quem está no filtro abaixo de cada pessoa; a candidatura aparece na árvore e não entra na conta
-    const maior = Math.max(0, ...r.diretas.map((p) => p.rede));
+    const maior = r.pessoa ? r.total : Math.max(0, ...r.diretas.map((p) => p.rede));
     const caixa = html('<div class="arvore-caixa"></div>');
     if (r.pessoa) {
       const migalhas = caminho(r, aberta, tela);

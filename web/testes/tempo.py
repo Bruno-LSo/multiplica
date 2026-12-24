@@ -22,19 +22,19 @@ def opcao(nome, padrao):
 
 RAIZ = Path(opcao("--raiz", Path(__file__).resolve().parents[1]))
 RODADAS = int(opcao("--rodadas", 3))
-ALVO = "export async function chamar(nome, args, token) {"
+ALVO = "export async function chamar(nome, args, token, chave) {"
 TIPOS = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2"}
 TELAS = ["rede?visao=lista", "rede?visao=rede", "rede?visao=mapa", "convites", "gestao", "equipe", "perfis", "metas", "simular", "aliados", "gastos", "planilhas", "historico", "ajustes", "frente"]
 PRONTA = """() => { const c = document.querySelector('.conteudo') || document.querySelector('#convite');
   return !!c && c.children.length > 0 && !c.querySelector('[data-estado=carregando], .esqueleto, [aria-busy=true]') && !/\\bcarregando\\b/.test(c.textContent); }"""
 
 
-GRAVAR = """export async function chamar(nome, args, token) {
-  const r = await original(nome, args, token);
+GRAVAR = """export async function chamar(nome, args, token, chave) {
+  const r = await original(nome, args, token, chave);
   await fetch('/gravar', { method: 'POST', body: JSON.stringify([nome + JSON.stringify(args ?? {}), r]) });
   return r;
 }
-async function original(nome, args, token) {"""
+async function original(nome, args, token, chave) {"""
 DE_VOLTA = """export async function chamar(nome, args) {
   (globalThis.chamadas ||= []).push(nome);
   const r = await fetch('/rpc/' + nome, { method: 'POST', body: JSON.stringify(args ?? {}) });
