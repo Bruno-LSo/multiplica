@@ -2500,6 +2500,31 @@ def teste_busca(b):
     ctx.close()
 
 
+def teste_gravacao_atrasada(b):
+    # a ação com "Desfazer" grava 6 s depois; até lá a pessoa já trocou de filtro
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "rede?visao=lista")
+    total, _ = contagem(pg)
+    pg.locator(".conteudo .lista tbody input[type=checkbox]").first.check()
+    pg.get_by_role("button", name="Registrar contato feito").click()
+    j = pg.locator("dialog.janela[open]")
+    j.get_by_label("Como foi o contato").select_option("visita")
+    j.get_by_label("Resultado").select_option("respondeu")
+    j.get_by_role("button", name="Registrar contato").click()
+    pg.locator(".aviso").wait_for()
+    toque(pg, "pedidos")
+    pg.locator(".fazer li").first.wait_for()
+    toque(pg, "pedidos")
+    contagem(pg)
+    caso("Gravação atrasada: o filtro trocou antes de gravar", pg.locator(".aviso").count() == 1)
+    pg.locator(".aviso").wait_for(state="detached")
+    pg.wait_for_timeout(300)
+    caso("Gravação atrasada: a contagem termina, com o total certo, e a lista fica", contagem(pg)[0] == total and pg.locator(".conteudo .lista tbody tr").count() == 50)
+    caso("Gravação atrasada: 0 erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
 # ---------- Rede (onda G2A) ----------
 def esperar_rede(pg):
     pg.wait_for_function("""() => { const c = document.querySelector('.rede-topo .contagem'); return c && !c.hasAttribute('aria-busy') && (c.querySelector('[data-total]') || c.querySelector('button')) && !document.querySelector('.conteudo [data-estado=carregando]'); }""")
@@ -4047,7 +4072,7 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         navegador = apoio.abrir(p)
         grupos = (teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
-                  teste_entrada, teste_inicio_total, teste_pessoas, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
+                  teste_entrada, teste_inicio_total, teste_pessoas, teste_gravacao_atrasada, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
