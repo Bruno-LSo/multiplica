@@ -201,3 +201,134 @@ test('vínculo: organizacao_campanha_incluir devolve a apresentação, como o ba
   assert.ok(r.candidatura && !('numero' in r.candidatura) && !('partido' in r.candidatura));
   await assert.rejects(c('organizacao_campanha_incluir', { p_acesso: 'm-total-c2', p_slug_organizacao: 'nao-existe' }), (e) => e.codigo === 'slug_nao_existe');
 });
+
+/* ---------- versão 8 do banco ---------- */
+const SEM = tk('semnomes@exemplo.com.br'), LER = tk('consulta@exemplo.com.br'), LIDER = tk('lideranca@exemplo.com.br');
+const recusa = (codigo) => (e) => e.codigo === codigo;
+
+test('chave: a mesma chave não grava 2 vezes; gravação sem chave e leitura com chave não passam', async () => {
+  const d = { tipo_gasto: 'outros', valor_combinado: 77 };
+  const n = async () => (await c('gasto_listar', { p_acesso: 'm-total-c1' })).totais.gastos;
+  const antes = await n();
+  await chamar('gasto_incluir', { p_acesso: 'm-total-c1', p_dados: d }, TOTAL, 'k1');
+  await assert.rejects(chamar('gasto_incluir', { p_acesso: 'm-total-c1', p_dados: d }, TOTAL, 'k1'), recusa('gravacao_repetida'));
+  assert.equal(await n(), antes + 1);
+  await assert.rejects(chamar('gasto_incluir', { p_acesso: 'm-total-c1', p_dados: d }, TOTAL, null), /sem a chave/);
+  await assert.rejects(chamar('gasto_listar', { p_acesso: 'm-total-c1' }, TOTAL, 'k2'), /leitura com/);
+});
+
+test('Gestão e Planilhas: cada número é o tamanho da lista que ele abre', async () => {
+  const g = await c('gestao_resumo', { p_acesso: 'm-total-c1' }), p = await c('planilhas_contar', { p_acesso: 'm-total-c1' });
+  const tamanho = async (nome, args = {}) => { const r = await c(nome, { p_acesso: 'm-total-c1', ...args }); return Array.isArray(r) ? r.length : r.total ?? r.gastos.length; };
+  assert.equal(g.equipe.pedidos, await tamanho('equipe_pedido_listar'));
+  assert.equal(g.perfis.valor, await tamanho('perfil_listar'));
+  assert.equal(g.metas.valor, await tamanho('meta_listar'));
+  assert.equal(g.gastos.valor, (await c('gasto_listar', { p_acesso: 'm-total-c1' })).totais.saldo);
+  for (const [k, nome] of [['pessoas', 'pessoas_listar'], ['liderancas', 'liderancas_listar'], ['links', 'link_listar'], ['gastos', 'gasto_listar'], ['equipe', 'equipe_listar'], ['perfis', 'perfil_listar'], ['metas', 'meta_listar'], ['cenarios', 'cenario_listar'], ['aliados', 'aliado_listar'], ['historico', 'historico_listar']]) assert.equal(p[k], await tamanho(nome), k);
+  assert.deepEqual(Object.keys(await c('planilhas_contar', { p_acesso: 'm-lider-c1' }, LIDER)).sort(), ['liderancas', 'links', 'numeros', 'pessoas']);
+});
+
+test('Rede: Lista, árvore e Mapa somam o mesmo com o mesmo filtro, e 2 grupos somam', async () => {
+  const total = async (f) => (await c('pessoas_listar', { p_acesso: 'm-total-c1', p_filtro: f })).total;
+  for (const f of [{}, { chaves: ['liderancas'] }, { chaves: ['novos_7d', 'sem_contato'] }, { situacao: 'pendente', municipio: '3509502' }]) {
+    const n = await total(f), r = await c('rede_abrir', { p_acesso: 'm-total-c1', p_filtro: f, p_raizes: true });
+    assert.equal(r.total, n, JSON.stringify(f));
+    assert.equal(r.diretas.reduce((s, d) => s + d.rede + (d.combina ? 1 : 0), 0) + r.fora, n, JSON.stringify(f));
+    assert.equal((await c('mapa_dados', { p_acesso: 'm-total-c1', p_filtro: f })).total, n, JSON.stringify(f));
+  }
+  assert.ok(await total({ chaves: ['novos_7d', 'sem_contato'] }) <= Math.min(await total({ chave: 'novos_7d' }), await total({ chave: 'sem_contato' })));
+  const l = await c('liderancas_listar', { p_acesso: 'm-total-c1' });
+  assert.equal(l.total, await total({ chave: 'liderancas' }));
+  for (const x of l.linhas.slice(0, 5)) assert.equal(x.rede, await total({ sub_rede_de: x.id }), x.nome);
+});
+
+test('planilha em páginas: a soma das páginas é o total, sem linha repetida', async () => {
+  sessionStorage.setItem('multiplica.exemplo.por_pagina', 50);
+  try {
+    let depois = null, total = null;
+    const ids = [];
+    do {
+      const r = await c('planilha_pagina', { p_acesso: 'm-total-c1', p_qual: 'pessoas', p_filtro: {}, p_depois: depois });
+      if (!depois) total = r.total; else assert.equal('total' in r, false);
+      ids.push(...r.linhas.map((l) => l.id));
+      depois = r.proxima;
+    } while (depois);
+    assert.equal(ids.length, total);
+    assert.equal(new Set(ids).size, total);
+  } finally { sessionStorage.removeItem('multiplica.exemplo.por_pagina'); }
+  await assert.rejects(c('planilha_pagina', { p_acesso: 'm-total-c1', p_qual: 'gastos' }), recusa('planilha_invalida'));
+});
+
+test('histórico: a planilha cortada diz o total', async () => {
+  sessionStorage.setItem('multiplica.exemplo.limite', 3);
+  try {
+    const r = await c('planilha', { p_acesso: 'm-total-c1', p_qual: 'historico', p_filtro: {} });
+    assert.deepEqual([r.linhas.length, r.limite, r.cortada], [3, 3, true]);
+    assert.ok(r.total > 3);
+  } finally { sessionStorage.removeItem('multiplica.exemplo.limite'); }
+});
+
+test('pedido de acesso: o link de equipe cria 1 pedido; aprovar cria o acesso com a senha 1 vez; recusar tira da lista', async () => {
+  const conv = await chamar('convite_abrir', { p_slug: 'equipe-renata' });
+  assert.ok(conv.espera_aprovacao && conv.campos.includes('email'));
+  const d = { nome: 'Mirela Fontes', pais: 'BR', celular: '19977776666', municipio: '3509502', email: 'mirela@exemplo.com.br', consentimentos: { cadastro: true } };
+  const r = await chamar('convite_cadastrar', { p_slug: 'equipe-renata', p_dados: d }, null, 'cad-1');
+  assert.equal(r.espera_aprovacao, true);
+  // o mesmo envio de novo: o link volta, e o pedido continua 1
+  await assert.rejects(chamar('convite_cadastrar', { p_slug: 'equipe-renata', p_dados: d }, null, 'cad-1'), (e) => e.codigo === 'gravacao_repetida' && e.link === r.slug && e.espera_aprovacao === true);
+  const lista = await c('equipe_pedido_listar', { p_acesso: 'm-total-c1' });
+  const dela = lista.linhas.filter((x) => x.nome_completo === 'Mirela Fontes');
+  assert.equal(dela.length, 1);
+  const a = await c('equipe_pedido_aprovar', { p_acesso: 'm-total-c1', p_pedido: dela[0].pedido, p_dados: {} });
+  assert.match(a.senha_inicial, /^[a-z]+-[a-z]+-\d{4}$/);
+  await assert.rejects(c('equipe_pedido_aprovar', { p_acesso: 'm-total-c1', p_pedido: dela[0].pedido, p_dados: {} }), recusa('pedido_ja_decidido'));
+  assert.ok((await c('equipe_listar', { p_acesso: 'm-total-c1' })).some((m) => m.email === 'mirela@exemplo.com.br'));
+  const outro = lista.linhas.find((x) => x.pedido !== dela[0].pedido);
+  await c('equipe_pedido_recusar', { p_acesso: 'm-total-c1', p_pedido: outro.pedido });
+  assert.equal((await c('equipe_pedido_listar', { p_acesso: 'm-total-c1' })).total, lista.total - 2);
+  assert.equal(JSON.stringify(await c('historico_listar', { p_acesso: 'm-total-c1' })).includes(a.senha_inicial), false);
+});
+
+test('perfil criado sem dado pessoal: abre a lista sem nome e sem celular, e a busca por nome é recusada', async () => {
+  const p = 'm-caio-sem';
+  const l = await c('pessoas_listar', { p_acesso: p }, SEM);
+  assert.ok(l.total > 0 && l.linhas.every((x) => !('nome' in x) && !('celular' in x)));
+  await assert.rejects(c('pessoas_listar', { p_acesso: p, p_filtro: { texto: 'ana' } }, SEM), recusa('sem_permissao'));
+  assert.ok((await c('equipe_listar', { p_acesso: p }, SEM)).every((m) => !('nome' in m) && !('email' in m)));
+  assert.ok((await c('historico_listar', { p_acesso: p }, SEM)).linhas.every((h) => h.completo === false && !('quem' in h)));
+  await assert.rejects(c('campanha_abrir', { p_acesso: p }, SEM), recusa('sem_permissao'));
+  // o teto do perfil: não dá o que não tem
+  await assert.rejects(c('perfil_criar', { p_acesso: p, p_dados: { nome: 'Com nomes', destinos: ['inicio'], ver_dados_pessoais: true } }, SEM), recusa('perfil_acima_do_seu'));
+});
+
+test('perfil criado que não edita: lê tudo o que os destinos abrem e não grava', async () => {
+  const p = 'm-caio-ler';
+  for (const nome of ['equipe_listar', 'perfil_listar', 'meta_listar', 'campanha_abrir', 'historico_listar', 'gestao_resumo']) await c(nome, { p_acesso: p }, LER);
+  for (const [nome, args] of [['campanha_ajustar', { p_dados: { convite_texto: 'x' } }], ['link_criar', { p_slug: 'novo-xx', p_tipo: 'nomeado', p_rotulo: 'Novo' }], ['equipe_incluir', { p_nome: 'Ana Reis', p_email: 'a@exemplo.com.br', p_perfil: 'pf-caio-ler' }]]) await assert.rejects(c(nome, { p_acesso: p, ...args }, LER), recusa('sem_permissao'), nome);
+  assert.ok((await c('link_listar', { p_acesso: p }, LER)).every((l) => l.pode_mudar === false));
+});
+
+test('convite: mudar nome, dono e prazo; por dia, a soma dos dias é o total e o período tem limite', async () => {
+  const l = (await c('link_listar', { p_acesso: 'm-total-c1' })).find((x) => x.tipo === 'nomeado' && x.pode_mudar);
+  const r = await c('link_mudar', { p_acesso: 'm-total-c1', p_slug: l.slug, p_dados: { rotulo: 'Nome novo', validade: '2027-01-31' } });
+  assert.deepEqual([r.rotulo, r.validade.slice(0, 10)], ['Nome novo', '2027-01-31']);
+  await assert.rejects(c('link_mudar', { p_acesso: 'm-total-c1', p_slug: l.slug, p_dados: { validade: '2026-01-01' } }), recusa('validade_invalida'));
+  const d = await c('link_dias', { p_acesso: 'm-total-c1', p_slug: l.slug });
+  assert.equal(d.dias.length, 30);
+  assert.equal(d.cadastros, d.dias.reduce((s, x) => s + x.cadastros, 0));
+  assert.equal(d.cadastros, (await c('pessoas_listar', { p_acesso: 'm-total-c1', p_filtro: d.filtro })).total);
+  await assert.rejects(c('link_dias', { p_acesso: 'm-total-c1', p_slug: l.slug, p_de: '2024-01-01', p_ate: '2026-12-06' }), recusa('periodo_invalido'));
+});
+
+test('entrar: depois de 5 erros, a resposta diz quantos segundos esperar', async () => {
+  const tentar = () => chamar('entrar', { p_email: 'total@exemplo.com.br', p_senha: 'errada' }).then(assert.fail, (e) => e);
+  for (let i = 0; i < 4; i++) assert.equal((await tentar()).espere_segundos, undefined);
+  assert.ok((await tentar()).espere_segundos > 0);
+});
+
+test('plataforma: os totais contam cada candidatura e cada município 1 vez', async () => {
+  const r = await c('plataforma_resumo', {}, PLAT);
+  assert.equal(r.totais.organizacoes, r.organizacoes.length);
+  const uma = new Map([...r.organizacoes.flatMap((o) => o.candidaturas), ...r.avulsas].map((x) => [x.campanha_id, x]));
+  assert.equal(r.totais.candidaturas, uma.size);
+});

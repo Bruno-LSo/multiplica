@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CARGOS, TIPOS_GASTO, PARTIDOS, FORMAS_PAGAMENTO, buscarPartido } from '../js/referencias.js';
-import { celula, montarCsv } from '../js/csv.js';
+import { celula, cabecalhoCsv, linhasCsv } from '../js/csv.js';
 import { mascaraReais, normReais, mascaraInteiro, lerInteiro } from '../js/formato.js';
 import { fReais } from '../js/formato.js';
 
@@ -41,7 +41,8 @@ test('referências: formas de pagamento iguais à regra do banco', () => {
 });
 
 test('csv: BOM, ponto e vírgula, CRLF e só as colunas pedidas', () => {
-  const t = montarCsv([{ campo: 'nome', nome: 'Nome' }, { campo: 'cel', nome: 'Celular', tipo: 'id' }], [{ nome: 'Ana', cel: '11987654321', senha: 'x' }]);
+  const colunas = [{ campo: 'nome', nome: 'Nome' }, { campo: 'cel', nome: 'Celular', tipo: 'id' }];
+  const t = cabecalhoCsv(colunas) + linhasCsv(colunas, [{ nome: 'Ana', cel: '11987654321', senha: 'x' }]);
   assert.ok(t.startsWith('﻿'));
   assert.equal(t.slice(1), 'Nome;Celular\r\nAna;="11987654321"\r\n');
   assert.ok(!t.includes('senha') && !t.includes(';x'));
@@ -121,4 +122,25 @@ test('busca de partido: a sigla digitada inteira vem antes da sigla que só come
   assert.deepEqual((await buscarPartido('psd')).map((x) => x.valor), ['PSD', 'PSDB']);
   assert.equal((await buscarPartido('pt'))[0].valor, 'PT');
   assert.equal((await buscarPartido('social democ'))[0].valor, 'PSDB');
+});
+
+test('planilha em páginas: vai até proxima vir nula, mostra o progresso e soma as linhas', async () => {
+  const { juntarPaginas } = await import('../js/telas/baixar-lista.js');
+  const todas = Array.from({ length: 23410 }, (_, i) => ({ n: i })), pedidas = [], andou = [];
+  const pedir = async (depois) => { pedidas.push(depois); const i = Number(depois || 0), linhas = todas.slice(i, i + 10000); return { linhas, ...(depois ? {} : { total: todas.length }), proxima: i + 10000 < todas.length ? String(i + 10000) : null }; };
+  const colunas = [{ campo: 'n', nome: 'N' }];
+  const r = await juntarPaginas({ pedir, colunas, aoAndar: (...x) => andou.push(x), parar: () => false });
+  assert.deepEqual(pedidas, [null, '10000', '20000']);
+  assert.deepEqual(andou, [[10000, 23410, false], [20000, 23410, false], [23410, 23410, true]]);
+  assert.equal(r.lidas, r.total);
+  const linhas = (await new Blob(r.partes).text()).split('\r\n');
+  assert.equal(linhas.length, 23410 + 2); // o nome da coluna e o fim da última linha
+  assert.equal(linhas[23410], '23409');
+  // cancelar para na página seguinte e não entrega nada
+  let n = 0;
+  assert.equal(await juntarPaginas({ pedir, colunas, aoAndar: () => { n++; }, parar: () => n === 1 }), null);
+  assert.equal(n, 1);
+  // página que falta aparece na soma: quem chama não grava
+  const curta = await juntarPaginas({ pedir: async () => ({ linhas: [{ n: 1 }], total: 2, proxima: null }), colunas, aoAndar() {}, parar: () => false });
+  assert.notEqual(curta.lidas, curta.total);
 });

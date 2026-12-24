@@ -4,7 +4,7 @@
 // Uso: node --test web/testes/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { faixas, faixaDe, porMil, ufDoCodigo, limites, caminho, alturaDe } from '../js/telas/geo.js';
 import { medidaVisivel, textoMedida } from '../js/componentes/numero.js';
 import { conferirSenha, REGRA_SENHA, celularVisivel } from '../js/regras.js';
@@ -61,9 +61,9 @@ test('cartão: a medida some quando repete o rótulo', () => {
   assert.equal(medidaVisivel('Lideranças', 'liderancas', 18), '');
   assert.equal(medidaVisivel('lideranças', 'liderancas', 2), '');
   assert.equal(medidaVisivel('Lideranças', 'pessoas', 18), 'pessoas');
-  // "Cidades com pessoas" tem 2 medidas no rótulo: a unidade do número fica escrita
-  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 19), 'cidades');
-  assert.equal(medidaVisivel('Cidades com pessoas', 'municípios', 1), 'cidade');
+  // "Municípios com pessoas" tem 2 medidas no rótulo: a unidade do número fica escrita
+  assert.equal(medidaVisivel('Municípios com pessoas', 'municípios', 19), 'municípios');
+  assert.equal(medidaVisivel('Municípios com pessoas', 'municípios', 1), 'município');
   assert.equal(medidaVisivel('Pessoas na rede', 'pessoas', 161), '');
   assert.equal(medidaVisivel('Celular confirmado', 'pessoas', 40), 'pessoas');
   assert.equal(textoMedida('pedidos', 1), 'pedido');
@@ -89,12 +89,39 @@ test('contato feito: tipos e resultados iguais aos que pessoa_acao aceita', () =
 });
 
 test('filtros: todo campo da tela existe no filtro do banco', () => {
-  const doBanco = ['chave', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', 'entrada_de', 'entrada_ate', 'sub_rede_de'];
+  const doBanco = ['chave', 'chaves', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', 'entrada_de', 'entrada_ate', 'sub_rede_de'];
   for (const c of CAMPOS) assert.ok(doBanco.includes(c.campo), c.campo);
   const f = { municipio: '3509502', situacao: 'pendente', texto: ' Ana ' };
   assert.deepEqual(doEndereco(paraEndereco(f)), { municipio: '3509502', situacao: 'pendente', texto: 'Ana' });
   assert.equal(rotulo('situacao', 'pendente'), 'Celular: A confirmar');
   assert.equal(rotulo('municipio', '3509502', { municipio: { 3509502: 'Campinas - SP' } }), 'Cidade: Campinas - SP');
+});
+
+// todo rótulo de número vem de metricas. Fica fora: ajudas.js (o texto de ajuda cita o número), o servidor de exemplo e os
+// 3 nomes que também são de lugar ou de coluna (a lista de Lideranças, a fila de pedidos e a coluna da planilha)
+test('números: nenhum rótulo de metricas copiado nas telas', () => {
+  const { metricas } = JSON.parse(readFileSync(new URL('../exemplo/base.json', import.meta.url), 'utf8'));
+  const LUGARES = [/nome: 'Lideranças'/, /\['Lideranças', AJUDAS/, /'Pedidos de exclusão', AJUDAS/, /secaoSemTitulo\('Pedidos de exclusão'/, /nome: 'Pedidos de exclusão', precisa/, /campo: 'rede', nome: 'Pessoas na rede'/,
+    /'Lideranças (necessárias|hoje)'/, /'Lideranças na rede hoje'/, /'Pessoas na rede, sem a candidatura'/];
+  const achados = [];
+  const olhar = (pasta) => { for (const n of readdirSync(new URL(pasta, import.meta.url), { withFileTypes: true })) {
+    const p = `${pasta}${n.name}`;
+    if (n.isDirectory()) { if (n.name !== 'exemplo') olhar(`${p}/`); continue; }
+    if (!p.endsWith('.js') || n.name === 'ajudas.js') continue;
+    readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, '')).split('\n').forEach((l, i) => {
+      const codigo = l.replace(/(^|\s)\/\/ .*$/, '');
+      if (metricas.some((m) => codigo.includes(m.rotulo)) && !LUGARES.some((r) => r.test(codigo))) achados.push(`${p}:${i + 1}`);
+    });
+  } };
+  olhar('../js/');
+  assert.deepEqual(achados, []);
+});
+
+test('números: os rótulos do exemplo são os do banco', () => {
+  const { metricas } = JSON.parse(readFileSync(new URL('../exemplo/base.json', import.meta.url), 'utf8'));
+  const novos = [...readFileSync(new URL('../../banco/migracoes/202612251000_contrato_das_telas.sql', import.meta.url), 'utf8').split('where m.chave')[0].matchAll(/\('(\w+)', '([^']+)'\)/g)];
+  assert.equal(novos.length, 4);
+  for (const [, chave, rotulo] of novos) assert.equal(metricas.find((m) => m.chave === chave).rotulo, rotulo);
 });
 
 test('link: quebra só depois da barra e de cada hífen', () => {
