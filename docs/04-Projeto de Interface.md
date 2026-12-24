@@ -1,0 +1,309 @@
+# Projeto de Interface
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 04. Projeto de Interface | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+## Visão geral
+
+A aplicação tem 4 páginas: convite, entrada, app e tela sem conexão. O app tem no máximo 4 destinos na barra: Hoje, Rede, Convites e Gestão. A busca e a conta ficam no topo.
+
+Todas as capturas usam dados fictícios. A origem de cada uma está na legenda:
+
+- **Web da versão 8**: código do PR 20, em 24/12/2026. Aguarda publicação.
+- **Onda anterior**: captura de 23 ou 24/12/2026, feita antes do código final. O lugar e a função são os mesmos. Alguns rótulos e o símbolo da marca mudaram depois.
+
+As telas foram desenhadas direto em código, sobre um visual aprovado pelo dono do produto em 23/12/2026. Não há wireframe separado.
+
+## Diagrama de Fluxo
+
+### Convite público
+
+```mermaid
+flowchart LR
+    L[Link do convite] --> R{Endereço existe?}
+    R -->|não é um endereço válido| N[Página não existe]
+    R -->|sim| C[Convite]
+    C -->|link pausado ou vencido| AV[Aviso na própria página]
+    C -->|link de candidatura| AF[Aviso: usar em Gestão, Frente]
+    C --> F[Cadastro em 1 tela]
+    F --> P[Pronto: link próprio, WhatsApp e QR]
+    F -->|link de equipe| PE[Pronto: a equipe confirma o acesso]
+    C --> M[Meus dados]
+    M --> S1[Parar mensagens]
+    M --> S2[Apagar o cadastro]
+```
+
+### Entrada
+
+```mermaid
+flowchart LR
+    E[Entrar] -->|senha errada 5 vezes| W[Espera com contagem]
+    W --> E
+    E -->|esqueci a senha| Q[Orientação: pedir senha nova à equipe]
+    E -->|primeira entrada| T[Trocar a senha inicial]
+    T --> A
+    E --> A{Mais de 1 acesso?}
+    A -->|sim| J[Escolher o acesso]
+    A -->|não| D[Primeiro destino do perfil]
+    J --> D
+```
+
+### Candidatura: 4 destinos
+
+```mermaid
+flowchart TB
+    H[Hoje] -->|toca em um número| RL
+    H -->|Fazer agora| RL
+    H --> CV
+    subgraph Rede
+        RL[Lista] <--> RQ[Quem trouxe quem] <--> RM[Mapa]
+        RL --> FI[Janela: ficha da pessoa]
+        RM --> RG[Janela: regiões]
+        RL --> PX[Pedidos de exclusão]
+    end
+    subgraph Convites
+        CV[Convites] --> C1[Janela: criar ou mudar]
+        CV --> C2[Janela: por dia]
+        CV --> C3[Janela: QR]
+    end
+    CV -->|pessoas que entraram| RL
+    G[Gestão] --> G1[Equipe] & G2[Perfis] & G3[Metas] & G4[Cenários] & G5[Aliados]
+    G --> G6[Gastos] & G7[Planilhas] & G8[Histórico] & G9[Ajustes] & G10[Frente]
+```
+
+A Liderança tem 3 destinos: Hoje, Rede e Convites. A Rede dela mostra só quem ela trouxe, direta ou indiretamente.
+
+### Organização e plataforma
+
+```mermaid
+flowchart LR
+    subgraph Organização
+        O1[Candidaturas] -->|Abrir candidatura| CA[App da candidatura]
+        O1 --> O2[Janela: nova candidatura]
+        O1 --> O3[Janela: mudar dados]
+        O4[Convites]
+        O5[Gestão] --> O6[Acessos] & O7[Perfis] & O8[Marca] & O9[Histórico]
+    end
+    subgraph Plataforma
+        P1[Organizações] --> P2[Janela: criar Frente ou Partido]
+        P3[Gestão] --> P4[Administradores] & P5[Acessos] & P6[Histórico]
+    end
+```
+
+### Regras de navegação
+
+1. Todo detalhe abre em janela no centro. Nada abre de lado.
+2. Só 1 janela fica aberta. Abrir outra troca o conteúdo da mesma janela.
+3. O filtro vai no endereço. O Voltar do navegador desfaz 1 passo.
+4. Tela que o perfil não pode abrir não aparece na barra, na Gestão nem na busca.
+5. Os endereços antigos (`#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa`) levam ao lugar novo.
+
+## Relação das telas
+
+| Tela | Endereço | Requisitos |
+|---|---|---|
+| Convite | `/<slug>` | RF-001 a RF-007 |
+| Convite pronto | `/<slug>`, depois do cadastro | RF-003 |
+| Meus dados | `/<slug>`, link "Meus dados" | RF-006 |
+| Página não existe e página de erro | qualquer endereço sem página | RF-008 |
+| Entrar | `/entrar` | RF-009 a RF-012, RF-051, RF-052 |
+| Hoje | `#/hoje` | RF-014 a RF-016 |
+| Rede: Lista | `#/rede?visao=lista` | RF-017, RF-018, RF-021, RF-024 |
+| Rede: Quem trouxe quem | `#/rede?visao=rede` | RF-018, RF-019 |
+| Rede: Mapa e Regiões | `#/rede?visao=mapa` | RF-018, RF-020, RF-022 |
+| Ficha | janela, a partir de qualquer nome | RF-023 |
+| Convites | `#/convites` | RF-025 a RF-027 |
+| Gestão | `#/gestao` | RF-028 |
+| Equipe | `#/equipe` | RF-029, RF-030 |
+| Perfis | `#/perfis` | RF-031 |
+| Metas | `#/metas` | RF-032 |
+| Cenários | `#/simular` | RF-033 |
+| Aliados | `#/aliados` | RF-034 |
+| Gastos | `#/gastos` | RF-035 |
+| Planilhas | `#/planilhas` | RF-036 |
+| Histórico | `#/historico` | RF-037 |
+| Ajustes | `#/ajustes` | RF-038 |
+| Frente | `#/frente` | RF-039 |
+| Candidaturas | `#/candidaturas` | RF-040 a RF-043 |
+| Acessos da organização | `#/acessos` | RF-029 |
+| Marca | `#/marca` | RF-044 |
+| Organizações | `#/organizacoes` | RF-046 |
+| Administradores | `#/plataforma_admins` | RF-047 |
+| Acessos da plataforma | `#/plataforma_acessos` | RF-048 |
+| Histórico da plataforma | `#/plataforma_historico` | RF-049 |
+| Busca | Ctrl K, em qualquer tela | RF-050 |
+| Minha conta | botão com o nome | RF-013, RF-051, RF-052 |
+| Sem conexão | aplicativo sem internet | RF-053 |
+
+O requisito RF-054 vale em toda tela que grava. O requisito RF-045 vale em toda tela vista pela Frente.
+
+## Telas
+
+### Convite e páginas públicas
+
+| Convite | Convite de equipe | Meus dados | Página não existe |
+|---|---|---|---|
+| ![Convite em 390 px, com o formulário em 1 tela](img/convite-390.jpg) | ![Convite de equipe, que pede também o e-mail](img/convite-equipe-390.jpg) | ![Meus dados, com as 2 opções do titular](img/meus-dados-390.jpg) | ![Página não existe](img/pagina-404-390.jpg) |
+| Web da versão 8 | Web da versão 8 | Onda anterior | Onda anterior |
+
+![Convite pronto, com o link próprio, WhatsApp, copiar e QR](img/convite-pronto-1366.jpg)
+
+*Convite pronto, em 1366 px. Onda anterior.*
+
+### Entrada e aplicativo
+
+![Entrar, com os perfis de teste do modo exemplo](img/entrar-1366.jpg)
+
+*Entrar, em 1366 px. Web da versão 8. O quadro "Perfis para testar" só existe no modo exemplo.*
+
+| Instalar no iPhone | Sem conexão | Hoje, tema escuro | Hoje da Liderança |
+|---|---|---|---|
+| ![Passo a passo para instalar no iPhone](img/instalar-iphone-390.jpg) | ![Tela sem conexão](img/sem-conexao-390.jpg) | ![Hoje no celular, tema escuro](img/hoje-390-escuro.jpg) | ![Hoje da Liderança, com o link no alto](img/hoje-lideranca-390.jpg) |
+| Onda anterior | Onda anterior | Web da versão 8 | Onda anterior |
+
+### Hoje e busca
+
+![Hoje, com a rede, a meta, Fazer agora e os números](img/hoje-1366-claro.jpg)
+
+*Hoje, em 1366 px, tema claro. Web da versão 8.*
+
+![Busca aberta no centro, com telas, pessoas e ações](img/busca-1366.jpg)
+
+*Busca (Ctrl K). Onda anterior.*
+
+### Rede
+
+![Rede, Lista](img/rede-lista-1366.jpg)
+
+*Lista, com a contagem, a busca, os filtros e a planilha no mesmo cabeçalho. Web da versão 8.*
+
+![Rede, Quem trouxe quem](img/rede-quem-trouxe-1366.jpg)
+
+*Quem trouxe quem. Cada linha mostra as diretas e a rede inteira. Web da versão 8.*
+
+![Rede, Mapa](img/rede-mapa-1366.jpg)
+
+*Mapa por município, com a lista ao lado. Web da versão 8.*
+
+![Rede, filtro Lideranças](img/rede-liderancas-1366.jpg)
+
+*Lideranças, da mais ativa para a menos ativa. Web da versão 8.*
+
+![Janela Regiões](img/rede-regioes-1366.jpg)
+
+*Regiões, em janela. Onda anterior.*
+
+![Ficha da pessoa](img/ficha-1366.jpg)
+
+*Ficha, com o caminho até a fonte inicial, as autorizações e os contatos. Onda anterior.*
+
+### Convites
+
+![Convites](img/convites-1366.jpg)
+
+*Convites, com as visitas ao link e as pessoas que entraram. Web da versão 8.*
+
+![Janela Mudar convite](img/convite-mudar-1366.jpg)
+
+*Mudar convite. Web da versão 8.*
+
+![Janela Convite por dia](img/convite-por-dia-1366.jpg)
+
+*Convite por dia, com período. Web da versão 8.*
+
+### Gestão
+
+![Gestão, com 10 cartões](img/gestao-1366.jpg)
+
+*Gestão da candidatura, com 10 cartões. Web da versão 8.*
+
+![Equipe, com 1 pedido de acesso](img/equipe-1366.jpg)
+
+*Equipe. O pedido de acesso fica acima da lista. Web da versão 8.*
+
+![Janela Aprovar o acesso](img/equipe-aprovar-1366.jpg)
+
+*Aprovar o acesso, com e-mail, perfil e região. Web da versão 8.*
+
+![Perfis](img/perfis-1366.jpg)
+
+*Perfis, com o que cada um abre e pode fazer. Web da versão 8.*
+
+![Metas](img/metas-1366.jpg)
+
+*Metas. Web da versão 8.*
+
+![Cenários](img/cenarios-1366.jpg)
+
+*Cenários de votos. Web da versão 8.*
+
+![Aliados](img/aliados-1366.jpg)
+
+*Aliados. Web da versão 8.*
+
+![Gastos](img/gastos-1366.jpg)
+
+*Gastos, com o combinado, o pago e o que falta pagar. Web da versão 8.*
+
+![Planilhas](img/planilhas-1366.jpg)
+
+*Planilhas, com a contagem de linhas de cada uma. Web da versão 8.*
+
+![Histórico](img/historico-1366.jpg)
+
+*Histórico. Web da versão 8.*
+
+![Ajustes, em 3 passos, com a prévia do convite](img/ajustes-1366.jpg)
+
+*Ajustes. Partido e número só aparecem aqui quando há Frente. Web da versão 8.*
+
+![Frente](img/frente-1366.jpg)
+
+*Frente. Web da versão 8.*
+
+### Organização
+
+![Candidaturas da Frente](img/candidaturas-frente-1366.jpg)
+
+*Candidaturas de uma Frente, na prova real local, com pessoas fictícias. Onda anterior.*
+
+![Marca](img/marca-1366.jpg)
+
+*Marca, com a prévia do convite. Onda anterior.*
+
+### Plataforma
+
+![Organizações](img/organizacoes-1366.jpg)
+
+*Organizações. Cada candidatura conta 1 vez na soma. Web da versão 8.*
+
+![Gestão da plataforma](img/gestao-plataforma-1366.jpg)
+
+*Gestão da plataforma. Web da versão 8.*
+
+![Acessos da plataforma](img/plataforma-lugares-1366.jpg)
+
+*Acessos. Onda anterior.*
+
+![Histórico da plataforma](img/plataforma-historico-1366.jpg)
+
+*Histórico da plataforma. Onda anterior.*
+
+## Sem captura neste documento
+
+Estas telas existem e são cobertas pelos testes, mas não têm captura aqui:
+
+- Administradores da plataforma.
+- Minha conta e escolha do acesso.
+- Troca da senha inicial.
+- Página de erro do servidor.
+- Janelas de nova candidatura, de mudar dados e de criar organização.
+
+Cores, fontes e componentes em [06. Template Padrão da Aplicação](06-Template%20Padrão%20da%20Aplicação.md).
