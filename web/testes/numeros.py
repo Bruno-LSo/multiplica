@@ -777,6 +777,65 @@ def bloco_plataforma(b):
     ctx.close()
 
 
+def bloco_janelas(b):
+    """os números de janela, aviso e frase: busca, seleção, detalhe do gasto, Histórico, regiões, contador do texto e convite"""
+    ctx, pg = nav.nova_pagina(b, 1366, 900)
+    nome, rede = "Acesso total", Rede("c-renata")
+    entrar_com(pg, "total@exemplo.com.br", "Renata Lobo")
+    achadas = sum("ma" in ordem(p["nome"] + "|" + (G["nomes_exibicao"]["pessoas"].get(p["id"]) or "")) for p in rede.todas)
+    pg.locator("[data-buscar]").click()
+    pg.locator("#busca-tudo").press_sequentially("ma")
+    ver = pg.locator(".busca-grupo[aria-label=Pessoas] [role=option]", has_text=re.compile(r"Ver as [\d.]+ pessoas na lista"))
+    ver.wait_for()
+    escrito = num(ver.inner_text())
+    ver.click()
+    pg.wait_for_function("location.hash.includes('busca=ma')")
+    conferir("busca.pessoas", nome, "Busca: Ver as N pessoas na lista", escrito, achadas, nav.contagem(pg)[0])
+    marcas = pg.locator(".conteudo tbody input[type=checkbox]")
+    marcas.nth(0).check()
+    marcas.nth(1).check()
+    conferir("lista.selecionadas", nome, "N selecionadas", num(pg.locator(".quantas").first.inner_text()), pg.locator(".conteudo tbody input[type=checkbox]:checked").count())
+    # o detalhe de cada gasto e os pagamentos dele
+    nav.ir(pg, "gastos")
+    nav.contagem(pg)
+    tela, valores = [], lambda q, x: [t.replace("\xa0", " ") for t in x.locator(q).all_text_contents() if t.strip().startswith("R$")]
+    for i in range(pg.locator(".conteudo tbody .linha-abrir").count()):
+        pg.locator(".conteudo tbody .linha-abrir").nth(i).click()
+        d = pg.locator(CLIQUE_LISTA)
+        d.locator("dl").first.wait_for()
+        tela.append((valores("dl dd", d), sorted(valores("table td.num", d))))
+        nav.fechar_janela(pg)
+    conta = [([reais(g["valor_combinado"]), reais(g["pago"]), reais(g["falta"])], sorted(reais(p["valor"]) for p in g["pagamentos"])) for g in dos_gastos("c-renata")]
+    conferir("gasto.janela", nome, "Gasto: Combinado, Pago, A pagar e cada pagamento", sorted(tela), sorted(conta))
+    # as frases do Histórico com valor
+    nav.ir(pg, "historico")
+    nav.contagem(pg)
+    t = pg.locator(".conteudo tbody").inner_text().replace("\xa0", " ")
+    aud = [a["detalhe"] for a in G["auditoria"] if a["campanha_id"] == "c-renata"]
+    conferir("historico.frases", nome, "Valor e linhas na frase", sorted(re.findall(r"R\$ [\d.,]+\d|[\d.]+ linhas", t)),
+             sorted([reais(d[k]) for d in aud for k in ("valor", "valor_combinado") if k in d] + [f"{inteiro(d['linhas'])} linhas" for d in aud if "linhas" in d]))
+    # municípios na janela da região
+    pg.goto(apoio.BASE + "app/app.html#/rede?visao=regioes")
+    r = next(r for r in B["regioes"] if r["campanha_id"] == "c-renata")
+    pg.locator("dialog[open] .regiao", has=pg.locator("b", has_text=re.compile("^" + re.escape(r["nome"]) + "$"))).get_by_role("button", name="Mudar municípios").click()
+    pg.locator("dialog[open] .rg-atuais li").first.wait_for()
+    conferir("regioes.janela", nome, "Na região: N municípios", num(pg.locator("dialog[open] .rg-titulo").inner_text()), len(r["municipios"]), pg.locator("dialog[open] .rg-atuais li").count())
+    pg.reload()
+    nav.ir(pg, "ajustes")
+    texto = G["textos_convite"]["c-renata"]
+    conferir("ajustes.contador", nome, "N de 140 caracteres", pg.locator("#aj-texto-c").text_content(), f"{len(texto)} de 140 caracteres.")
+    ctx.close()
+    # o prazo escrito no convite e o prazo que o pedido recebe
+    ctx, pg = nav.nova_pagina(b, 390, 844)
+    pg.goto(apoio.BASE + "paula-souza")
+    pg.wait_for_selector("h1.chamou")
+    pg.get_by_role("button", name="Meus dados").click()
+    pg.wait_for_selector("h1:text('Meus dados')")
+    prazo = {(quando(x["prazo_em"]) - quando(x["pedido_em"])).total_seconds() / 3600 for x in B["pedidos"]}
+    conferir("convite.prazo", "Convite", "em até 48 horas", num(re.search(r"em até (\d+) horas", pg.locator("main").inner_text()).group()), int(prazo.pop()))
+    ctx.close()
+
+
 BLOCOS = {f[6:]: g for f, g in list(globals().items()) if f.startswith("bloco_")}
 
 
