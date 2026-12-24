@@ -18,6 +18,7 @@ const ISENTAS = {
   plataforma_acesso_incluir: 'administrador da plataforma', plataforma_acesso_tirar: 'administrador da plataforma', plataforma_senha_nova: 'administrador da plataforma',
   plataforma_admin_incluir: 'administrador da plataforma', plataforma_admin_tirar: 'administrador da plataforma',
   organizacao_candidatura_criar: 'só Acesso total da organização, que vê dado pessoal', organizacao_candidatura_ajustar: 'só Acesso total da organização', organizacao_campanha_incluir: 'só Acesso total da candidatura',
+  planilhas_contar: 'só números', gestao_resumo: 'números, situação e nome da organização', equipe_pedido_aprovar: 'devolve ids e a senha inicial', equipe_pedido_recusar: 'devolve o id e a situação',
   equipe_incluir: 'devolve ids e a senha inicial da conta nova', equipe_senha_nova: 'devolve o id e a senha nova', titular_atender: 'devolve o id e o tipo do pedido',
   gasto_mudar: 'devolve o id, o valor e o tipo', aliado_gravar: 'devolve o id', aliado_tirar: 'devolve o id', cenario_gravar: 'devolve o id', cenario_tirar: 'devolve o id',
   meta_gravar: 'devolve o alvo pedido, por id', meta_tirar: 'devolve o id', pessoa_trocar_indicador: 'só Acesso total; devolve ids', organizacao_ajustar: 'a marca da organização',
@@ -35,7 +36,8 @@ const CHAMADAS = (x) => ({
   regiao_listar: [['regiao_listar($1)']], meta_listar: [['meta_listar($1)']], gasto_listar: [['gasto_listar($1)']],
   link_listar: [['link_listar($1)']], link_criar: [[`link_criar($1, $2, 'nomeado', 'Convite de prova')`, ['convite-prova-' + Math.random().toString(36).slice(2, 8)]]],
   link_dias: [['link_dias($1, $2)', [x.linkCampanha]]], link_mudar: [[`link_mudar($1, $2, '{"rotulo":"Convite mudado"}')`, [x.linkCampanha]]],
-  equipe_listar: [['equipe_listar($1)']], perfil_listar: [['perfil_listar($1)']], historico_listar: [['historico_listar($1)']], titular_listar: [['titular_listar($1)']],
+  equipe_listar: [['equipe_listar($1)']], perfil_listar: [['perfil_listar($1)']], historico_listar: [['historico_listar($1)']], titular_listar: [['titular_listar($1)']], equipe_pedido_listar: [['equipe_pedido_listar($1)']],
+  planilha_pagina: [[`planilha_pagina($1, 'pessoas')`], [`planilha_pagina($1, 'liderancas')`]],
   aliado_listar: [['aliado_listar($1)']], cenario_listar: [['cenario_listar($1)']], cenario_calcular: [[`cenario_calcular($1, '{"tipo":"meta","parametros":{"votos":1000}}')`]],
   planilha: ['pessoas', 'liderancas', 'numeros', 'links', 'gastos', 'equipe', 'acessos', 'perfis', 'metas', 'cenarios', 'aliados', 'historico'].map((k) => ['planilha($1, $2)', [k]]),
 })
@@ -54,11 +56,13 @@ async function preparar(db) {
   await chamar(db, coord, `select multiplica.link_criar($1, 'fulana-de-prova', 'nomeado', 'Convite da Fulana de Prova', $2) r`, [x.id])
   await chamar(db, coord, `select multiplica.pessoa_acao($1, array[$2]::uuid[], 'nome_exibicao', '{"nome_exibicao":"Apelido Provado Dois"}') r`, [x.id])
   await q(`insert into multiplica.pedido_titular (campanha_id, pessoa_id, tipo, prazo_em) values ($1, $2, 'excluir', now())`, [c1, x.filho])
+  if ((await q(`select to_regclass('multiplica.pedido_acesso') t`))[0].t) await q(`insert into multiplica.pedido_acesso (campanha_id, pessoa_id, link_slug, perfil_id, email)
+    select $1, $2, (select slug from multiplica.link where campanha_id = $1 limit 1), (select id from multiplica.perfil where campanha_id = $1 and fixo limit 1), 'pede.acesso@example.com'`, [c1, x.id])
   const pess = await q(`select nome, nome_exibicao, celular_e164, email, logradouro, bairro, cep from multiplica.pessoa where papel <> 'candidato'`)
   const conjunto = new Set()
   for (const r of pess) for (const v of Object.values(r)) if (v) conjunto.add(v)
   for (const r of await q(`select slug v from multiplica.link where tipo = 'pessoal' or dono_pessoa is not null union select rotulo from multiplica.link where dono_pessoa is not null and rotulo is not null
-    union select identificador from multiplica.pessoa_rede union select email from multiplica.conta union select nome from multiplica.conta union select 'Apelido Provado'`)) conjunto.add(r.v)
+    union select identificador from multiplica.pessoa_rede union select 'pede.acesso@example.com' union select email from multiplica.conta union select nome from multiplica.conta union select 'Apelido Provado'`)) conjunto.add(r.v)
   return { q, c1, coord, x, conjunto }
 }
 // Todo texto da resposta: valor igual a um dado pessoal, ou celular e e-mail no meio de um texto.
@@ -104,7 +108,7 @@ console.log(`funções com grant: ${abertas.length}; chamadas: ${Object.keys(cha
 
 // ---------- 2. contraprova: com a permissão, o detector acha ----------
 const comDados = await varrer(db, coord, x, conjunto, new Set())
-for (const f of ['pessoas_listar', 'liderancas_listar', 'pessoa_abrir', 'rede_abrir', 'gasto_listar', 'link_listar', 'equipe_listar', 'historico_listar', 'titular_listar', 'meta_listar', 'planilha', 'inicio', 'pessoa_acao']) {
+for (const f of ['pessoas_listar', 'liderancas_listar', 'pessoa_abrir', 'rede_abrir', 'gasto_listar', 'link_listar', 'equipe_listar', 'historico_listar', 'titular_listar', 'meta_listar', 'planilha', 'planilha_pagina', 'equipe_pedido_listar', 'inicio', 'pessoa_acao']) {
   p.ok('contraprova com permissão', comDados[f].achados.length > 0, `${f}: o detector acha dado pessoal para o Acesso total (${comDados[f].achados.length})`)
 }
 
