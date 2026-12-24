@@ -31,7 +31,7 @@ export async function telaRede(alvo, ctx, params) {
   const { visoes, atalhos } = ctx.casca;
   const lider = ctx.tipo === 'lideranca';
   const veLista = visoes.some((v) => v.chave === 'lista');
-  const vePedidos = abrePedidos(ctx.casca, ctx.destinos, params);
+  const vePedidos = abrePedidos(ctx.casca, ctx.tipo, ctx.destinos, params);
   esquecer(); // cada visita à tela conta de novo
   const permitido = (p) => (!p.get('visao') || visoes.some((v) => v.chave === p.get('visao'))) && (p.get('pedidos') !== '1' || vePedidos);
   if (!permitido(params)) throw semAcesso();
@@ -146,7 +146,7 @@ export async function telaRede(alvo, ctx, params) {
   }
 
   /* ---------- visão ---------- */
-  let pedido = 0, viva = null; // { chave, atualizar }: a visão desenhada que sabe se atualizar
+  let pedido = 0, recusada = false, viva = null; // { chave, atualizar }: a visão desenhada que sabe se atualizar
   const chaveDaVisao = () => (st.visao === 'lista' && st.pedidos ? 'pedidos' : st.visao);
   const acoes = {
     ctx, veLista, nomes,
@@ -191,6 +191,11 @@ export async function telaRede(alvo, ctx, params) {
     } catch (e) {
       if (e.codigo === 'sessao_invalida' || meu !== pedido) return;
       acoes.semTotal(e);
+      if (chave === 'pedidos' && e.codigo === 'sem_permissao') { // o perfil criado chegou pelo endereço, e o banco não abre a fila para ele
+        recusada = true;
+        rede.replaceChildren(html('<h1>Rede</h1>'), Estado.semPermissao({ texto: e.message, acao: { rotulo: 'Voltar para Hoje', aoClicar: () => { location.hash = '#/hoje'; } } }));
+        return;
+      }
       caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: desenhar }));
     }
   }
@@ -316,5 +321,5 @@ export async function telaRede(alvo, ctx, params) {
   }
   await abrir(params);
   // Voltar, busca e link com a tela aberta
-  return async (p) => { if (!permitido(p)) return false; clearTimeout(relogio); await abrir(p); return true; };
+  return async (p) => { if (recusada || !permitido(p)) return false; clearTimeout(relogio); await abrir(p); return true; };
 }

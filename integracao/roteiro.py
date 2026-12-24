@@ -977,21 +977,27 @@ def tempo(p):
             pg = p.aparelho(f"tempo {chave}")
             p.abrir(pg, chave)
             for r in rotas:
-                vezes = []
+                vezes, ruim = [], []
                 for v in range(5):
                     m, t0 = p.marca(), time.monotonic()
                     pg.goto(WEB + f"app/app.html?m={n}{v}#/{r}")
                     pg.wait_for_function(PRONTA)
                     ms = (time.monotonic() - t0) * 1000
+                    pg.wait_for_load_state("networkidle")  # a chamada que a tela faz por trás termina antes da próxima medida
                     pg.wait_for_timeout(50)
-                    c = [x for x in p.chamadas(m, rotulo=pg.rotulo) if x["funcao"] not in ("conta_minha", "meus_acessos")]
+                    todas = p.chamadas(m, rotulo=pg.rotulo)
+                    ruim += [f"{x['funcao']} {x['status']} {(x['resposta'] or {}).get('code')} em {x['ms']:.0f} ms" for x in todas if x["status"] != 200]
+                    c = [x for x in todas if x["funcao"] not in ("conta_minha", "meus_acessos")]
                     vezes.append((ms, max(c, key=lambda x: x["ms"]) if c else None, len(c)))
                 vezes.sort(key=lambda x: x[0])
                 ms, pior, quantas = vezes[2]
-                ruim = [x["status"] for x in p.chamadas(m, rotulo=pg.rotulo) if x["status"] != 200]
                 medidas.append({"perfil": perfil, "tela": r, "pronta_ms": round(ms), "chamadas": quantas, "pior": pior and pior["funcao"], "pior_ms": pior and round(pior["ms"]), "pior_kb": pior and round(pior["bytes"] / 1024)})
                 print("  ", medidas[-1])
-                p.caso(f"tempo, {n} pessoas, {perfil}, {r}: todas as chamadas com 200", not ruim, ruim)
+                nome = f"tempo, {n} pessoas, {perfil}, {r}: todas as chamadas com 200"
+                if p.banco < 40 and ruim and all(x.startswith("rede_abrir 500 57014") for x in ruim):
+                    p.defeito("T1", nome, False, ruim)  # rede_abrir passa do teto de 3 segundos do acesso público; a versão 7 do banco resolve
+                else:
+                    p.caso(nome, not ruim, ruim)
             # planilha inteira: o maior download
             if chave == "a":
                 p.ir(pg, "rede?visao=lista")

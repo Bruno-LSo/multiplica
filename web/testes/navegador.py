@@ -2877,7 +2877,7 @@ def teste_rede_perfis(b):
     caso("Perfil criado: sem Pedidos de exclusão, que só o Acesso total abre", pg.locator("[data-toque=pedidos]").count() == 0)
     pg.goto(apoio.BASE + "app/app.html#/rede?visao=lista&pedidos=1")
     pg.wait_for_selector("[data-estado=sem-permissao]")
-    caso("Perfil criado no endereço dos pedidos: sem permissão", True)
+    caso("Perfil criado no endereço dos pedidos: sem permissão, sem cabeçalho da Rede e com a volta", pg.locator(".rede-topo").count() == 0 and pg.get_by_role("button", name="Voltar para Hoje").count() == 1)
     abrir_rede(pg, "visao=rede")
     caso("Árvore com pessoa ligada: mostra a rede inteira, da fonte inicial", pg.locator(".arvore > li").first.locator(".descer").first.inner_text() == "Renata Lobo" and int(pg.locator(".visao-area [data-soma]").get_attribute("data-soma")) == contagem(pg)[0])
     ctx.close()

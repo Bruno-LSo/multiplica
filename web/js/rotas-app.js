@@ -70,7 +70,7 @@ export function cascaDe(tipo, destinos, perfilTipo = null) {
 
 // A fila de pedidos: o Acesso total sempre vê. Para o perfil criado com a lista de pessoas, quem decide é o banco:
 // o número só vem em Hoje quando ele libera, então o endereço abre a fila e a resposta dele aparece na tela.
-export const abrePedidos = (casca, destinos, params) => casca.atalhos.some((a) => a.chave === 'pedidos') || (params.get('pedidos') === '1' && destinos.includes('pessoas') && casca.visoes.some((v) => v.chave === 'lista'));
+export const abrePedidos = (casca, tipo, destinos, params) => casca.atalhos.some((a) => a.chave === 'pedidos') || (tipo === 'total' && params.get('pedidos') === '1' && destinos.includes('pessoas'));
 
 export const abre = (casca, chave) => casca.barra.includes(chave) || casca.gestao.includes(chave) || casca.soltas.includes(chave);
 // o destino da barra que fica marcado e para onde "Voltar" leva: a tela de Gestão volta para Gestão

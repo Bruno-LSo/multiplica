@@ -37,12 +37,12 @@ test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
 
 test('casca: o número de pedidos em Hoje abre a fila também no perfil criado; a Liderança e quem não tem a lista ficam de fora', () => {
   const fila = new URLSearchParams('visao=lista&pedidos=1'), sem = new URLSearchParams('visao=lista');
-  const ve = (tipo, destinos, perfil, p) => abrePedidos(cascaDe(tipo, destinos, perfil), destinos, p);
+  const ve = (tipo, destinos, perfil, p) => abrePedidos(cascaDe(tipo, destinos, perfil), tipo, destinos, p);
   assert.equal(ve('total', TOTAL, 'acesso_total', sem), true);
   assert.equal(ve('total', ['inicio', 'pessoas'], 'personalizado', fila), true);
   assert.equal(ve('total', ['inicio', 'pessoas'], 'personalizado', sem), false); // sem o número, nenhum botão a mais
   assert.equal(ve('total', ['inicio', 'gastos'], 'personalizado', fila), false);
-  assert.equal(ve('lideranca', ['inicio', 'minha_rede'], 'lideranca', fila), false);
+  assert.equal(ve('lideranca', ['inicio', 'pessoas', 'minha_rede'], 'lideranca', fila), false);
 });
 
 test('casca: perfil criado abre na primeira tela que ele tem; sem tela, inicial fica vazia', () => {
