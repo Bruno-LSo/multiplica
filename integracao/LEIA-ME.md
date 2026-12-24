@@ -97,3 +97,4 @@ A troca do endereço acontece numa cópia, na pasta de trabalho. O arquivo `web/
 - O serviço de CEP e o WhatsApp são simulados no navegador. Nenhum pedido das páginas sai do computador. O `wrangler` e o Chrome podem procurar versão nova por conta própria.
 - O bloco do relógio muda a data de entrada de 3 pessoas e cria 1 pessoa com papel de candidatura direto no banco local. As telas não têm caminho para isso.
 - O tempo medido é o deste computador, com 1 pessoa usando. Não é o tempo da produção.
+- O `wrangler dev` 4.86.0 às vezes prende pedidos por mais de 30 s, até de arquivo estático, depois de uns 5 s parado. O roteiro abre a página de novo 1 vez, avisa e soma quantas foram. Se a 2ª abertura também prender, a rodada reprova.

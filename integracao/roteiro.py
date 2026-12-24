@@ -1195,7 +1195,7 @@ def main():
         p.guardar()
         b.close()
     falhas = [c for c in p.casos if not c[1]]
-    print(f"\nBanco {o.banco}. Passos: {len(p.passos)}. Conferências: {len(p.casos)}, passaram {len(p.casos) - len(falhas)}, falharam {len(falhas)}.")
+    print(f"\nBanco {o.banco}. Passos: {len(p.passos)}. Conferências: {len(p.casos)}, passaram {len(p.casos) - len(falhas)}, falharam {len(falhas)}. Aberturas presas pelo servidor local: {len(p.segurados)} {p.segurados or ''}")
     for c, nome, ok, detalhe in p.defeitos:
         print(f"  {'passou' if ok else 'DEFEITO DO BANCO'} {c} {nome}: {detalhe}")
     for f in falhas:
