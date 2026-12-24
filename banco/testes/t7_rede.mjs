@@ -69,7 +69,8 @@ const rb = await chamar(db, lid, 'select multiplica.rede_abrir($1) r')
 p.ok('rede_abrir', rb.diretas.length === 1 && Number(rb.numeros.rede) === 1 && rb.trilha.length === 0, `B1 vê 1 direta e rede de 1; trilha acima dela fica oculta (${JSON.stringify(rb.numeros)})`)
 
 // Troca de indicador: A3 (com A4, A5 e A6) passa para baixo de B2.
-const resumoAntes = (await q(`select sum(entradas)::int e from multiplica.resumo_dia where campanha_id = $1`, [cid]))[0].e
+const totalDaRede = async () => Number((await chamar(db, coord, 'select multiplica.inicio($1) r')).numeros.find((n) => n.chave === 'rede_total').valor)
+const resumoAntes = await totalDaRede()
 const t = await chamar(db, coord, 'select multiplica.pessoa_trocar_indicador($1, $2, $3) r', [ids.A3.id, ids.B2.id])
 p.ok('troca de indicador', t.afetadas === 4, `troca move a pessoa e a sub-rede (${t.afetadas} pessoas)`)
 const porId = Object.fromEntries(Object.entries(ids).map(([k, v]) => [v.id, k]))
@@ -83,8 +84,8 @@ for (const [k, i] of [['A3', 3], ['A4', 4], ['A5', 5], ['A6', 6]]) {
 p.ok('troca de indicador', depois.A3.indicado_por === ids.B2.id && depois.A2.caminho === ids.A2.caminho, 'A3 aponta para B2; A2 não muda')
 const aud = (await q(`select detalhe from multiplica.auditoria where acao = 'pessoa_trocar_indicador' and alvo_id = $1`, [ids.A3.id]))[0]
 p.ok('troca de indicador', aud && aud.detalhe.de === ids.A2.id && aud.detalhe.para === ids.B2.id && aud.detalhe.afetadas === 4, 'histórico grava de quem, para quem e quantas pessoas')
-const resumoDepois = (await q(`select sum(entradas)::int e from multiplica.resumo_dia where campanha_id = $1`, [cid]))[0].e
-p.ok('troca de indicador', resumoAntes === resumoDepois, 'a troca não muda o total da rede')
+const resumoDepois = await totalDaRede()
+p.ok('troca de indicador', resumoAntes === resumoDepois && resumoAntes === 10, 'a troca não muda o total da rede')
 const rb2 = await chamar(db, lid, 'select multiplica.rede_abrir($1) r')
 p.ok('troca de indicador', Number(rb2.numeros.rede) === 5, `sub-rede de B1 passa de 1 para 5 pessoas (${rb2.numeros.rede})`)
 

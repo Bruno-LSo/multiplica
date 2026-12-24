@@ -92,7 +92,7 @@ for (const email of ['frente-numeros@example.com', 'frente-admin@example.com', '
   // de consentimento; "Organização (só números)" é recusado.
   const soNumeros = email === 'frente-numeros@example.com'
   for (const c of campOrg) {
-    const esperado = Number((await q(`select count(*) n from multiplica.pessoa p where p.campanha_id = $1 and p.removido_em is null`, [c]))[0].n)
+    const esperado = Number((await q(`select count(*) n from multiplica.pessoa p where p.campanha_id = $1 and p.removido_em is null and p.papel <> 'candidato'`, [c]))[0].n)
     if (soNumeros) {
       const e1 = await erroDe(chamar(db, org, `select multiplica.pessoas_listar($1, $2::jsonb, 1) r`, [{ campanha: c }]))
       p.ok('organização: lista conforme o perfil', e1 === 'sem_permissao', `${email} lista de pessoas recusada (${e1})`)

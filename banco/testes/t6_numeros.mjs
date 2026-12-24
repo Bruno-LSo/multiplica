@@ -31,21 +31,22 @@ async function direto(campanha, raiz, eu, chave) {
     ? `with recursive d as (select id from multiplica.pessoa where indicado_por = '${raiz}'
          union all select x.id from multiplica.pessoa x join d on x.indicado_por = d.id),
        b as (select * from multiplica.pessoa where id in (select id from d) and removido_em is null)`
-    : `with recursive b as (select * from multiplica.pessoa where campanha_id = '${campanha}' and removido_em is null)`
+    : `with recursive b as (select * from multiplica.pessoa where campanha_id = '${campanha}' and removido_em is null and papel <> 'candidato')`
   const lider = `(b.papel = 'lideranca' or b.id in (select indicado_por from multiplica.pessoa where removido_em is null and indicado_por is not null
                   group by indicado_por having count(*) >= 3)) and b.papel <> 'candidato'`
   const pred = {
     rede_total: 'true',
     confirmados: `b.situacao = 'confirmado'`,
     pendentes: `b.situacao <> 'confirmado'`,
-    novos_7d: `b.entrada_em > now() - interval '7 days'`,
-    novos_14d: `b.entrada_em > now() - interval '14 days'`,
+    // Dia do calendário de São Paulo, com hoje (onda B1): a conta é por data, não por limite de hora.
+    novos_7d: `(b.entrada_em at time zone 'America/Sao_Paulo')::date > (now() at time zone 'America/Sao_Paulo')::date - 7`,
+    novos_14d: `(b.entrada_em at time zone 'America/Sao_Paulo')::date > (now() at time zone 'America/Sao_Paulo')::date - 14`,
     diretas: `b.indicado_por = '${eu}'`,
     liderancas: lider,
     liderancas_ativas: `${lider} and exists (
        with recursive desc_ as (select id, entrada_em, removido_em from multiplica.pessoa where indicado_por = b.id
          union all select x.id, x.entrada_em, x.removido_em from multiplica.pessoa x join desc_ on x.indicado_por = desc_.id)
-       select 1 from desc_ where desc_.removido_em is null and desc_.entrada_em > now() - interval '14 days')`,
+       select 1 from desc_ where desc_.removido_em is null and (desc_.entrada_em at time zone 'America/Sao_Paulo')::date > (now() at time zone 'America/Sao_Paulo')::date - 14)`,
     sem_contato: `b.id not in (select pessoa_id from multiplica.contato_feito)`,
   }
   if (chave === 'pedidos_abertos') {
@@ -112,13 +113,16 @@ const faltam = registro.map((m) => m.chave).filter((k) => !chavesConferidas.has(
 p.ok('registro de métricas', faltam.length === 0 && registro.every((m) => m.chave && m.rotulo && m.medida && m.filtro?.chave === m.chave),
   `cada chave tem rótulo, medida e filtro e foi conferida (faltam: ${faltam.join(', ') || 'nenhuma'})`)
 
-// Terceira via: resumo_dia mantido por gatilho bate com a rede depois de confirmar e remover.
+// resumo_dia deixou de ser gravada (onda B1): 1 fonte só para o gráfico, a tabela pessoa.
+const parada = (await q(`select count(*)::int n from multiplica.resumo_dia`))[0].n
+p.ok('resumo_dia parada', parada === 0, `cadastro, confirmação e remoção não gravam em resumo_dia (${parada} linhas)`)
 for (const [slug, id] of Object.entries(camp)) {
-  const r = (await q(`select coalesce(sum(entradas), 0)::int e, coalesce(sum(confirmados), 0)::int c from multiplica.resumo_dia where campanha_id = $1`, [id]))[0]
-  const d = (await q(`select count(*)::int e, count(*) filter (where situacao = 'confirmado')::int c from multiplica.pessoa where campanha_id = $1 and removido_em is null`, [id]))[0]
-  p.ok('resumo_dia', r.e === d.e && r.c === d.c, `${slug}: resumo ${r.e} pessoas e ${r.c} confirmados; tabela ${d.e} e ${d.c}`)
+  const cresc = (await chamar(db, slug === 'ana' ? coordC1 : await acessoDe(db, `coordenacao.${{ bruno: 'c2', carla: 'c3', diego: 'c4' }[slug]}@example.com`), 'select multiplica.inicio($1) r')).crescimento
+  const d = (await q(`select count(*)::int n from multiplica.pessoa b where campanha_id = $1 and removido_em is null and papel <> 'candidato'
+    and (b.entrada_em at time zone 'America/Sao_Paulo')::date > (now() at time zone 'America/Sao_Paulo')::date - 30`, [id]))[0].n
+  p.ok('resumo_dia parada', cresc.reduce((s, x) => s + Number(x.entradas), 0) === d, `${slug}: gráfico soma ${d} entradas em 30 dias, igual à tabela pessoa`)
 }
 const rt = Number(nC1.find((n) => n.chave === 'rede_total').valor)
-p.ok('resumo_dia', rt === 1500 - 4, `rede da c1 caiu 4 depois de remover 3 pessoas e anonimizar 1 (${rt})`)
+p.ok('resumo_dia parada', rt === 1499 - 4, `rede da c1 caiu 4 depois de remover 3 pessoas e anonimizar 1 (${rt})`)
 
 process.exit(p.imprimir('Prova 7: números') ? 1 : 0)
