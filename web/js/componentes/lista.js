@@ -13,8 +13,7 @@
    Os filtros que não cabem na largura ficam atrás de "Mais filtros", com a contagem dos ativos.
    topo: false tira a contagem, a busca, os filtros e as etiquetas: a tela Rede tem os dela, valendo para as 3 visões. Ela
    muda os filtros por filtrar(filtros, colunas), recebe cada resposta em aoCarregar(resposta, filtros), a falha em aoFalhar(erro), e limpa em aoLimpar().
-   aoDesenhar(linhas): depois de cada desenho da tabela, para a coluna que chega depois (Lideranças).
-   O elemento devolvido tem recarregar(), para depois de gravar uma ação, e ordenar(comparar), das linhas da página. */
+   O elemento devolvido tem recarregar(), para depois de gravar uma ação. */
 import { esc, html, novoId, anunciar, nomeDe } from '../util.js';
 import { fNum } from '../formato.js';
 import { paraBusca } from '../regras.js';
@@ -22,7 +21,7 @@ import { Estado } from './estado.js';
 
 export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pessoa', 'pessoas'], medidaSoma = null, chaveLinha = 'id',
   inicial = {}, aoMudar = null, aoAbrir = null, rotuloFiltro = null, rotuloBusca = 'Buscar pelo nome', busca: comBusca = true, somaTexto = null,
-  topo = true, aoCarregar = null, aoFalhar = null, aoLimpar = null, aoDesenhar = null }) {
+  topo = true, aoCarregar = null, aoFalhar = null, aoLimpar = null }) {
   const id = novoId('lista');
   const raiz = html(`<div class="lista" id="${id}"></div>`);
   const st = { extra: topo ? { ...inicial } : inicial, pagina: 1, marcadas: new Map(), resposta: null };
@@ -30,7 +29,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
 
   const resumo = html('<div class="lista-resumo" aria-live="polite"></div>');
   const caixaFiltros = html(`<form class="filtros" role="search"><div class="campo"><label for="${id}-busca">${esc(rotuloBusca)}</label><input id="${id}-busca" type="search" autocomplete="off"></div></form>`);
-  // lista sem busca por texto (histórico): o banco não filtra por nome
+  // lista sem busca por texto: o banco não filtra por nome, ou o perfil não vê nomes
   if (!comBusca) caixaFiltros.firstElementChild.hidden = true;
   for (const f of filtros) {
     caixaFiltros.append(html(`<div class="campo"><label for="${id}-${f.campo}">${esc(f.nome)}</label><select id="${id}-${f.campo}" data-campo="${f.campo}"><option value="">${esc(f.todos || 'Todas')}</option>${f.opcoes.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`));
@@ -121,8 +120,6 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   };
 
   function desenharResumo(r) {
-    // o perfil não vê nomes: buscar por nome diria se a pessoa está na lista
-    if (topo && r.sem_busca) { caixaFiltros.firstElementChild.hidden = true; delete st.extra.texto; }
     const n = r.total;
     const total = ativos().length
       ? `<span class="total" data-total="${n}">${fNum(n)}</span><span>de ${fNum(r.total_sem_filtro)} ${nomeMedida(r.total_sem_filtro)}</span>`
@@ -156,7 +153,6 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     corpo.innerHTML = `<table class="tabela"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`;
     barra.hidden = st.marcadas.size === 0;
     barra.querySelector('.quantas').textContent = st.marcadas.size === 1 ? '1 selecionada' : `${fNum(st.marcadas.size)} selecionadas`;
-    aoDesenhar?.(r.linhas);
   }
 
   corpo.addEventListener('click', (e) => {
@@ -208,13 +204,6 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   carregar();
   raiz.recarregar = carregar;
   raiz.filtrar = (extra, novas = colunas) => { st.extra = extra; colunas = novas; st.pagina = 1; carregar(); };
-  raiz.ordenar = (comparar) => {
-    const foco = corpo.contains(document.activeElement) ? document.activeElement : null;
-    const linha = foco?.closest('tr')?.dataset.k, qual = foco && [...foco.closest('tr').querySelectorAll('button, input')].indexOf(foco);
-    st.resposta.linhas.sort(comparar);
-    desenharTabela();
-    if (linha) [...corpo.querySelectorAll('tr')].find((tr) => tr.dataset.k === linha)?.querySelectorAll('button, input')[qual]?.focus();
-  };
   return raiz;
 }
 

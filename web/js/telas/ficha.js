@@ -1,7 +1,7 @@
 /* web/js/telas/ficha.js
    Ficha da pessoa (pessoa_abrir) numa janela no centro: dados, trilha de quem trouxe, redes sociais (nova aba),
    autorizações, contatos feitos, "Abrir no WhatsApp", "Registrar contato feito" e "Trocar quem indicou".
-   Trocar quem indicou só aparece para o Acesso total; o banco confere a permissão de novo. */
+   Cada ação só aparece para quem pode (permissoes.js); o banco confere a permissão de novo. */
 import dados from '../dados.js';
 import { fData, fDataHora, plural } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
@@ -53,8 +53,8 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       if (!v) return;
       gravarComAviso('Contato registrado.', () => dados.pessoa_acao(ctx.acesso, [p.id], 'registrar_contato', v), { depois: () => { carregar(); aoMudar?.(); } });
     });
-    acoes.append(contato);
-    if (ctx.tipo === 'total' && p.papel !== 'candidato' && p.nivel > 0) {
+    if (ctx.pode.contato) acoes.append(contato);
+    if (ctx.pode.tudo && p.papel !== 'candidato' && p.nivel > 0) {
       const trocar = html('<button type="button" class="bt sec">Trocar quem indicou</button>');
       trocar.addEventListener('click', () => trocarIndicador(p, trocar));
       acoes.append(trocar);

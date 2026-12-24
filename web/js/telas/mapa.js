@@ -1,9 +1,9 @@
 /* web/js/telas/mapa.js
    Visão Mapa da tela Rede: o mapa real dos municípios, com os mesmos filtros da Lista e 4 medidas.
-   "Entraram em 7 dias" e "Lideranças" são os filtros do mesmo nome: escolher a medida liga o filtro, e a contagem do alto
+   As entradas em 7 dias e as lideranças são os filtros do mesmo nome: escolher a medida liga o filtro, e a contagem do alto
    acompanha. "Pessoas por 1.000 habitantes" muda só a conta de cada município, sobre a população do Censo 2022.
-   mapa_dados recebe 1 grupo de cada vez. O município vem numa linha da resposta: tocar nele liga o filtro Cidade nas 3
-   visões, e o painel mostra só ele. Os outros ficam no mapa em cor fraca, para trocar de cidade com 1 toque.
+   mapa_dados recebe o filtro inteiro, menos a cidade: ela vem numa linha da resposta. Tocar num município liga o filtro
+   Cidade nas 3 visões, e o painel mostra só ele. Os outros ficam no mapa em cor fraca, para trocar com 1 toque.
    A malha de cada UF chega só quando o mapa abre (geo.js). Regiões abre em janela (regioes.js). */
 import dados from '../dados.js';
 import { fNum, fTaxa, fPercentual, compararNomes, plural } from '../formato.js';
@@ -12,32 +12,34 @@ import { acender } from '../efeitos.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { carregarUf, ufDoCodigo, limites, caminho, alturaDe, faixas, faixaDe, porMil } from './geo.js';
-import { indicadorDoMapa, motivo, normalizar, GRUPOS } from './rede-estado.js';
-import { mapaBase } from './rede-dados.js';
+import { ligado, normalizar } from './rede-estado.js';
+import { mapaBase, metricas } from './rede-dados.js';
 
+// a taxa é conta do mapa, com a população; o nome das outras vem de metricas
 const INDICADORES = [
-  { chave: 'pessoas', nome: 'Pessoas', cor: '--multiplica-vivo' },
+  { chave: 'rede_total', cor: '--multiplica-vivo' },
   { chave: 'por_mil', nome: 'Pessoas por 1.000 habitantes', cor: '--ideia', taxa: true },
-  { chave: 'novos_7d', nome: 'Entraram em 7 dias', filtro: 'novos_7d', cor: '--abraco-vivo' },
-  { chave: 'liderancas', nome: 'Lideranças', filtro: 'liderancas', cor: '--violeta' },
+  { chave: 'novos_7d', filtro: true, cor: '--abraco-vivo' },
+  { chave: 'liderancas', filtro: true, cor: '--violeta' },
 ];
 // a medida que o estado da tela pede
-const medidaDe = ({ filtro, porMil: taxa }) => INDICADORES.find((i) => (taxa ? i.taxa : i.filtro && i.filtro === filtro.chave)) || INDICADORES[0];
-// o que muda no estado ao escolher a medida: Pessoas tira o grupo que era medida; por 1.000 mantém os filtros
+const medidaDe = ({ filtro, porMil: taxa }) => INDICADORES.find((i) => (taxa ? i.taxa : i.filtro && ligado(filtro, 'chaves', i.chave))) || INDICADORES[0];
+// o que muda no estado ao escolher a medida: ela entra no lugar do grupo que era medida; por 1.000 mantém os filtros
 function comMedida(st, ind) {
-  const filtro = { ...st.filtro };
-  if (ind.filtro) filtro.chave = ind.filtro;
-  else if (!ind.taxa && INDICADORES.some((i) => i.filtro && i.filtro === filtro.chave)) delete filtro.chave;
-  return { filtro: normalizar(filtro), porMil: !!ind.taxa };
+  if (ind.taxa) return { porMil: true };
+  const outros = (st.filtro.chaves || []).filter((c) => !INDICADORES.some((i) => i.chave === c));
+  return { filtro: normalizar({ ...st.filtro, chaves: ind.filtro ? [...outros, ind.chave] : outros }), porMil: false };
 }
-const palavraDe = (filtro) => (filtro.chave === 'liderancas' ? ['liderança', 'lideranças'] : ['pessoa', 'pessoas']);
+const palavraDe = (filtro) => (ligado(filtro, 'chaves', 'liderancas') ? ['liderança', 'lideranças'] : ['pessoa', 'pessoas']);
 
 let jaAcendeu = false; // os municípios acendem só na primeira vez
 
 export async function visaoMapa(area, st, tela) {
   const { ctx } = tela;
-  const base = await mapaBase(ctx);
+  const [base, numeros] = await Promise.all([mapaBase(ctx), metricas()]);
+  const nomeDa = (i) => i.nome || numeros[i.chave].rotulo;
   if (!base.municipios.length) {
+    tela.chegou(0, st.filtro);
     area.replaceChildren(comRegioes(Estado.vazio({ titulo: 'Ainda não há pessoas no mapa', texto: 'Quando as primeiras pessoas entrarem, cada município aparece aqui com a cor da quantidade.' })));
     return null;
   }
@@ -74,25 +76,25 @@ export async function visaoMapa(area, st, tela) {
   async function pintar(estado) {
     agora = estado;
     const meu = ++vez;
-    const { filtro } = estado, ind = medidaDe(estado), cod = filtro.municipio || null, medida = palavraDe(filtro);
-    const chave = indicadorDoMapa(filtro);
-    const r = chave === 'rede_total' ? await mapaBase(ctx) : await dados.mapa_dados(ctx.acesso, chave);
+    const { filtro } = estado, ind = medidaDe(estado), medida = palavraDe(filtro);
+    const { municipio: cod = null, ...f } = filtro;
+    const filtrado = Object.keys(f).length > 0;
+    const r = filtrado ? await dados.mapa_dados(ctx.acesso, 'rede_total', null, f) : await mapaBase(ctx);
     if (meu !== vez) return;
     const pop = (c) => porCod.get(c)?.properties.pop || 0;
     // município sem população na malha fica na lista, sem taxa: some da cor, não da conta
     const todas = r.municipios.filter((m) => m.valor > 0).map((m) => ({ ...m, v: ind.taxa ? porMil(m.valor, pop(m.cod)) : m.valor })).sort((a, b) => b.v - a.v || compararNomes(a.nome, b.nome));
     const linhas = cod ? todas.filter((m) => m.cod === cod) : todas;
     const soma = linhas.reduce((t, m) => t + m.valor, 0);
-    const doFiltro = chave === 'rede_total' ? '' : ` no filtro ${GRUPOS[chave] || tela.nomes.chave[chave] || 'ligado'}`;
+    tela.chegou(cod ? soma : r.total, filtro);
+    const doFiltro = !filtrado ? '' : Object.keys(f).length === 1 && f.chaves?.length === 1 ? `, no filtro ${tela.nomes.chaves[f.chaves[0]]}` : ', com os filtros ligados';
 
     seletor.querySelectorAll('[data-ind]').forEach((b) => {
       const i = INDICADORES.find((x) => x.chave === b.dataset.ind);
-      const porque = i.filtro && i !== ind ? motivo('mapa', 'chave', { ...filtro, chave: undefined }) : '';
       b.setAttribute('aria-pressed', String(i === ind));
-      b.setAttribute('aria-disabled', String(!!porque));
-      b.innerHTML = `${esc(i.nome)}${porque ? `<span class="porque">${esc(porque)}</span>` : ''}`;
+      b.textContent = nomeDa(i);
     });
-    titulo.textContent = `${ind.taxa || !doFiltro ? ind.nome : GRUPOS[chave] || ind.nome}, por município${ind.taxa ? doFiltro : ''}`;
+    titulo.textContent = `${nomeDa(ind)}, por município${ind.filtro && f.chaves.length === 1 && Object.keys(f).length === 1 ? '' : doFiltro}`;
 
     // cores
     const fx = faixas(todas.map((m) => m.v));
@@ -112,11 +114,11 @@ export async function visaoMapa(area, st, tela) {
       const nome = f ? f.properties.nome : m?.nome || cod;
       tela.nomes.municipio[cod] ||= `${nome} - ${ufDoCodigo(cod)}`;
       info.innerHTML = `<p class="rotulo">Cidade em foco</p><p class="foco-nome"><b>${esc(nome)} - ${esc(ufDoCodigo(cod))}</b></p>
-        <p><b>${esc(plural(n, ...medida))}</b>${r.total ? `, ${fPercentual((n / r.total) * 100)} ${r.total === 1 ? 'de 1' : `das ${fNum(r.total)}`} ${esc(r.total === 1 ? medida[0] : medida[1])}${doFiltro ? ` ${esc(doFiltro.trim())}` : ' da rede'}` : ''}</p>
+        <p><b>${esc(plural(n, ...medida))}</b>${r.total ? `, ${fPercentual((n / r.total) * 100)} ${r.total === 1 ? 'de 1' : `das ${fNum(r.total)}`} ${esc(r.total === 1 ? medida[0] : medida[1])}${filtrado ? esc(doFiltro) : ' da rede'}` : ''}</p>
         <p class="apoio">${pop(cod) ? `${fTaxa(porMil(n, pop(cod)))} ${esc(medida[1])} por 1.000 habitantes. População: ${fNum(pop(cod))}, do Censo 2022.` : 'População não encontrada na malha do mapa.'}</p><div class="acoes"></div>`;
       if (n) {
         const b = html(`<button type="button" class="bt" data-ver>${n === 1 ? `Ver a ${esc(medida[0])}` : `Ver as ${esc(plural(n, ...medida))}`}</button>`);
-        b.addEventListener('click', () => (tela.veLista ? tela.mudar({ visao: 'lista' }) : abrirListaPessoas({ ctx, filtro, titulo: `${nome}: ${ind.nome}`, origem: b })));
+        b.addEventListener('click', () => (tela.veLista ? tela.mudar({ visao: 'lista' }) : abrirListaPessoas({ ctx, filtro, titulo: `${nome}: ${nomeDa(ind)}`, origem: b })));
         info.lastChild.append(b);
       }
       const voltar = html('<button type="button" class="bt sec" data-todos>Ver todos os municípios</button>');
@@ -144,7 +146,7 @@ export async function visaoMapa(area, st, tela) {
   svg.addEventListener('click', (e) => { const p = e.target.closest('path'); if (p) escolher(p.dataset.cod); });
   seletor.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ind]');
-    if (!b || b.getAttribute('aria-disabled') === 'true' || b.getAttribute('aria-pressed') === 'true') return;
+    if (!b || b.getAttribute('aria-pressed') === 'true') return;
     tela.mudar(comMedida(agora, INDICADORES.find((i) => i.chave === b.dataset.ind)));
   });
 
@@ -154,7 +156,7 @@ export async function visaoMapa(area, st, tela) {
   jaAcendeu = true;
   return async (novo) => {
     const tentar = async () => {
-      try { await pintar(novo); if (!s.isConnected) area.replaceChildren(s); } catch (e) { if (e.codigo !== 'sessao_invalida' && agora === novo) area.replaceChildren(Estado.erro({ texto: e.message, tentar })); }
+      try { await pintar(novo); if (!s.isConnected) area.replaceChildren(s); } catch (e) { if (e.codigo !== 'sessao_invalida' && agora === novo) { tela.semTotal(e); area.replaceChildren(Estado.erro({ texto: e.message, tentar })); } }
     };
     await tentar();
   };

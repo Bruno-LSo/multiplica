@@ -32,23 +32,25 @@ export function janelaRegioes({ ctx, origem = null, criar: abrirCriar = false, a
   function desenhar(regioes) {
     criar = html('<button type="button" class="bt bt-topo" data-acao="criar-regiao">Criar região</button>');
     criar.addEventListener('click', () => janelaNome({ ctx, regioes, origem: criar, depois: mudou }));
+    // só o Acesso total muda região: ela muda o que os outros veem
+    const muda = ctx.pode.tudo;
     const topo = html('<div class="secao-topo"></div>');
-    topo.append(criar, Ajuda('Regiões', AJUDAS.regioes));
+    topo.append(...(muda ? [criar] : []), Ajuda('Regiões', AJUDAS.regioes));
     const lista = html('<div class="regioes"></div>');
     for (const r of regioes) {
       const pai = regioes.find((x) => x.id === r.pai);
       const temDentro = regioes.some((x) => x.pai === r.id);
       // os municípios são só os ligados direto; as pessoas somam também as regiões de dentro
       const card = html(`<article class="cartao regiao"><div class="cab"><b>${esc(r.nome)}</b><span class="apoio">${esc(plural(r.municipios.length, 'município', 'municípios'))}${temDentro ? ' direto nela, sem contar as regiões de dentro' : ''}${pai ? `. Dentro de ${esc(pai.nome)}` : ''}</span></div>
-        <div class="acoes">${r.pessoas ? `<button type="button" class="bt sec" data-pessoas>${r.pessoas === 1 ? 'Ver a pessoa' : `Ver as ${esc(plural(r.pessoas, 'pessoa', 'pessoas'))}`}</button>` : ''}<button type="button" class="bt sec" data-mun>Mudar municípios</button><button type="button" class="bt sec" data-nome>Renomear</button></div></article>`);
+        <div class="acoes">${r.pessoas ? `<button type="button" class="bt sec" data-pessoas>${r.pessoas === 1 ? 'Ver a pessoa' : `Ver as ${esc(plural(r.pessoas, 'pessoa', 'pessoas'))}`}</button>` : ''}${muda ? '<button type="button" class="bt sec" data-mun>Mudar municípios</button><button type="button" class="bt sec" data-nome>Renomear</button>' : ''}</div></article>`);
       card.querySelector('[data-pessoas]')?.addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: { regiao: r.id }, titulo: `Região ${r.nome}`, origem: e.currentTarget }));
-      card.querySelector('[data-nome]').addEventListener('click', (e) => janelaNome({ ctx, regiao: r, origem: e.currentTarget, depois: mudou }));
-      card.querySelector('[data-mun]').addEventListener('click', (e) => janelaMunicipios({ ctx, regiao: r, origem: e.currentTarget, depois: mudou }));
+      card.querySelector('[data-nome]')?.addEventListener('click', (e) => janelaNome({ ctx, regiao: r, origem: e.currentTarget, depois: mudou }));
+      card.querySelector('[data-mun]')?.addEventListener('click', (e) => janelaMunicipios({ ctx, regiao: r, origem: e.currentTarget, depois: mudou }));
       lista.append(card);
     }
-    area.replaceChildren(topo, regioes.length ? lista : Estado.vazio({ titulo: 'Nenhuma região ainda', texto: 'Crie a primeira região e inclua os municípios dela.' }));
+    area.replaceChildren(topo, regioes.length ? lista : Estado.vazio({ titulo: 'Nenhuma região ainda', texto: muda ? 'Crie a primeira região e inclua os municípios dela.' : 'Peça a quem tem Acesso total para criar a primeira.' }));
   }
-  return carregar().then(() => { if (abrirCriar && area.isConnected) criar?.click(); });
+  return carregar().then(() => { if (abrirCriar && ctx.pode.tudo && area.isConnected) criar?.click(); });
 }
 
 // criar (sem regiao) ou renomear (com regiao)

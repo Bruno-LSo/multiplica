@@ -10,7 +10,6 @@ import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
-import { semNomes, buscarPessoas } from './rede-dados.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
 
 const POR_PAGINA = 50;
@@ -39,7 +38,7 @@ export function escolher({ titulo, campos, rotulo: rotuloBt, origem }) {
 
 export const CAMPOS_CONTATO = [{ campo: 'tipo', nome: 'Como foi o contato', opcoes: TIPOS_CONTATO }, { campo: 'resultado', nome: 'Resultado', opcoes: RESULTADOS_CONTATO }];
 
-// ações em volume por perfil. Liderança registra contato e baixa planilha; Acesso total faz tudo.
+// ações em volume: só as que o perfil pode fazer (permissoes.js)
 function acoesDo(ctx, recarregar) {
   const nome = (n) => plural(n, 'pessoa', 'pessoas');
   const contato = { rotulo: 'Registrar contato feito', executar: async (linhas, limpar) => {
@@ -64,13 +63,14 @@ function acoesDo(ctx, recarregar) {
   const planilha = { rotulo: 'Baixar planilha', executar: async (linhas, limpar) => {
     try {
       const r = await dados.pessoa_acao(ctx.acesso, linhas.map((l) => l.id), 'baixar_planilha');
-      const { baixarPessoas } = await import('./planilha-pessoas.js');
-      baixarPessoas(r.linhas || [], 'pessoas-selecionadas');
+      const { baixarSelecionadas } = await import('./planilha-pessoas.js');
+      baixarSelecionadas(r.linhas || []);
       limpar();
       avisar(`Planilha com ${nome(r.afetadas)} baixada.`);
     } catch (e) { avisar(`Não foi possível baixar. ${e.message}`); }
   } };
-  return ctx.tipo === 'total' ? [contato, confirmar, papel, planilha] : [contato, planilha];
+  const { pode } = ctx;
+  return [...(pode.contato ? [contato] : []), ...(pode.editar && ctx.tipo === 'total' ? [confirmar] : []), ...(pode.tudo ? [papel] : []), planilha];
 }
 
 // Avatar com as iniciais: o texto vem do CSS (data-iniciais), para não entrar no nome lido nem copiado.
@@ -85,29 +85,29 @@ export const COLUNAS = {
 };
 export const COLUNAS_PESSOAS = Object.values(COLUNAS);
 
-/* rede: na tela Rede, os filtros e a contagem são do cabeçalho: { colunas, aoCarregar, aoLimpar, aoDesenhar, aoMudar }.
+/* rede: na tela Rede, os filtros e a contagem são do cabeçalho: { colunas, aoCarregar, aoFalhar, aoLimpar, aoMudar }.
    aoMudar(naTela): uma ação gravou; naTela diz se esta lista ainda está à vista e se recarrega. Na janela de um número, a lista tem a própria busca, Celular e Papel. */
 export function ListaPessoas({ ctx, fixo = {}, inicial = {}, aoAbrir = null, rede = null }) {
   let totalBase = null;
   const fonte = async (extra, pagina) => {
-    const r = await buscarPessoas(ctx, { ...fixo, ...extra }, pagina);
-    const sem_busca = await semNomes(ctx, r.linhas, !!extra.texto);
-    if (sem_busca && extra.texto) { const { texto: _, ...resto } = extra; return fonte(resto, 1); }
+    // Lideranças, na Rede: a lista própria do banco traz os números e a ordem
+    const listar = rede && extra.chaves?.includes('liderancas') ? dados.liderancas_listar : dados.pessoas_listar;
+    const r = await listar(ctx.acesso, { ...fixo, ...extra }, pagina);
     // "4 de 11": o total sem os filtros que a pessoa ligou. A Rede conta a base dela.
     const temExtra = Object.keys(extra).some((k) => !(k in fixo));
     if (!rede && temExtra && totalBase == null) totalBase = (await dados.pessoas_listar(ctx.acesso, fixo, 1)).total;
     if (!temExtra) totalBase = r.total;
-    return { sem_busca, total: r.total, total_sem_filtro: totalBase, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || POR_PAGINA))), linhas: r.linhas };
+    return { total: r.total, total_sem_filtro: totalBase, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || POR_PAGINA))), linhas: r.linhas };
   };
   let lista;
   // depois de gravar, a base também pode ter mudado
   const recarregar = () => { totalBase = null; if (rede) rede.aoMudar(lista.isConnected); if (!rede || lista.isConnected) lista.recarregar(); };
   lista = Lista({
-    fonte, inicial, aoAbrir, rotuloBusca: 'Buscar por nome ou celular',
+    fonte, inicial, aoAbrir, busca: ctx.pode.verDados, rotuloBusca: 'Buscar por nome ou celular',
     filtros: rede ? [] : [{ campo: 'situacao', nome: 'Celular', todos: 'Todos', opcoes: SITUACOES }, { campo: 'papel', nome: 'Papel', todos: 'Todos', opcoes: PAPEIS }],
     rotuloFiltro: (campo, valor) => (campo === 'texto' ? `Nome ou celular: ${valor}` : rotulo(campo, valor)),
     colunas: rede?.colunas || COLUNAS_PESSOAS, acoes: acoesDo(ctx, recarregar),
-    ...(rede ? { topo: false, aoCarregar: rede.aoCarregar, aoFalhar: rede.aoFalhar, aoLimpar: rede.aoLimpar, aoDesenhar: rede.aoDesenhar } : {}),
+    ...(rede ? { topo: false, aoCarregar: rede.aoCarregar, aoFalhar: rede.aoFalhar, aoLimpar: rede.aoLimpar } : {}),
   });
   lista.mudou = recarregar;
   return lista;
