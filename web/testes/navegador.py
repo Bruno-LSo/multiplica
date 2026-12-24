@@ -3945,6 +3945,79 @@ def teste_perfil_sem_nomes(b):
     ctx.close()
 
 
+# código HTML em todo texto que uma pessoa pode digitar: nomes, rótulos, frases e valores do histórico
+TEXTO_DE_GENTE = {"nome", "nome_urna", "nome_completo", "marca_nome", "responsavel_nome", "partido_sigla", "rotulo", "perfil", "cargo", "numero", "identificador", "parceiro", "texto", "para",
+                  "de", "nota", "convite_texto", "motivo", "descricao", "segmento"}
+FURO = """ <img src=x onerror="window.furo=1"><b class='furo'>'"&"""
+
+
+def com_furo(o, chave="", tudo=False):
+    """tudo: dentro de nomes de exibição e do detalhe do histórico, todo texto recebe o código"""
+    tudo = tudo or chave in ("nomes_exibicao", "textos_convite", "detalhe")
+    if isinstance(o, dict):
+        return {k: com_furo(v, k, tudo) for k, v in o.items()}
+    if isinstance(o, list):
+        return [com_furo(v, chave, tudo) for v in o]
+    return o + FURO if isinstance(o, str) and (tudo or chave in TEXTO_DE_GENTE) else o
+
+
+def teste_texto_com_codigo(b):
+    """todo texto do banco traz código HTML: a tela mostra as letras e nenhum elemento nasce dele"""
+    import json
+    corpos = {f: json.dumps(com_furo(json.loads((apoio.RAIZ / "exemplo" / f"{f}.json").read_text(encoding="utf-8")))) for f in ("base", "gestao")}
+    escritas = [0]
+
+    def limpa(pg, onde):
+        pg.wait_for_timeout(120)
+        r = pg.evaluate("[document.querySelectorAll('img[src=x], .furo').length, window.furo || 0, document.body.textContent.split('<img src=x').length - 1]")
+        escritas[0] += r[2]
+        caso(f"Texto com código, {onde}: nenhum elemento nasce do texto", r[:2] == [0, 0], str(r))
+
+    def pagina():
+        ctx, pg = nova_pagina(b, 1366, 900)
+        for f, corpo in corpos.items():
+            ctx.route(re.compile(rf"/exemplo/{f}\.json"), lambda r, _, c=corpo: r.fulfill(status=200, body=c, content_type="application/json; charset=utf-8"))
+        return ctx, pg
+
+    ctx, pg = pagina()
+    for slug in ("paula-souza", "joao-mendes"):
+        pg.goto(apoio.BASE + slug)
+        pg.wait_for_selector("h1.chamou")
+        limpa(pg, f"convite {slug}")
+    ctx.close()
+    da_campanha = ["hoje", "rede", "rede?visao=rede", "rede?visao=rede&rede_de=c-renata-1", "rede?visao=lista&grupo=liderancas", "rede?visao=pedidos", "rede?visao=mapa&cidade=3509502", "rede?visao=regioes", "convites", "gestao", "equipe",
+                   "perfis", "metas", "aliados", "simular", "gastos", "gastos?por=pessoa", "historico", "planilhas", "ajustes", "frente"]
+    for email, acesso, rotas in (("total@exemplo.com.br", "Renata Lobo", da_campanha), ("lideranca@exemplo.com.br", None, ["hoje", "rede", "convites"]),
+                                 ("partido@exemplo.com.br", None, ["candidaturas", "convites", "gestao", "acessos", "perfis", "historico", "marca"]),
+                                 ("plataforma@exemplo.com.br", "Plataforma", ["organizacoes", "gestao", "plataforma_admins", "plataforma_acessos", "plataforma_acessos?alvo=c-renata", "plataforma_historico"])):
+        ctx, pg = pagina()
+        pg.goto(apoio.BASE + "app/entrar.html")
+        pg.get_by_label("E-mail").fill(email)
+        pg.locator("#senha").fill("exemplo-2026")
+        pg.locator("#entrar-ok").click()
+        pg.wait_for_selector(".cartao-acesso, .conteudo h1")
+        limpa(pg, f"{email}, escolha do acesso")
+        if pg.locator(".cartao-acesso").count():
+            pg.locator(".cartao-acesso", has_text=acesso).first.click()
+        esperar_tela(pg)
+        for rota in rotas:
+            ir(pg, rota)
+            pg.wait_for_function("!document.querySelector('.conteudo [aria-busy=true]')")
+            limpa(pg, f"{email}, {rota}")
+            # o detalhe da 1ª linha: ficha, acesso, perfil, gasto, registro
+            linha = pg.locator(".conteudo .linha-abrir:visible")
+            if linha.count() and not pg.locator("dialog.janela[open]").count():
+                linha.first.click()
+                pg.wait_for_timeout(400)  # abre a janela ou a árvore da pessoa
+                limpa(pg, f"{email}, {rota}, depois de tocar na 1ª linha")
+            if pg.locator("dialog.janela[open]").count():
+                pg.reload()
+                esperar_tela(pg)
+        caso(f"Texto com código, {email}: sem erro de console", not pg.erros, "; ".join(pg.erros)[:300])
+        ctx.close()
+    caso("Texto com código: as letras aparecem na tela, como texto", escritas[0] > 200, str(escritas[0]))
+
+
 def teste_acoes_cenarios(b):
     ctx, pg, _ = pagina_espiada(b)
     entrar(pg, "Acesso total")
@@ -4224,7 +4297,7 @@ if __name__ == "__main__":
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
-                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
+                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))
