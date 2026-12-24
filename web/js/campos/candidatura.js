@@ -32,7 +32,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
     const sel = $(`#${id}-uf`);
     const atual = sel.value;
     sel.querySelectorAll('option[value]:not([value=""])').forEach((o) => o.remove());
-    sel.insertAdjacentHTML('beforeend', l.ufs.map((u) => `<option value="${u.sigla}" ${u.sigla === atual ? 'selected' : ''}>${esc(u.nome)}</option>`).join(''));
+    sel.insertAdjacentHTML('beforeend', l.ufs.map((u) => `<option value="${esc(u.sigla)}" ${u.sigla === atual ? 'selected' : ''}>${esc(u.nome)}</option>`).join(''));
   }).catch(() => {});
 
   let sigla = inicial.partido_sigla || null;

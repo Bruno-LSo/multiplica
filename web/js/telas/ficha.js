@@ -86,7 +86,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       partes.push(bloco('Quem trouxe', ol));
     }
     if (p.redes?.length) {
-      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(NOME_REDE[r.rede] || r.rede)}</span><a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a></li>`).join('')}</ul>`)));
+      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(NOME_REDE[r.rede] || r.rede)}</span>${/^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a>` : `<span>${esc(r.exibir)}</span>`}</li>`).join('')}</ul>`)));
     }
     if (p.consentimentos?.length) {
       partes.push(bloco('Autorizações', html(`<ul class="linhas-simples">${p.consentimentos.map((k) => `<li><span>${esc(AUTORIZACAO[k.tipo] || k.tipo)}</span><span class="t-legenda">${k.revogado_em ? `Retirada em ${esc(fDataHora(k.revogado_em))}` : `Dada em ${esc(fDataHora(k.aceito_em))}`}</span></li>`).join('')}</ul>`)));

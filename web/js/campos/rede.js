@@ -28,7 +28,7 @@ export function CampoRede({ listas }) {
     if (!livre) return;
     const lid = novoId('rede');
     const l = { el: html(`<div class="rede-linha">
-        <div class="topo-rede"><label class="so-leitor" for="${lid}-s">Rede</label><select id="${lid}-s">${redes.map((r) => `<option value="${r.chave}">${esc(r.nome)}</option>`).join('')}</select>
+        <div class="topo-rede"><label class="so-leitor" for="${lid}-s">Rede</label><select id="${lid}-s">${redes.map((r) => `<option value="${esc(r.chave)}">${esc(r.nome)}</option>`).join('')}</select>
           <button type="button" class="bt fantasma">Tirar</button></div>
         <label class="so-leitor" for="${lid}-i">Usuário</label><div class="com-prefixo"><span class="prefixo" aria-hidden="true"></span><input id="${lid}-i" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${lid}-r"></div>
         <p class="retorno" id="${lid}-r" aria-live="polite"></p></div>`) };
