@@ -212,6 +212,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .linhas-simples.recentes li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
 .linhas-simples.fontes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .fontes .meta-barra { grid-column: 1 / -1; height: 6px; }
+@media (max-width: 310px) { .linhas-simples.fontes li { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Rede: cabeçalho fixo, visões, árvore, ficha ---------- */
 /* o cabeçalho fica parado e só o miolo rola: ele gruda logo abaixo do topo, que mede --topo-fixo (js/telas/rede.js) */
