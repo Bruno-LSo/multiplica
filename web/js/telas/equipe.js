@@ -26,7 +26,7 @@ export const DESTINOS_CAMPANHA = [['inicio', 'Hoje'], ['pessoas', 'Rede: pessoas
   ['equipe', 'Equipe e Perfis', true], ['gastos', 'Gastos'], ['simular', 'Cenários e Aliados'], ['planilhas', 'Planilhas'], ['historico', 'Histórico', true], ['ajustes', 'Ajustes, Metas e Frente', true]];
 export const DESTINOS_ORGANIZACAO = [['candidaturas', 'Candidaturas'], ['convites', 'Convites'], ['acessos', 'Acessos e Perfis', true], ['marca', 'Marca', true], ['historico', 'Histórico', true]];
 // permissões do perfil: nome claro e o que cada uma deixa fazer
-export const PERMISSOES = [
+const PERMISSOES = [
   ['ver_dados_pessoais', 'Ver nome, celular e e-mail das pessoas', 'Sem esta permissão, a pessoa vê só números e cidades, nunca nomes.'],
   ['editar', 'Mudar dados', 'Deixa marcar contato, mudar papel, criar link e incluir gasto. Sem ela, a pessoa só olha.'],
   ['financeiro', 'Ver e lançar gastos', 'Deixa abrir Gastos, incluir gasto, registrar pagamento e aprovar gasto de outra pessoa.'],

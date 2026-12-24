@@ -438,8 +438,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .link-cartao.parado { opacity: 0.75; }
 .link-cartao.saindo { opacity: 0.45; }
 .num-bt { font: inherit; padding: 0; justify-content: flex-start; }
-.dias-link summary, .desativados summary { cursor: pointer; min-height: var(--alvo); display: flex; align-items: center; color: var(--multiplica); font-weight: 500; }
-.desativados { display: grid; gap: var(--espaco-3); }
+.dias-link summary { cursor: pointer; min-height: var(--alvo); display: flex; align-items: center; color: var(--multiplica); font-weight: 500; }
 .tabela.compacta td, .tabela.compacta th { padding: 6px var(--espaco-2); }
 .form-link .acoes { display: grid; gap: 0; }
 .lk-donos:empty, .lk-donos + .retorno:empty { display: none; }
@@ -586,6 +585,5 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 @media (max-width: 420px) { .linha-partido { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .linha-partido > .bt { grid-column: 1 / -1; } }
 
 /* plataforma */
-.acessos-alvo { display: grid; gap: var(--espaco-3); }
 .administradores .acoes, .aliados .acoes { flex: none; }
 @media (max-width: 560px) { .administradores li, .aliados li { flex-direction: column; align-items: stretch; } }

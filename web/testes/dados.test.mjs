@@ -120,8 +120,8 @@ test('nova tentativa: erro de regra do banco não tenta de novo', async () => {
   assert.equal(n, 1);
 });
 test('nova tentativa: espera crescente (400 ms e 1.200 ms por padrão)', async () => {
-  const { ESPERAS_MS, NOVAS_TENTATIVAS, LIMITE_MS } = await import('../js/rpc.js');
-  assert.equal(ESPERAS_MS.length, NOVAS_TENTATIVAS);
+  const { ESPERAS_MS, LIMITE_MS } = await import('../js/rpc.js');
+  assert.equal(ESPERAS_MS.length, 2);
   assert.ok(ESPERAS_MS[1] > ESPERAS_MS[0]);
   assert.equal(LIMITE_MS, 10000);
 });

@@ -13,7 +13,7 @@ export const LIMITE_HISTORICO = 20000;
 export const notaDoCorte = (total) => `<span class="nota-corte" data-corte>O arquivo leva as ${fNum(LIMITE_HISTORICO)} linhas mais novas, de ${fNum(total)}. Para baixar todas, filtre o Histórico por ação ou tipo e baixe em partes.</span>`;
 
 // "multiplica-equipe-2026-12-23.csv"; cortado: "multiplica-historico-2026-12-23-cortado-20000-de-23456.csv"
-export const nomeDoArquivo = (nome, linhas, total) => `multiplica-${nome}-${hoje()}${total > linhas ? `-cortado-${linhas}-de-${total}` : ''}.csv`;
+const nomeDoArquivo = (nome, linhas, total) => `multiplica-${nome}-${hoje()}${total > linhas ? `-cortado-${linhas}-de-${total}` : ''}.csv`;
 
 export function gravarArquivo({ nome, titulo, colunas, linhas, total = linhas.length }) {
   const arquivo = nomeDoArquivo(nome, linhas.length, total);

@@ -8,7 +8,6 @@
 import { ErroDados } from './erros.js';
 
 export const LIMITE_MS = 10000;
-export const NOVAS_TENTATIVAS = 2;
 export const ESPERAS_MS = [400, 1200];
 
 export function montarChamada({ url, chave, schema, nome, args = {}, sessao = null }) {

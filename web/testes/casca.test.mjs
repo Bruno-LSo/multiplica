@@ -8,7 +8,7 @@ import { TELAS, ACOES, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe, casa 
 import { parteDaMeta, previsaoDaMeta } from '../js/regras.js';
 import { fPercentual } from '../js/formato.js';
 import { iniciais } from '../js/util.js';
-import { temIcone } from '../js/componentes/icones.js';
+import { icone } from '../js/componentes/icones.js';
 import { DESTINOS_CAMPANHA, DESTINOS_ORGANIZACAO } from '../js/telas/equipe.js';
 
 const WEB = new URL('../', import.meta.url);
@@ -54,7 +54,7 @@ test('casca: tela de Gestão marca Gestão; Planilhas da Liderança marca Rede; 
   assert.equal(paiDe(total, 'planilhas'), 'gestao');
   assert.equal(paiDe(lider, 'planilhas'), 'rede');
   assert.equal(abre(lider, 'gastos'), false);
-  for (const [k, t] of Object.entries(TELAS)) assert.ok(temIcone(t.icone || k), k);
+  for (const [k, t] of Object.entries(TELAS)) assert.notEqual(icone(t.icone || k), icone('nao-existe'), k);
 });
 
 test('endereços antigos: cada um vai ao lugar novo com os parâmetros', () => {

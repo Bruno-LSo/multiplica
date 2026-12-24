@@ -45,7 +45,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .link-caixa span { white-space: nowrap; }
 @media (max-width: 340px) { .link-caixa { font-size: 13px; padding-inline: var(--espaco-3); } }
 .qr { display: grid; justify-items: center; gap: var(--espaco-2); }
-.qr svg { width: 168px; height: 168px; background: #ffffff; border-radius: var(--raio-p); padding: 8px; }
+.qr svg { width: 168px; height: 168px; background: var(--papel); border-radius: var(--raio-p); padding: 8px; }
 
 /* ---------- entrada ---------- */
 .pagina-entrar { display: grid; justify-items: center; align-content: center; padding: var(--espaco-4); }

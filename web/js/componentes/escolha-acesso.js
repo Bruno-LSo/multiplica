@@ -5,7 +5,7 @@ import { esc, html } from '../util.js';
 import { abrirJanela } from './janela.js';
 
 export const ACESSO_PLATAFORMA = 'plataforma';
-export const DESTINOS_PLATAFORMA = ['organizacoes', 'plataforma_acessos', 'plataforma_historico'];
+const DESTINOS_PLATAFORMA = ['organizacoes', 'plataforma_acessos', 'plataforma_historico'];
 
 // os acessos que a pessoa escolhe: os diretos e, se administra, a plataforma
 export function acessosDaConta(conta, acessos) {

@@ -1,7 +1,6 @@
 /* web/js/util.js: pequenas ferramentas usadas por todas as telas. */
 
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
-export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 
 const MAPA_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => MAPA_ESC[c]);

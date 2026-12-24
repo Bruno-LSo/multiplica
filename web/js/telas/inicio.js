@@ -2,8 +2,7 @@
    Tela Hoje, com a saída de inicio(acesso). O cartão da rede (total, meta, quanto falta e a previsão), o que fazer
    agora (até 3, com o prazo), todos os números que o banco manda, entradas por dia, quem entrou agora e as fontes que
    mais cresceram. Todo número é botão e abre a lista que soma o número, com o mesmo total.
-   Liderança: a mesma tela, com o link dela no alto e só a rede dela.
-   candidaturas (fim do arquivo): uma linha por candidatura da organização, com os números; nunca nomes de pessoas. */
+   Liderança: a mesma tela, com o link dela no alto e só a rede dela. */
 import dados from '../dados.js';
 import { fNum, fPercentual, fDia, fDataHora, plural } from '../formato.js';
 import { enderecoDoConvite } from '../config.js';
@@ -24,9 +23,9 @@ import { recarregador } from './recarregar.js';
 // na tela Hoje, a seção é o próprio cartão
 function cartao(...args) { const s = secao(...args); s.classList.add('cartao'); return s; }
 
-function grade(numeros, ctx, campanha = null) {
+function grade(numeros, ctx) {
   const g = html('<div class="numeros"></div>');
-  for (const n of numeros) g.append(Numero({ rotulo: n.rotulo, valor: n.valor, medida: n.medida, aoClicar: (b) => abrirNumero({ ctx, numero: n, origem: b, campanha }) }));
+  for (const n of numeros) g.append(Numero({ rotulo: n.rotulo, valor: n.valor, medida: n.medida, aoClicar: (b) => abrirNumero({ ctx, numero: n, origem: b }) }));
   return g;
 }
 
@@ -162,7 +161,7 @@ function fontes(linhas, ctx) {
 }
 
 // cartão do link pessoal, com WhatsApp, copiar e QR: o alto da tela Hoje da Liderança
-export function cartaoLink(slug) {
+function cartaoLink(slug) {
   const url = enderecoDoConvite(slug);
   const c = html(`<div class="cartao link-lider"><p class="link-caixa">${linkHtml(url)}</p><div class="acoes"></div></div>`);
   c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Entre na rede pelo meu link:' }));
@@ -197,17 +196,3 @@ export async function telaHoje(alvo, ctx) {
   alvo.replaceChildren(...partes);
 }
 
-/* ---------- Organização ---------- */
-export async function candidaturas(alvo, ctx) {
-  const d = await dados.organizacao_resumo(ctx.acesso);
-  const nomeOrg = d.organizacao?.organizacao?.nome || ctx.nome;
-  const lista = html('<div class="candidaturas"></div>');
-  for (const c of d.candidaturas || []) {
-    const a = c.apresentacao || {};
-    const card = html(`<article class="cartao candidatura-linha"><div class="cab"><b>${esc(a.nome_urna || a.nome || 'Candidatura')}</b><span class="apoio">${esc(linhaCandidatura(a))}</span></div></article>`);
-    card.append(grade(c.numeros || [], ctx, c.campanha_id));
-    lista.append(card);
-  }
-  const corpo = (d.candidaturas || []).length ? lista : html('<p class="apoio">Nenhuma candidatura ligada a esta organização ainda.</p>');
-  alvo.replaceChildren(html('<h1>Candidaturas</h1>'), html(`<p class="t-abertura">${esc(nomeOrg)}. Números de cada candidatura, sem nomes de pessoas.</p>`), secao('Números por candidatura', AJUDAS.candidaturas, corpo));
-}

@@ -13,7 +13,7 @@ import { ligarCombo, buscarCidade } from './combo.js';
 
 // o banco manda o nome do cargo; o exemplo guarda às vezes no feminino ("Deputada Estadual")
 const raiz = (t) => paraBusca(t || '').split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
-export const chaveDoCargo = (t) => (CARGOS.find(([k, n]) => k === t || raiz(n) === raiz(t)) || [])[0] || '';
+const chaveDoCargo = (t) => (CARGOS.find(([k, n]) => k === t || raiz(n) === raiz(t)) || [])[0] || '';
 
 export function CamposCandidatura({ id, partido = false, numero = true, inicial = {}, parcial = false }) {
   const cargo0 = chaveDoCargo(inicial.cargo), uf0 = (inicial.ufs || [])[0] || '';

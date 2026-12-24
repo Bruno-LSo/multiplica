@@ -88,11 +88,6 @@ export const AJUDAS = {
     como: 'Toque em Criar perfil. Marque as telas e as permissões. A tela com Acesso total entre parênteses só abre para esse perfil. Toque no ? de cada permissão para ler o que ela libera.',
     exemplo: 'Financeiro: abre Hoje, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
   },
-  gastosTotais: {
-    oque: 'O combinado é o valor acertado. O pago soma os pagamentos. A pagar é o combinado menos o pago.',
-    como: 'Toque em um total para ver a lista de gastos que soma o mesmo valor.',
-    exemplo: 'Combinado R$ 12.000,00, pago R$ 7.500,00, a pagar R$ 4.500,00.',
-  },
   gastos: {
     oque: 'Cada gasto da campanha, com o tipo, quem recebe e o saldo.',
     como: 'Toque em Incluir gasto. Toque no gasto para registrar um pagamento, aprovar ou corrigir.',

@@ -47,7 +47,7 @@ export const VISOES = [
   { chave: 'mapa', nome: 'Mapa', precisa: ['mapa'] },
 ];
 // lugares da Rede que são um filtro ou uma janela. perfil: tipo de perfil que o banco aceita.
-export const ATALHOS_REDE = [
+const ATALHOS_REDE = [
   { chave: 'liderancas', nome: 'Lideranças', precisa: DA_LISTA, params: { visao: 'lista', grupo: 'liderancas' } },
   { chave: 'regioes', nome: 'Regiões', precisa: ['mapa'], params: { visao: 'mapa', regioes: '1' } },
   { chave: 'pedidos', nome: 'Pedidos de exclusão', precisa: ['pessoas'], perfil: 'acesso_total', params: { visao: 'lista', pedidos: '1' } },

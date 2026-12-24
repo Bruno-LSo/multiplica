@@ -30,7 +30,7 @@ import { CHAVE_ACESSO, CHAVE_ORIGEM, enderecoDoConvite } from '../config.js';
 
 
 // entra na candidatura como Acesso total, pela organização: o acesso é o id da campanha; a volta guarda a organização
-export function abrirCandidatura(ctx, campanhaId) {
+function abrirCandidatura(ctx, campanhaId) {
   sessionStorage.setItem(CHAVE_ORIGEM, ctx.acesso);
   sessionStorage.setItem(CHAVE_ACESSO, campanhaId);
   location.href = 'app.html#/hoje';

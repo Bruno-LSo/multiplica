@@ -12,7 +12,7 @@ export const SCHEMA = 'multiplica';
 // Endereço público dos links de convite. Vazio usa o endereço em uso: https://multiplica.bruno-ls.workers.dev
 // no ar, ou o servidor local no teste. Com domínio próprio, fixe aqui (exemplo: 'https://multipliqueai.com.br'),
 // para que o link copiado no endereço antigo já saia com o domínio novo. Sem barra no fim.
-export const ENDERECO_PUBLICO = '';
+const ENDERECO_PUBLICO = '';
 export const enderecoDoConvite = (slug) => `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
 
 // O que a aba lembra (sessionStorage) e sai ao sair da conta: o acesso aberto e a organização de onde a pessoa veio.

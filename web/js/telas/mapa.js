@@ -15,16 +15,16 @@ import { carregarUf, ufDoCodigo, limites, caminho, alturaDe, faixas, faixaDe, po
 import { indicadorDoMapa, motivo, normalizar, GRUPOS } from './rede-estado.js';
 import { mapaBase } from './rede-dados.js';
 
-export const INDICADORES = [
+const INDICADORES = [
   { chave: 'pessoas', nome: 'Pessoas', cor: '--multiplica-vivo' },
   { chave: 'por_mil', nome: 'Pessoas por 1.000 habitantes', cor: '--ideia', taxa: true },
   { chave: 'novos_7d', nome: 'Entraram em 7 dias', filtro: 'novos_7d', cor: '--abraco-vivo' },
   { chave: 'liderancas', nome: 'Lideranças', filtro: 'liderancas', cor: '--violeta' },
 ];
 // a medida que o estado da tela pede
-export const medidaDe = ({ filtro, porMil: taxa }) => INDICADORES.find((i) => (taxa ? i.taxa : i.filtro && i.filtro === filtro.chave)) || INDICADORES[0];
+const medidaDe = ({ filtro, porMil: taxa }) => INDICADORES.find((i) => (taxa ? i.taxa : i.filtro && i.filtro === filtro.chave)) || INDICADORES[0];
 // o que muda no estado ao escolher a medida: Pessoas tira o grupo que era medida; por 1.000 mantém os filtros
-export function comMedida(st, ind) {
+function comMedida(st, ind) {
   const filtro = { ...st.filtro };
   if (ind.filtro) filtro.chave = ind.filtro;
   else if (!ind.taxa && INDICADORES.some((i) => i.filtro && i.filtro === filtro.chave)) delete filtro.chave;

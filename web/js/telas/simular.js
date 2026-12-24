@@ -26,7 +26,7 @@ const n = (v) => (vazio(v) ? '-' : fNum(v));
 const pct = (v) => (vazio(v) ? '-' : fPercentual(v));
 
 // os números grandes de cada tipo: rótulo, valor já escrito, medida e a base
-export function linhasResultado(r) {
+function linhasResultado(r) {
   if (r.tipo === 'quociente') {
     const nossa = r.listas?.[r.nossa]?.nome || 'a sua lista';
     return [
@@ -164,7 +164,7 @@ export function campoNumero(id, rotulo, valor, { dica = '', decimal = false, opc
 }
 
 // linhas coladas: código IBGE e os números, separados por ponto e vírgula ou tabulação
-export function lerLinhas(texto, campos) {
+function lerLinhas(texto, campos) {
   return String(texto || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((l, i) => {
     const partes = l.split(/[;\t]/).map((x) => x.trim());
     const cod = digitos(partes[0]);

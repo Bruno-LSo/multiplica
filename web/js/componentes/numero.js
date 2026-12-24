@@ -8,7 +8,7 @@ import { fNum } from '../formato.js';
 import { paraBusca } from '../regras.js';
 import { contarAoVer } from '../efeitos.js';
 
-export const CORES_MEDIDA = {
+const CORES_MEDIDA = {
   pessoas: 'var(--multiplica-vivo)',
   liderancas: 'var(--abraco-vivo)',
   'municípios': 'var(--ideia)',
@@ -16,7 +16,7 @@ export const CORES_MEDIDA = {
   campanhas: 'var(--tinta-3)',
 };
 // singular e plural de cada medida que o banco manda
-export const NOME_MEDIDA = {
+const NOME_MEDIDA = {
   pessoas: ['pessoa', 'pessoas'],
   liderancas: ['liderança', 'lideranças'],
   'municípios': ['cidade', 'cidades'],

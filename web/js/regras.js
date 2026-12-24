@@ -153,7 +153,7 @@ export function normNumeroEndereco(entrada, semNumero) {
 
 /* ---------- rede social ---------- */
 // Cópia do formato de rede_social do banco (migração 01), só para avisar na hora. listas_cadastro() não manda o padrão.
-export const FORMATO_REDE = {
+const FORMATO_REDE = {
   instagram: { padrao: /^[a-z0-9._]{1,30}$/, url: 'https://www.instagram.com/{id}/', link: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#]+)/i, dominios: ['instagram.com'] },
   facebook: { padrao: /^([a-z0-9.]{5,50}|id:[0-9]{5,20})$/, url: 'https://www.facebook.com/{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.|web\.)?(?:facebook|fb)\.com\/(?:profile\.php\?id=([0-9]+)|([^/?#]+))/i, dominios: ['facebook.com', 'fb.com'] },
   tiktok: { padrao: /^[a-z0-9._]{1,23}[a-z0-9_]$/, url: 'https://www.tiktok.com/@{id}', link: /^(?:https?:\/\/)?(?:www\.|m\.|vm\.)?tiktok\.com\/@([^/?#]+)/i, dominios: ['tiktok.com'] },
