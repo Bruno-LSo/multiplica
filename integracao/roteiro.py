@@ -1185,7 +1185,10 @@ def main():
                 p.caso(f"{bloco.__name__} parou", False, " | ".join(str(e).splitlines()[:8]) + " em " + str([f"{f.name}:{f.lineno}" for f in traceback.extract_tb(e.__traceback__) if "integracao" in f.filename]))
                 for i, c in enumerate(b.contexts):
                     for pg in c.pages:
-                        pg.screenshot(path=str(p.saida / f"parou-{bloco.__name__}-{i}.png"))
+                        try:
+                            pg.screenshot(path=str(p.saida / f"parou-{bloco.__name__}-{i}.png"))
+                        except Exception as x:  # página travada: a rodada segue até a soma das conferências
+                            print(f"  sem captura de {pg.url}: {str(x).splitlines()[0]}")
                     c.close()
                 break  # o próximo bloco depende deste
         p.terminar(o.blocos)
