@@ -139,7 +139,7 @@ begin
           from meta m
           left join regiao r on m.alvo_tipo = 'regiao' and r.id::text = m.alvo_id
           left join municipio mu on m.alvo_tipo = 'municipio' and mu.cod_ibge = m.alvo_id
-          left join pessoa pe on m.alvo_tipo = 'pessoa' and pe.id::text = m.alvo_id
+          left join pessoa pe on pe.id = case when m.alvo_tipo = 'pessoa' then m.alvo_id::uuid end
          where m.campanha_id = c.campanha_id and m.removido_em is null and m.alvo_tipo <> 'campanha'
            and (m.alvo_tipo <> 'pessoa' or pe.removido_em is null)
            and (not restrito or (m.alvo_tipo = 'pessoa' and no_escopo(c, pe.id)))
