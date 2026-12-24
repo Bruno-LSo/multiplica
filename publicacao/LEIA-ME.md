@@ -9,13 +9,16 @@ Endereço: https://multiplica.bruno-ls.workers.dev
 | Arquivo | Para quê |
 |---|---|
 | `wrangler.jsonc` | Configuração do Worker e dos arquivos estáticos. |
-| `worker.mjs` | Worker pequeno. Abre `/`, `/entrar` e `/app`, entrega o convite em `/<slug>` e a página "não existe". |
+| `worker.mjs` | Worker pequeno. Leva `/`, `/entrar`, `/app` e os endereços antigos para `/app/`, entrega o convite em `/<slug>` e a página "não existe". |
 | `rotas.mjs` | Único lugar com as palavras reservadas e a regra de rota. Mesma regra de slug do banco (`multiplica.norm_slug`). |
 | `cabecalhos.mjs` | Cabeçalhos de segurança (CSP e outros) e de cache. Vale para os arquivos (via `_headers`) e para o Worker. |
-| `montar.mjs` | Monta o pacote em `pacote/` a partir de `web/`. Recusa o pacote se algo estiver fora da regra. |
+| `montar.mjs` | Monta o pacote em `pacote/` a partir de `web/`. Escreve a versão e a lista de arquivos no `sw.js` e a versão em `app/versao.json`. Recusa o pacote se algo estiver fora da regra. |
 | `publicar.mjs` | Ensaio e publicação num comando só. |
 | `paginas/` | Página "não existe" (404) e página de erro (500), no visual da aplicação. |
 | `testes/rotas.test.mjs` | Regra de rota, palavras reservadas, cabeçalhos e pacote (`node --test`). |
+| `testes/aplicativo.test.mjs` | Regras do service worker, do manifesto e dos ícones (`node --test`). |
+| `testes/aplicativo.py` | O aplicativo no Chrome: cache, versão nova, desligamento, sem rede, instalar, Voltar e área segura. |
+| `testes/servidor.mjs` | Servidor de teste com o Worker e o `_headers` do pacote. O `aplicativo.py` usa. |
 | `testes/conferir_rotas.mjs` | Confere rotas e cabeçalhos contra um servidor: o `wrangler dev` ou o endereço no ar. |
 | `testes/navegador_publicado.py` | Roda a bateria `web/testes/navegador.py` contra o servidor, com a CSP ligada. |
 | `testes/conferir_banco_real.py` | Abre um convite que não existe e a entrada com o banco real, sem função que grava. |
@@ -24,23 +27,19 @@ Endereço: https://multiplica.bruno-ls.workers.dev
 
 | Endereço | Resposta | Quem responde |
 |---|---|---|
-| `/` e `/entrar` | 200, página de entrada | Worker (1 chamada) |
-| `/app` | 200, app | Worker (1 chamada) |
-| `/entrar.html`, `/app.html`, `/convite.html?c=<slug>` | 200, a própria página | arquivo |
+| `/`, `/entrar`, `/entrar.html`, `/app/entrar` | 302 para `/app/entrar.html`, com a mesma consulta | Worker (1 chamada) |
+| `/app`, `/app/`, `/app.html` | 302 para `/app/app.html`, com a mesma consulta | Worker (1 chamada) |
+| `/app/entrar.html`, `/app/app.html`, `/convite.html?c=<slug>` | 200, a própria página | arquivo |
 | `/<slug>` (1 trecho, slug válido, não reservado) | 200, página do convite; o endereço não muda | Worker (1 chamada) |
-| `/<slug>/`, `/entrar/`, `/app/` | 301 para o endereço sem a barra | Worker (1 chamada) |
+| `/<slug>/` | 301 para o endereço sem a barra | Worker (1 chamada) |
 | mais de 1 trecho, ou trecho que não é slug nem arquivo | 404, página "não existe" | Worker (1 chamada) |
-| arquivo que existe (`/css/...`, `/js/...`, fontes, dados) | 200 | arquivo |
+| arquivo que existe (`/css/...`, `/js/...`, `/sw.js`, `/manifest.webmanifest`, imagens, fontes, dados) | 200 | arquivo |
 
 Como fica garantido que arquivo não chama o Worker: com `run_worker_first: false`, a Cloudflare procura o arquivo primeiro e só chama o Worker quando nenhum arquivo casa. Com `html_handling: "none"`, o endereço é o nome do arquivo, sem redirecionamento. Toda resposta do Worker leva o cabeçalho `X-Multiplica-Worker`; resposta de arquivo não leva.
 
-Medido no `wrangler dev` em 07/12/2026:
+O convite aberto e a entrada por `/` custam 1 chamada ao Worker cada. O aplicativo instalado abre `/app/app.html`, que é arquivo: 0 chamada.
 
-| Abertura | Pedidos ao endereço | Chamadas ao Worker |
-|---|---|---|
-| 1 convite (`/<slug>`) | 41 | 1 |
-| entrada por `/` e app pelo login (`app.html`) | 63 | 1 |
-| app reaberto por `/app` | mais 38 | mais 1 |
+A entrada e o app moram em `/app/` por causa do alcance do aplicativo instalado. Assim, o convite em `/<slug>` abre no navegador e fica sem service worker.
 
 ## Palavras reservadas
 
@@ -48,15 +47,15 @@ A lista fica em `rotas.mjs`. `RESERVADAS_BANCO` é a cópia das 42 palavras de `
 
 ## O que vai ao ar
 
-Entram: `entrar.html`, `app.html`, `convite.html`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
+Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `favicon.svg`, `imagens/`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. A pasta `.well-known/` entra quando existe (o `assetlinks.json` do Android). Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
 
-O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 471,5 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
+O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 6 arquivos e 480,6 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
 
 ## Cabeçalhos
 
-- `Content-Security-Policy`: só a própria origem, o Supabase Arquivologia e o ViaCEP em `connect-src`, `frame-ancestors 'none'`. O script embutido de cada página (tema e menu) entra pelo hash, sem `unsafe-inline` em script. O atributo `style` que as telas montam entra por `style-src-attr`.
+- `Content-Security-Policy`: só a própria origem, o Supabase Arquivologia e o ViaCEP em `connect-src`, `worker-src 'self'` para o service worker, `frame-ancestors 'none'`. O script embutido de cada página (tema e cor da barra) entra pelo hash, sem `unsafe-inline` em script. O atributo `style` que as telas montam entra por `style-src-attr`.
 - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` e `Strict-Transport-Security`.
-- Cache: página HTML com `no-store`. CSS, JS, `vendor/` e `exemplo/` com validação pelo ETag (`max-age=0, must-revalidate`; o navegador recebe 304 quando nada mudou). Fontes com 30 dias. Malha dos municípios (`dados/`) com 1 dia.
+- Cache: página HTML com `no-store`. CSS, JS, `vendor/` e `exemplo/` com validação pelo ETag (`max-age=0, must-revalidate`; o navegador recebe 304 quando nada mudou). Fontes com 30 dias. Malha dos municípios (`dados/`), `imagens/` e ícones da aba com 1 dia. `sw.js`, `manifest.webmanifest`, `app/versao.json` e `.well-known/` com `no-cache`: por eles chega a versão nova.
 
 Script embutido novo ou mudado numa página: o `montar.mjs` para com o hash novo. Ponha o hash em `SCRIPTS_EMBUTIDOS`, em `cabecalhos.mjs`.
 
@@ -79,7 +78,7 @@ cd publicacao
 npx wrangler dev --port 8787 --ip 127.0.0.1
 ```
 
-Depois de mudar `wrangler.jsonc`, pare e suba o `wrangler dev` de novo. Depois de mudar `web/`, rode o `montar.mjs` de novo.
+Depois de mudar `wrangler.jsonc`, pare e suba o `wrangler dev` de novo. Depois de mudar `web/`, pare o `wrangler dev`, rode o `montar.mjs` e suba de novo. Montar com ele aberto deixa a lista de arquivos pela metade: os arquivos respondem 500 e saem sem cabeçalho.
 
 Testar:
 
@@ -87,8 +86,11 @@ Testar:
 node --test web/testes/ publicacao/testes/
 node publicacao/testes/conferir_rotas.mjs http://127.0.0.1:8787
 py -3.12 publicacao/testes/navegador_publicado.py --servidor 127.0.0.1:8787
+py -3.12 publicacao/testes/aplicativo.py [grupo ...] [--capturas <pasta>]
 py -3.12 publicacao/testes/conferir_banco_real.py --servidor 127.0.0.1:8787
 ```
+
+O `node --test` monta o pacote: rode antes de subir o `wrangler dev`. O `aplicativo.py` usa o pacote montado e servidor próprio: rode o `montar.mjs` antes. Confira também se a porta 8787 está livre: no Windows, 2 servidores podem abrir a mesma porta, e o antigo responde.
 
 Ensaiar (nada vai ao ar):
 
@@ -130,6 +132,8 @@ npx wrangler rollback -m "volta à versão anterior" -y
 
 Para voltar a uma versão escolhida, passe o identificador dela: `npx wrangler rollback <id-da-versao> -m "motivo" -y`.
 
+Desligar o service worker de todos os aparelhos: em `web/app/versao.json`, troque `"ligado"` por `"desligado"` e publique. Detalhe em `web/LEIA-ME.md`, "Aplicativo instalável".
+
 ## Domínio próprio
 
 A troca é só de rota. Quando houver domínio na mesma conta da Cloudflare:
@@ -137,6 +141,7 @@ A troca é só de rota. Quando houver domínio na mesma conta da Cloudflare:
 1. Tire o comentário de `routes` em `wrangler.jsonc` e ponha o domínio.
 2. Fixe o domínio em `ENDERECO_PUBLICO`, em `web/js/config.js`, para o link copiado sair com o domínio novo.
 3. Publique de novo.
+4. Avise quem instalou o aplicativo: a instalação pertence ao endereço antigo. No endereço novo, é preciso instalar de novo.
 
 O endereço `workers.dev` continua no ar até `workers_dev` virar `false`.
 
@@ -152,10 +157,10 @@ Lidos em 07/12/2026 em https://developers.cloudflare.com/workers/platform/limits
 
 | Limite | Plano grátis | Este desenho |
 |---|---|---|
-| Chamadas ao Worker | 100.000 por dia, zeradas à meia-noite UTC (21h em Brasília) | 1 por convite aberto e 1 por entrada aberta por `/`, `/entrar` ou `/app` |
+| Chamadas ao Worker | 100.000 por dia, zeradas à meia-noite UTC (21h em Brasília) | 1 por convite aberto e 1 por entrada aberta por endereço curto ou antigo |
 | Pedidos a arquivo estático | sem limite e sem custo | todo o resto |
 | CPU por chamada | 10 ms | o Worker só decide a rota e busca 1 arquivo |
-| Arquivos por versão | 20.000 | 101 |
-| Tamanho de 1 arquivo | 25 MiB | o maior tem 432,2 KB (`dados/geo/MG.json`) |
+| Arquivos por versão | 20.000 | 162 |
+| Tamanho de 1 arquivo | 25 MiB | o maior tem 826,8 KB (`imagens/icone-1024.png`) |
 
-Ao passar de 100.000 chamadas no dia, o Worker responde com o erro 1027 da Cloudflare até a meia-noite UTC. Os arquivos estáticos continuam no ar: `entrar.html` e `app.html` abrem, mas o convite por `/<slug>`, `/`, `/entrar` e `/app` param. Não há cobrança: o plano grátis não cobra, só recusa.
+Ao passar de 100.000 chamadas no dia, o Worker responde com o erro 1027 da Cloudflare até a meia-noite UTC. Os arquivos estáticos continuam no ar: `/app/entrar.html`, `/app/app.html` e o aplicativo instalado abrem, mas o convite por `/<slug>`, `/`, `/entrar` e `/app` param. Não há cobrança: o plano grátis não cobra, só recusa.

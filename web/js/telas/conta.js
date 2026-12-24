@@ -1,6 +1,6 @@
 /* web/js/telas/conta.js
    Conta: a janela do botão com o nome, no canto do topo. Traz onde a pessoa está, Minha conta, tema claro ou escuro,
-   Trocar de acesso (com mais de 1 acesso) e Sair.
+   Trocar de acesso (com mais de 1 acesso), Instalar o aplicativo (quando o navegador deixa) e Sair.
    Minha conta: nome completo só para ler, "Como quer aparecer" com "Gravar" (conta_nome_mudar) e a troca de senha,
    com o mesmo formulário da entrada. aoMudarNome recebe o nome que o banco devolve, para o topo mudar sem recarregar. */
 import dados from '../dados.js';
@@ -9,6 +9,7 @@ import { abrirJanela } from '../componentes/janela.js';
 import { formSenha, ocupado, livre } from '../componentes/senha.js';
 import { aplicarTema, botaoTema, temaAtual } from '../componentes/tema.js';
 import { icone } from '../componentes/icones.js';
+import { NOME, botaoInstalar, instalar, podeInstalar } from '../componentes/instalar.js';
 import { CampoNomeExibicao } from '../campos/nome-exibicao.js';
 
 // a troca de senha abre na mesma janela, com "Voltar"
@@ -28,6 +29,7 @@ export function abrirConta({ conta, escolhido, origem = null, aoMudarNome, troca
   botao('Minha conta', 'conta', () => abrirMinhaConta({ conta, aoMudarNome: (nome) => { nomear(nome); aoMudarNome(nome); } }));
   acoes.append(botaoTema('bt sec cheio'));
   if (trocarAcesso) botao('Trocar de acesso', 'trocar', () => trocarAcesso());
+  if (podeInstalar()) acoes.append(botaoInstalar());
   botao('Sair', 'sair', sair);
   return abrirJanela({ titulo: 'Conta', estreita: true, conteudo: corpo, origem });
 }
@@ -39,6 +41,7 @@ export const acoesDaConta = ({ conta, aoMudarNome, trocarAcesso, sair }) => [
   temaAtual() === 'escuro' ? { nome: 'Usar tema claro', icone: 'tema', palavras: 'cor', executar: (fechar) => { fechar(); aplicarTema('claro'); } }
     : { nome: 'Usar tema escuro', icone: 'tema', palavras: 'cor', executar: (fechar) => { fechar(); aplicarTema('escuro'); } },
   ...(trocarAcesso ? [{ nome: 'Trocar de acesso', icone: 'trocar', palavras: 'candidatura organização', executar: (fechar) => { fechar(); trocarAcesso(); } }] : []),
+  ...(podeInstalar() ? [{ nome: NOME, icone: 'baixar', palavras: 'aplicativo celular tela de início', executar: (fechar) => { fechar(); instalar(); } }] : []),
   { nome: 'Sair', icone: 'sair', palavras: 'encerrar', executar: (fechar) => { fechar(); sair(); } },
 ].map((a) => ({ grupo: 'Conta', detalhe: '', ...a }));
 

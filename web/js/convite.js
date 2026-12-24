@@ -237,7 +237,7 @@ async function abrir() {
       slug_nao_existe: ['Este convite não existe', 'Confira o endereço com quem enviou o link para você.'],
       link_inativo: ['Este convite foi desativado', 'Peça um link novo a quem chamou você.'],
       link_vencido: ['Este convite venceu', 'Peça um link novo a quem chamou você.'],
-      link_de_candidatura: ['Este convite é para candidaturas', 'Quem coordena a candidatura entra na Multiplica e cola este endereço em Gestão, Frente.', { rotulo: 'Entrar na Multiplica', aoClicar: () => location.assign('entrar.html') }],
+      link_de_candidatura: ['Este convite é para candidaturas', 'Quem coordena a candidatura entra na Multiplica e cola este endereço em Gestão, Frente.', { rotulo: 'Entrar na Multiplica', aoClicar: () => location.assign('/app/entrar.html') }],
     }[e.codigo];
     raiz.replaceChildren(topo(), fechado
       ? Estado.vazio({ titulo: fechado[0], texto: fechado[1], acao: fechado[2], selo: null })

@@ -25,6 +25,10 @@ const TRACOS = {
   trocar: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   ramo: '<path d="m9 6 6 6-6 6"/>',
   baixar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+  compartilhar: '<path d="M12 14V3.5M8 7l4-3.5L16 7"/><path d="M8 10.5H6v10h12v-10h-2"/>',
+  incluir: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  ligado: '<rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><circle cx="16" cy="12" r="3" fill="currentColor"/>',
+  certo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   sair: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
 };
 

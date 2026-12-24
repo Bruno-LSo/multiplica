@@ -9,7 +9,7 @@ from urllib.parse import urlparse, unquote
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 BASE = "http://teste.local/"
 TIPOS = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
-         ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
+         ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json"}
 CEPS = {  # respostas de exemplo do ViaCEP
     "13010111": {"cep": "13010-111", "logradouro": "Rua Barão de Jaguara", "bairro": "Centro", "localidade": "Campinas", "uf": "SP", "ibge": "3509502"},
     "13465000": {"cep": "13465-000", "logradouro": "", "bairro": "", "localidade": "Americana", "uf": "SP", "ibge": "3501608"},
@@ -23,7 +23,7 @@ def abrir(p):
 
 
 def servir(route, atraso_ms=0, falhar=()):
-    caminho = unquote(urlparse(route.request.url).path).lstrip("/") or "entrar.html"
+    caminho = unquote(urlparse(route.request.url).path).lstrip("/") or "app/entrar.html"
     if any(f in caminho for f in falhar):
         return route.fulfill(status=500, body="")
     f = RAIZ / caminho

@@ -7,8 +7,9 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 | Página | Para quê |
 |---|---|
 | `convite.html` | Link de convite em 1 tela e a tela Meus dados (pedido do titular). Em produção, `endereco/<slug>`. Em teste local, `convite.html?c=<slug>`. |
-| `entrar.html` | Login próprio: e-mail e senha, "Manter neste aparelho", troca obrigatória da senha inicial, "Esqueci a senha" e escolha do acesso numa janela no centro. |
-| `app.html` | Casca do app com até 4 destinos. Candidatura: Hoje, Rede, Convites e Gestão. Liderança: Hoje, Rede (só a rede dela) e Convites. Organização: Candidaturas, Convites e Gestão. Plataforma: Organizações e Gestão. A busca (Ctrl K) e a conta ficam no topo. |
+| `app/entrar.html` | Login próprio: e-mail e senha, "Manter neste aparelho", troca obrigatória da senha inicial, "Esqueci a senha" e escolha do acesso numa janela no centro. |
+| `app/app.html` | Casca do app com até 4 destinos. Candidatura: Hoje, Rede, Convites e Gestão. Liderança: Hoje, Rede (só a rede dela) e Convites. Organização: Candidaturas, Convites e Gestão. Plataforma: Organizações e Gestão. A busca (Ctrl K) e a conta ficam no topo. |
+| `app/sem-conexao.html` | Tela do aplicativo sem internet, com "Tentar de novo". Não mostra número guardado. |
 
 ## Casca do app
 
@@ -19,7 +20,7 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 - **Rede** (`#/rede?visao=`): 1 cabeçalho fixo e 3 visões, `lista`, `rede` (Quem trouxe quem) e `mapa`, com os mesmos filtros. Detalhe em "Tela Rede".
 - **Convites** (`#/convites`): 1 tela com o cabeçalho fixo. Detalhe em "Convites por dentro".
 - **Gestão** (`#/gestao`): 1 cartão por assunto, com 1 número ou 1 situação. Candidatura: Equipe, Perfis, Metas, Cenários, Aliados, Gastos, Planilhas, Histórico, Ajustes e Frente. Organização: Acessos, Perfis, Marca e Histórico. Plataforma: Administradores, Acessos e Histórico. Cada assunto tem endereço próprio e "Voltar para Gestão". Detalhe em "Gestão por dentro". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
-- **Conta**: o botão com o nome abre Minha conta, tema, Trocar de acesso e Sair.
+- **Conta**: o botão com o nome abre Minha conta, tema, Trocar de acesso, Instalar o aplicativo (só quando o navegador deixa) e Sair.
 - **Busca** (`js/componentes/busca.js`): telas, visões, ações, pessoas e cidades. Pessoa só aparece para quem abre a Lista. Cidade vem da lista de municípios do filtro e abre a Rede com ele; a malha do mapa não é baixada. A ação abre a tela e aciona o botão com o `data-acao` dela.
 - **Endereços antigos**: `#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa` abrem o lugar novo, com os parâmetros. Na Rede, `visao=liderancas`, `visao=pedidos`, `visao=regioes`, `pessoa=` e `indicador=` viram o filtro ou a janela de hoje.
 
@@ -102,7 +103,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 
 | Pasta | Conteúdo |
 |---|---|
-| `css/` | `tokens.css` (único lugar com cor, fonte, raio e espaço), `base.css`, `telas.css` (convite, entrada e páginas de erro) e `app.css` (só o app carrega). |
+| `css/` | `tokens.css` (único lugar com cor, fonte, raio e espaço), `base.css`, `telas.css` (convite, entrada e páginas de erro) `aplicativo.css` (entrada, app e tela sem conexão) e `app.css` (só o app carrega). |
 | `js/dados.js` e `js/rpc.js` | Camada de dados: uma função por função do banco, com os mesmos parâmetros. Sessão no cabeçalho `x-multiplica-sessao`. |
 | `js/rotas-app.js` | Mapa do app: destinos, visões, cartões, ações da busca e endereços antigos. |
 | `js/efeitos.js` | Todos os efeitos de movimento. |
@@ -112,6 +113,10 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/campos/` | Um arquivo por campo de formulário. |
 | `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha) e Prévia. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
+| `app/` | As páginas do aplicativo e o `versao.json`, que liga e desliga o service worker. |
+| `sw.js` e `js/servico.js` | Service worker e o lado dele na página. Ver "Aplicativo instalável". |
+| `manifest.webmanifest`, `imagens/`, `favicon.svg` e `favicon.ico` | Manifesto, ícones, telas do manifesto e ícone da aba. |
+| `ferramentas/icones/` | Os 3 desenhos do ícone, em SVG: `icone.svg` (com volume), `simples.svg` (24 px) e `monocromatico.svg`. |
 | `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. |
 | `vendor/` e `fontes/` | Cópias locais das bibliotecas e das fontes. Ver `vendor/LEIA-ME.md`. |
@@ -121,7 +126,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 
 Sirva a pasta `web/` por HTTP. Módulo ES não abre por `file://`.
 
-No ar, a web fica em https://multiplica.bruno-ls.workers.dev (Worker da Cloudflare). O convite abre por `endereco/<slug>`; a entrada, por `/` ou `/entrar`; o app, por `/app`. Os endereços com `.html` continuam valendo. Esta pasta não vai inteira ao ar: `testes/`, `ferramentas/` e os LEIA-ME ficam fora. Publicação, rotas, cabeçalhos e palavras reservadas em `publicacao/LEIA-ME.md`.
+No ar, a web fica em https://multiplica.bruno-ls.workers.dev (Worker da Cloudflare). O convite abre por `endereco/<slug>`; a entrada, por `/` ou `/entrar`; o app, por `/app`. A entrada e o app moram em `/app/`; os endereços antigos (`/entrar.html` e `/app.html`) levam para lá. Esta pasta não vai inteira ao ar: `testes/`, `ferramentas/` e os LEIA-ME ficam fora. Publicação, rotas, cabeçalhos e palavras reservadas em `publicacao/LEIA-ME.md`.
 
 `js/config.js`: o modo padrão é `supabase`. `ENDERECO_PUBLICO` vazio usa o endereço em uso; com domínio próprio, fixe o domínio ali.
 
@@ -150,3 +155,114 @@ Para gerar de novo os dados de exemplo e a malha do mapa:
 py -3.12 -I web/ferramentas/gerar_exemplo.py app/dados web/exemplo
 py -3.12 web/ferramentas/copiar_geo.py
 ```
+
+## Aplicativo instalável
+
+A Multiplica instala no celular e no computador pelo navegador. As lojas usam pacotes que o PWABuilder gera a partir do endereço no ar.
+
+### Peças
+
+| Peça | Onde | Regra |
+|---|---|---|
+| Manifesto | `manifest.webmanifest` | Nome, ícones, 5 telas e 4 atalhos: Hoje, Rede, Convites e Criar convite. |
+| Alcance | `scope: "/app/"` | Só `/app/` abre dentro do aplicativo. O convite, em `/<slug>`, abre no navegador. A barra no fim é obrigatória: o alcance casa pelo começo do endereço, e sem ela `/apparecida` entraria. |
+| Service worker | `sw.js`, registrado por `js/servico.js` | Guarda os arquivos da casca e a malha do mapa já usada. O convite não registra. |
+| Instalar | `js/componentes/instalar.js` | O botão aparece na entrada e na conta quando dá para instalar. Some depois. No iPhone e no iPad, abre o passo a passo. |
+| Sem internet | `app/sem-conexao.html` | Tela própria, sem número guardado. |
+
+### O que o service worker faz
+
+- **Banco, CEP e envio de formulário**: passam direto. Nenhuma resposta do banco entra no cache.
+- **Página**: a rede vem primeiro. Se ela passa de 4 segundos, abre a casca guardada. Sem rede, abre a tela "Sem conexão".
+- **CSS, JS e fonte**: saem do cache da versão. A versão inteira troca junta, para não misturar arquivos de 2 publicações.
+- **Malha do mapa** (`dados/geo/`): entra no cache só depois de usada.
+- **Versão nova**: o `montar.mjs` escreve a versão em `sw.js` e em `app/versao.json`. A pessoa vê "Há uma versão nova" e decide quando atualizar. O cache antigo sai na troca.
+
+**Desligar numa emergência**: em `web/app/versao.json`, troque `"ligado"` por `"desligado"` e publique. Na próxima abertura, cada aparelho apaga o cache e tira o registro. O site segue igual, sem ele. Para religar, volte o valor e publique.
+
+### O que fica no aparelho
+
+| Chave | Lugar | Conteúdo | Ao sair |
+|---|---|---|---|
+| `multiplica.sessao` | `localStorage` com "Manter neste aparelho"; senão, `sessionStorage` | Código da sessão | sai |
+| `multiplica.acesso` | `sessionStorage` | Acesso escolhido | sai |
+| `multiplica.origem` | `sessionStorage` | Organização que abriu a candidatura | sai |
+| `multiplica.modo` | `sessionStorage` | `exemplo` ou `supabase` | fica |
+| `multiplica.tema` | `localStorage` | `claro` ou `escuro` | fica |
+| `multiplica-malha` | Cache | Malha dos estados já abertos | sai |
+| `multiplica-casca-<versão>` | Cache | Arquivos públicos do site | fica |
+
+Sem "Manter neste aparelho", o aplicativo pede o login de novo quando é fechado e aberto.
+
+### Instalar
+
+| Aparelho | Passos |
+|---|---|
+| Android (Chrome) | Abra o endereço. Toque em "Instalar o aplicativo", na entrada ou na conta. Confirme. |
+| iPhone e iPad (Safari) | Toque em Compartilhar. Toque em "Adicionar à Tela de Início". Deixe "Abrir como App da Web" ligado. Toque em "Adicionar". |
+| Windows (Chrome ou Edge) | Abra o endereço. Clique em "Instalar o aplicativo". Confirme. O ícone na barra de endereço faz o mesmo. |
+| Mac (Safari, macOS Sonoma 14 ou mais novo) | No menu Arquivo, clique em "Adicionar ao Dock". No Chrome, use "Instalar o aplicativo". |
+
+### Gerar os pacotes no PWABuilder
+
+O PWABuilder lê o endereço no ar. Publique antes.
+
+1. Abra https://www.pwabuilder.com.
+2. Cole `https://multiplica.bruno-ls.workers.dev` e inicie o teste.
+3. Confira o relatório. Clique em "Package For Stores".
+4. Escolha a loja, preencha os campos e baixe o pacote.
+
+O endereço do site entra no pacote. Defina o domínio definitivo antes de enviar a uma loja.
+
+**Android**
+
+| Campo | Valor |
+|---|---|
+| Package ID | Um nome único, por exemplo `br.com.<dominio>.multiplica`. Não muda depois da primeira publicação. |
+| App name | `Multiplica: rede de apoio` |
+| Short name | `Multiplica` |
+| Host | O endereço no ar |
+| Start URL | `/app/app.html` |
+| App version e Version code | `1.0.0.0` e `1`. Suba os 2 a cada envio. |
+| Theme color e Navigation color | `#e9f0f3` |
+| Splash color | `#e9f0f3` |
+| Icon URL | `/imagens/icone-512.png` |
+| Maskable icon URL | `/imagens/icone-maskable-512.png` |
+| Monochrome icon URL | `/imagens/icone-monochrome-512.png` |
+| Manifest URL | `/manifest.webmanifest` |
+| Display mode | `Standalone` |
+| Fallback behavior | `Custom Tabs` |
+| Notification delegation, Location delegation e Google Play billing | desligados |
+| Signing key | `New` no primeiro pacote; `Use mine` nos seguintes |
+
+O pacote traz `signing.keystore` e `signing-key-info.txt`. Guarde os 2 fora do repositório: sem eles, não há como atualizar o aplicativo com a mesma chave.
+
+**`assetlinks.json`**: prova que o aplicativo e o site são do mesmo dono. Sem ele, o Android mostra a barra do navegador.
+
+1. Pegue o `assetlinks.json` que vem no pacote.
+2. Grave em `web/.well-known/assetlinks.json`. O `montar.mjs` leva a pasta quando ela existe.
+3. Se a Play assina o aplicativo, junte a impressão SHA-256 dela. Ela fica no Play Console, em "App integrity".
+4. Publique e abra `/.well-known/assetlinks.json` para conferir.
+
+**Windows**: no Partner Center, reserve o nome do aplicativo. Copie Package ID, Publisher ID e Publisher display name para os campos do PWABuilder. Envie o `.msixbundle` e o `.classic.appxbundle` do pacote.
+
+**iPhone e iPad**: preencha Bundle ID, App name, URL e cores. O pacote é um projeto do Xcode: precisa de Mac, de `pod install` e da conta de desenvolvedor da Apple. A Apple pode recusar aplicativo que só repete um site (regra 4.2 da App Store).
+
+### Custo de cada loja
+
+Consultado em 23/12/2026. Instalar pelo navegador não custa nada.
+
+| Loja | Custo | Fonte |
+|---|---|---|
+| Google Play | US$ 25, 1 vez. Conta pessoal criada depois de 13/11/2023 precisa de teste com 12 pessoas por 14 dias. | https://support.google.com/googleplay/android-developer/answer/6112435 e https://support.google.com/googleplay/android-developer/answer/14151465 |
+| Microsoft Store | Sem taxa de registro | https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/partner-center-developer-account |
+| App Store | US$ 99 por ano | https://developer.apple.com/programs/ |
+
+### Mudar o ícone ou as telas
+
+```
+py -3.12 web/ferramentas/gerar_icones.py [--provas <pasta>]
+py -3.12 web/ferramentas/tirar_telas.py
+```
+
+Edite só os SVG de `ferramentas/icones/`. O primeiro comando gera todos os PNG e os 2 ícones da aba. O segundo refaz as 5 telas do manifesto com o modo exemplo.

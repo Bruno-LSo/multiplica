@@ -88,7 +88,7 @@ export const COLUNAS = {
 export const COLUNAS_PESSOAS = Object.values(COLUNAS);
 
 /* rede: na tela Rede, os filtros e a contagem são do cabeçalho: { colunas, aoCarregar, aoLimpar, aoDesenhar, aoMudar }.
-   aoMudar(): uma ação gravou. Na janela de um número, a lista tem a própria busca, Celular e Papel. */
+   aoMudar(naTela): uma ação gravou; naTela diz se esta lista ainda está à vista e se recarrega. Na janela de um número, a lista tem a própria busca, Celular e Papel. */
 export function ListaPessoas({ ctx, fixo = {}, inicial = {}, aoAbrir = null, rede = null }) {
   let totalBase = null;
   const fonte = async (extra, pagina) => {
@@ -101,7 +101,7 @@ export function ListaPessoas({ ctx, fixo = {}, inicial = {}, aoAbrir = null, red
   };
   let lista;
   // depois de gravar, a base também pode ter mudado
-  const recarregar = () => { totalBase = null; if (rede) rede.aoMudar(); lista.recarregar(); };
+  const recarregar = () => { totalBase = null; if (rede) rede.aoMudar(lista.isConnected); if (!rede || lista.isConnected) lista.recarregar(); };
   lista = Lista({
     fonte, inicial, aoAbrir, rotuloBusca: 'Buscar por nome ou celular',
     filtros: rede ? [] : [{ campo: 'situacao', nome: 'Celular', todos: 'Todos', opcoes: SITUACOES }, { campo: 'papel', nome: 'Papel', todos: 'Todos', opcoes: PAPEIS }],

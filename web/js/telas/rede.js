@@ -146,7 +146,7 @@ export async function telaRede(alvo, ctx, params) {
     ligar: (campo, valor) => mudar(comFiltro(st, campo, valor)),
     limpar: () => mudar({ ...st, filtro: {}, pedidos: false }),
     verRede: (id) => mudar({ ...st, visao: 'rede', pedidos: false, filtro: { sub_rede_de: id } }),
-    mudou: () => mudou(),
+    mudou,
     // o total que veio na resposta da Lista ou da fila. filtro: o que ela pediu; resposta de filtro antigo não conta.
     chegou: (n, filtro) => {
       if (filtro) guardarConta(ctx, filtro, n); else guardarPedidos(ctx, n);
@@ -231,10 +231,12 @@ export async function telaRede(alvo, ctx, params) {
     if (!soMunicipioNoMapa) window.scrollTo(0, 0);
     return desenhar();
   }
-  // uma ação gravou: as contas guardadas não valem mais. A Lista se recarrega sozinha; as outras visões, por aqui.
-  function mudou() {
+  // uma ação gravou: as contas guardadas não valem mais. A Lista à vista se recarrega sozinha; o resto, por aqui.
+  // A ação com "Desfazer" grava segundos depois: a lista de onde ela saiu pode já não estar na tela.
+  function mudou(listaRecarrega = false) {
     esquecer();
-    if (st.visao === 'lista' && !st.pedidos) { esperar('lista'); return; }
+    if (!area.isConnected) return;
+    if (listaRecarrega) { esperar('lista'); return; }
     viva = null;
     desenhar();
   }

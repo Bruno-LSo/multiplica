@@ -123,7 +123,7 @@ def main():
                             pg.evaluate("document.querySelectorAll('style').forEach(s => s.textContent.includes('.barra{position:absolute') && s.remove())")
 
                 def tela_app(rota, seletor, nome, longa=True):
-                    pg.goto(apoio.BASE + "app.html#/" + rota)
+                    pg.goto(apoio.BASE + "app/app.html#/" + rota)
                     pg.wait_for_selector(seletor)
                     pg.wait_for_function("!document.querySelector('.conteudo [data-estado=carregando]')")
                     pg.wait_for_timeout(500)
@@ -150,7 +150,7 @@ def main():
                 def entrar(perfil, escolher=0, email=None):
                     pg.evaluate("localStorage.removeItem('multiplica.sessao'); sessionStorage.clear()")
                     apoio.falhar(pg)
-                    pg.goto(apoio.BASE + "entrar.html")
+                    pg.goto(apoio.BASE + "app/entrar.html")
                     if email:
                         pg.get_by_label("E-mail").fill(email); pg.locator("#senha").fill("exemplo-2026")
                     else:
@@ -194,7 +194,7 @@ def main():
                 registrar("convite-de-candidatura")
 
                 # entrada
-                pg.goto(apoio.BASE + "entrar.html?sessao=terminou")
+                pg.goto(apoio.BASE + "app/entrar.html?sessao=terminou")
                 pg.wait_for_selector(".perfil-teste")
                 registrar("entrar")
                 pg.locator(".perfil-teste").first.click()
@@ -283,7 +283,7 @@ def main():
                 registrar("rede-mapa-municipio", longa=True)
                 tela_app("rede?visao=mapa&grupo=liderancas", ".mapa-svg path", "rede-mapa-liderancas")
                 tela_app("rede?visao=mapa&papel=lideranca", ".visao-area [data-estado=vazio]", "rede-mapa-recusa")
-                pg.goto(apoio.BASE + "app.html#/rede?visao=regioes")
+                pg.goto(apoio.BASE + "app/app.html#/rede?visao=regioes")
                 pg.locator("dialog[open] .regiao").first.wait_for()
                 registrar("rede-regioes")
                 pg.locator("[data-acao=criar-regiao]").click()
@@ -298,11 +298,11 @@ def main():
                 fechar()
                 # falha de rede: numa célula das Lideranças e na visão inteira
                 apoio.falhar(pg, rede_abrir="rede")
-                pg.goto(apoio.BASE + "app.html?f=1#/rede?visao=lista&grupo=liderancas")
+                pg.goto(apoio.BASE + "app/app.html?f=1#/rede?visao=lista&grupo=liderancas")
                 pg.locator(".nao-carregou").first.wait_for()
                 registrar("rede-liderancas-falha")
                 apoio.falhar(pg, pessoas_listar="servidor")
-                pg.goto(apoio.BASE + "app.html?f=2#/rede")
+                pg.goto(apoio.BASE + "app/app.html?f=2#/rede")
                 pg.wait_for_selector(".visao-area [data-estado=erro]")
                 registrar("rede-erro")
                 apoio.falhar(pg, pessoas_listar="segurar")
@@ -310,7 +310,7 @@ def main():
                 pg.wait_for_selector(".visao-area [data-estado=carregando]")
                 registrar("rede-carregando")
                 apoio.falhar(pg)
-                pg.goto(apoio.BASE + "app.html#/hoje")
+                pg.goto(apoio.BASE + "app/app.html#/hoje")
                 pg.locator("[data-buscar]").click()
                 pg.locator("#busca-tudo").press_sequentially("camp")
                 pg.locator(".busca-grupo[aria-label=Cidades]").wait_for()
@@ -361,7 +361,7 @@ def main():
                 tela_app("frente", ".form-vinculo", "frente")
 
                 apoio.falhar(pg, inicio="segurar")
-                pg.goto(apoio.BASE + "app.html#/hoje")
+                pg.goto(apoio.BASE + "app/app.html#/hoje")
                 pg.reload()
                 pg.wait_for_selector("[data-estado=carregando]")
                 registrar("estado-carregando")
@@ -377,7 +377,7 @@ def main():
                 tela_app("rede", topo, "rede-lista-lideranca")
                 tela_app("rede?visao=rede", ".no-aberto", "rede-lideranca")
                 tela_app("convites", ".link-cartao", "convites-lideranca")
-                pg.goto(apoio.BASE + "app.html#/gastos")
+                pg.goto(apoio.BASE + "app/app.html#/gastos")
                 pg.wait_for_selector("[data-estado=sem-permissao]")
                 registrar("estado-sem-permissao")
 
@@ -473,7 +473,7 @@ def main():
                 apoio.preparar(ctx)
                 ctx.route(apoio.BASE + "exemplo/gestao.json", servir_pagina(json.dumps(g), 200, "application/json"))
                 pg = ctx.new_page()
-                pg.goto(apoio.BASE + "entrar.html")
+                pg.goto(apoio.BASE + "app/entrar.html")
                 entrar("Financeiro")
                 tela_app("gestao", "[data-negadas]", "gestao-perfil-criado")
                 ctx.close()

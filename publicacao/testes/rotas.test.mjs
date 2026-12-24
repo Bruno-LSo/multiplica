@@ -9,18 +9,25 @@ import { CSP, SEGURANCA, SCRIPTS_EMBUTIDOS, textoHeaders, cabecalhosDoWorker } f
 import { montar, scriptsEmbutidos, WEB, PACOTE } from '../montar.mjs';
 import { SUPABASE_URL } from '../../web/js/config.js';
 
-const ARQUIVOS = new Set(['/entrar.html', '/app.html', '/convite.html', '/404.html', '/css/base.css', '/js/app.js', '/fontes/Geist-Variable.woff2']);
+const ARQUIVOS = new Set(['/app/entrar.html', '/app/app.html', '/app/versao.json', '/sw.js', '/manifest.webmanifest', '/convite.html', '/404.html', '/css/base.css', '/js/app.js', '/fontes/Geist-Variable.woff2']);
 const rota = (c) => decidirRota(c, ARQUIVOS).tipo;
 
 const CASOS = [
   // [caminho, tipo esperado, motivo]
-  ['/', 'pagina', 'raiz abre a entrada'],
-  ['/entrar', 'pagina', 'endereço curto da entrada'],
-  ['/app', 'pagina', 'endereço curto do app'],
+  ['/', 'redirecionar', 'raiz leva à entrada'],
+  ['/entrar', 'redirecionar', 'endereço curto da entrada'],
+  ['/app', 'redirecionar', 'endereço curto do app'],
+  ['/app/entrar.html', 'arquivo', 'a entrada'],
+  ['/app/app.html', 'arquivo', 'a casca do app'],
+  ['/sw.js', 'arquivo', 'service worker na raiz'],
+  ['/manifest.webmanifest', 'arquivo', 'manifesto na raiz'],
+  ['/sw', 'nao-existe', 'reservada no banco'],
+  ['/app/paula-souza', 'nao-existe', 'convite não abre dentro de /app/'],
   ['/index.html', 'nao-existe', 'não há index.html no pacote'],
   ['/css/base.css', 'arquivo', 'arquivo que existe'],
   ['/js/app.js', 'arquivo', 'módulo que existe'],
-  ['/entrar.html', 'arquivo', 'endereço antigo com .html'],
+  ['/entrar.html', 'redirecionar', 'endereço antigo da entrada'],
+  ['/app.html', 'redirecionar', 'endereço antigo do app'],
   ['/fontes/Geist-Variable.woff2', 'arquivo', 'fonte que existe'],
   ['/paula-souza', 'convite', 'slug válido'],
   ['/feira-de-campinas', 'convite', 'slug com 3 trechos de hífen'],
@@ -56,7 +63,7 @@ const CASOS = [
   ['/paula%2Fsouza', 'nao-existe', 'barra codificada vira 2 trechos'],
   ['/%E0%A4%A', 'nao-existe', 'codificação quebrada'],
   ['//paula-souza', 'nao-existe', 'barra dupla'],
-  ['', 'pagina', 'vazio vira a raiz'],
+  ['', 'redirecionar', 'vazio vira a raiz'],
   ['/.well-known/security.txt', 'nao-existe', 'pasta com ponto'],
 ];
 
@@ -65,16 +72,13 @@ for (const [caminho, esperado, motivo] of CASOS) {
 }
 
 test('rota /paula-souza/ volta para /paula-souza', () => {
-  assert.deepEqual(decidirRota('/paula-souza/'), { tipo: 'redirecionar', destino: '/paula-souza' });
+  assert.deepEqual(decidirRota('/paula-souza/'), { tipo: 'redirecionar', destino: '/paula-souza', codigo: 301 });
 });
-test('rota /entrar/ e /app/ voltam para o endereço sem barra', () => {
-  assert.deepEqual(decidirRota('/entrar/'), { tipo: 'redirecionar', destino: '/entrar' });
-  assert.deepEqual(decidirRota('/app/'), { tipo: 'redirecionar', destino: '/app' });
+test('rota das páginas: endereço curto e endereço antigo da entrada levam a /app/entrar.html', () => {
+  for (const c of ['/', '/entrar', '/entrar/', '/entrar.html', '/app/entrar']) assert.deepEqual(decidirRota(c), { tipo: 'redirecionar', destino: '/app/entrar.html', codigo: 302 }, c);
 });
-test('rota das páginas: / e /entrar abrem entrar.html, /app abre app.html', () => {
-  assert.deepEqual(decidirRota('/'), { tipo: 'pagina', destino: '/entrar.html' });
-  assert.deepEqual(decidirRota('/entrar'), { tipo: 'pagina', destino: '/entrar.html' });
-  assert.deepEqual(decidirRota('/app'), { tipo: 'pagina', destino: '/app.html' });
+test('rota das páginas: endereço curto e endereço antigo do app levam a /app/app.html', () => {
+  for (const c of ['/app', '/app/', '/app.html']) assert.deepEqual(decidirRota(c), { tipo: 'redirecionar', destino: '/app/app.html', codigo: 302 }, c);
 });
 test('rota /a/b/ com barra no fim continua 404', () => assert.equal(decidirRota('/a/b/').tipo, 'nao-existe'));
 
@@ -104,10 +108,12 @@ test('CSP: fechada, com Supabase e ViaCEP no connect-src', () => {
   assert.match(CSP, new RegExp(`connect-src 'self' ${SUPABASE_URL.replace(/\./g, '\\.')} https://viacep\\.com\\.br`));
   assert.doesNotMatch(CSP, /script-src[^;]*unsafe/);
   assert.doesNotMatch(CSP, /\*/);
+  assert.match(CSP, /(^|; )manifest-src 'self'(;|$)/);
+  assert.match(CSP, /(^|; )worker-src 'self'(;|$)/);
 });
 
 test('CSP: cada script embutido das páginas tem o hash liberado', () => {
-  for (const f of ['entrar.html', 'app.html', 'convite.html']) {
+  for (const f of ['app/entrar.html', 'app/app.html', 'app/sem-conexao.html', 'convite.html']) {
     const hs = scriptsEmbutidos(readFileSync(join(WEB, f), 'utf8'));
     assert.ok(hs.length >= 1, f);
     for (const h of hs) assert.ok(SCRIPTS_EMBUTIDOS[h], `${f}: ${h}`);
@@ -121,9 +127,11 @@ test('páginas 404 e de erro: vidro, tema claro por padrão, tema guardado, dent
     assert.equal(scripts.length, 1, f);
     assert.ok(SCRIPTS_EMBUTIDOS[scriptsEmbutidos(t)[0]], `${f}: script fora da CSP`);
     for (const [guardado, tema] of [[null, 'claro'], ['claro', 'claro'], ['escuro', 'escuro']]) {
-      const document = { documentElement: { dataset: {} } };
+      const barra = { content: '#e9f0f3' };
+      const document = { documentElement: { dataset: {} }, querySelector: () => barra };
       new Function('document', 'localStorage', scripts[0])(document, { getItem: () => guardado });
       assert.equal(document.documentElement.dataset.tema, tema, `${f}: guardado ${guardado}`);
+      assert.equal(barra.content, tema === 'escuro' ? '#0a1524' : '#e9f0f3', `${f}: cor da barra, guardado ${guardado}`);
     }
     assert.match(t, /class="fundo-vivo" aria-hidden="true"/);
     // nada de fora, sem folha embutida e sem módulo: a página abre mesmo com o resto fora do ar
@@ -143,6 +151,8 @@ test('_headers: regra geral primeiro, cache de arquivo depois', () => {
   const t = textoHeaders();
   assert.ok(t.indexOf('/*') < t.indexOf('/css/*'));
   assert.match(t, /\/css\/\*\n {2}! Cache-Control\n {2}Cache-Control: public, max-age=0, must-revalidate/);
+  for (const f of ['/sw.js', '/manifest.webmanifest', '/app/versao.json']) assert.match(t, new RegExp(`\\n${f.replace(/\./g, '\\.')}\\n {2}! Cache-Control\\n {2}Cache-Control: no-cache\\n`), f);
+  assert.match(t, /\/manifest\.webmanifest\n.*\n.*\n {2}Content-Type: application\/manifest\+json/);
   for (const linha of t.split('\n')) assert.ok(linha.length <= 2000, 'linha acima de 2.000 caracteres');
 });
 
@@ -150,7 +160,7 @@ test('pacote: fora testes, ferramentas, LEIA-ME e Python; raiz só com reservada
   const { arquivos } = montar({ silencioso: true });
   assert.ok(!arquivos.includes('/index.html') && arquivos.includes('/404.html') && arquivos.includes('/erro.html') && arquivos.includes('/_headers'));
   assert.ok(!arquivos.some((f) => /testes|ferramentas|\.md$|\.py$|__pycache__/.test(f)), 'arquivo que não devia ir ao ar');
-  for (const nome of readdirSync(PACOTE)) if (nome !== '_headers') assert.ok(RESERVADAS.has(nome.replace(/\.html$/, '')), nome);
+  for (const nome of readdirSync(PACOTE)) if (nome !== '_headers') assert.ok(RESERVADAS.has(nome.replace(/\.[a-z]+$/, '')), nome);
   // todo arquivo do pacote é arquivo para a rota, nunca convite
   const conjunto = new Set(arquivos);
   for (const f of arquivos) assert.equal(decidirRota(f, conjunto).tipo, 'arquivo', f);

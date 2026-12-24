@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- web/ferramentas/icones/icone.svg: ícone da Multiplica, 2 barras em relevo sobre vidro azul-marinho.
+       A luz vem de cima, à esquerda. gerar_icones.py tira daqui todos os PNG. Classe "borda": some na versão até a borda. -->
+  <defs>
+    <clipPath id="forma"><rect id="moldura" width="1024" height="1024" rx="236"/></clipPath>
+    <radialGradient id="vidro" gradientUnits="userSpaceOnUse" cx="250" cy="130" r="1120">
+      <stop offset="0" stop-color="#1d5478"/><stop offset=".34" stop-color="#0d3160"/><stop offset=".7" stop-color="#0a1a30"/><stop offset="1" stop-color="#060e1c"/>
+    </radialGradient>
+    <radialGradient id="luzA" gradientUnits="userSpaceOnUse" cx="230" cy="200" r="620"><stop offset="0" stop-color="#22e0c8" stop-opacity=".8"/><stop offset=".45" stop-color="#17a99f" stop-opacity=".34"/><stop offset="1" stop-color="#0f7f86" stop-opacity="0"/></radialGradient>
+    <radialGradient id="luzB" gradientUnits="userSpaceOnUse" cx="840" cy="880" r="560"><stop offset="0" stop-color="#ff7a59" stop-opacity=".92"/><stop offset=".42" stop-color="#e2553f" stop-opacity=".42"/><stop offset="1" stop-color="#b0305a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="reflexo" x1=".2" y1="0" x2=".42" y2="1"><stop offset="0" stop-color="#d6f6ff" stop-opacity=".34"/><stop offset=".5" stop-color="#7cc8ff" stop-opacity=".12"/><stop offset="1" stop-color="#7cc8ff" stop-opacity=".02"/></linearGradient>
+    <linearGradient id="aro" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#9fe9ff" stop-opacity=".3"/><stop offset=".62" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#ffc3b0" stop-opacity=".6"/></linearGradient>
+    <linearGradient id="fundoAro" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#01050c" stop-opacity="0"/><stop offset="1" stop-color="#01050c" stop-opacity=".75"/></linearGradient>
+
+    <!-- turquesa: a luz corre ao longo da barra -->
+    <linearGradient id="faceA" gradientUnits="userSpaceOnUse" x1="260" y1="240" x2="765" y2="745"><stop offset="0" stop-color="#b6fff1"/><stop offset=".22" stop-color="#4ce8d2"/><stop offset=".6" stop-color="#1fc4b0"/><stop offset="1" stop-color="#0b9184"/></linearGradient>
+    <linearGradient id="ladoA" gradientUnits="userSpaceOnUse" x1="260" y1="330" x2="765" y2="835"><stop offset="0" stop-color="#0b8b7f"/><stop offset=".5" stop-color="#066158"/><stop offset="1" stop-color="#023832"/></linearGradient>
+    <linearGradient id="topoA" gradientUnits="userSpaceOnUse" x1="0" y1="-100" x2="0" y2="100"><stop offset="0" stop-color="#eafffb" stop-opacity=".85"/><stop offset=".3" stop-color="#a9fff0" stop-opacity=".18"/><stop offset=".68" stop-color="#04564e" stop-opacity="0"/><stop offset="1" stop-color="#04443d" stop-opacity=".62"/></linearGradient>
+    <!-- coral: a luz pega a borda de cima inteira -->
+    <linearGradient id="faceB" gradientUnits="userSpaceOnUse" x1="430" y1="410" x2="594" y2="574"><stop offset="0" stop-color="#ffc2ac"/><stop offset=".34" stop-color="#ff8d6d"/><stop offset=".68" stop-color="#fb6a47"/><stop offset="1" stop-color="#d94a2a"/></linearGradient>
+    <linearGradient id="ladoB" gradientUnits="userSpaceOnUse" x1="260" y1="840" x2="765" y2="335"><stop offset="0" stop-color="#8c2510"/><stop offset=".5" stop-color="#a93218"/><stop offset="1" stop-color="#6d1a09"/></linearGradient>
+    <linearGradient id="topoB" gradientUnits="userSpaceOnUse" x1="0" y1="-100" x2="0" y2="100"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".26" stop-color="#ffe3d9" stop-opacity=".2"/><stop offset=".7" stop-color="#8e2710" stop-opacity="0"/><stop offset="1" stop-color="#7c1f0b" stop-opacity=".6"/></linearGradient>
+
+    <clipPath id="soA"><path d="M249 381A108 108 0 0 1 401 229L775 603A108 108 0 0 1 623 755ZM251 398A108 108 0 0 1 403 246L777 620A108 108 0 0 1 625 772ZM254 416A108 108 0 0 1 406 264L780 638A108 108 0 0 1 628 790ZM257 433A108 108 0 0 1 409 281L783 655A108 108 0 0 1 631 807Z"/></clipPath>
+    <filter id="b6" filterUnits="userSpaceOnUse" x="-512" y="-512" width="1024" height="1024"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="b10" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1224" height="1224"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="b22" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1224" height="1224"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="b34" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1224" height="1224"><feGaussianBlur stdDeviation="34"/></filter>
+  </defs>
+
+  <g clip-path="url(#forma)">
+    <!-- vidro: cor funda, 2 luzes e o reflexo largo -->
+    <rect width="1024" height="1024" fill="url(#vidro)"/>
+    <rect width="1024" height="1024" fill="url(#luzA)"/>
+    <rect width="1024" height="1024" fill="url(#luzB)"/>
+    <path d="M0 0H1024V250C800 250 560 330 380 500 250 622 130 720 0 740Z" fill="url(#reflexo)"/>
+
+    <g id="marca">
+      <!-- sombra no vidro: uma larga e uma de contato -->
+      <g stroke="#01060e" stroke-width="212" stroke-linecap="round" fill="none">
+        <path d="M371 429 745 803M371 803 745 429" opacity=".6" filter="url(#b34)"/>
+        <path d="M341 379 715 753M341 753 715 379" opacity=".5" filter="url(#b10)"/>
+      </g>
+      <!-- barra turquesa: lateral, face, bisel, brilho -->
+      <path d="M325 305 699 679 707 731 333 357Z" fill="url(#ladoA)" stroke="url(#ladoA)" stroke-width="216" stroke-linejoin="round"/>
+      <path d="M325 305 699 679" stroke="url(#faceA)" stroke-width="216" stroke-linecap="round"/>
+      <g transform="translate(512 492) rotate(45)">
+        <rect x="-366" y="-101" width="732" height="202" rx="101" fill="none" stroke="url(#topoA)" stroke-width="14"/>
+        <path d="M-262 -62H230" stroke="#fff" stroke-width="24" stroke-linecap="round" opacity=".6" filter="url(#b6)"/>
+        <path d="M-334 -30A84 84 0 0 1 -262 -70" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none" opacity=".9" filter="url(#b6)"/>
+      </g>
+      <!-- a barra de cima faz sombra na de baixo -->
+      <g clip-path="url(#soA)"><path d="M360 748 734 374" stroke="#01211d" stroke-width="232" stroke-linecap="round" opacity=".66" filter="url(#b22)"/></g>
+      <!-- barra coral -->
+      <path d="M325 679 699 305 707 357 333 731Z" fill="url(#ladoB)" stroke="url(#ladoB)" stroke-width="216" stroke-linejoin="round"/>
+      <path d="M325 679 699 305" stroke="url(#faceB)" stroke-width="216" stroke-linecap="round"/>
+      <g transform="translate(512 492) rotate(-45)">
+        <rect x="-366" y="-101" width="732" height="202" rx="101" fill="none" stroke="url(#topoB)" stroke-width="14"/>
+        <path d="M-258 -60H270" stroke="#fff" stroke-width="26" stroke-linecap="round" opacity=".7" filter="url(#b6)"/>
+        <path d="M-250 74H250" stroke="#ffb39d" stroke-width="12" stroke-linecap="round" opacity=".35" filter="url(#b6)"/>
+      </g>
+    </g>
+
+    <!-- espessura do vidro: aro claro em cima, escuro embaixo -->
+    <g class="borda" fill="none">
+      <rect x="14" y="14" width="996" height="996" rx="222" stroke="url(#fundoAro)" stroke-width="44" filter="url(#b10)"/>
+      <rect x="6" y="6" width="1012" height="1012" rx="230" stroke="url(#aro)" stroke-width="11"/>
+    </g>
+  </g>
+</svg>

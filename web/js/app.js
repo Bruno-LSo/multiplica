@@ -13,6 +13,8 @@ import { Estado } from './componentes/estado.js';
 import { CHAVE_ACESSO, acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
+import { ligarServico, limparAparelho } from './servico.js';
+import { voltarFechaJanela } from './componentes/instalar.js';
 
 const CHAVE_ORIGEM = 'multiplica.origem';
 
@@ -141,8 +143,7 @@ function irPelaBusca({ tela, visao, params: fixos, botao = null }, params = {}) 
 
 async function sair() {
   await dados.sair();
-  sessionStorage.removeItem(CHAVE_ACESSO);
-  sessionStorage.removeItem(CHAVE_ORIGEM);
+  await limparAparelho();
   location.href = 'entrar.html';
 }
 
@@ -180,10 +181,11 @@ function itensDaBusca(casca, ctx, daConta) {
 
 async function iniciar() {
   // sessão que termina no meio do uso volta para a entrada com o aviso
-  aoTerminarSessao((codigo) => {
+  aoTerminarSessao(async (codigo) => {
     // senha inicial ainda não trocada: abre a troca; sessão terminada: volta à entrada com o aviso
     if (codigo === 'trocar_senha') { location.replace('entrar.html?trocar=1'); return; }
-    sessionStorage.removeItem(CHAVE_ACESSO); location.replace('entrar.html?sessao=terminou');
+    await limparAparelho();
+    location.replace('entrar.html?sessao=terminou');
   });
   if (!dados.temSessao()) { location.replace('entrar.html'); return; }
   conteudo.replaceChildren(Estado.carregando('inicio'));
@@ -259,9 +261,14 @@ async function iniciar() {
     if (telaViva && rota.chave === rotaAtual && await telaViva(rota.params)) { acionar(); return; }
     irPara(rota);
   });
+  // atalho do ícone (manifest.webmanifest): ?acao= aciona o botão com esse data-acao, 1 vez só
+  const doAtalho = new URLSearchParams(location.search).get('acao');
+  if (/^[a-z-]+$/.test(doAtalho || '')) { acaoPendente = doAtalho; history.replaceState(null, '', location.pathname + location.hash); }
   if (casca.inicial && (!location.hash || location.hash === '#/')) history.replaceState(null, '', `#/${casca.inicial}`);
   await irPara(lerRota(), false);
 }
 fundoVivo();
 luzDoPonteiro();
+voltarFechaJanela();
+ligarServico();
 iniciar();
