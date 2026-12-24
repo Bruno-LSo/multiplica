@@ -3895,6 +3895,16 @@ def teste_numeros_e_rotulos(b):
     d.locator("[data-escolha] .erro").wait_for()
     caso("Metas: sem a lista de regiões, a janela diz que ela não carregou", "não carregaram" in d.locator("[data-escolha]").inner_text())
     ctx.close()
+    # a ficha diz o nome de toda rede social da lista do banco
+    corpo = (apoio.RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8").replace('"rede":"facebook"', '"rede":"telegram"')
+    ctx, pg = nova_pagina(b, 1366, 900)
+    ctx.route(re.compile(r"/exemplo/base\.json"), lambda r: r.fulfill(status=200, body=corpo, content_type="application/json; charset=utf-8"))
+    entrar(pg, "Acesso total")
+    ir(pg, "rede?visao=lista&rede=telegram")
+    pg.locator(".conteudo tbody .linha-abrir").first.click()
+    pg.locator("dialog[open] .ficha-dados").wait_for()
+    caso("Ficha: a rede social aparece com o nome, e não com a chave", "Telegram" in pg.locator("dialog[open]").inner_text() and "telegram" not in pg.locator("dialog[open] .linhas-simples li > span:first-child").all_inner_texts())
+    ctx.close()
 
 
 def teste_perfil_sem_nomes(b):

@@ -15,14 +15,13 @@ import { linhaNomeCompleto } from '../exibicao.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { escolherPessoa } from './escolher-pessoa.js';
 
-const NOME_REDE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', youtube: 'YouTube', kwai: 'Kwai', linkedin: 'LinkedIn', threads: 'Threads' };
 const AUTORIZACAO = { cadastro: 'Guardar o cadastro', mensagens: 'Receber mensagens' };
-// países com o DDI, para o celular de fora do Brasil; carrega 1 vez
-let PAISES = [];
-let pedidoPaises = null;
-function paisesDaFicha() {
-  pedidoPaises ||= dados.listas_cadastro().then((l) => { PAISES = l.paises || []; }).catch(() => { pedidoPaises = null; });
-  return pedidoPaises;
+// nomes das redes sociais e países com o DDI, para o celular de fora do Brasil; carrega 1 vez
+let LISTAS = {};
+let pedidoListas = null;
+function listasDaFicha() {
+  pedidoListas ||= dados.listas_cadastro().then((l) => { LISTAS = l; }).catch(() => { pedidoListas = null; });
+  return pedidoListas;
 }
 
 // linha "rótulo: valor" só quando há valor
@@ -35,10 +34,10 @@ const numero = (n, qual) => (n == null ? '' : n ? `<button type="button" class="
 export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'Voltar à lista' }) {
   const caixa = html('<div class="ficha"></div>');
   const j = abrirJanela({ titulo: 'Ficha da pessoa', conteudo: caixa, origem, voltar });
-  paisesDaFicha();
+  listasDaFicha();
   const carregar = async () => {
     caixa.replaceChildren(Estado.carregando('lista'));
-    try { const p = await dados.pessoa_abrir(ctx.acesso, id); await paisesDaFicha(); desenhar(p); } catch (e) { caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
+    try { const p = await dados.pessoa_abrir(ctx.acesso, id); await listasDaFicha(); desenhar(p); } catch (e) { caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
   };
 
   function desenhar(p) {
@@ -62,7 +61,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
     }
 
     const dl = html(`<dl class="ficha-dados">${[
-      linhaNomeCompleto(p), item('Celular', esc(celularVisivel(p.celular, PAISES))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(fData(p.nascimento)) : ''),
+      linhaNomeCompleto(p), item('Celular', esc(celularVisivel(p.celular, LISTAS.paises || []))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(fData(p.nascimento)) : ''),
       item('Segmento', esc(p.segmento)), item('Endereço', esc(end)),
       item('Título de eleitor', p.titulo ? esc(`${p.titulo.numero}, zona ${p.titulo.zona}, seção ${p.titulo.secao}`) : ''),
       item('Entrada', `${esc(fDataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),
@@ -87,7 +86,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       partes.push(bloco('Quem trouxe', ol));
     }
     if (p.redes?.length) {
-      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(NOME_REDE[r.rede] || r.rede)}</span>${/^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a>` : `<span>${esc(r.exibir)}</span>`}</li>`).join('')}</ul>`)));
+      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(LISTAS.redes?.find((x) => x.chave === r.rede)?.nome || r.rede)}</span>${/^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a>` : `<span>${esc(r.exibir)}</span>`}</li>`).join('')}</ul>`)));
     }
     if (p.consentimentos?.length) {
       partes.push(bloco('Autorizações', html(`<ul class="linhas-simples">${p.consentimentos.map((k) => `<li><span>${esc(AUTORIZACAO[k.tipo] || k.tipo)}</span><span class="t-legenda">${k.revogado_em ? `Retirada em ${esc(fDataHora(k.revogado_em))}` : `Dada em ${esc(fDataHora(k.aceito_em))}`}</span></li>`).join('')}</ul>`)));
