@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from playwright.sync_api import TimeoutError as Estourou, sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
@@ -132,7 +132,7 @@ def esperar_opcoes(pg, condicao):
     """a busca sai 200 ms depois da última tecla: em máquina ocupada, a pausa entre 2 teclas mostra antes a lista do texto pela metade"""
     try:
         pg.wait_for_function(f"(() => {{ const o = [...document.querySelectorAll('[role=option]')]; return o.length > 0 && {condicao}; }})()", timeout=10000)
-    except Estourou:
+    except (Error, TimeoutError):  # o segundo é o da bateria com a CSP
         pass  # o caso logo abaixo falha e mostra a lista que ficou
 
 
