@@ -1010,7 +1010,11 @@ def tempo(p):
                 c = p.chamadas(m, funcao="planilha")
                 medidas.append({"perfil": perfil, "tela": "Baixar planilha da Rede", "pronta_ms": round((time.monotonic() - t0) * 1000), "chamadas": len(c), "pior": "planilha", "pior_ms": round(c[-1]["ms"]) if c else None, "pior_kb": round(c[-1]["bytes"] / 1024) if c else None})
                 print("  ", medidas[-1])
-                p.igual(f"tempo, {n} pessoas: linhas da planilha = banco", linhas, p.um(conferir.consulta(p.banco, "rede_total") % ida))
+                nome = f"tempo, {n} pessoas: linhas da planilha = banco"
+                if c and (c[-1]["resposta"] or {}).get("code") == "57014":
+                    p.defeito("T2", nome, False, f"o banco cortou a planilha em {c[-1]['ms']:.0f} ms (teto de 3 segundos)")
+                else:
+                    p.igual(nome, linhas, p.um(conferir.consulta(p.banco, "rede_total") % ida))
             pg.context.close()
         p.guardar()
     p.csvs.clear()
