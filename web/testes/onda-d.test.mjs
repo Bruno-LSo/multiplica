@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CARGOS, TIPOS_GASTO, PARTIDOS, FORMAS_PAGAMENTO } from '../js/referencias.js';
+import { CARGOS, TIPOS_GASTO, PARTIDOS, FORMAS_PAGAMENTO, buscarPartido } from '../js/referencias.js';
 import { celula, montarCsv } from '../js/csv.js';
 import { mascaraReais, normReais, mascaraInteiro, lerInteiro } from '../js/formato.js';
 import { fReais } from '../js/formato.js';
@@ -115,4 +115,10 @@ test('escolha do acesso: só os acessos diretos; a plataforma entra para quem ad
   const acessos = [{ acesso: 'm1', tipo: 'organizacao' }, { acesso: 'c1', tipo: 'campanha', via_organizacao: 'o1' }];
   assert.deepEqual(acessosDaConta({ plataforma: false }, acessos).map((a) => a.acesso), ['m1']);
   assert.deepEqual(acessosDaConta({ plataforma: true }, acessos).map((a) => a.acesso), ['m1', ACESSO_PLATAFORMA]);
+});
+
+test('busca de partido: a sigla digitada inteira vem antes da sigla que só começa igual', async () => {
+  assert.deepEqual((await buscarPartido('psd')).map((x) => x.valor), ['PSD', 'PSDB']);
+  assert.equal((await buscarPartido('pt'))[0].valor, 'PT');
+  assert.equal((await buscarPartido('social democ'))[0].valor, 'PSDB');
 });

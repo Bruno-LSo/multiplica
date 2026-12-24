@@ -247,6 +247,12 @@ def teste_slug_inexistente(b):
     pg.goto(apoio.BASE + "convite.html?c=paula-souza")
     pg.wait_for_selector("h1.chamou")
     caso("teste local por convite.html?c=<slug>", pg.locator("h1").inner_text() == "Paula te chamou")
+    # candidatura suspensa pela plataforma ou pela própria equipe: não é falha de conexão
+    apoio.falhar(pg, convite_abrir="campanha_inativa")
+    pg.reload()
+    pg.wait_for_selector(".estado")
+    t = pg.locator("main").inner_text()
+    caso("candidatura suspensa: a tela diz e não manda conferir a conexão", "não recebe cadastros agora" in t and "conexão" not in t and "Tentar de novo" not in t, t)
     ctx.close()
 
 
