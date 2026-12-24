@@ -6,6 +6,7 @@ import { esc, html, fNum, fDataCompleta, plural } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { ligarCombo } from '../campos/combo.js';
 import { lerInteiro, mascaraInteiro, parteDaMeta, fParte } from '../regras.js';
 import { encherFaixa } from '../efeitos.js';
@@ -47,8 +48,7 @@ export async function telaMetas(alvo, ctx, params) {
       if (m.alvo_tipo !== 'campanha') {
         acoes.append(botaoAcao('Tirar', '', () => {
           li.classList.add('saindo');
-          avisar(`Meta de ${m.nome} tirada.`, { aoConfirmar: () => dados.meta_tirar(ctx.acesso, m.id).then(recarregar).catch((ex) => { li.classList.remove('saindo'); avisar(`Não foi possível gravar. ${ex.message}`); }),
-            aoDesfazer: () => li.classList.remove('saindo') });
+          gravarComAviso(`Meta de ${m.nome} tirada.`, () => dados.meta_tirar(ctx.acesso, m.id), { depois: recarregar, voltar: () => li.classList.remove('saindo') });
         }, 'bt sec'));
       }
       li.append(acoes);

@@ -7,7 +7,8 @@ import { esc, html, fDataHora, plural } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, textoDe } from './filtros.js';
-import { escolher, gravarComAviso, CAMPOS_CONTATO } from './lista-pessoas.js';
+import { gravarComAviso } from '../componentes/gravar.js';
+import { escolher, CAMPOS_CONTATO } from './lista-pessoas.js';
 import { celularVisivel } from '../regras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 
@@ -47,7 +48,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
     contato.addEventListener('click', async () => {
       const v = await escolher({ titulo: 'Registrar contato feito', campos: CAMPOS_CONTATO, rotulo: 'Registrar contato', origem: contato });
       if (!v) return;
-      gravarComAviso('Contato registrado.', () => dados.pessoa_acao(ctx.acesso, [p.id], 'registrar_contato', v), () => { carregar(); aoMudar?.(); });
+      gravarComAviso('Contato registrado.', () => dados.pessoa_acao(ctx.acesso, [p.id], 'registrar_contato', v), { depois: () => { carregar(); aoMudar?.(); } });
     });
     acoes.append(contato);
     if (ctx.tipo === 'total' && p.papel !== 'candidato' && p.nivel > 0) {
@@ -108,7 +109,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
           const li = html(`<li><span>${esc(x.nome)}<span class="t-legenda"> ${esc(x.municipio)}</span></span><button type="button" class="bt sec">Escolher</button></li>`);
           li.querySelector('button').addEventListener('click', () => {
             jt.fechar();
-            gravarComAviso(`${x.nome} passa a ser quem indicou ${p.nome}.`, () => dados.pessoa_trocar_indicador(ctx.acesso, p.id, x.id), () => { carregar(); aoMudar?.(); });
+            gravarComAviso(`${x.nome} passa a ser quem indicou ${p.nome}.`, () => dados.pessoa_trocar_indicador(ctx.acesso, p.id, x.id), { depois: () => { carregar(); aoMudar?.(); } });
           });
           ul.append(li);
         }

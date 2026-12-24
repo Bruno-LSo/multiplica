@@ -12,6 +12,7 @@ import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { PARTIDOS } from '../referencias.js';
@@ -58,7 +59,7 @@ function numerosSomados(candidaturas, titulo) {
 // ativar ou desativar com "Desfazer": grava quando o aviso some
 function trocarComDesfazer({ el, texto, gravar, depois }) {
   el.classList.add('saindo');
-  avisar(texto, { aoConfirmar: () => gravar().then(depois).catch((ex) => { el.classList.remove('saindo'); avisar(`Não foi possível gravar. ${ex.message}`); }), aoDesfazer: () => el.classList.remove('saindo') });
+  gravarComAviso(texto, gravar, { depois, voltar: () => el.classList.remove('saindo') });
 }
 
 function linhaCandidatura(c, depois) {
@@ -230,7 +231,7 @@ function janelaAcesso({ m, origem, depois }) {
   corpo.querySelector('[data-senha]').addEventListener('click', (e) => confirmarSenhaNova({ nome: m.nome || m.email, email: m.email, origem: e.currentTarget, gerar: () => dados.plataforma_senha_nova(m.conta) }));
   corpo.querySelector('[data-tirar]')?.addEventListener('click', () => {
     j.fechar();
-    avisar(`Acesso de ${m.nome || m.email} tirado.`, { aoConfirmar: () => dados.plataforma_acesso_tirar(m.acesso).then(depois).catch((ex) => avisar(`Não foi possível gravar. ${ex.message}`)) });
+    gravarComAviso(`Acesso de ${m.nome || m.email} tirado.`, () => dados.plataforma_acesso_tirar(m.acesso), { depois });
   });
 }
 

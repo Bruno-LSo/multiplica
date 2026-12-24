@@ -3798,6 +3798,53 @@ def teste_acoes_gastos(b):
     ctx.close()
 
 
+def teste_gravacao_sem_resposta(b):
+    """a resposta da gravação se perde: 1 chamada, a tela diz o que houve, e repetir não grava 2 vezes"""
+    ctx, pg, _ = pagina_espiada(b)
+    entrar(pg, "Acesso total")
+    ir(pg, "gastos")
+    base = contagem(pg)[0]
+    vezes = lambda nome: pg.evaluate("(n) => (window.pedidos || []).filter((p) => p[0] === n).length", nome)
+
+    def incluir(reais):
+        pg.locator("[data-acao=incluir-gasto]").click()
+        d = pg.locator("dialog.janela[open]")
+        d.locator("#gs-tipo").select_option("outros")
+        d.get_by_label("Valor combinado").press_sequentially(reais)
+        d.get_by_role("button", name="Incluir gasto").click()
+        return d
+
+    for codigo, situacao in (("gravou:rede", "o banco gravou e a resposta se perdeu"), ("rede", "o pedido não chegou ao banco")):
+        antes = vezes("gasto_incluir")
+        apoio.falhar(pg, gasto_incluir=codigo)
+        d = incluir("12345" if codigo == "rede" else "54321")
+        pg.wait_for_function("document.querySelector('dialog[open] [role=alert]').textContent.trim()")
+        texto = d.locator("[role=alert]").last.inner_text()
+        caso(f"Gravação sem resposta ({situacao}): 1 chamada só", vezes("gasto_incluir") == antes + 1)
+        caso(f"Gravação sem resposta ({situacao}): a janela diz que pode ter gravado e que repetir não duplica", "pode ter sido gravado" in texto and "não grava 2 vezes" in texto, texto)
+        apoio.falhar(pg)
+        d.get_by_role("button", name="Incluir gasto").click()
+        aviso(pg, "incluído")
+        base += 1
+        pg.wait_for_function("(n) => document.querySelector('.contagem .total')?.dataset.total === String(n)", arg=base)
+        caso(f"Gravação sem resposta ({situacao}): depois de repetir, 1 gasto a mais", contagem(pg)[0] == base)
+
+    # gravação que sai com o aviso: a falha oferece "Tentar de novo"
+    ir(pg, "metas")
+    cartao = pg.locator(".meta-item", has=pg.get_by_role("button", name="Tirar", exact=True)).first
+    metas = contagem(pg)[0]
+    antes = vezes("meta_tirar")
+    apoio.falhar(pg, meta_tirar="rede")
+    cartao.get_by_role("button", name="Tirar", exact=True).click()
+    aviso(pg, "pode ter sido gravado")
+    caso("Gravação sem resposta no aviso: 1 chamada e a meta continua na tela", vezes("meta_tirar") == antes + 1 and pg.locator(".meta-item.saindo").count() == 0)
+    apoio.falhar(pg)
+    pg.locator(".avisos").get_by_role("button", name="Tentar de novo").click()
+    pg.wait_for_function("(n) => document.querySelector('.contagem .total')?.dataset.total === String(n)", arg=metas - 1)
+    caso("Gravação sem resposta no aviso: Tentar de novo tira a meta", contagem(pg)[0] == metas - 1)
+    ctx.close()
+
+
 def teste_acoes_cenarios(b):
     ctx, pg, _ = pagina_espiada(b)
     entrar(pg, "Acesso total")
@@ -4077,7 +4124,7 @@ if __name__ == "__main__":
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
-                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
+                  teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

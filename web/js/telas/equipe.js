@@ -10,6 +10,7 @@ import { Passos } from '../componentes/passos.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
@@ -151,9 +152,7 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
       return;
     }
     j.fechar();
-    avisar(`Acesso de ${m.nome || m.email} desativado.`, {
-      aoConfirmar: () => dados.equipe_mudar(ctx.acesso, m.id, { ativo: false }).then(depois).catch((ex) => avisar(`Não foi possível gravar. ${ex.message}`)),
-    });
+    gravarComAviso(`Acesso de ${m.nome || m.email} desativado.`, () => dados.equipe_mudar(ctx.acesso, m.id, { ativo: false }), { depois });
   });
 }
 

@@ -10,6 +10,7 @@ import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso, avisarFalha } from '../componentes/gravar.js';
 import { normSlug, slugDoNome } from '../regras.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { urlDoLink } from './inicio.js';
@@ -52,20 +53,19 @@ function cartaoDoLink(l, ctx, recarregar) {
   });
   const acoes = c.querySelector('.acoes');
   if (!parado) acoes.append(...acoesDoLink(urlDoLink(l.slug), { mensagem: 'Entre na rede pelo meu link:', tituloQr: `QR de ${nome}` }));
-  const erro = (e) => avisar(`Não foi possível gravar. ${e.message}`);
   // o link próprio e o da campanha não pausam: são a entrada principal da rede
   if (l.ativo && !l.meu) {
     const b = botaoAcao('Pausar', '', () => {
       const soltar = () => { c.classList.remove('saindo'); b.disabled = false; };
       c.classList.add('saindo');
       b.disabled = true;
-      avisar(`Convite ${l.slug} pausado.`, { aoConfirmar: () => dados.link_desativar(ctx.acesso, l.slug).then(recarregar).catch((e) => { soltar(); erro(e); }), aoDesfazer: soltar });
+      gravarComAviso(`Convite ${l.slug} pausado.`, () => dados.link_desativar(ctx.acesso, l.slug), { depois: recarregar, voltar: soltar });
     }, 'bt sec');
     acoes.append(b);
   } else if (!l.ativo && !l.vencido) { // convite vencido não volta a valer
-    acoes.append(botaoAcao('Reativar', '', async (b) => {
+    acoes.append(botaoAcao('Reativar', '', async function reativar(b) {
       b.disabled = true;
-      try { await dados.link_reativar(ctx.acesso, l.slug); avisar(`Convite ${l.slug} reativado.`); recarregar(); } catch (e) { b.disabled = false; erro(e); }
+      try { await dados.link_reativar(ctx.acesso, l.slug); avisar(`Convite ${l.slug} reativado.`); recarregar(); } catch (e) { b.disabled = false; avisarFalha(e, () => reativar(b)); }
     }, 'bt sec'));
   }
   const dias = (l.dias || []).filter((d) => d.visitas || d.cadastros);

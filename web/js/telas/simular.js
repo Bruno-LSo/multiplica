@@ -11,6 +11,7 @@ import { Passos } from '../componentes/passos.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { mascaraInteiro, lerInteiro, digitos } from '../regras.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
@@ -141,8 +142,7 @@ export async function telaSimular(alvo, ctx, params) {
         botaoAcao('Mudar cenário', '', (b) => janelaCenario({ ctx, cenario: c, origem: b, depois: recarregar }), 'bt sec'),
         botaoAcao('Tirar cenário', '', () => {
           el.classList.add('saindo');
-          avisar(`Cenário ${c.nome} tirado.`, { aoConfirmar: () => dados.cenario_tirar(ctx.acesso, c.id).then(recarregar).catch((ex) => { el.classList.remove('saindo'); avisar(`Não foi possível gravar. ${ex.message}`); }),
-            aoDesfazer: () => el.classList.remove('saindo') });
+          gravarComAviso(`Cenário ${c.nome} tirado.`, () => dados.cenario_tirar(ctx.acesso, c.id), { depois: recarregar, voltar: () => el.classList.remove('saindo') });
         }, 'bt sec'));
       return el;
     },

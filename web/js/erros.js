@@ -12,6 +12,7 @@ export const MENSAGENS = {
   tempo: 'O servidor demorou para responder. Tente de novo.',
   servidor: 'O servidor teve um problema. Tente de novo em alguns minutos.',
   resposta_invalida: 'O servidor mandou uma resposta que a tela não entende. Tente de novo.',
+  conferir_antes: 'Este pedido pode já ter sido gravado. Abra a tela de novo e confira a lista antes de repetir.',
   funcao_ausente: 'Esta parte ainda não está ligada no servidor.',
   sem_exemplo: 'Esta parte ainda não tem dado de exemplo.',
   sem_login: 'A sua sessão terminou. Entre de novo.',
@@ -186,4 +187,12 @@ export class ErroDados extends Error {
     this.codigo = codigo;
     Object.assign(this, extra);
   }
+}
+
+// Gravação sem resposta: o banco pode ter gravado. O código continua o da falha; incerta diz à tela que dá para repetir.
+const O_QUE_HOUVE = { rede: 'A conexão caiu antes da resposta.', tempo: 'O servidor demorou para responder.', servidor: 'O servidor teve um problema.' };
+export function semResposta(e) {
+  e.message = `${O_QUE_HOUVE[e.codigo] || 'A resposta do servidor veio com defeito.'} O pedido pode ter sido gravado. Tente de novo: a repetição não grava 2 vezes.`;
+  e.incerta = true;
+  return e;
 }

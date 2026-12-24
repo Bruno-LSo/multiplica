@@ -1,8 +1,9 @@
 /* web/js/rpc.js
    Chamada às funções (RPC) do schema multiplica por fetch, sem supabase-js: a Multiplica não usa o login do Supabase.
    Cabeçalhos: apikey (chave pública), Content-Profile (schema) e, com login, x-multiplica-sessao (PROJETO.md, 8.2).
-   Limite de 10 segundos por tentativa. Até 2 novas tentativas, com espera crescente, só quando a falha é de conexão,
-   de tempo ou do servidor (5xx). Erro de regra do banco volta na hora, traduzido pelo mapa de erros.js.
+   Limite de 10 segundos por tentativa. Só a função de leitura (gravacao.js) tem até 2 novas tentativas, com espera
+   crescente, quando a falha é de conexão, de tempo ou do servidor (5xx). A que grava é chamada 1 vez: repetir gravaria 2.
+   Erro de regra do banco volta na hora, traduzido pelo mapa de erros.js.
    Sem dependência de tela: os testes do Node importam este arquivo. */
 import { ErroDados } from './erros.js';
 
@@ -37,15 +38,18 @@ export function lerResposta(status, corpo) {
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const repetivel = (e) => ['rede', 'tempo', 'servidor'].includes(e.codigo);
 
-export async function chamar(chamada, { fetchFn = fetch, limiteMs = LIMITE_MS, esperas = ESPERAS_MS } = {}) {
+export async function chamar(chamada, { leitura = false, fetchFn = fetch, limiteMs = LIMITE_MS, esperas = ESPERAS_MS } = {}) {
+  const novas = leitura ? esperas : [];
+  // gravação curta termina mesmo se a pessoa fecha a página (o navegador aceita até 64 KB assim)
+  const extra = !leitura && chamada.opcoes.body.length < 20000 ? { keepalive: true } : {};
   let ultimo;
-  for (let tentativa = 0; tentativa <= esperas.length; tentativa++) {
-    if (tentativa) await dormir(esperas[tentativa - 1]);
+  for (let tentativa = 0; tentativa <= novas.length; tentativa++) {
+    if (tentativa) await dormir(novas[tentativa - 1]);
     const ctl = new AbortController();
     const relogio = setTimeout(() => ctl.abort(), limiteMs);
     try {
       let r;
-      try { r = await fetchFn(chamada.url, { ...chamada.opcoes, signal: ctl.signal }); } catch (e) {
+      try { r = await fetchFn(chamada.url, { ...chamada.opcoes, ...extra, signal: ctl.signal }); } catch (e) {
         throw new ErroDados(e?.name === 'AbortError' ? 'tempo' : 'rede');
       }
       const texto = await r.text();

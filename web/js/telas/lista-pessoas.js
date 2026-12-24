@@ -7,15 +7,11 @@ import dados from '../dados.js';
 import { esc, html, fDataHora, plural, iniciais } from '../util.js';
 import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, textoDe, rotulo } from './filtros.js';
 
 const POR_PAGINA = 50;
-
-// grava a ação depois do aviso; "Desfazer" cancela. depois(): recarregar a tela.
-export function gravarComAviso(texto, gravar, depois) {
-  avisar(texto, { aoConfirmar: () => gravar().then(() => depois?.()).catch((e) => avisar(`Não foi possível gravar. ${e.message}`)) });
-}
 
 // janela curta com selects e um botão; devolve os valores escolhidos
 export function escolher({ titulo, campos, rotulo: rotuloBt, origem }) {
@@ -49,19 +45,19 @@ function acoesDo(ctx, recarregar) {
     if (!v) return;
     const ids = linhas.map((l) => l.id);
     limpar();
-    gravarComAviso(`Contato registrado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'registrar_contato', v), recarregar);
+    gravarComAviso(`Contato registrado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'registrar_contato', v), { depois: recarregar });
   } };
   const confirmar = { rotulo: 'Marcar celular confirmado', executar: (linhas, limpar) => {
     const ids = linhas.map((l) => l.id);
     limpar();
-    gravarComAviso(`Celular confirmado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'marcar_confirmado'), recarregar);
+    gravarComAviso(`Celular confirmado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'marcar_confirmado'), { depois: recarregar });
   } };
   const papel = { rotulo: 'Mudar papel', executar: async (linhas, limpar) => {
     const v = await escolher({ titulo: 'Mudar papel', campos: [{ campo: 'papel', nome: 'Papel novo', opcoes: PAPEIS_MUDAR }], rotulo: 'Mudar papel' });
     if (!v) return;
     const ids = linhas.map((l) => l.id);
     limpar();
-    gravarComAviso(`Papel ${textoDe(PAPEIS, v.papel)} para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'mudar_papel', v), recarregar);
+    gravarComAviso(`Papel ${textoDe(PAPEIS, v.papel)} para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'mudar_papel', v), { depois: recarregar });
   } };
   const planilha = { rotulo: 'Baixar planilha', executar: async (linhas, limpar) => {
     try {

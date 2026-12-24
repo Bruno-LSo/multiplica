@@ -6,6 +6,7 @@ import { esc, html, fNum } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { ligarCombo } from '../campos/combo.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { FORCAS, RELACOES, nomeDe, campoNumero } from './simular.js';
@@ -44,7 +45,7 @@ function janelaAliado({ ctx, aliado: a = null, origem, depois }) {
   if (a) {
     const tirar = botaoAcao('Tirar aliado', '', () => {
       j.fechar();
-      avisar(`Aliado ${a.nome} tirado.`, { aoConfirmar: () => dados.aliado_tirar(ctx.acesso, a.id).then(depois).catch((ex) => avisar(`Não foi possível gravar. ${ex.message}`)), aoDesfazer: () => {} });
+      gravarComAviso(`Aliado ${a.nome} tirado.`, () => dados.aliado_tirar(ctx.acesso, a.id), { depois });
     }, 'bt sec');
     form.append(tirar);
   }

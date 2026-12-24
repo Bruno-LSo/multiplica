@@ -4,8 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { MENSAGENS, mensagemDe, SESSAO_TERMINOU, GERAL, ErroDados } from '../js/erros.js';
+import { MENSAGENS, mensagemDe, SESSAO_TERMINOU, GERAL, ErroDados, semResposta } from '../js/erros.js';
 import { montarChamada, lerResposta, chamar } from '../js/rpc.js';
+import { LEITURAS, REGISTRAM, ficouSemResposta, criarConferencia } from '../js/gravacao.js';
 import { PARAMS, PUBLICAS, argumentos } from '../js/dados.js';
 import * as F from '../js/telas/filtros.js';
 import { textoQuemVe, linhaCandidatura, textoOrganizacao } from '../js/apresentacao.js';
@@ -99,23 +100,23 @@ const resposta = (status, corpo) => ({ ok: status < 300, status, text: async () 
 const chamada = montarChamada({ ...base, nome: 'listas_cadastro' });
 test('nova tentativa: falha de conexão 2 vezes e a 3ª responde', async () => {
   let n = 0;
-  const r = await chamar(chamada, { esperas: [1, 2], fetchFn: async () => { n++; if (n < 3) throw new TypeError('Failed to fetch'); return resposta(200, { ok: true }); } });
+  const r = await chamar(chamada, { leitura: true, esperas: [1, 2], fetchFn: async () => { n++; if (n < 3) throw new TypeError('Failed to fetch'); return resposta(200, { ok: true }); } });
   assert.equal(n, 3);
   assert.deepEqual(r, { ok: true });
 });
 test('nova tentativa: até 2; na 3ª falha devolve o erro de conexão', async () => {
   let n = 0;
-  await assert.rejects(chamar(chamada, { esperas: [1, 2], fetchFn: async () => { n++; throw new TypeError('x'); } }), (e) => e.codigo === 'rede');
+  await assert.rejects(chamar(chamada, { leitura: true, esperas: [1, 2], fetchFn: async () => { n++; throw new TypeError('x'); } }), (e) => e.codigo === 'rede');
   assert.equal(n, 3);
 });
 test('nova tentativa: erro 5xx tenta de novo', async () => {
   let n = 0;
-  await chamar(chamada, { esperas: [1, 2], fetchFn: async () => (++n === 1 ? resposta(502, null) : resposta(200, { ok: true })) });
+  await chamar(chamada, { leitura: true, esperas: [1, 2], fetchFn: async () => (++n === 1 ? resposta(502, null) : resposta(200, { ok: true })) });
   assert.equal(n, 2);
 });
 test('nova tentativa: erro de regra do banco não tenta de novo', async () => {
   let n = 0;
-  await assert.rejects(chamar(chamada, { esperas: [1, 2], fetchFn: async () => { n++; return resposta(400, { code: 'P0001', message: 'sem_permissao' }); } }), (e) => e.codigo === 'sem_permissao');
+  await assert.rejects(chamar(chamada, { leitura: true, esperas: [1, 2], fetchFn: async () => { n++; return resposta(400, { code: 'P0001', message: 'sem_permissao' }); } }), (e) => e.codigo === 'sem_permissao');
   assert.equal(n, 1);
 });
 test('nova tentativa: espera crescente (400 ms e 1.200 ms por padrão)', async () => {
@@ -127,8 +128,57 @@ test('nova tentativa: espera crescente (400 ms e 1.200 ms por padrão)', async (
 test('limite de tempo: resposta que não chega vira "tempo"', async () => {
   let n = 0;
   const parada = (_, { signal }) => { n++; return new Promise((_, falha) => signal.addEventListener('abort', () => falha(Object.assign(new Error('abort'), { name: 'AbortError' })))); };
-  await assert.rejects(chamar(chamada, { limiteMs: 20, esperas: [1, 1], fetchFn: parada }), (e) => e.codigo === 'tempo' && e.message.includes('demorou'));
+  await assert.rejects(chamar(chamada, { leitura: true, limiteMs: 20, esperas: [1, 1], fetchFn: parada }), (e) => e.codigo === 'tempo' && e.message.includes('demorou'));
   assert.equal(n, 3);
+});
+
+/* ---------- gravação: 1 chamada só, e a repetição pedida pela pessoa não grava 2 vezes ---------- */
+test('gravação: falha de rede, de tempo ou do servidor gera 1 chamada', async () => {
+  for (const [nome, fetchFn, codigo] of [['rede', async () => { throw new TypeError('x'); }, 'rede'], ['5xx', async () => resposta(503, null), 'servidor'],
+    ['tempo', (_, { signal }) => new Promise((_, f) => signal.addEventListener('abort', () => f(Object.assign(new Error('a'), { name: 'AbortError' })))), 'tempo']]) {
+    let n = 0;
+    await assert.rejects(chamar(montarChamada({ ...base, nome: 'gasto_incluir' }), { limiteMs: 20, esperas: [1, 1], fetchFn: (...a) => { n++; return fetchFn(...a); } }), (e) => e.codigo === codigo);
+    assert.equal(n, 1, nome);
+  }
+});
+test('gravação: toda função que o banco declara stable é leitura, e nenhuma que grava está na lista', () => {
+  const volatilidade = (nome) => [...sql.matchAll(new RegExp(`create or replace function multiplica\\.${nome}\\([^)]*\\)[\\s\\S]{0,120}?language \\w+ (stable|volatile)`, 'gi'))].at(-1)?.[1];
+  // volatile no banco só por contar o limite de uso, renovar a sessão ou montar a conta: não gravam o que a pessoa mandou
+  const soLeem = ['listas_cadastro', 'municipios_buscar', 'conta_minha', 'cenario_calcular'];
+  for (const nome of Object.keys(PARAMS)) assert.equal(LEITURAS.has(nome), volatilidade(nome) === 'stable' || soLeem.includes(nome), nome);
+  for (const nome of [...LEITURAS, ...REGISTRAM]) assert.ok(nome in PARAMS, nome);
+});
+const gasto = { p_acesso: 'a', p_dados: { tipo_gasto: 'outros', pessoa: null, valor_combinado: 10 } };
+const linha = (id) => ({ id, tipo_gasto: 'outros', pessoa_id: null, valor_combinado: 10, pagamentos: [] });
+test('gravação sem resposta: a linha nova na lista conta como gravada; a igual e antiga, não', async () => {
+  const c = criarConferencia();
+  c.leu('gasto_listar', { p_acesso: 'a' }, { gastos: [linha('velho')] });
+  assert.equal(await c.jaGravou('gasto_incluir', gasto, assert.fail), null); // primeiro envio: não lê nada
+  c.falhou('gasto_incluir', gasto, Date.now());
+  assert.equal(await c.jaGravou('gasto_incluir', gasto, async () => ({ gastos: [linha('velho')] })), null);
+  assert.equal((await c.jaGravou('gasto_incluir', gasto, async () => ({ gastos: [linha('novo'), linha('velho')] }))).id, 'novo');
+  c.terminou('gasto_incluir', gasto);
+  assert.equal(await c.jaGravou('gasto_incluir', gasto, assert.fail), null);
+});
+test('gravação sem resposta e sem lista lida antes: não adivinha, pede para conferir', async () => {
+  const c = criarConferencia();
+  c.falhou('gasto_incluir', gasto, Date.now());
+  await assert.rejects(c.jaGravou('gasto_incluir', gasto, async () => ({ gastos: [linha('x')] })), (e) => e.codigo === 'conferir_antes');
+});
+test('gravação sem resposta: contato conta pelo tipo, pelo resultado e pela hora', async () => {
+  const c = criarConferencia(), a = { p_acesso: 'a', p_ids: ['p1'], p_acao: 'registrar_contato', p_valor: { tipo: 'visita', resultado: 'respondeu' } };
+  c.falhou('pessoa_acao', a, Date.now());
+  const com = (quando) => async () => ({ contatos: [{ ...a.p_valor, quando: new Date(quando).toISOString() }] });
+  assert.equal(await c.jaGravou('pessoa_acao', a, com(Date.now() - 864e5)), null);
+  assert.ok(await c.jaGravou('pessoa_acao', a, com(Date.now())));
+});
+test('gravação sem resposta: só a que grava ganha o aviso; planilha e leitura ficam com a mensagem da conexão', () => {
+  const e = new ErroDados('rede');
+  assert.ok(ficouSemResposta('gasto_incluir', {}, e) && ficouSemResposta('pessoa_acao', { p_acao: 'mudar_papel' }, e));
+  assert.ok(!ficouSemResposta('planilha', {}, e) && !ficouSemResposta('inicio', {}, e) && !ficouSemResposta('pessoa_acao', { p_acao: 'baixar_planilha' }, e));
+  assert.ok(!ficouSemResposta('gasto_incluir', {}, new ErroDados('sem_permissao')));
+  const s = semResposta(e);
+  assert.ok(s.incerta && s.codigo === 'rede' && /pode ter sido gravado/.test(s.message));
 });
 
 /* ---------- contrato contra as migrações ---------- */

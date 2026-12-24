@@ -6,7 +6,8 @@
    Sessão: o token de entrar() fica em sessionStorage, ou em localStorage com "Manter neste aparelho". */
 import { MODO, SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, SCHEMA } from './config.js';
 import { montarChamada, chamar } from './rpc.js';
-import { ErroDados, SESSAO_TERMINOU } from './erros.js';
+import { ErroDados, SESSAO_TERMINOU, semResposta } from './erros.js';
+import { LEITURAS, ficouSemResposta, criarConferencia } from './gravacao.js';
 
 export { ErroDados };
 
@@ -116,8 +117,9 @@ async function transportar(nome, args, token) {
     servidorExemplo ||= import('./exemplo/servidor.js');
     return (await servidorExemplo).chamar(nome, args, token);
   }
-  return chamar(montarChamada({ url: SUPABASE_URL, chave: SUPABASE_CHAVE_PUBLICA, schema: SCHEMA, nome, args, sessao: token }));
+  return chamar(montarChamada({ url: SUPABASE_URL, chave: SUPABASE_CHAVE_PUBLICA, schema: SCHEMA, nome, args, sessao: token }), { leitura: LEITURAS.has(nome) });
 }
+const conferencia = criarConferencia();
 
 async function rpc(nome, valores) {
   const publica = PUBLICAS.has(nome);
@@ -126,9 +128,16 @@ async function rpc(nome, valores) {
     aoTerminar?.('sessao_invalida');
     throw new ErroDados('sessao_invalida');
   }
+  const args = argumentos(nome, valores);
+  const desde = Date.now();
   try {
-    return await transportar(nome, argumentos(nome, valores), token);
+    // envio que ficou sem resposta: confere se o banco já gravou antes de mandar de novo
+    const r = await conferencia.jaGravou(nome, args, (n, a) => transportar(n, a, token)) || await transportar(nome, args, token);
+    conferencia.leu(nome, args, r);
+    conferencia.terminou(nome, args);
+    return r;
   } catch (e) {
+    if (ficouSemResposta(nome, args, e)) { conferencia.falhou(nome, args, desde); throw semResposta(e); }
     if (!publica && SESSAO_TERMINOU.has(e.codigo)) { sessao.limpar(); aoTerminar?.(e.codigo); }
     else if (!publica && e.codigo === 'trocar_senha') aoTerminar?.(e.codigo);
     throw e;

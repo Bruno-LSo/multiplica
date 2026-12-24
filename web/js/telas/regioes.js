@@ -8,6 +8,7 @@ import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
+import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { carregarUf, ufDoCodigo } from './geo.js';
@@ -97,10 +98,9 @@ function janelaMunicipios({ ctx, regiao, origem, depois }) {
       li.querySelector('button').addEventListener('click', () => {
         atuais = atuais.filter((c) => c !== cod);
         desenharAtuais();
-        avisar(`${nomes.get(cod) || 'Município'} sai da região.`, {
-          aoConfirmar: () => dados.regiao_municipio_tirar(ctx.acesso, regiao.id, [cod]).then(() => { mudou = true; })
-            .catch((e) => { atuais.push(cod); desenharAtuais(); avisar(`Não foi possível gravar. ${e.message}`); }),
-          aoDesfazer: () => { atuais.push(cod); desenharAtuais(); } });
+        gravarComAviso(`${nomes.get(cod) || 'Município'} sai da região.`, () => dados.regiao_municipio_tirar(ctx.acesso, regiao.id, [cod]), {
+          depois: () => { mudou = true; if (atuais.includes(cod)) { atuais = atuais.filter((c) => c !== cod); desenharAtuais(); } },
+          voltar: () => { atuais.push(cod); desenharAtuais(); } });
       });
       ul.append(li);
     }
