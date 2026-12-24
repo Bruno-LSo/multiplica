@@ -4,7 +4,8 @@
    Criar Frente e Criar Partido trazem o primeiro acesso com a senha 1 vez. Ativar e desativar com "Desfazer".
    Administradores: incluir e tirar; o último não sai. Na Frente, nem partido nem número de urna. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural, fDataCompleta } from '../util.js';
+import { fNum, fData, plural } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Numero } from '../componentes/numero.js';
 import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Ajuda } from '../componentes/ajuda.js';
@@ -16,7 +17,7 @@ import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { PARTIDOS } from '../referencias.js';
-import { normSlug, slugDoNome, semAcento } from '../regras.js';
+import { normSlug, slugDoNome, paraBusca } from '../regras.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { PainelHistorico } from './historico.js';
 import { baixadorLocal } from './baixar-lista.js';
@@ -51,7 +52,7 @@ function numerosSomados(candidaturas, titulo) {
       aoClicar: (b) => abrirJanela({ titulo: `${n.rotulo}: ${titulo}`, origem: b, conteudo: Lista({
         fonte: fonteLocal(candidaturas.map((c) => ({ id: c.campanha_id, nome: c.nome_urna, cargo: c.cargo, valor: (c.numeros || []).find((x) => x.chave === n.chave)?.valor || 0 }))),
         medida: ['candidatura', 'candidaturas'], medidaSoma: n.medida === 'pessoas' ? ['pessoa', 'pessoas'] : [n.medida, n.medida], rotuloBusca: 'Buscar pela candidatura',
-        colunas: [{ campo: 'nome', nome: 'Candidatura', principal: true }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'valor', nome: n.rotulo, num: true, formato: (l) => fNum.format(l.valor) }] }) }) }));
+        colunas: [{ campo: 'nome', nome: 'Candidatura', principal: true }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'valor', nome: n.rotulo, num: true, formato: (l) => fNum(l.valor) }] }) }) }));
   }
   return g;
 }
@@ -147,8 +148,7 @@ function janelaCriarOrg({ tipo, origem, depois }) {
   const j = abrirJanela({ titulo: `Criar ${TIPOS_ORG[tipo]}`, conteudo: form, origem });
   let partido = null;
   if (!frente) {
-    const norm = (s) => semAcento(s).toLowerCase();
-    ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => norm(`${s} ${n}`).includes(norm(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
+    ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
       aoEscolher: (it) => { partido = it?.valor || null; $('.retorno[aria-live]').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   } else form.addEventListener('change', () => { $('[data-resp]').hidden = form.querySelector('[name="exibicao"]:checked').value !== 'responsavel'; });
   let slugTocado = false;
@@ -181,7 +181,7 @@ export async function telaAdministradores(alvo, ctx, params) {
       incluir: ({ nome, email }) => dados.plataforma_admin_incluir(nome, email) }))],
     baixar: baixadorLocal({ ctx, nome: 'administradores', titulo: 'Administradores', colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'desde', nome: 'Desde', tipo: 'data' }] }),
     cartao: (a) => {
-      const c = html(`<article class="cartao link-cartao" data-admin="${esc(a.email)}"><div class="cab"><b>${esc(a.nome)}</b><span class="apoio">${esc(a.email)}. Desde ${esc(fDataCompleta(a.desde))}.</span></div><div class="acoes"></div></article>`);
+      const c = html(`<article class="cartao link-cartao" data-admin="${esc(a.email)}"><div class="cab"><b>${esc(a.nome)}</b><span class="apoio">${esc(a.email)}. Desde ${esc(fData(a.desde))}.</span></div><div class="acoes"></div></article>`);
       c.querySelector('.acoes').append(
         botaoAcao('Gerar senha nova', '', (b) => confirmarSenhaNova({ nome: a.nome, email: a.email, origem: b, gerar: () => dados.plataforma_senha_nova(a.conta) }), 'bt sec'),
         botaoAcao('Tirar', '', () => {

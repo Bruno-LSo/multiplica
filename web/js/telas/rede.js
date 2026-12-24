@@ -5,7 +5,8 @@
    A contagem do alto vem de pessoas_listar, com o mesmo filtro. Visão que não aceita um filtro ligado não mostra número:
    diz qual é e o que fazer. O controle que não vale na visão fica desligado, com o motivo escrito nele. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural, anunciar } from '../util.js';
+import { fNum, plural } from '../formato.js';
+import { esc, html, anunciar } from '../util.js';
 import { icone } from '../componentes/icones.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { seguirTopo } from '../componentes/cabecalho.js';
@@ -116,8 +117,8 @@ export async function telaRede(alvo, ctx, params) {
   const daRede = lider ? ' da sua rede' : '';
   function mostrarConta(n, total) {
     conta.removeAttribute('aria-busy');
-    conta.innerHTML = st.pedidos ? `<span class="total" data-total="${n}">${fNum.format(n)}</span> <small>${n === 1 ? 'pedido aberto' : 'pedidos abertos'}</small>`
-      : `<span class="total" data-total="${n}">${fNum.format(n)}</span> <small data-base="${total}">${temFiltro(st) ? `de ${esc(plural(total, 'pessoa', 'pessoas'))}${daRede}` : `${n === 1 ? 'pessoa' : 'pessoas'}${daRede}`}</small>`;
+    conta.innerHTML = st.pedidos ? `<span class="total" data-total="${n}">${fNum(n)}</span> <small>${n === 1 ? 'pedido aberto' : 'pedidos abertos'}</small>`
+      : `<span class="total" data-total="${n}">${fNum(n)}</span> <small data-base="${total}">${temFiltro(st) ? `de ${esc(plural(total, 'pessoa', 'pessoas'))}${daRede}` : `${n === 1 ? 'pessoa' : 'pessoas'}${daRede}`}</small>`;
   }
   // quem só abre o Mapa não recebe a lista: a contagem sai do próprio mapa_dados
   const contarNoMapa = async (f) => { const r = await dados.mapa_dados(ctx.acesso, indicadorDoMapa(f)); return f.municipio ? r.municipios.find((m) => m.cod === f.municipio)?.valor || 0 : r.total; };

@@ -4,7 +4,8 @@
    1 vez, na janela, com "Copiar" e o aviso de repassar. Cada acesso abre na janela: mudar perfil, gerar senha nova,
    desativar com "Desfazer". Perfis, em tela própria: os fixos e os criados, com as permissões em nomes claros e o "?". */
 import dados from '../dados.js';
-import { esc, html, fDataCompleta } from '../util.js';
+import { fData } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Ajuda } from '../componentes/ajuda.js';
@@ -130,7 +131,7 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
   const org = ctx.tipo === 'organizacao';
   const corpo = html(`<div class="secao">
     <dl class="ficha-dados">${linhaNomeCompleto(m)}<div><dt>E-mail</dt><dd>${esc(m.email || '')}</dd></div><div><dt>Perfil</dt><dd>${esc(m.perfil || '')}</dd></div>
-      ${m.pessoa ? `<div><dt>Pessoa da rede</dt><dd>${esc(m.pessoa)}</dd></div>` : ''}<div><dt>Desde</dt><dd>${esc(fDataCompleta(m.criado_em))}</dd></div>
+      ${m.pessoa ? `<div><dt>Pessoa da rede</dt><dd>${esc(m.pessoa)}</dd></div>` : ''}<div><dt>Desde</dt><dd>${esc(fData(m.criado_em))}</dd></div>
       <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Desativado'}</dd></div></dl>
     <form class="form-acesso" novalidate><div class="campo"><label for="ac-perfil">Perfil</label><select id="ac-perfil">${opcoesPerfil(perfis, m.perfil_id)}</select></div>
       ${org ? '' : `<div class="campo"><label for="ac-regiao">Região</label><select id="ac-regiao">${opcoesRegiao(regioes, m.regiao_id || '')}</select></div>`}

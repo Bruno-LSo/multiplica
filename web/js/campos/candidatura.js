@@ -8,11 +8,11 @@
 import dados from '../dados.js';
 import { esc, html } from '../util.js';
 import { CARGOS, PARTIDOS } from '../referencias.js';
-import { semAcento } from '../regras.js';
+import { paraBusca } from '../regras.js';
 import { ligarCombo } from './combo.js';
 
 // o banco manda o nome do cargo; o exemplo guarda às vezes no feminino ("Deputada Estadual")
-const raiz = (t) => semAcento(String(t || '')).toLowerCase().split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
+const raiz = (t) => paraBusca(t || '').split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
 export const chaveDoCargo = (t) => (CARGOS.find(([k, n]) => k === t || raiz(n) === raiz(t)) || [])[0] || '';
 
 export function CamposCandidatura({ id, partido = false, numero = true, inicial = {}, parcial = false }) {
@@ -37,8 +37,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
 
   let sigla = inicial.partido_sigla || null;
   if (partido === 'editar') {
-    const norm = (s) => semAcento(s).toLowerCase();
-    ligarCombo({ input: $(`#${id}-partido`), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => norm(`${s} ${n}`).includes(norm(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
+    ligarCombo({ input: $(`#${id}-partido`), minimo: 1, buscar: async (q) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(q))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n })),
       aoEscolher: (it) => { sigla = it?.valor || null; $(`#${id}-partido`).closest('.campo').querySelector('.retorno').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   }
   let cidade = inicial.municipio || null, cidadeTocada = false;

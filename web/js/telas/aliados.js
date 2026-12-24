@@ -2,7 +2,8 @@
    Aliados da candidatura (aliado_listar, aliado_gravar, aliado_tirar, migração 1703): quem traz votos, com a base da última
    eleição, a força do apoio e a relação. O cenário de alianças usa esta lista. */
 import dados from '../dados.js';
-import { esc, html, fNum } from '../util.js';
+import { fNum } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
@@ -25,7 +26,7 @@ export async function telaAliados(alvo, ctx, params) {
     botoes: [botaoAcao('Incluir aliado', 'incluir-aliado', (b) => janelaAliado({ ctx, origem: b, depois: recarregar }))],
     baixar: baixadorLocal({ ctx, nome: 'aliados', titulo: 'Aliados', colunas: COLUNAS }),
     colunas: [{ campo: 'nome', nome: 'Aliado', principal: true }, { campo: 'cargo', nome: 'Cargo', formato: (a) => esc(a.cargo || '-') }, { campo: 'municipio', nome: 'Cidade', formato: (a) => esc(onde(a) || '-') },
-      { campo: 'base', nome: 'Votos na última eleição', num: true, formato: (a) => fNum.format(a.base) }, { campo: 'forca', nome: 'Força', formato: (a) => esc(nomeDe(FORCAS, a.forca)) },
+      { campo: 'base', nome: 'Votos na última eleição', num: true, formato: (a) => fNum(a.base) }, { campo: 'forca', nome: 'Força', formato: (a) => esc(nomeDe(FORCAS, a.forca)) },
       { campo: 'relacao', nome: 'Relação', formato: (a) => esc(nomeDe(RELACOES, a.relacao)) }],
     aoAbrir: (a, b) => janelaAliado({ ctx, aliado: a, origem: b, depois: recarregar }),
     vazio: { titulo: 'Nenhum aliado ainda', texto: 'Inclua quem traz votos para a candidatura.' } }));

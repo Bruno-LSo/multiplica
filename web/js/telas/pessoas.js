@@ -3,7 +3,8 @@
    Lideranças está ligado (liderancas.js), e a fila de pedidos de exclusão (titular_listar, só Acesso total).
    Cada visão recebe a área, o estado e o que a tela oferece: ctx, chegou, mudou, limpar, verRede. */
 import dados from '../dados.js';
-import { esc, html, fDataHora } from '../util.js';
+import { fDataHoraFrase } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
@@ -39,8 +40,6 @@ export async function visaoLista(area, st, tela) {
 }
 
 /* ---------- Pedidos de exclusão ---------- */
-const prazoTexto = (iso) => fDataHora.format(new Date(iso)).replace(', ', ' às ');
-
 export async function visaoPedidos(area, st, tela) {
   const { ctx } = tela;
   const r = await dados.titular_listar(ctx.acesso);
@@ -53,8 +52,8 @@ export async function visaoPedidos(area, st, tela) {
   const ul = html('<ul class="fazer"></ul>');
   for (const p of linhas) {
     const completo = nomeCompletoDiferente(p);
-    const li = html(`<li><span class="txt"><b>${esc(p.nome || 'Titular')}</b>${completo ? `<span class="apoio">Nome completo: ${esc(completo)}.</span>` : ''}<span class="apoio">Pediu a exclusão em ${esc(prazoTexto(p.pedido_em))}.</span>
-      <span class="${p.vencido ? 'retorno erro' : 'apoio'}">${p.vencido ? 'Prazo vencido em' : 'Prazo até'} ${esc(prazoTexto(p.prazo_em))}.</span></span><button type="button" class="bt">Atender</button></li>`);
+    const li = html(`<li><span class="txt"><b>${esc(p.nome || 'Titular')}</b>${completo ? `<span class="apoio">Nome completo: ${esc(completo)}.</span>` : ''}<span class="apoio">Pediu a exclusão em ${esc(fDataHoraFrase(p.pedido_em))}.</span>
+      <span class="${p.vencido ? 'retorno erro' : 'apoio'}">${p.vencido ? 'Prazo vencido em' : 'Prazo até'} ${esc(fDataHoraFrase(p.prazo_em))}.</span></span><button type="button" class="bt">Atender</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => confirmarAtender(ctx, p, e.currentTarget, () => tela.mudou()));
     ul.append(li);
   }

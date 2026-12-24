@@ -5,7 +5,8 @@
    toques: [{ campo, valor, nome }]. escolhas: [{ campo, nome, opcoes: [[valor, texto]] }]. Filtro ligado vai no endereço.
    visoes: { nome, atual, opcoes: [[chave, nome]], aoEscolher(chave) }: 2 jeitos de ver o mesmo assunto. fixos: o que fica sempre no endereço.
    baixar(filtros, linhas): monta a planilha com o que está à vista. linhas só vem na fonte local. */
-import { esc, html, fNum } from '../util.js';
+import { esc, html } from '../util.js';
+import { fNum } from '../formato.js';
 import { icone } from './icones.js';
 import { Ajuda } from './ajuda.js';
 import { Estado } from './estado.js';
@@ -65,7 +66,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
   function contar(r) {
     const comFiltro = Object.keys(f).length > 0;
     const base = comFiltro ? r.total_sem_filtro : r.total;
-    $('.contagem').innerHTML = `<span class="total" data-total="${r.total}">${fNum.format(r.total)}</span> <small data-base="${base}">${comFiltro ? `de ${fNum.format(base)} ` : ''}${esc(base === 1 ? medida[0] : medida[1])}</small>`;
+    $('.contagem').innerHTML = `<span class="total" data-total="${r.total}">${fNum(r.total)}</span> <small data-base="${base}">${comFiltro ? `de ${fNum(base)} ` : ''}${esc(base === 1 ? medida[0] : medida[1])}</small>`;
     const b = $('[data-baixar]');
     if (b) b.disabled = !r.total;
   }

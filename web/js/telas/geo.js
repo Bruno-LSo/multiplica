@@ -31,10 +31,11 @@ export function limites(features) {
   return { x0, y0, x1, y1 };
 }
 
+const decimo = (n) => Math.round(n * 10) / 10;
 // caminho SVG do município, já na escala do quadro de largura w
 export function caminho(f, lim, w) {
   const k = w / (lim.x1 - lim.x0);
-  return aneis(f.geometry).map((anel) => 'M' + anel.map((p) => { const [x, y] = merc(p); return `${((x - lim.x0) * k).toFixed(1)},${((y - lim.y0) * k).toFixed(1)}`; }).join('L') + 'Z').join('');
+  return aneis(f.geometry).map((anel) => 'M' + anel.map((p) => { const [x, y] = merc(p); return `${decimo((x - lim.x0) * k)},${decimo((y - lim.y0) * k)}`; }).join('L') + 'Z').join('');
 }
 export const alturaDe = (lim, w) => Math.ceil((w * (lim.y1 - lim.y0)) / (lim.x1 - lim.x0));
 

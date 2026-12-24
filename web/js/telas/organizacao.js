@@ -7,7 +7,8 @@
    Marca (Partido e Frente, organizacao_ajustar): a marca, o nome do responsável (só Frente) ou nada, com a prévia do convite.
    Na Frente, nenhum partido nem número de urna aparece. */
 import dados from '../dados.js';
-import { esc, html, fNum, plural, linkHtml } from '../util.js';
+import { fNum, plural } from '../formato.js';
+import { esc, html, linkHtml } from '../util.js';
 import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
@@ -137,7 +138,7 @@ export async function telaConvitesOrg(alvo, ctx, params) {
       const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(l.rotulo || 'Convite de candidatura')}</b><span class="situacao ${l.situacao}">${l.ativo ? 'Ativo' : 'Pausado'}</span><span class="link-endereco">${linkHtml(url)}</span>
         <span class="apoio">De candidatura. Dono: ${esc(ctx.nome || 'a organização')}. O link não liga a candidatura sozinho: aberto no navegador, só mostra um aviso.</span>
         <span class="apoio">Para ligar, quem coordena a candidatura entra na Multiplica e cola o endereço em Gestão, Frente.</span></div>
-        <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
+        <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
       if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Para ligar a sua candidatura, entre na Multiplica e cole este link em Gestão, Frente:', tituloQr: 'QR do convite de candidatura' }));
       return c;
     },

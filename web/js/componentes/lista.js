@@ -15,7 +15,9 @@
    muda os filtros por filtrar(filtros, colunas), recebe cada resposta em aoCarregar(resposta, filtros), a falha em aoFalhar(erro), e limpa em aoLimpar().
    aoDesenhar(linhas): depois de cada desenho da tabela, para a coluna que chega depois (Lideranças).
    O elemento devolvido tem recarregar(), para depois de gravar uma ação, e ordenar(comparar), das linhas da página. */
-import { esc, fNum, html, novoId, anunciar } from '../util.js';
+import { esc, html, novoId, anunciar } from '../util.js';
+import { fNum } from '../formato.js';
+import { paraBusca } from '../regras.js';
 import { Estado } from './estado.js';
 
 export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pessoa', 'pessoas'], medidaSoma = null, chaveLinha = 'id',
@@ -121,10 +123,10 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   function desenharResumo(r) {
     const n = r.total;
     const total = ativos().length
-      ? `<span class="total" data-total="${n}">${fNum.format(n)}</span><span>de ${fNum.format(r.total_sem_filtro)} ${nomeMedida(r.total_sem_filtro)}</span>`
-      : `<span class="total" data-total="${n}">${fNum.format(n)}</span><span>${nomeMedida(n)}</span>`;
+      ? `<span class="total" data-total="${n}">${fNum(n)}</span><span>de ${fNum(r.total_sem_filtro)} ${nomeMedida(r.total_sem_filtro)}</span>`
+      : `<span class="total" data-total="${n}">${fNum(n)}</span><span>${nomeMedida(n)}</span>`;
     const soma = somaTexto && r.soma != null ? `<span class="apoio" data-soma="${r.soma}">${esc(somaTexto(r.soma))}</span>`
-      : medidaSoma && r.soma != null ? `<span class="apoio" data-soma="${r.soma}">${fNum.format(r.soma)} ${r.soma === 1 ? medidaSoma[0] : medidaSoma[1]} no total</span>` : '';
+      : medidaSoma && r.soma != null ? `<span class="apoio" data-soma="${r.soma}">${fNum(r.soma)} ${r.soma === 1 ? medidaSoma[0] : medidaSoma[1]} no total</span>` : '';
     resumo.innerHTML = total + soma;
     chips.innerHTML = '';
     for (const [campo, valor] of ativos()) {
@@ -151,7 +153,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     }).join('');
     corpo.innerHTML = `<table class="tabela"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`;
     barra.hidden = st.marcadas.size === 0;
-    barra.querySelector('.quantas').textContent = st.marcadas.size === 1 ? '1 selecionada' : `${fNum.format(st.marcadas.size)} selecionadas`;
+    barra.querySelector('.quantas').textContent = st.marcadas.size === 1 ? '1 selecionada' : `${fNum(st.marcadas.size)} selecionadas`;
     aoDesenhar?.(r.linhas);
   }
 
@@ -217,8 +219,8 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
 // Fonte local para listas que chegam inteiras (municípios de mapa_dados, equipe): busca por nome, filtro por campo e páginas de 20.
 export function fonteLocal(linhas, porPagina = 20) {
   return async (extra, pagina) => {
-    const q = (extra.texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    let achadas = q ? linhas.filter((l) => String(l.nome ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q)) : linhas;
+    const q = paraBusca(extra.texto);
+    let achadas = q ? linhas.filter((l) => paraBusca(l.nome).includes(q)) : linhas;
     // os outros filtros comparam o valor do campo da linha
     for (const [k, v] of Object.entries(extra)) if (k !== 'texto' && v !== '') achadas = achadas.filter((l) => String(l[k]) === String(v));
     const paginas = Math.max(1, Math.ceil(achadas.length / porPagina));

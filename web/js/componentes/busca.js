@@ -4,7 +4,8 @@
    cidades(): promessa com [[código, 'Cidade - UF']] dos municípios da rede, pedida 1 vez, na primeira letra; ou null.
    buscarPessoas(texto): { total, linhas: [{ id, nome, detalhe }] }, ou null para quem não tem a permissão.
    Pessoa: espera a digitação parar e pede pelo menos 2 caracteres. Setas escolhem, Enter abre, Esc fecha. */
-import { esc, html, iniciais, plural } from '../util.js';
+import { esc, html, iniciais } from '../util.js';
+import { plural } from '../formato.js';
 import { abrirJanela } from './janela.js';
 import { icone } from './icones.js';
 import { casa } from '../rotas-app.js';

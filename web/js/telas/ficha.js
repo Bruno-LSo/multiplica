@@ -3,7 +3,8 @@
    autorizações, contatos feitos, "Abrir no WhatsApp", "Registrar contato feito" e "Trocar quem indicou".
    Trocar quem indicou só aparece para o Acesso total; o banco confere a permissão de novo. */
 import dados from '../dados.js';
-import { esc, html, fDataHora, plural } from '../util.js';
+import { fData, fDataHora, plural } from '../formato.js';
+import { esc, html } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, textoDe } from './filtros.js';
@@ -14,7 +15,6 @@ import { linhaNomeCompleto } from '../exibicao.js';
 
 const NOME_REDE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', youtube: 'YouTube', kwai: 'Kwai', linkedin: 'LinkedIn', threads: 'Threads' };
 const AUTORIZACAO = { cadastro: 'Guardar o cadastro', mensagens: 'Receber mensagens' };
-const dataHora = (iso) => fDataHora.format(new Date(iso));
 // países com o DDI, para o celular de fora do Brasil; carrega 1 vez
 let PAISES = [];
 let pedidoPaises = null;
@@ -22,7 +22,6 @@ function paisesDaFicha() {
   pedidoPaises ||= dados.listas_cadastro().then((l) => { PAISES = l.paises || []; }).catch(() => { pedidoPaises = null; });
   return pedidoPaises;
 }
-const dataBr = (iso) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
 
 // linha "rótulo: valor" só quando há valor
 const item = (rotulo, valor) => (valor ? `<div><dt>${esc(rotulo)}</dt><dd>${valor}</dd></div>` : '');
@@ -58,10 +57,10 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
     }
 
     const dl = html(`<dl class="ficha-dados">${[
-      linhaNomeCompleto(p), item('Celular', esc(celularVisivel(p.celular, PAISES))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(dataBr(p.nascimento)) : ''),
+      linhaNomeCompleto(p), item('Celular', esc(celularVisivel(p.celular, PAISES))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(fData(p.nascimento)) : ''),
       item('Segmento', esc(p.segmento)), item('Endereço', esc(end)),
       item('Título de eleitor', p.titulo ? esc(`${p.titulo.numero}, zona ${p.titulo.zona}, seção ${p.titulo.secao}`) : ''),
-      item('Entrada', `${esc(dataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),
+      item('Entrada', `${esc(fDataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),
       item('Entrou pelo link', p.entrou_pelo_link ? esc(p.entrou_pelo_link) : ''),
       item('Rede desta pessoa', esc(plural(p.rede ?? 0, 'pessoa', 'pessoas'))),
       item('Convidadas por ela', esc(plural(p.diretas ?? 0, 'pessoa', 'pessoas'))),
@@ -83,10 +82,10 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(NOME_REDE[r.rede] || r.rede)}</span><a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a></li>`).join('')}</ul>`)));
     }
     if (p.consentimentos?.length) {
-      partes.push(bloco('Autorizações', html(`<ul class="linhas-simples">${p.consentimentos.map((k) => `<li><span>${esc(AUTORIZACAO[k.tipo] || k.tipo)}</span><span class="t-legenda">${k.revogado_em ? `Retirada em ${esc(dataHora(k.revogado_em))}` : `Dada em ${esc(dataHora(k.aceito_em))}`}</span></li>`).join('')}</ul>`)));
+      partes.push(bloco('Autorizações', html(`<ul class="linhas-simples">${p.consentimentos.map((k) => `<li><span>${esc(AUTORIZACAO[k.tipo] || k.tipo)}</span><span class="t-legenda">${k.revogado_em ? `Retirada em ${esc(fDataHora(k.revogado_em))}` : `Dada em ${esc(fDataHora(k.aceito_em))}`}</span></li>`).join('')}</ul>`)));
     }
     partes.push(bloco('Contatos feitos', p.contatos?.length
-      ? html(`<ul class="linhas-simples">${p.contatos.map((k) => `<li><span>${esc(textoDe(TIPOS_CONTATO, k.tipo))}: ${esc(textoDe(RESULTADOS_CONTATO, k.resultado))}</span><span class="t-legenda">${esc(dataHora(k.quando))}</span></li>`).join('')}</ul>`)
+      ? html(`<ul class="linhas-simples">${p.contatos.map((k) => `<li><span>${esc(textoDe(TIPOS_CONTATO, k.tipo))}: ${esc(textoDe(RESULTADOS_CONTATO, k.resultado))}</span><span class="t-legenda">${esc(fDataHora(k.quando))}</span></li>`).join('')}</ul>`)
       : html('<p class="apoio">Nenhum contato registrado.</p>')));
     caixa.replaceChildren(...partes);
   }

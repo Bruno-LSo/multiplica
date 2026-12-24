@@ -5,7 +5,8 @@
    Pausar (link_desativar) espera o aviso: "Desfazer" cancela. Convite pausado e no prazo volta com "Reativar" (link_reativar).
    O convite de equipe cria só o cadastro na rede: o acesso ao app nasce em Gestão, Equipe. A tela diz isso. */
 import dados from '../dados.js';
-import { esc, html, fNum, fDia, plural, linkHtml } from '../util.js';
+import { fNum, fData, fDia, plural } from '../formato.js';
+import { esc, html, linkHtml } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
 import { abrirJanela } from '../componentes/janela.js';
@@ -16,7 +17,6 @@ import { abrirListaPessoas } from './abrir-lista.js';
 import { urlDoLink } from './inicio.js';
 import { AJUDAS } from './ajudas.js';
 
-const fData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const SITUACAO = { ativo: 'Ativo', vencido: 'Vencido', pausado: 'Pausado' };
 const TIPO = { pessoal: 'Pessoal', nomeado: 'Nomeado', equipe: 'De equipe' };
 const situacaoDe = (l) => (!l.ativo ? 'pausado' : l.vencido ?? (!!l.validade && new Date(l.validade) < new Date()) ? 'vencido' : 'ativo');
@@ -42,10 +42,10 @@ export async function telaConvites(alvo, ctx, params) {
 function cartaoDoLink(l, ctx, recarregar) {
   const parado = l.situacao !== 'ativo';
   const detalhes = [l.dono_nome ? `Dono: ${l.dono_nome}` : l.tipo === 'equipe' ? '' : 'Dono: a campanha', l.perfil ? `Perfil escolhido: ${l.perfil}` : '',
-    l.validade ? `Vale até ${fData.format(new Date(l.validade))}` : 'Sem prazo'].filter(Boolean).join('. ');
+    l.validade ? `Vale até ${fData(l.validade)}` : 'Sem prazo'].filter(Boolean).join('. ');
   const nome = l.meu ? (l.tipo === 'pessoal' ? 'Seu link' : 'Link da campanha') : l.rotulo || l.slug;
   const c = html(`<article class="cartao link-cartao${parado ? ' parado' : ''}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(nome)}</b><span class="situacao ${l.situacao}">${SITUACAO[l.situacao]}</span><span class="link-endereco">${linkHtml(urlDoLink(l.slug))}</span><span class="apoio">${esc(TIPO[l.tipo] || l.tipo)}. ${esc(detalhes)}.${l.tipo === 'equipe' ? ' Quem entra vira pessoa da rede, sem acesso ao app.' : ''}</span></div>
-    <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum.format(l.visitas ?? 0)}</dd></div><div><dt>Pessoas que entraram</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" data-entraram aria-label="Ver na Rede ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum.format(l.cadastros)}</button>` : '0'}</dd></div></dl><div class="acoes"></div></article>`);
+    <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div><div><dt>Pessoas que entraram</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" data-entraram aria-label="Ver na Rede ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum(l.cadastros)}</button>` : '0'}</dd></div></dl><div class="acoes"></div></article>`);
   c.querySelector('[data-entraram]')?.addEventListener('click', (e) => {
     // a Rede aceita o filtro do link; o perfil sem a Lista vê as mesmas pessoas na janela
     if (ctx.casca.visoes.some((v) => v.chave === 'lista')) location.hash = `#/rede?visao=lista&link=${encodeURIComponent(l.slug)}`;
@@ -71,7 +71,7 @@ function cartaoDoLink(l, ctx, recarregar) {
   const dias = (l.dias || []).filter((d) => d.visitas || d.cadastros);
   if (dias.length) {
     const det = html(`<details class="dias-link"><summary>Ver os últimos 30 dias</summary><table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Entraram</th></tr></thead>
-      <tbody>${[...dias].reverse().map((d) => `<tr><td data-rotulo="Dia">${esc(fDia(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum.format(d.visitas)}</td><td class="num" data-rotulo="Entraram">${d.cadastros ? `<button type="button" class="bt link num-bt" data-dia="${esc(d.dia)}" aria-label="Ver ${esc(plural(d.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)} em ${esc(fDia(d.dia))}">${fNum.format(d.cadastros)}</button>` : '0'}</td></tr>`).join('')}</tbody></table></details>`);
+      <tbody>${[...dias].reverse().map((d) => `<tr><td data-rotulo="Dia">${esc(fDia(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum(d.visitas)}</td><td class="num" data-rotulo="Entraram">${d.cadastros ? `<button type="button" class="bt link num-bt" data-dia="${esc(d.dia)}" aria-label="Ver ${esc(plural(d.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)} em ${esc(fDia(d.dia))}">${fNum(d.cadastros)}</button>` : '0'}</td></tr>`).join('')}</tbody></table></details>`);
     det.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => abrirListaPessoas({ ctx, filtro: { link: l.slug, entrada_de: b.dataset.dia, entrada_ate: b.dataset.dia },
       titulo: `Entraram pelo link ${l.slug} em ${fDia(b.dataset.dia)}`, origem: b })));
     c.append(det);

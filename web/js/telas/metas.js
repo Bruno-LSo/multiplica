@@ -2,13 +2,14 @@
    Metas da candidatura, de região, de cidade e da rede de uma pessoa (meta_listar, meta_gravar, meta_tirar), com a barra.
    O número de cada meta abre a lista com o mesmo total. Só o Acesso total inclui, muda e tira; outro perfil só lê. */
 import dados from '../dados.js';
-import { esc, html, fNum, fDataCompleta, plural } from '../util.js';
+import { fNum, fPercentual, fData, mascaraInteiro, lerInteiro, plural } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { ligarCombo } from '../campos/combo.js';
-import { lerInteiro, mascaraInteiro, parteDaMeta, fParte } from '../regras.js';
+import { parteDaMeta } from '../regras.js';
 import { encherFaixa } from '../efeitos.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { baixadorLocal } from './baixar-lista.js';
@@ -19,7 +20,7 @@ const DE = [['campanha', 'Candidatura'], ['regiao', 'Região'], ['municipio', 'C
 const nomeDe = (m) => (m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede');
 const parte = (m) => (m.pessoas ? parteDaMeta(m.atual, m.pessoas) : 0);
 const COLUNAS = [{ campo: 'nome', nome: 'Meta de' }, { nome: 'Tipo', valor: (m) => DE.find(([k]) => k === m.alvo_tipo)[1] }, { campo: 'atual', nome: 'Pessoas hoje', tipo: 'numero' },
-  { campo: 'pessoas', nome: 'Meta em pessoas', tipo: 'numero' }, { nome: 'Parte da meta', valor: (m) => fParte(parte(m)) }, { campo: 'ate', nome: 'Até', tipo: 'data' }];
+  { campo: 'pessoas', nome: 'Meta em pessoas', tipo: 'numero' }, { nome: 'Parte da meta', valor: (m) => fPercentual(parte(m)) }, { campo: 'ate', nome: 'Até', tipo: 'data' }];
 
 export async function telaMetas(alvo, ctx, params) {
   const metas = await dados.meta_listar(ctx.acesso);
@@ -36,8 +37,8 @@ export async function telaMetas(alvo, ctx, params) {
     botoes: muda ? [botaoAcao('Incluir meta', 'incluir-meta', (b) => abrir(b))] : [],
     baixar: baixadorLocal({ ctx, nome: 'metas', titulo: 'Metas', colunas: COLUNAS }),
     cartao: (m) => {
-      const li = html(`<article class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(m.nome)}</b><span class="apoio">${esc([DE.find(([k]) => k === m.alvo_tipo)[1], m.ate ? `Até ${fDataCompleta(m.ate)}` : 'Sem prazo'].join('. '))}.</span></div>
-        <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver as ${fNum.format(m.atual)} pessoas de ${esc(m.nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${fParte(parte(m))} da meta.</span></span>
+      const li = html(`<article class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(m.nome)}</b><span class="apoio">${esc([DE.find(([k]) => k === m.alvo_tipo)[1], m.ate ? `Até ${fData(m.ate)}` : 'Sem prazo'].join('. '))}.</span></div>
+        <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver as ${fNum(m.atual)} pessoas de ${esc(m.nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${fPercentual(parte(m))} da meta.</span></span>
         <span class="meta-barra" aria-hidden="true"><span></span></span></article>`);
       encherFaixa(li.querySelector('.meta-barra span'), parte(m));
       li.querySelector('.num-bt').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: m.filtro || {}, titulo: `Meta: ${m.nome}`, origem: e.currentTarget }));
@@ -63,7 +64,7 @@ export function janelaMeta({ ctx, campanha: c, meta = null, alvo = 'regiao', ori
   const form = html(`<form class="secao form-meta" novalidate>
     <div class="campo"><label for="mt-alvo">Meta de quê</label><select id="mt-alvo" ${meta ? 'disabled' : ''}>${ALVOS.map(([k, n]) => `<option value="${k}" ${k === (meta?.alvo_tipo || alvo) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
     <div class="campo" data-escolha></div>
-    <div class="campo"><label for="mt-pessoas">Meta em pessoas</label><input id="mt-pessoas" inputmode="numeric" autocomplete="off" value="${meta ? esc(fNum.format(meta.pessoas)) : ''}" placeholder="0"></div>
+    <div class="campo"><label for="mt-pessoas">Meta em pessoas</label><input id="mt-pessoas" inputmode="numeric" autocomplete="off" value="${meta ? esc(fNum(meta.pessoas)) : ''}" placeholder="0"></div>
     <div class="campo"><label for="mt-ate">Até <span class="opc">(opcional)</span></label><input id="mt-ate" type="date" value="${esc(meta?.ate || '')}"></div>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Gravar a meta</button></form>`);
   const pessoas = form.querySelector('#mt-pessoas');

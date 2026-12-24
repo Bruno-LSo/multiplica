@@ -5,9 +5,10 @@
    Liderança: a mesma tela, com o link dela no alto e só a rede dela.
    candidaturas (fim do arquivo): uma linha por candidatura da organização, com os números; nunca nomes de pessoas. */
 import dados from '../dados.js';
+import { fNum, fPercentual, fDia, fDataHora, plural } from '../formato.js';
 import { ENDERECO_PUBLICO } from '../config.js';
-import { esc, html, linkHtml, fNum, fDia, fDataHora, plural, iniciais } from '../util.js';
-import { parteDaMeta, fParte, previsaoDaMeta } from '../regras.js';
+import { esc, html, linkHtml, iniciais } from '../util.js';
+import { parteDaMeta, previsaoDaMeta } from '../regras.js';
 import { contar, desenharAnel, encherFaixa, crescerBarras, pulsar } from '../efeitos.js';
 import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
@@ -37,7 +38,7 @@ function grade(numeros, ctx, campanha = null) {
 // o anel mostra a parte da meta; o desenho vem de efeitos.js e o número está escrito no meio
 function anel(parte) {
   const a = html(`<div class="anel"><svg viewBox="0 0 208 208" aria-hidden="true"><defs><linearGradient id="anel-cor" x1="0" y1="0" x2="1" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient></defs>
-    <circle class="trilho" cx="104" cy="104" r="84"/><circle class="arco${parte ? '' : ' zero'}" cx="104" cy="104" r="84"/></svg><div class="anel-meio"><b data-parte="${parte}">${fParte(parte)}</b><span>da meta</span></div></div>`);
+    <circle class="trilho" cx="104" cy="104" r="84"/><circle class="arco${parte ? '' : ' zero'}" cx="104" cy="104" r="84"/></svg><div class="anel-meio"><b data-parte="${parte}">${fPercentual(parte)}</b><span>da meta</span></div></div>`);
   desenharAnel(a.querySelector('.arco'), parte);
   return a;
 }
@@ -62,10 +63,10 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
   const g = s.firstElementChild, num = g.querySelector('.rede-num');
   num.firstElementChild.append(Ajuda(lider ? 'Sua rede' : 'A rede', lider ? AJUDAS.minhaRede : AJUDAS.rede));
   const parte = parteDaMeta(rede.valor, meta);
-  num.append(Numero({ rotulo: rede.rotulo, valor: rede.valor, medida: rede.medida, descricao: meta ? `Meta: ${fNum.format(meta)}. ${fParte(parte)} da meta.` : '', grande: true, aoClicar: (b) => abrirNumero({ ctx, numero: rede, origem: b }) }));
+  num.append(Numero({ rotulo: rede.rotulo, valor: rede.valor, medida: rede.medida, descricao: meta ? `Meta: ${fNum(meta)}. ${fPercentual(parte)} da meta.` : '', grande: true, aoClicar: (b) => abrirNumero({ ctx, numero: rede, origem: b }) }));
   if (meta) {
     const a = anel(parte);
-    contar(a.querySelector('b'), parte, { casas: 1, formatar: fParte });
+    contar(a.querySelector('b'), parte, { casas: 1, formatar: fPercentual });
     g.prepend(a);
     g.append(html(`<p class="rede-texto">${esc(textoDaMeta(rede.valor, meta, d.numeros.find((n) => n.chave === 'novos_7d')?.valor))}</p>`));
   }
@@ -95,7 +96,7 @@ function fazerAgora(acoes, ctx) {
   for (const a of acoes.slice(0, 3)) {
     const pedido = a.chave === 'pedidos_abertos';
     const [, frase, resto] = a.texto.match(/^(.*?\.)\s+(.+)$/) || [null, a.texto, ''];
-    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? 'Ver o pedido' : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum.format(a.valor)} pessoas`}`}</button></li>`);
+    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? 'Ver o pedido' : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum(a.valor)} pessoas`}`}</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => {
       if (pedido) { location.hash = '#/rede?visao=lista&pedidos=1'; return; }
       abrirListaPessoas({ ctx, filtro: { chave: a.chave }, titulo: a.texto, origem: e.currentTarget });
@@ -109,7 +110,7 @@ function ultimas(linhas, ctx) {
   const ul = html('<ul class="linhas-simples recentes"></ul>');
   linhas.forEach((l, i) => {
     const nome = l.nome || 'Pessoa';
-    const li = html(`<li><span class="avatar c${(i % 5) + 1}" aria-hidden="true">${esc(iniciais(nome))}</span><span class="quem-l"><button type="button" class="linha-abrir">${esc(nome)}</button><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por_nome ? `, por ${esc(l.indicado_por_nome)}` : ''}</span></span><span class="t-legenda">${esc(fDataHora.format(new Date(l.entrada_em)))}</span></li>`);
+    const li = html(`<li><span class="avatar c${(i % 5) + 1}" aria-hidden="true">${esc(iniciais(nome))}</span><span class="quem-l"><button type="button" class="linha-abrir">${esc(nome)}</button><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por_nome ? `, por ${esc(l.indicado_por_nome)}` : ''}</span></span><span class="t-legenda">${esc(fDataHora(l.entrada_em))}</span></li>`);
     li.querySelector('button').addEventListener('click', (e) => abrirFicha({ ctx, id: l.id, origem: e.currentTarget }));
     ul.append(li);
   });
@@ -131,9 +132,9 @@ function crescimento(dias, ctx) {
   const pico = dias.reduce((a, x) => (x.entradas > a.entradas ? x : a), dias[0] || { entradas: 0 });
   const comEntrada = dias.filter((x) => x.entradas).reverse();
   const texto = (x) => `${fDia(x.dia)}: ${plural(x.entradas, 'entrada', 'entradas')}`;
-  const f = html(`<figure class="crescimento"><p class="dia-foco" aria-hidden="true"></p><div class="dias" aria-hidden="true">${dias.map((x, i) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" data-i="${i}" style="--f:${(x.entradas / maior).toFixed(3)}" title="${esc(texto(x))}"></span>`).join('')}</div>
+  const f = html(`<figure class="crescimento"><p class="dia-foco" aria-hidden="true"></p><div class="dias" aria-hidden="true">${dias.map((x, i) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" data-i="${i}" style="--f:${Math.round((x.entradas / maior) * 1000) / 1000}" title="${esc(texto(x))}"></span>`).join('')}</div>
     <div class="eixo" aria-hidden="true"><span>${esc(dias.length ? fDia(dias[0].dia) : '')}</span><span>${esc(dias.length ? fDia(dias.at(-1).dia) : '')}</span></div>
-    <figcaption>${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${fNum.format(pico.entradas)}.` : ''}</figcaption>
+    <figcaption>${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${fNum(pico.entradas)}.` : ''}</figcaption>
     ${comEntrada.length ? `<details class="dias-link"><summary>Ver os dias</summary><ul class="linhas-simples">${comEntrada.map((x) => `<li><span>${esc(fDia(x.dia))}</span><button type="button" class="bt link num-bt" data-dia="${esc(x.dia)}" aria-label="Ver ${esc(plural(x.entradas, 'pessoa que entrou', 'pessoas que entraram'))} em ${esc(fDia(x.dia))}">${esc(plural(x.entradas, 'entrada', 'entradas'))}</button></li>`).join('')}</ul></details>` : ''}</figure>`);
   const barras = f.querySelectorAll('.barra-dia');
   const focar = (i) => { barras.forEach((b, k) => b.classList.toggle('foco', k === i)); f.querySelector('.dia-foco').textContent = dias[i] ? texto(dias[i]) : ''; };
@@ -156,7 +157,7 @@ function fontes(linhas, ctx) {
   const ul = html('<ul class="linhas-simples fontes"></ul>');
   const maior = Math.max(1, ...linhas.map((f) => f.novos_14d));
   linhas.forEach((f, i) => {
-    const li = html(`<li><span class="quem-l"><b>${esc(f.nome || 'Fonte inicial')}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${fNum.format(f.novos_14d)} em 14 dias</button><span class="meta-barra" aria-hidden="true"><span></span></span></li>`);
+    const li = html(`<li><span class="quem-l"><b>${esc(f.nome || 'Fonte inicial')}</b><span>Fonte inicial</span></span><button type="button" class="bt sec">+${fNum(f.novos_14d)} em 14 dias</button><span class="meta-barra" aria-hidden="true"><span></span></span></li>`);
     li.querySelector('button').addEventListener('click', (e) => abrirListaPessoas({ ctx, filtro: f.filtro, titulo: `Rede de ${f.nome || 'fonte inicial'}: entradas em 14 dias`, origem: e.currentTarget }));
     encherFaixa(li.querySelector('.meta-barra > span'), (f.novos_14d / maior) * 100, i * 80);
     ul.append(li);

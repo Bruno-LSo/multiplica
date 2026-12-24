@@ -3,7 +3,8 @@
    mesmas listas da tela, antes de baixar. O arquivo é CSV com ";", UTF-8 com BOM e identificadores como texto.
    Só as colunas listadas aqui saem: senha, hash e token nunca entram. Na Frente, nem partido nem número. */
 import dados from '../dados.js';
-import { esc, html, plural } from '../util.js';
+import { plural } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { avisar } from '../componentes/aviso.js';
 import { LIMITE_HISTORICO, gravarArquivo, notaDoCorte } from './baixar-lista.js';

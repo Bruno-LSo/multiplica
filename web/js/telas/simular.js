@@ -5,14 +5,15 @@
    Cada número grande diz a medida e a base. O que não foi informado aparece como "-".
    Comparar: 2 cenários lado a lado na tela larga e um embaixo do outro na estreita. */
 import dados from '../dados.js';
-import { esc, html, fNum } from '../util.js';
+import { fNum, fDecimal, fIndice, fPercentual, mascaraInteiro, lerInteiro, lerDecimal } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
-import { mascaraInteiro, lerInteiro, digitos } from '../regras.js';
+import { digitos } from '../regras.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
 
@@ -21,12 +22,8 @@ export const FORCAS = [['forte', 'Forte'], ['media', 'Média'], ['fraca', 'Fraca
 export const RELACOES = [['mesmo_partido', 'Mesmo partido'], ['federacao', 'Federação'], ['outro_partido', 'Outro partido'], ['sem_partido', 'Sem partido']];
 export const nomeDe = (lista, k) => (lista.find(([x]) => x === k) || [])[1] || k;
 const vazio = (v) => v === null || v === undefined || Number.isNaN(v);
-const n = (v) => (vazio(v) ? '-' : fNum.format(v));
-const f1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-const f2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const pct = (v) => (vazio(v) ? '-' : `${f1.format(v)}%`);
-// número com vírgula decimal: "0,5" vira 0.5 e "1.000" vira 1000
-export const lerDecimal = (s) => { const t = String(s ?? '').trim(); if (!t) return null; const v = Number(t.replace(/\./g, '').replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
+const n = (v) => (vazio(v) ? '-' : fNum(v));
+const pct = (v) => (vazio(v) ? '-' : fPercentual(v));
 
 // os números grandes de cada tipo: rótulo, valor já escrito, medida e a base
 export function linhasResultado(r) {
@@ -51,16 +48,16 @@ export function linhasResultado(r) {
   if (r.tipo === 'dobradinha') {
     const quem = r.parceiro || 'a candidatura parceira';
     return [
-      ['Ganho estimado', n(r.ganho), 'votos', `Votos que vêm de ${quem}, com ${f1.format(r.transferencia)}% de transferência`],
+      ['Ganho estimado', n(r.ganho), 'votos', `Votos que vêm de ${quem}, com ${fDecimal(r.transferencia)}% de transferência`],
       ['Base comum', pct(r.base_comum), 'dos votos', 'Parte dos votos das 2 candidaturas que está nos mesmos municípios'],
-      ['Correlação', vazio(r.correlacao) ? '-' : f2.format(r.correlacao), 'de -1 a 1', vazio(r.correlacao) ? 'Informe os eleitores de todos os municípios para ver a correlação' : 'Votos por eleitor das 2 candidaturas, município a município'],
+      ['Correlação', vazio(r.correlacao) ? '-' : fIndice(r.correlacao), 'de -1 a 1', vazio(r.correlacao) ? 'Informe os eleitores de todos os municípios para ver a correlação' : 'Votos por eleitor das 2 candidaturas, município a município'],
     ];
   }
   if (r.tipo === 'meta') {
     return [
-      ['Contatos necessários', n(r.contatos_necessarios), 'contatos', `${n(r.votos)} votos de meta divididos por ${f1.format(r.votos_por_contato)} votos por contato`],
+      ['Contatos necessários', n(r.contatos_necessarios), 'contatos', `${n(r.votos)} votos de meta divididos por ${fDecimal(r.votos_por_contato)} votos por contato`],
       ['Contatos hoje', n(r.contatos_hoje), 'pessoas', 'Pessoas na rede, sem a candidatura'],
-      ['Lideranças necessárias', n(r.liderancas_necessarias), 'lideranças', `Contatos divididos por ${fNum.format(r.contatos_por_lideranca)} contatos por liderança`],
+      ['Lideranças necessárias', n(r.liderancas_necessarias), 'lideranças', `Contatos divididos por ${fDecimal(r.contatos_por_lideranca)} contatos por liderança`],
       ['Lideranças hoje', n(r.liderancas_hoje), 'lideranças', 'Lideranças na rede hoje'],
     ];
   }
@@ -159,7 +156,7 @@ export async function telaSimular(alvo, ctx, params) {
 
 /* ---------- campos ---------- */
 export function campoNumero(id, rotulo, valor, { dica = '', decimal = false, opcional = false } = {}) {
-  const v = vazio(valor) ? '' : decimal ? f2.format(valor).replace(/,00$/, '') : fNum.format(valor);
+  const v = vazio(valor) ? '' : decimal ? fDecimal(valor) : fNum(valor);
   const el = html(`<div class="campo"><label for="${id}">${esc(rotulo)}${opcional ? ' <span class="opc">(opcional)</span>' : ''}</label>${dica ? `<p class="dica" id="${id}-d">${esc(dica)}</p>` : ''}<input id="${id}" inputmode="${decimal ? 'decimal' : 'numeric'}" autocomplete="off" ${dica ? `aria-describedby="${id}-d"` : ''} value="${esc(v)}"></div>`);
   const input = el.querySelector('input');
   if (!decimal) input.addEventListener('input', () => { input.value = mascaraInteiro(input.value); });
@@ -203,7 +200,7 @@ const PARAMETROS = {
     const linha = (l = {}) => {
       const i = ++k;
       const el = html(`<div class="linha-partido" data-linha="${i}"><div class="campo"><label for="cnp-n${i}">Lista</label><input id="cnp-n${i}" data-nome maxlength="80" autocomplete="off" value="${esc(l.nome || '')}"></div>
-        <div class="campo"><label for="cnp-v${i}">Votos</label><input id="cnp-v${i}" data-votos inputmode="numeric" autocomplete="off" value="${vazio(l.votos) ? '' : esc(fNum.format(l.votos))}" placeholder="0"></div>
+        <div class="campo"><label for="cnp-v${i}">Votos</label><input id="cnp-v${i}" data-votos inputmode="numeric" autocomplete="off" value="${vazio(l.votos) ? '' : esc(fNum(l.votos))}" placeholder="0"></div>
         <button type="button" class="bt sec" aria-label="Tirar a lista ${esc(l.nome || '')}">Tirar</button></div>`);
       el.querySelector('[data-votos]').addEventListener('input', (e) => { e.target.value = mascaraInteiro(e.target.value); });
       el.querySelector('[data-nome]').addEventListener('input', atualizar);

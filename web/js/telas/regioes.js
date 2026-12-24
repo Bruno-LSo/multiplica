@@ -3,7 +3,8 @@
    pessoas de cada região. Os formulários abrem na mesma janela, com Voltar.
    aoMudar(): uma região mudou; o filtro Região e as contas da Rede valem de novo a partir do banco. */
 import dados from '../dados.js';
-import { esc, html, plural, anunciar } from '../util.js';
+import { compararNomes, plural } from '../formato.js';
+import { esc, html, anunciar } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
@@ -93,7 +94,7 @@ function janelaMunicipios({ ctx, regiao, origem, depois }) {
     caixa.querySelector('.rg-titulo').textContent = `Na região: ${plural(atuais.length, 'município', 'municípios')}`;
     const ul = caixa.querySelector('.rg-atuais');
     ul.innerHTML = atuais.length ? '' : '<li class="apoio">Nenhum município ainda. Use a busca acima.</li>';
-    for (const cod of [...atuais].sort((a, b) => (nomes.get(a) || a).localeCompare(nomes.get(b) || b, 'pt-BR'))) {
+    for (const cod of [...atuais].sort((a, b) => compararNomes(nomes.get(a) || a, nomes.get(b) || b))) {
       const li = html(`<li><span>${esc(nomes.get(cod) || cod)}</span><button type="button" class="bt sec">Tirar</button></li>`);
       li.querySelector('button').addEventListener('click', () => {
         atuais = atuais.filter((c) => c !== cod);

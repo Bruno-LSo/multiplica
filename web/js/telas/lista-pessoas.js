@@ -4,7 +4,8 @@
    Ações em volume numa barra única (pessoa_acao). A gravação espera o aviso sumir: "Desfazer" cancela antes.
    O total da lista é o total do banco para o mesmo filtro: o número do cartão e a lista somam igual. */
 import dados from '../dados.js';
-import { esc, html, fDataHora, plural, iniciais } from '../util.js';
+import { fDataHora, plural } from '../formato.js';
+import { esc, html, iniciais } from '../util.js';
 import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
@@ -78,7 +79,7 @@ export const COLUNAS = {
   cidade: { campo: 'municipio', nome: 'Cidade', formato: (l) => `${esc(l.municipio)} - ${esc(l.uf)}` },
   celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(textoDe(SITUACOES, l.situacao))}</span>` },
   papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(textoDe(PAPEIS, l.papel)) },
-  entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora.format(new Date(l.entrada_em))) },
+  entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora(l.entrada_em)) },
   indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe' },
 };
 export const COLUNAS_PESSOAS = Object.values(COLUNAS);

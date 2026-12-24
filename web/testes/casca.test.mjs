@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { TELAS, ACOES, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe, casa } from '../js/rotas-app.js';
-import { parteDaMeta, fParte, previsaoDaMeta } from '../js/regras.js';
+import { parteDaMeta, previsaoDaMeta } from '../js/regras.js';
+import { fPercentual } from '../js/formato.js';
 import { iniciais } from '../js/util.js';
 import { temIcone } from '../js/componentes/icones.js';
 import { DESTINOS_CAMPANHA, DESTINOS_ORGANIZACAO } from '../js/telas/equipe.js';
@@ -100,8 +101,8 @@ test('meta: 1 casa por corte, e 100 só quando a rede chega à meta', () => {
   assert.equal(parteDaMeta(0, 200), 0);
   assert.equal(parteDaMeta(5, null), 0);
   for (let meta = 1; meta <= 400; meta++) for (let n = 0; n < meta; n++) assert.ok(parteDaMeta(n, meta) < 100, `${n} de ${meta}`);
-  assert.equal(fParte(80.5), '80,5%');
-  assert.equal(fParte(100), '100,0%');
+  assert.equal(fPercentual(80.5), '80,5%');
+  assert.equal(fPercentual(100), '100,0%');
 });
 
 test('previsão: ritmo dos últimos 7 dias, arredondado para cima; sem entrada não há previsão', () => {

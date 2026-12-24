@@ -3,14 +3,15 @@
    "Voltar para Gestão". Os cartões aparecem na hora, e cada número chega depois, até 4 chamadas ao mesmo tempo.
    Assunto marcado no perfil que o banco só abre para Acesso total não vira cartão: a nota embaixo diz o motivo e o que fazer. */
 import dados from '../dados.js';
-import { esc, html, fNum, fReais } from '../util.js';
+import { fNum, fReais, fLista } from '../formato.js';
+import { esc, html } from '../util.js';
 import { icone } from '../componentes/icones.js';
 import { TELAS } from '../rotas-app.js';
 import { organizacaoVisivel } from '../apresentacao.js';
 import { emLotes } from './rede-dados.js';
 import { planilhasDoPerfil } from './planilhas.js';
 
-const conta = (n, um, varios) => [fNum.format(n), n === 1 ? um : varios];
+const conta = (n, um, varios) => [fNum(n), n === 1 ? um : varios];
 const ativos = (l) => l.filter((x) => x.ativo !== false).length;
 const acessos = async (ctx) => conta(ativos(await dados.equipe_listar(ctx.acesso)), 'acesso ativo', 'acessos ativos');
 // chave da tela -> [número ou situação, medida]
@@ -41,7 +42,7 @@ export async function telaGestao(alvo, ctx) {
   }
   alvo.replaceChildren(html('<h1>Gestão</h1>'), lista);
   if (negadas.length) {
-    alvo.append(html(`<section class="cartao nota-perfil" data-negadas><h2>Assuntos que o seu perfil ainda não abre</h2><p>O seu perfil tem ${esc(new Intl.ListFormat('pt-BR').format(negadas.map((k) => TELAS[k].nome)))}. O banco só abre estes assuntos para o perfil Acesso total.</p><p class="apoio">O que fazer: peça a quem coordena a campanha para trocar o seu perfil por Acesso total.</p></section>`));
+    alvo.append(html(`<section class="cartao nota-perfil" data-negadas><h2>Assuntos que o seu perfil ainda não abre</h2><p>O seu perfil tem ${esc(fLista(negadas.map((k) => TELAS[k].nome)))}. O banco só abre estes assuntos para o perfil Acesso total.</p><p class="apoio">O que fazer: peça a quem coordena a campanha para trocar o seu perfil por Acesso total.</p></section>`));
   }
   emLotes(gestao, async (k) => {
     const r = lista.querySelector(`[data-cartao="${k}"] .resumo`);

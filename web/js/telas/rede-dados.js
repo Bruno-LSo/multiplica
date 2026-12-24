@@ -2,6 +2,7 @@
    O que a tela Rede e a busca pedem ao banco mais de 1 vez, guardado enquanto vale: os municípios com pessoas, as
    regiões, a pessoa do login e a contagem de cada filtro. esquecer() limpa tudo depois de uma mudança. */
 import dados from '../dados.js';
+import { compararNomes } from '../formato.js';
 import { normalizar } from './rede-estado.js';
 
 let guardado = new Map();
@@ -17,10 +18,9 @@ function uma(nome, pedir) {
 }
 export const esquecer = () => { guardado = new Map(); };
 
-const ordem = new Intl.Collator('pt-BR');
 // mapa_dados de todas as pessoas do perfil: base do mapa, do filtro Cidade e da busca
 export const mapaBase = (ctx) => uma(`mapa:${ctx.acesso}`, () => dados.mapa_dados(ctx.acesso, 'rede_total'));
-export const cidadesDaRede = async (ctx) => [...(await mapaBase(ctx)).municipios].sort((a, b) => ordem.compare(a.nome, b.nome)).map((m) => [m.cod, `${m.nome} - ${m.uf}`]);
+export const cidadesDaRede = async (ctx) => [...(await mapaBase(ctx)).municipios].sort((a, b) => compararNomes(a.nome, b.nome)).map((m) => [m.cod, `${m.nome} - ${m.uf}`]);
 export const regioesDaRede = (ctx) => uma(`regioes:${ctx.acesso}`, () => dados.regiao_listar(ctx.acesso));
 
 // total de pessoas de um filtro, pela mesma função da Lista

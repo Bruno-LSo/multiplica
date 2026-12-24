@@ -3,7 +3,7 @@
    opcoes: [{ chave, nome }]. Grava a chave. */
 import { montarCampo } from './campo.js';
 import { ligarCombo } from './combo.js';
-import { semAcento } from '../regras.js';
+import { paraBusca } from '../regras.js';
 
 export function CampoLista({ rotulo, opcoes, opcional = true }) {
   const c = montarCampo({ rotulo, opcional, dica: 'Digite para buscar e toque na opção.' });
@@ -11,10 +11,9 @@ export function CampoLista({ rotulo, opcoes, opcional = true }) {
   c.ligar(input);
   c.el.querySelector('label').after(input);
   let escolhida = null;
-  const norm = (s) => semAcento(s).toLowerCase();
   ligarCombo({
     input, minimo: 1,
-    buscar: async (q) => opcoes.filter((o) => norm(o.nome).includes(norm(q))).map((o) => ({ valor: o.chave, texto: o.nome })),
+    buscar: async (q) => opcoes.filter((o) => paraBusca(o.nome).includes(paraBusca(q))).map((o) => ({ valor: o.chave, texto: o.nome })),
     aoEscolher: (it) => { escolhida = it; c.mostrar(it ? { rotulo: it.texto } : null, input); },
   });
   const ler = (mostrar = true) => {

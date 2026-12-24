@@ -3,7 +3,8 @@
    cada total abre a lista que soma o total. 2 visões: cada gasto e por pessoa. Cada gasto abre na janela:
    registrar pagamento, aprovar (quem registrou não aprova) e corrigir antes da aprovação. Reais no padrão brasileiro. */
 import dados from '../dados.js';
-import { esc, html, plural, fReais, fDataCompleta } from '../util.js';
+import { fReais, centavos, hoje, fData, plural } from '../formato.js';
+import { esc, html } from '../util.js';
 import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Numero } from '../componentes/numero.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
@@ -16,7 +17,6 @@ import { baixadorLocal } from './baixar-lista.js';
 import { PLANILHAS } from './planilhas.js';
 import { AJUDAS } from './ajudas.js';
 
-const centavos = (n) => Math.round((n || 0) * 100) / 100;
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
 // linha do gasto pronta para a lista: o que falta pagar e a situação
@@ -136,8 +136,8 @@ function janelaGasto({ ctx, gasto: g, origem, depois }) {
   const corpo = html(`<div class="secao">
     <dl class="ficha-dados"><div><dt>Tipo</dt><dd>${esc(g.tipo_nome || nomeDe(TIPOS_GASTO, g.tipo_gasto))}</dd></div><div><dt>Combinado</dt><dd>${esc(fReais(g.valor_combinado))}</dd></div>
       <div><dt>Pago</dt><dd>${esc(fReais(g.pago))}</dd></div><div><dt>A pagar</dt><dd>${esc(fReais(g.a_pagar))}</dd></div>
-      <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fDataCompleta(g.aprovado_em))}` : 'A aprovar'}</dd></div></dl>
-    <h3>Pagamentos</h3>${pagamentos.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fDataCompleta(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
+      <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fData(g.aprovado_em))}` : 'A aprovar'}</dd></div></dl>
+    <h3>Pagamentos</h3>${pagamentos.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
     <p class="retorno erro" role="alert"></p><div class="acoes"></div></div>`);
   const j = abrirJanela({ titulo: `Gasto: ${g.nome}`, conteudo: corpo, origem });
   const erro = corpo.querySelector('[role="alert"]');
@@ -154,9 +154,8 @@ function janelaGasto({ ctx, gasto: g, origem, depois }) {
 }
 
 function janelaPagamento({ ctx, gasto: g, origem, depois }) {
-  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const form = html(`<form class="secao" novalidate><p class="apoio">Falta pagar ${esc(fReais(g.a_pagar))}.</p>
-    <div class="campo"><label for="pg-data">Data do pagamento</label><input id="pg-data" type="date" value="${hoje}" max="${hoje}"></div>
+    <div class="campo"><label for="pg-data">Data do pagamento</label><input id="pg-data" type="date" value="${hoje()}" max="${hoje()}"></div>
     <div class="campo"><label for="pg-forma">Forma de pagamento</label><select id="pg-forma">${FORMAS_PAGAMENTO.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div></form>`);
   const valor = CampoDinheiro({ rotulo: 'Valor pago' });
   valor.preencher(g.a_pagar);

@@ -3,7 +3,9 @@
    Mostra rótulo, valor e medida. A medida some quando repete o rótulo ("Lideranças" com "lideranças").
    O clique chama a ação recebida (abrir a lista que soma o número).
    A cor vem da medida, num mapa único: a mesma medida tem sempre a mesma cor. */
-import { esc, fNum } from '../util.js';
+import { esc } from '../util.js';
+import { fNum } from '../formato.js';
+import { paraBusca } from '../regras.js';
 import { contarAoVer } from '../efeitos.js';
 
 export const CORES_MEDIDA = {
@@ -26,7 +28,7 @@ export const textoMedida = (medida, n) => (NOME_MEDIDA[medida] || [medida, medid
 // palavras que já dizem a medida no rótulo ("Pessoas na rede"). Em "Cidades com pessoas" há 2 medidas no rótulo: a unidade fica escrita
 const DIZ_A_MEDIDA = { pessoas: ['pessoa', 'pessoas'], 'municípios': [],
   liderancas: ['lideranca', 'liderancas'], pedidos: ['pedido', 'pedidos'], campanhas: ['candidatura', 'candidaturas'] };
-const palavras = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+const palavras = (s) => paraBusca(s).split(/[^a-z]+/).filter(Boolean);
 // a medida aparece só quando diz algo que o rótulo ainda não disse
 export const medidaVisivel = (rotulo, medida, n) => {
   const m = textoMedida(medida, n);
@@ -43,7 +45,7 @@ export function Numero({ rotulo, valor, medida, aoClicar, grande = false, extra 
   b.dataset.medida = medida;
   b.style.setProperty('--cor-medida', CORES_MEDIDA[medida] || 'var(--linha)');
   const med = formatar ? '' : medidaVisivel(rotulo, medida, valor);
-  const f = formatar || ((n) => fNum.format(n));
+  const f = formatar || fNum;
   b.setAttribute('aria-label', `${rotulo}: ${f(valor)}${med ? ' ' + med : ''}.${descricao ? ' ' + descricao : ''} Abrir a lista.`);
   b.innerHTML = `<span class="nome">${esc(rotulo)}</span><span class="valor">${f(valor)}</span>${med ? `<span class="medida">${esc(med)}</span>` : ''}`;
   if (extra) b.append(extra);
