@@ -78,6 +78,9 @@ def rede(p, pg, perfil, campanha, raiz=None):
             p.igual(f"{perfil}, Rede, Lista {q or 'sem filtro'}: linhas = banco", linhas, min(esperado, 50))
     d = p.ver(pg, perfil, "rede?visao=rede")
     p.igual(f"{perfil}, Rede, Quem trouxe quem: alto = banco", d["contagem"], pelo_banco(p, campanha, "rede_total", raiz))
+    nota = pg.locator(".arvore-nota [data-soma]")
+    if nota.count() and "até aqui" not in nota.inner_text():
+        p.igual(f"{perfil}, Rede, Quem trouxe quem: soma da árvore = alto", int(nota.get_attribute("data-soma")), d["contagem"])
     if pg.locator(".rede-topo .visao", has_text="Mapa").count():
         d = p.ver(pg, perfil, "rede?visao=mapa")
         r = p.chamadas(rotulo=pg.rotulo, funcao="mapa_dados", status=200)[-1]["resposta"]

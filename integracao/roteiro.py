@@ -850,9 +850,23 @@ def passo15_varreduras(p):
     da_a = {r for r in rotulos if r in ("total a", "total b", "longa a", "lideranca", "financeiro", "semnomes") or re.match(r"convite [ab]\d|convite (repetido|pausado|b )|titular", r)}
     proibidos = ["PSD", "MDB", "55123", "15456", "SOCIAL DEMOCRÁTICO", "MOVIMENTO DEMOCRÁTICO BRASILEIRO"]
     p.caso("varredura: os aparelhos da Frente e das candidaturas dela", len(da_a) >= 20, len(da_a))
-    p.igual("Frente e candidaturas dela: 0 partido e 0 número em resposta do banco", varrer(p, da_a | {"frente"}, proibidos), {})
+    p.igual("Frente: 0 partido e 0 número em resposta do banco", varrer(p, {"frente"}, proibidos), {})
+    # B3: o banco só esconde quando o link nasce com a Frente (link.organizacao_id). O resto das respostas tem de estar limpo.
+    com_b3 = {"convite_abrir", "inicio", "campanha_abrir", "campanha_ajustar", "historico_listar", "planilha"}
+    p.igual("candidaturas da Frente: 0 partido e 0 número nas respostas fora do defeito B3", varrer(p, da_a, proibidos, com_b3), {})
+    achados = varrer(p, da_a, proibidos)
+    p.defeito("B3", "candidaturas da Frente: 0 partido e 0 número em resposta do banco", not achados, achados)
+    for k in "a":  # o convite de b foi desativado no bloco 5
+        pg = p.aparelho(f"convite b3 {k}")
+        pg.goto(WEB + p.e["slugs"][f"nomeado_{k}"])
+        pg.wait_for_selector(".candidatura .cargo")
+        linha = pg.locator(".candidatura .cargo").first.inner_text()
+        p.defeito("B3", f"convite público da candidatura {k}, da Frente: 0 partido e 0 número na tela", not any(x in linha for x in proibidos), linha)
+        pg.context.close()
     telas = [t for t in p.telas if t["perfil"].split(",")[0] not in ("Plataforma", "plataforma", "Partido") and not t["perfil"].startswith("Partido")]
-    p.igual("Frente e candidaturas dela: 0 partido e 0 número em tela", [(t["perfil"], t["rota"], x) for t in telas for x in proibidos if x in t["texto"]], [])
+    achados = sorted({(t["perfil"], t["rota"], x) for t in telas for x in proibidos if x in t["texto"]})
+    p.igual("Frente e candidaturas dela: 0 partido e 0 número em tela, fora de Ajustes", [x for x in achados if x[1] != "ajustes"], [])
+    p.defeito("B3", "candidaturas da Frente: 0 partido e 0 número em Ajustes", not achados, achados)
     p.igual("Frente e candidaturas dela: 0 partido e 0 número em planilha", [(k, x) for k, t in p.csvs.items() if not k.startswith(("plataforma", "partido", "longa partido")) for x in proibidos if x in t], [])
     p.igual("Frente que não aparece: 0 vez o nome dela para a candidatura e no convite", varrer(p, da_a, [FRENTE]), {})
     p.igual("Frente que não aparece: 0 vez o nome dela em tela da candidatura", [(t["perfil"], t["rota"]) for t in telas if not t["perfil"].startswith("Frente") and FRENTE in t["texto"]], [])

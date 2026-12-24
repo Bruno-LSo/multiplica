@@ -7,7 +7,7 @@
      --tempo     na última rodada, enche a candidatura com 3.000 e com 30.000 pessoas fictícias e mede cada tela.
      --manter    só sobe a pilha e espera o arquivo "parar" na pasta de trabalho, para desenvolver.
    Saídas em PASTA/saida/<banco>-<rodada>/. Código 1 se alguma conferência falhar. */
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { PASTA, RAIZ, subir } from './pilha.mjs';
@@ -17,7 +17,8 @@ const valor = (nome, padrao) => (args.includes(nome) ? args[args.indexOf(nome) +
 const bancos = valor('--banco', '30,41').split(',').map(Number);
 const rodadas = Number(valor('--rodadas', 1));
 const PY = process.platform === 'win32' ? ['py', '-3.12'] : ['python3'];
-const executar = (programa, lista) => spawnSync(programa, lista, { cwd: RAIZ, stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' } }).status ?? 1;
+// sem spawnSync: a porta de entrada roda neste processo e precisa continuar atendendo
+const executar = (programa, lista) => new Promise((ok) => spawn(programa, lista, { cwd: RAIZ, stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' } }).on('error', () => ok(1)).on('exit', (c) => ok(c ?? 1)));
 
 let falhas = 0;
 for (let r = 1; r <= rodadas; r++) {
@@ -37,11 +38,11 @@ for (let r = 1; r <= rodadas; r++) {
         continue;
       }
       const comum = ['--banco', String(n), '--saida', saida];
-      falhas += executar(PY[0], [...PY.slice(1), 'integracao/roteiro.py', ...comum, ...(args.includes('--sem-longa') ? ['--sem-longa'] : [])]) ? 1 : 0;
-      falhas += executar(process.execPath, ['integracao/sonda.mjs', ...comum]) ? 1 : 0;
-      if (args.includes('--tempo') && r === rodadas) falhas += executar(PY[0], [...PY.slice(1), 'integracao/roteiro.py', ...comum, 'tempo']) ? 1 : 0;
+      falhas += await executar(PY[0], [...PY.slice(1), 'integracao/roteiro.py', ...comum, ...(args.includes('--sem-longa') ? ['--sem-longa'] : [])]) ? 1 : 0;
+      falhas += await executar(process.execPath, ['integracao/sonda.mjs', ...comum]) ? 1 : 0;
+      if (args.includes('--tempo') && r === rodadas) falhas += await executar(PY[0], [...PY.slice(1), 'integracao/roteiro.py', ...comum, 'tempo']) ? 1 : 0;
     } finally { pilha.derrubar(); console.log('Pilha derrubada.'); }
   }
 }
-if (!args.includes('--manter') && bancos.length === 2) falhas += executar(process.execPath, ['integracao/comparar.mjs', ...bancos.map((n) => join(PASTA, 'saida', `${n}-${rodadas}`))]) ? 1 : 0;
+if (!args.includes('--manter') && bancos.length === 2) falhas += await executar(process.execPath, ['integracao/comparar.mjs', ...bancos.map((n) => join(PASTA, 'saida', `${n}-${rodadas}`))]) ? 1 : 0;
 process.exit(falhas ? 1 : 0);

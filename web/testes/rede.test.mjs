@@ -88,3 +88,9 @@ test('planilha: nenhum arquivo monta CSV fora de csv.js', () => {
   olhar('../js/');
   assert.deepEqual(achados, ['../js/csv.js']);
 });
+
+test('árvore: a candidatura que o banco não conta na rede fica fora da soma, e a rede dela continua dentro', async () => {
+  const { somaDe } = await import('../js/telas/arvore.js');
+  const nos = [{ dentro: true, n: { rede: 10 } }, { dentro: true, foraDaConta: true, n: { rede: 4 } }, { dentro: false, n: { rede: 2 } }];
+  assert.equal(somaDe(nos), 17);
+});
