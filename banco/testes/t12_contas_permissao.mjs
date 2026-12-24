@@ -213,7 +213,7 @@ for (const [ac, nomeOrg] of [[partido, 'Partido Exemplo A'], [frente, 'Frente Ex
     const pl = daPlat.find((x) => x.campanha_id === cand.campanha_id)
     if (JSON.stringify(pl.numeros) !== JSON.stringify(cand.numeros)) difOrg++
     const d = (await q(`select count(*)::int total, count(*) filter (where situacao = 'confirmado')::int conf,
-      count(distinct municipio_cod)::int cid from multiplica.pessoa where campanha_id = $1 and removido_em is null`, [cand.campanha_id]))[0]
+      count(distinct municipio_cod)::int cid from multiplica.pessoa where campanha_id = $1 and removido_em is null and papel <> 'candidato'`, [cand.campanha_id]))[0]
     const v = (k) => Number((pl.numeros.find((x) => x.chave === k) || {}).valor)
     for (const [k, val] of [['rede_total', d.total], ['confirmados', d.conf], ['pendentes', d.total - d.conf], ['cidades', d.cid]]) {
       if (pl.numeros.some((x) => x.chave === k)) { comparados++; if (v(k) !== val) difDir++ }

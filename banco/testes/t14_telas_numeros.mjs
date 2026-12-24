@@ -38,10 +38,11 @@ for (const x of todas) x.dia = diaSP.format(new Date(x.entrada_em))
 const filhos = new Map()
 for (const x of todas) if (x.indicado_por) { if (!filhos.has(x.indicado_por)) filhos.set(x.indicado_por, []); filhos.get(x.indicado_por).push(x) }
 const abaixo = (id) => { const r = []; const pilha = [...(filhos.get(id) || [])]; while (pilha.length) { const x = pilha.pop(); r.push(x); pilha.push(...(filhos.get(x.id) || [])) } return r }
-const ativas = todas.filter((x) => x.ativa)
+// A candidatura não entra na conta e 14 dias são dias do calendário de São Paulo, com hoje (onda B1).
+const ativas = todas.filter((x) => x.ativa && x.papel !== 'candidato')
 const subLid = abaixo(lidNo).filter((x) => x.ativa)
-const agora = Date.now()
-const dias14 = (x) => agora - new Date(x.entrada_em).getTime() <= 14 * 86400000
+const corte14 = new Date(Date.parse(diaSP.format(new Date()) + 'T00:00:00Z') - 13 * 86400000).toISOString().slice(0, 10)
+const dias14 = (x) => x.dia >= corte14
 
 // ---------- 1. cada dia do crescimento ----------
 for (const [rotulo, a, base] of [['crescimento Acesso total', coord, ativas], ['crescimento Liderança', lid, subLid]]) {
@@ -102,14 +103,14 @@ for (const [rotulo, a, base] of [['links Acesso total', coord, ativas], ['links 
   const filtroNova = { fonte: fonteNova, chave: 'novos_14d' }
   const tNova = await lista(coord, filtroNova)
   const comElaMesma = (await q(`select count(*)::int n from multiplica.pessoa where fonte_inicial = $1 and removido_em is null
-    and entrada_em >= now() - interval '14 days'`, [fonteNova]))[0].n
+    and (entrada_em at time zone 'America/Sao_Paulo')::date > (now() at time zone 'America/Sao_Paulo')::date - 14`, [fonteNova]))[0].n
   p.ok('fontes iniciais', ini.fontes.length === 5 && !ini.fontes.some((f) => f.pessoa_id === fonteNova) && corte > 2,
     `o Início mostra ${ini.fontes.length} fontes, a menor com ${corte}; a fonte nova, com 2, fica fora`)
   p.ok('fontes iniciais', tNova === 2 && comElaMesma === 3,
     `fonte que entrou agora com 2 indicadas: lista ${tNova}; contando a própria fonte seriam ${comElaMesma} (a regra antiga da lista)`)
   // A regra do Início ("fonte_inicial <> id"), refeita por SQL direto em todas as fontes, dá o mesmo que o filtro.
   const direto = await q(`select fonte_inicial f, count(*)::int n from multiplica.pessoa where campanha_id = $1 and removido_em is null
-    and entrada_em >= now() - interval '14 days' and fonte_inicial <> id group by 1`, [camp.ana])
+    and (entrada_em at time zone 'America/Sao_Paulo')::date > (now() at time zone 'America/Sao_Paulo')::date - 14 and fonte_inicial <> id group by 1`, [camp.ana])
   let iguaisF = 0
   for (const d of direto) if (await lista(coord, { fonte: d.f, chave: 'novos_14d' }) === d.n) iguaisF++
   p.ok('fontes iniciais', iguaisF === direto.length && direto.length > 5, `${iguaisF} de ${direto.length} fontes: filtro igual à consulta direta`)
@@ -146,8 +147,8 @@ for (const [rotulo, a, base] of [['links Acesso total', coord, ativas], ['links 
   const candId = raiz.pessoa.id
   const jsCand = ativas.filter((x) => x.id !== candId && dias14(x)).length
   p.ok('sub-rede e novos_14d', raiz.pessoa.papel === 'candidato' && Number(raiz.numeros.novos_14d) === jsCand
-    && Number(raiz.numeros.rede) === ativas.length - 1 && Number(raiz.numeros.novos_14d) === await lista(coord, { sub_rede_de: candId, chave: 'novos_14d' }),
-    `raiz (candidato): rede ${raiz.numeros.rede}, novos_14d ${raiz.numeros.novos_14d}; JavaScript ${ativas.length - 1} e ${jsCand}`)
+    && Number(raiz.numeros.rede) === ativas.length && Number(raiz.numeros.novos_14d) === await lista(coord, { sub_rede_de: candId, chave: 'novos_14d' }),
+    `raiz (candidato): rede ${raiz.numeros.rede}, novos_14d ${raiz.numeros.novos_14d}; JavaScript ${ativas.length} e ${jsCand}`)
   const fora = await lista(coord, { sub_rede_de: (await q(`select id from multiplica.pessoa where campanha_id = $1 limit 1`, [camp.diego]))[0].id })
   p.ok('sub-rede e novos_14d', fora === 0, `sub_rede_de com pessoa de outra campanha dá lista vazia (${fora})`)
   const lidSub = await lista(lid, { sub_rede_de: lidNo })

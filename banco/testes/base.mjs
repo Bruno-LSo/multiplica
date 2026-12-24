@@ -40,8 +40,25 @@ insert into vault.decrypted_secrets values ('multiplica_cpf', 'chave-de-teste-lo
   on conflict do nothing;
 `
 
+// No PGlite 0.6.1, parte das instâncias nasce com o digest do pgcrypto quebrado ("Cipher cannot be initialized") e
+// não calcula nenhum hash até o fim. Confere na criação, avisa e troca a instância. A extensão sai em seguida:
+// quem a instala é a 1ª migração.
+async function instanciaSa() {
+  for (let i = 1; i <= 10; i++) {
+    const db = await PGlite.create({ extensions: { ltree, pgcrypto, pg_trgm, unaccent, auto_explain } })
+    await db.exec('create extension pgcrypto')
+    const erro = await db.query(`select digest('x', 'sha256')`).then(() => null, (e) => e.message)
+    await db.exec('drop extension pgcrypto')
+    if (!erro) return db
+    if (!/Cipher cannot be initialized/.test(erro)) throw new Error(`pgcrypto: ${erro}`)
+    console.log(`aviso: instância ${i} do PGlite descartada, digest quebrado`)
+    await db.close()
+  }
+  throw new Error('10 instâncias seguidas do PGlite com o digest quebrado')
+}
+
 export async function novoBanco({ comChave = true } = {}) {
-  const db = await PGlite.create({ extensions: { ltree, pgcrypto, pg_trgm, unaccent, auto_explain } })
+  const db = await instanciaSa()
   await db.exec(SUPABASE_MINIMO)
   if (!comChave) await db.exec(`delete from vault.decrypted_secrets`)
   return db
@@ -137,4 +154,19 @@ export async function acessoDe(db, email) {
 // Chama uma função com a sessão da conta, no papel anon (a tela usa a chave anon). sql devolve 1 coluna chamada r.
 export async function chamar(db, acesso, sql, args = []) {
   return como(db, 'anon', acesso.usuario, async (tx) => (await tx.query(sql, [acesso.id, ...args])).rows[0].r)
+}
+
+// Acesso novo com um perfil criado para a prova. perfil: colunas de multiplica.perfil. lugar: { campanha } ou { organizacao }.
+let seqAcesso = 0
+export async function novoAcesso(db, lugar, perfil = {}, { pessoa = null, regiao = null } = {}) {
+  const n = ++seqAcesso
+  const um = async (sql, args) => (await db.query(sql, args)).rows[0].id
+  const pf = await um(`insert into multiplica.perfil (campanha_id, organizacao_id, nome, tipo, destinos, ver_dados_pessoais, editar, financeiro, so_propria_rede, preso_a_regiao)
+    values ($1, $2, $3, 'personalizado', $4, $5, $6, $7, $8, $9) returning id`, [lugar.campanha || null, lugar.organizacao || null, `Perfil de prova ${n}`,
+    perfil.destinos || [], !!perfil.ver, !!perfil.editar, !!perfil.financeiro, !!perfil.so_rede, !!perfil.preso])
+  const conta = await um(`insert into multiplica.conta (email, nome, senha_hash, trocar_senha)
+    values ($1, 'Conta de prova', extensions.crypt('x', extensions.gen_salt('bf', 4)), false) returning id`, [`prova.${n}@example.com`])
+  const id = await um(`insert into multiplica.membro (usuario, campanha_id, organizacao_id, perfil_id, pessoa_id, regiao_id) values ($1, $2, $3, $4, $5, $6) returning id`,
+    [conta, lugar.campanha || null, lugar.organizacao || null, pf, pessoa, regiao])
+  return { id, usuario: conta, perfil: pf }
 }

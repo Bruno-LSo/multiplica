@@ -1,5 +1,5 @@
 // Prova 20 (onda A5): medição com os 3.000 de exemplo, antes (25 migrações, o estado de produção) e depois
-// (com 1800 a 1803) no mesmo processo. pessoas_listar (1ª página e busca por texto), rede_abrir e inicio.
+// (com 1800 a 1803 e as seguintes) no mesmo processo. pessoas_listar (1ª página e busca por texto), rede_abrir e inicio.
 // Critério da tarefa: piora acima de 20% é defeito (com a mesma folga de 1 ms da prova 8, para o ruído de
 // chamadas de poucos milissegundos). Mostra também o plano da busca por texto (auto_explain com analyze).
 import { bancoCompleto, novoBanco, aplicar, arquivos, como, acessoDe, placar } from './base.mjs'
@@ -9,6 +9,8 @@ const dbAntes = await novoBanco()
 await aplicar(dbAntes, 'migracoes', arquivos('migracoes').filter((f) => f < '202612061800'))
 await aplicar(dbAntes, 'cargas')
 await aplicar(dbAntes, 'exemplo')
+// Estatísticas em dia nos 2 bancos, como o autovacuum deixa em produção: sem elas, o plano é um palpite.
+for (const x of [db, dbAntes]) await x.exec('analyze')
 const coord = await acessoDe(db, 'coordenacao.c1@example.com')
 const lid = await acessoDe(db, 'lideranca1.c1@example.com')
 const comNome = (await db.query(`select count(*)::int n from multiplica.pessoa where nome_exibicao is not null`)).rows[0].n
@@ -41,7 +43,7 @@ const pareado = async (a, sql) => {
   return [med(am), med(dm)]
 }
 const p = placar()
-console.log('\nAntes (25 migrações) e depois (com 1800 a 1803), mediana de 61 pares de chamadas alternadas, ms:')
+console.log('\nAntes (25 migrações) e depois (com 1800 a 1803 e as seguintes), mediana de 61 pares de chamadas alternadas, ms:')
 console.log('  ' + 'chamada'.padEnd(48) + 'antes'.padStart(9) + 'depois'.padStart(9) + 'variação'.padStart(10))
 for (const [nome, a, sql] of casos) {
   const [antes, depois] = await pareado(a, sql)
@@ -65,7 +67,7 @@ await db.exec(`load 'auto_explain';
 for (const texto of ['prado', 'paulinha']) {
   const msgs = []
   await como(db, 'authenticated', coord.usuario, (tx) => tx.query(`select multiplica.pessoas_listar($1, $2::jsonb, 1) r`, [coord.id, JSON.stringify({ texto })], { onNotice: (n) => msgs.push(n.message) }))
-  const f = msgs.filter((m) => m.startsWith('duration') && /from pessoa p\s/.test(m))
+  const f = msgs.filter((m) => m.startsWith('duration') && /from conta_pessoas\(/.test(m))
     .map((m) => ({ ms: parseFloat(m.match(/duration: ([\d.]+) ms/)[1]), texto: m })).sort((x, y) => y.ms - x.ms)[0]
   console.log(`\n===== plano de pessoas_listar com texto "${texto}" (conta única): ${fmt(f.ms)} ms`)
   console.log(f.texto.split('\n').filter((l) => /^\s*(->|Aggregate|Result|Seq Scan|Index|Bitmap|Filter|Recheck|SubPlan|InitPlan|Rows Removed|Hash|Nested|Sort|Limit|Index Cond)/.test(l)).slice(0, 30).join('\n'))

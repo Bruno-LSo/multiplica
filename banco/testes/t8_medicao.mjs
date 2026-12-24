@@ -56,6 +56,8 @@ const dbAntes = await novoBanco()
 await aplicar(dbAntes, 'migracoes', arquivos('migracoes').filter((f) => f < '202612061700'))
 await aplicar(dbAntes, 'cargas')
 await aplicar(dbAntes, 'exemplo')
+// Estatísticas em dia nos 2 bancos, como o autovacuum deixa em produção: sem elas, o plano é um palpite.
+for (const x of [db, dbAntes]) await x.exec('analyze')
 const comparaveis = [
   ['inicio, Acesso total c1', coord, 'select multiplica.inicio($1) r'],
   ['inicio, Liderança c1', lid, 'select multiplica.inicio($1) r'],
@@ -151,8 +153,8 @@ for (const t of lentas) {
   const planos = msgs.filter((m) => m.startsWith('duration'))
     .map((m) => ({ ms: parseFloat(m.match(/duration: ([\d.]+) ms/)[1]), texto: m }))
     .sort((x, y) => y.ms - x.ms)
-  // Folha: a consulta da conta única (corpo de pessoas_filtradas).
-  const folhas = planos.filter((x) => /from pessoa p\s/.test(x.texto))
+  // Folha: a consulta que embute a conta única (conta_pessoas).
+  const folhas = planos.filter((x) => /from conta_pessoas\(/.test(x.texto))
   const soma = folhas.reduce((s, x) => s + x.ms, 0)
   console.log(`\n===== ${t.nome}: ${fmt(t.mediana)} ms. Consultas internas: ${planos.length}; da conta única: ${folhas.length}, somando ${fmt(soma)} ms.`)
   for (const f of folhas.slice(0, 2)) {
@@ -165,7 +167,7 @@ for (const t of lentas) {
 {
   const msgs = []
   await como(db, 'authenticated', coord.usuario, (tx) => tx.query(`select multiplica.pessoas_listar($1, '${JSON.stringify({ sub_rede_de: lidNo })}'::jsonb, 1) r`, [coord.id], { onNotice: (n) => msgs.push(n.message) }))
-  const f = msgs.filter((m) => m.startsWith('duration') && /from pessoa p\s/.test(m))
+  const f = msgs.filter((m) => m.startsWith('duration') && /from conta_pessoas\(/.test(m))
     .map((m) => ({ ms: parseFloat(m.match(/duration: ([\d.]+) ms/)[1]), texto: m })).sort((x, y) => y.ms - x.ms)[0]
   console.log(`\n===== plano de pessoas_listar com sub_rede_de (conta única): ${fmt(f.ms)} ms`)
   console.log(f.texto.split('\n').filter((l) => /^\s*(->|Aggregate|Result|Seq Scan|Index|Bitmap|Filter|Recheck|SubPlan|InitPlan|Rows Removed|Hash|Nested|Sort|Limit|Index Cond)/.test(l)).slice(0, 30).join('\n'))
