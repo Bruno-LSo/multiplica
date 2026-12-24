@@ -8,7 +8,7 @@ import { esc, html } from '../util.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
-import { ListaPessoas, COLUNAS_PESSOAS } from './lista-pessoas.js';
+import { ListaPessoas, colunasDePessoas } from './lista-pessoas.js';
 import { colunasDeLiderancas, ligarLiderancas, ORDEM } from './liderancas.js';
 import { ligado as temGrupo } from './rede-estado.js';
 import { metricas } from './rede-dados.js';
@@ -27,7 +27,7 @@ export async function visaoLista(area, st, tela) {
   const numeros = await metricas();
   let lista, ligado;
   const nota = html(`<p class="apoio" data-ordem-lideres hidden>${ORDEM}</p>`);
-  const colunas = (filtro) => { ligado = temGrupo(filtro, 'chaves', 'liderancas'); return ligado ? colunasDeLiderancas(numeros) : COLUNAS_PESSOAS; };
+  const colunas = (filtro) => { ligado = temGrupo(filtro, 'chaves', 'liderancas'); return ligado ? colunasDeLiderancas(numeros) : colunasDePessoas(ctx); };
   lista = ListaPessoas({ ctx, inicial: st.filtro, rede: {
     colunas: colunas(st.filtro),
     aoCarregar: (r, filtro) => { nota.hidden = !ligado || !r.linhas.length; tela.chegou(r.total, filtro); },

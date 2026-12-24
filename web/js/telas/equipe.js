@@ -44,7 +44,8 @@ const TIPO_PERFIL = { acesso_total: 'Acesso total', lideranca: 'Liderança', org
 // o que cada perfil abre e pode fazer, em nomes claros
 const podeFazer = (p) => PERMISSOES.filter(([k]) => p[k]).map(([, n]) => n);
 const NOME_DESTINO = Object.fromEntries([...DESTINOS_CAMPANHA, ...DESTINOS_ORGANIZACAO]);
-const abreDe = (p) => (p.destinos || []).map((k) => NOME_DESTINO[k]).filter(Boolean).join(', ');
+// Frente não é destino do banco: só o Acesso total da candidatura abre
+const abreDe = (p) => [...(p.destinos || []).map((k) => NOME_DESTINO[k]), p.tipo === 'acesso_total' && p.destinos?.includes('ajustes') && 'Frente'].filter(Boolean).join(', ');
 export const COLUNAS_PERFIL = [{ campo: 'nome', nome: 'Perfil' }, { nome: 'Tipo', valor: (p) => TIPO_PERFIL[p.tipo] || p.tipo }, { nome: 'Telas que abre', valor: abreDe }, { nome: 'O que pode fazer', valor: (p) => podeFazer(p).join('. ') }];
 
 export async function telaEquipe(alvo, ctx, params) {

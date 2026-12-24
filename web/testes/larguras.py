@@ -295,7 +295,7 @@ def main():
                 pg.locator(".foco-nome").wait_for()
                 registrar("rede-mapa-municipio", longa=True)
                 tela_app("rede?visao=mapa&grupo=liderancas", ".mapa-svg path", "rede-mapa-liderancas")
-                tela_app("rede?visao=mapa&papel=lideranca&grupo=novos_7d", ".mapa-svg path", "rede-mapa-filtro")
+                tela_app("rede?visao=mapa&papel=apoiador&grupo=novos_7d", ".mapa-svg path", "rede-mapa-filtro")
                 pg.goto(apoio.BASE + "app/app.html#/rede?visao=regioes")
                 pg.locator("dialog[open] .regiao").first.wait_for()
                 registrar("rede-regioes")

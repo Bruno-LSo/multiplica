@@ -83,7 +83,8 @@ export const COLUNAS = {
   entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora(l.entrada_em)) },
   indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe' },
 };
-export const COLUNAS_PESSOAS = Object.values(COLUNAS);
+// sem a permissão de ver nomes, o banco não manda quem trouxe: a coluna sai
+export const colunasDePessoas = (ctx) => Object.values(COLUNAS).filter((c) => ctx.pode.verDados || c !== COLUNAS.indicada);
 
 /* rede: na tela Rede, os filtros e a contagem são do cabeçalho: { colunas, aoCarregar, aoFalhar, aoLimpar, aoMudar }.
    aoMudar(naTela): uma ação gravou; naTela diz se esta lista ainda está à vista e se recarrega. Na janela de um número, a lista tem a própria busca, Celular e Papel. */
@@ -106,7 +107,7 @@ export function ListaPessoas({ ctx, fixo = {}, inicial = {}, aoAbrir = null, red
     fonte, inicial, aoAbrir, busca: ctx.pode.verDados, rotuloBusca: 'Buscar por nome ou celular',
     filtros: rede ? [] : [{ campo: 'situacao', nome: 'Celular', todos: 'Todos', opcoes: SITUACOES }, { campo: 'papel', nome: 'Papel', todos: 'Todos', opcoes: PAPEIS }],
     rotuloFiltro: (campo, valor) => (campo === 'texto' ? `Nome ou celular: ${valor}` : rotulo(campo, valor)),
-    colunas: rede?.colunas || COLUNAS_PESSOAS, acoes: acoesDo(ctx, recarregar),
+    colunas: rede?.colunas || colunasDePessoas(ctx), acoes: acoesDo(ctx, recarregar),
     ...(rede ? { topo: false, aoCarregar: rede.aoCarregar, aoFalhar: rede.aoFalhar, aoLimpar: rede.aoLimpar } : {}),
   });
   lista.mudou = recarregar;

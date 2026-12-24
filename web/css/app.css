@@ -91,6 +91,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .gestao .resumo .linha-e { display: block; width: 45%; height: 20px; margin: 5px 0; border-radius: var(--raio-p); background: var(--cheio); }
 .gestao .valor { font: 700 24px/30px var(--sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .gestao .medida { color: var(--tinta-2); font-weight: 500; }
+.gestao .medida.outra { flex-basis: 100%; }
 .gestao .cartao > .apoio { grid-column: 1 / -1; }
 .nota-perfil { display: grid; gap: var(--espaco-2); }
 .nota-perfil h2 { font: var(--t-subtitulo); }
@@ -260,6 +261,8 @@ dialog .avisos { --fundo-livre: 0px; }
   .rede-topo h1 { grid-column: auto; }
   .rede-linha-1 .visao { padding: 0 var(--espaco-3); }
 }
+/* sem a busca (perfil que não vê nomes), as visões não esticam no lugar dela */
+@media (min-width: 700px) { .rede-busca[hidden] + .visoes { justify-self: start; } }
 /* celular: o topo do app rola com a página e o cabeçalho da Rede fica no lugar dele, para sobrar tela para o miolo */
 @media (max-width: 899px) {
   .app:has(.rede-topo) .topo-fixo { position: static; }

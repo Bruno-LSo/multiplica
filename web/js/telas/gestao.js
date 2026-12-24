@@ -12,8 +12,8 @@ import { planilhasDoPerfil } from './planilhas.js';
 
 const conta = (n, um, varios) => [fNum(n), n === 1 ? um : varios];
 const contar = (um, varios) => (x) => conta(x.valor, um, varios);
-const acessos = (x) => { const [n, m] = conta(x.valor, 'acesso ativo', 'acessos ativos'); return [n, x.pedidos ? `${m}. ${plural(x.pedidos, 'pedido de acesso', 'pedidos de acesso')}` : m]; };
-// chave do cartão -> o que mostrar: [número ou situação, medida]
+const acessos = (x) => { const [n, m] = conta(x.valor, 'acesso ativo', 'acessos ativos'); return [n, m, x.pedidos ? plural(x.pedidos, 'pedido de acesso', 'pedidos de acesso') : '']; };
+// chave do cartão -> o que mostrar: [número ou situação, medida, outra linha]
 const RESUMO = {
   equipe: acessos, acessos,
   perfis: contar('perfil', 'perfis'), metas: contar('meta', 'metas'), simular: contar('cenário', 'cenários'), aliados: contar('aliado', 'aliados'),
@@ -52,8 +52,8 @@ export async function telaGestao(alvo, ctx) {
     for (const el of resumos) {
       const cartao = el.closest('.cartao'), k = cartao.dataset.cartao;
       if (!r[k]) { cartao.remove(); continue; }
-      const [valor, medida] = RESUMO[k](r[k]);
-      el.innerHTML = `<span class="valor">${esc(valor)}</span> <span class="medida">${esc(medida)}</span>`;
+      const [valor, medida, outra] = RESUMO[k](r[k]);
+      el.innerHTML = `<span class="valor">${esc(valor)}</span> <span class="medida">${esc(medida)}</span>${outra ? ` <span class="medida outra">${esc(outra)}</span>` : ''}`;
       el.removeAttribute('aria-busy');
     }
   }).catch((e) => {

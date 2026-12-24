@@ -1166,6 +1166,8 @@ def teste_equipe(b):
     caso("Equipe: o x tira o filtro", contagem(pg)[0] == base)
     ir(pg, "perfis")
     caso("Perfis: 1 cartão por perfil", contagem(pg)[0] == pg.locator(".perfil-cartao").count() == 4)
+    com_frente = [c.split("\n")[0] for c in pg.locator(".perfil-cartao").all_inner_texts() if "Frente" in c]
+    caso("Perfis: só o Acesso total diz que abre Frente", com_frente == ["Acesso total"], str(com_frente))
     toque(pg, "criado")
     caso("Perfis: filtro dos criados pela equipe", contagem(pg)[0] == pg.locator(".perfil-cartao").count() == 2)
     toque(pg, "criado")
@@ -3953,6 +3955,7 @@ def teste_perfil_sem_nomes(b):
     ir(pg, "rede?visao=lista")
     pg.wait_for_function("document.querySelector('.conteudo tbody tr') && document.querySelector('.rede-busca').hidden")
     caso("Sem ver nomes: a Rede não tem busca por nome", not pg.locator(".rede-busca").is_visible())
+    caso("Sem ver nomes: a lista não tem a coluna de quem trouxe", "Quem trouxe" not in pg.locator(".conteudo thead").inner_text())
     ir(pg, "rede?visao=lista&busca=Paula")
     pg.wait_for_function("!location.hash.includes('busca') && document.querySelector('.conteudo tbody tr')")
     caso("Sem ver nomes: o endereço com um nome perde o filtro", contagem(pg)[0] == 160, str(contagem(pg)))
