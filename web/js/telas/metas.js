@@ -27,8 +27,9 @@ export async function telaMetas(alvo, ctx, params) {
   const metas = await dados.meta_listar(ctx.acesso);
   const muda = ctx.perfilTipo === 'acesso_total';
   const recarregar = recarregador(telaMetas, alvo, ctx);
+  let campanha = null; // lida 1 vez por tela aberta
   const abrir = async (b, meta = null) => {
-    try { janelaMeta({ ctx, campanha: await dados.campanha_abrir(ctx.acesso), meta, origem: b, depois: recarregar }); } catch (e) { avisar(`Não foi possível abrir a meta. ${e.message}`); }
+    try { campanha ||= await dados.campanha_abrir(ctx.acesso); janelaMeta({ ctx, campanha, meta, origem: b, depois: recarregar }); } catch (e) { avisar(`Não foi possível abrir a meta. ${e.message}`); }
   };
   const tipos = DE.filter(([k]) => metas.some((m) => m.alvo_tipo === k));
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Metas', ajuda: AJUDAS.metas, medida: ['meta', 'metas'], busca: 'Buscar pelo nome', classe: 'metas',

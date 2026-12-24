@@ -188,13 +188,16 @@ async function iniciar() {
   });
   if (!dados.temSessao()) { location.replace('entrar.html'); return; }
   conteudo.replaceChildren(Estado.carregando('inicio'));
+  // o arquivo da tela do endereço vem junto com a conta; se falhar, irPara pede de novo e mostra o erro
+  const pedida = lerRota().chave;
+  if (pedida !== 'convites') ARQUIVOS[pedida]?.abrir().catch(() => {});
   let conta, todos;
   try {
-    conta = await dados.conta_minha();
+    // as 2 juntas. Senha inicial ainda não trocada: ou a conta diz, ou o banco recusa os acessos e aoTerminarSessao leva à troca
+    [conta, todos] = await Promise.all([dados.conta_minha(), dados.meus_acessos()]);
     if (conta.trocar_senha) { location.replace('entrar.html?trocar=1'); return; }
-    todos = await dados.meus_acessos();
   } catch (e) {
-    if (e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
+    if (['sessao_invalida', 'sem_login', 'trocar_senha'].includes(e.codigo)) return;
     conteudo.replaceChildren(Estado.erro({ texto: e.message, tentar: iniciar }));
     return;
   }
@@ -214,13 +217,6 @@ async function iniciar() {
     // a tela troca os filtros do endereço sem recarregar
     mudarEndereco: (params) => history.replaceState(null, '', endereco({ chave: rotaAtual, params })),
     novoEndereco: (params) => { const novo = endereco({ chave: rotaAtual, params }); if (novo !== location.hash) history.pushState(null, '', novo); } };
-  // o resumo da organização já serve à tela Candidaturas
-  if (tipo === 'organizacao') {
-    try {
-      let resumo = await dados.organizacao_resumo(escolhido.acesso);
-      ctx.tomarResumo = () => { const r = resumo; resumo = null; return r; };
-    } catch { /* a tela Candidaturas pede de novo e mostra o erro */ }
-  }
 
   // a conta no canto: Minha conta, tema, Trocar de acesso e Sair, na mesma janela
   const trocarAcesso = (origem = null) => escolherAcesso({ acessos: diretos, atual: escolhido.via_organizacao ? null : escolhido.acesso, origem, aoEscolher: (a) => trocarPara(a.acesso) });

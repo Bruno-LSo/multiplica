@@ -3,9 +3,8 @@
    troca obrigatória da senha inicial com a regra à vista, "Esqueci a senha" e a mensagem de sessão terminada.
    Com mais de um acesso, a pessoa escolhe numa janela no centro; quem administra a plataforma vê a Plataforma.
    "Perfis para testar" só existe no modo exemplo. */
-import { CHAVE_ACESSO, CHAVE_ORIGEM } from './config.js';
 import dados from './dados.js';
-import { PERFIS_TESTE, SENHA_TESTE } from './config.js';
+import { CHAVE_ACESSO, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
@@ -133,9 +132,9 @@ async function abrir() {
   if (dados.temSessao() && (pedido.has('trocar') || pedido.has('escolher'))) {
     try {
       // ?trocar=1: o app achou a senha inicial; ?escolher=1: o app pediu a troca de candidatura
-      const c = await dados.conta_minha();
+      const [c, todos] = await Promise.all([dados.conta_minha(), pedido.has('trocar') ? null : dados.meus_acessos()]);
       if (pedido.has('trocar') && c.trocar_senha) return telaTrocarSenha({ email: c.email });
-      return telaEscolha(acessosDaConta(c, await dados.meus_acessos()));
+      return telaEscolha(acessosDaConta(c, todos || await dados.meus_acessos()));
     } catch { /* sessão terminou: volta ao login */ }
   }
   telaLogin();
