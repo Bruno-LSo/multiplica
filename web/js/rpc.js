@@ -1,19 +1,37 @@
 /* web/js/rpc.js
    Chamada às funções (RPC) do schema multiplica por fetch, sem supabase-js: a Multiplica não usa o login do Supabase.
-   Cabeçalhos: apikey (chave pública), Content-Profile (schema) e, com login, x-multiplica-sessao (PROJETO.md, 8.2).
-   Limite de 10 segundos por tentativa. Só a função de leitura (gravacao.js) tem até 2 novas tentativas, com espera
-   crescente, quando a falha é de conexão, de tempo ou do servidor (5xx). A que grava é chamada 1 vez: repetir gravaria 2.
+   Cabeçalhos: apikey (chave pública), Content-Profile (schema), x-multiplica-sessao com login (PROJETO.md, 8.2) e, em toda
+   gravação, x-multiplica-chave: 1 UUID por ação da pessoa. O banco recusa a 2ª gravação com a mesma chave, em 24 horas.
+   Limite de 10 segundos por tentativa (60 na planilha). Só a função de leitura (gravacao.js) tem até 2 novas tentativas, com espera
+   crescente, quando a falha é de conexão, de tempo ou do servidor (5xx). A que grava é chamada 1 vez: quem repete é a pessoa.
    Erro de regra do banco volta na hora, traduzido pelo mapa de erros.js.
    Sem dependência de tela: os testes do Node importam este arquivo. */
 import { ErroDados } from './erros.js';
 
 export const LIMITE_MS = 10000;
+export const LIMITE_PLANILHA_MS = 60000;
 export const ESPERAS_MS = [400, 1200];
 
-export function montarChamada({ url, chave, schema, nome, args = {}, sessao = null }) {
+export function montarChamada({ url, chave, schema, nome, args = {}, sessao = null, chaveGravacao = null }) {
   const headers = { apikey: chave, 'Content-Type': 'application/json', 'Content-Profile': schema, Accept: 'application/json' };
   if (sessao) headers['x-multiplica-sessao'] = sessao;
+  if (chaveGravacao) headers['x-multiplica-chave'] = chaveGravacao;
   return { url: `${url.replace(/\/$/, '')}/rest/v1/rpc/${nome}`, opcoes: { method: 'POST', headers, body: JSON.stringify(args) } };
+}
+
+/* A chave de cada gravação. Envio sem resposta guarda a chave: o mesmo clique repetido manda a mesma. Com resposta,
+   certa ou de recusa, a chave sai: a próxima ação é nova. Vive só na memória da página. */
+export function criarChaves(nova = () => crypto.randomUUID()) {
+  const abertas = new Map();
+  const envio = (nome, args) => JSON.stringify([nome, args]);
+  return {
+    de(nome, args) {
+      const k = envio(nome, args);
+      if (!abertas.has(k)) abertas.set(k, nova());
+      return abertas.get(k);
+    },
+    soltar: (nome, args) => abertas.delete(envio(nome, args)),
+  };
 }
 
 // Lê a resposta. Funções públicas: { ok: false, erro, mensagem }. Funções com login: HTTP 400 com message = código.

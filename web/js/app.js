@@ -11,11 +11,12 @@ import { icone } from './componentes/icones.js';
 import { Navegacao } from './componentes/navegacao.js';
 import { Estado } from './componentes/estado.js';
 import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
+import { permissoesDe } from './permissoes.js';
 import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { voltarFechaJanela } from './componentes/instalar.js';
-import { CHAVE_ACESSO, CHAVE_ORIGEM } from './config.js';
+import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM } from './config.js';
 
 // cada tela carrega o próprio arquivo na primeira vez; formato: o esqueleto enquanto chega
 const modulo = (arquivo, nome) => async () => (await import(`./telas/${arquivo}.js`))[nome];
@@ -42,6 +43,7 @@ const ARQUIVOS = {
   plataforma_acessos: { formato: 'lista', abrir: modulo('plataforma', 'telaAcessosPlataforma') },
   plataforma_historico: { formato: 'lista', abrir: modulo('plataforma', 'telaHistoricoPlataforma') },
 };
+// a casca do app: o que fica na barra e onde. O que a pessoa pode fazer sai de permissoes.js
 const tipoDe = (a) => (a.tipo === 'plataforma' ? 'plataforma' : a.tipo === 'organizacao' ? 'organizacao' : a.perfil_tipo === 'lideranca' ? 'lideranca' : 'total');
 const lerRota = () => {
   const [caminho, busca = ''] = location.hash.replace(/^#\/?/, '').split('?');
@@ -73,7 +75,7 @@ const novaTela = (...filhos) => { const t = html('<div class="tela"></div>'); t.
 // chave: a tela pedida. motivo: a frase do banco. O texto diz por que a tela não abre e o que fazer.
 const semPermissao = (nome, chave = '', motivo = '') => {
   const { inicial, negadas } = estado.casca;
-  const texto = negadas.includes(chave) ? `O seu perfil tem ${nome}, mas o banco só abre este assunto para o perfil Acesso total. Peça a quem coordena a campanha para trocar o seu perfil por Acesso total.`
+  const texto = negadas.includes(chave) ? `O seu perfil tem ${nome}, mas só o perfil Acesso total abre este assunto. Peça a quem coordena a campanha para trocar o seu perfil por Acesso total.`
     : motivo ? `${motivo} Se precisar deste assunto, fale com quem coordena a campanha.` : undefined;
   return [html(`<h1>${esc(nome)}</h1>`), Estado.semPermissao({ texto, acao: inicial ? { rotulo: `Voltar para ${TELAS[inicial].nome}`, aoClicar: () => { location.hash = `#/${inicial}`; } } : null })];
 };
@@ -174,7 +176,7 @@ function itensDaBusca(casca, ctx, daConta) {
     const item = { grupo: 'Telas', nome: t.nome, detalhe: casca.gestao.includes(k) ? 'Gestão' : '', icone: t.icone || k, palavras: t.palavras, executar: (fechar) => { fechar(); irPelaBusca({ tela: k }); } };
     return k === 'rede' ? [item, ...[...casca.visoes, ...casca.atalhos].map((v) => ({ grupo: 'Telas', nome: v.nome, detalhe: 'Rede', icone: v.chave === 'mapa' || v.chave === 'regioes' ? 'mapa' : 'rede', palavras: 'pessoas', executar: (fechar) => { fechar(); irPelaBusca({ tela: 'rede', visao: v.chave, params: v.params }); } }))] : [item];
   });
-  const acoes = acoesDe(casca, ctx.tipo, ctx.perfilTipo).map((a) => ({ grupo: 'Ações', nome: a.nome, detalhe: '', icone: TELAS[a.tela].icone || a.tela, palavras: a.palavras, executar: (fechar) => { fechar(); irPelaBusca(a); } }));
+  const acoes = acoesDe(casca, ctx.tipo, ctx.pode).map((a) => ({ grupo: 'Ações', nome: a.nome, detalhe: '', icone: TELAS[a.tela].icone || a.tela, palavras: a.palavras, executar: (fechar) => { fechar(); irPelaBusca(a); } }));
   return [...telas, ...acoes, ...daConta];
 }
 
@@ -191,6 +193,7 @@ async function iniciar() {
   // o arquivo da tela do endereço vem junto com a conta; se falhar, irPara pede de novo e mostra o erro
   const pedida = lerRota().chave;
   if (pedida !== 'convites') ARQUIVOS[pedida]?.abrir().catch(() => {});
+  if (pedida === 'rede') import('./telas/rede-dados.js').then((m) => m.metricas()).catch(() => {});
   let conta, todos;
   try {
     // as 2 juntas. Senha inicial ainda não trocada: ou a conta diz, ou o banco recusa os acessos e aoTerminarSessao leva à troca
@@ -209,9 +212,10 @@ async function iniciar() {
   if (!escolhido) { location.replace('entrar.html?escolher=1'); return; }
 
   const tipo = tipoDe(escolhido);
-  const casca = cascaDe(tipo, escolhido.destinos, escolhido.perfil_tipo);
-  const ctx = { acesso: escolhido.acesso, tipo, casca, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
-    perfil: escolhido.perfil, perfilTipo: escolhido.perfil_tipo || null, destinos: escolhido.destinos, nome: escolhido.nome,
+  const pode = permissoesDe(escolhido);
+  const casca = cascaDe(tipo, escolhido.destinos, pode);
+  const ctx = { acesso: escolhido.acesso, tipo, casca, pode, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
+    perfil: escolhido.perfil, destinos: escolhido.destinos, nome: escolhido.nome,
     // nome da organização só para quem é membro dela (meus_acessos); com "nada", a candidatura não recebe
     organizacao: escolhido.organizacao || null,
     // a tela troca os filtros do endereço sem recarregar
@@ -230,9 +234,8 @@ async function iniciar() {
     abrirBusca({
       origem, itens: itensDaBusca(casca, ctx, acoesDaConta(daConta)),
       buscarPessoas: vePessoas ? async (q) => {
-        const { semNomes, buscarPessoas } = await import('./telas/rede-dados.js');
-        const r = ctx.semNomes ? { linhas: [] } : await buscarPessoas(ctx, { texto: q });
-        if (await semNomes(ctx, r.linhas, true)) return { total: 0, linhas: [], aviso: 'O seu perfil não vê nomes, então não busca pessoas.' };
+        if (!pode.verDados) return { total: 0, linhas: [], aviso: 'O seu perfil não vê nomes, então não busca pessoas.' };
+        const r = await dados.pessoas_listar(ctx.acesso, { texto: q }, 1);
         return { total: r.total, linhas: r.linhas.slice(0, 8).map((p) => ({ id: p.id, nome: p.nome || 'Pessoa', detalhe: `${p.municipio} - ${p.uf}` })) };
       } : null,
       aoAbrirPessoa: async (p) => (await import('./telas/ficha.js')).abrirFicha({ ctx, id: p.id, voltar: 'Voltar à busca' }),
@@ -243,7 +246,7 @@ async function iniciar() {
   };
 
   const nav = Navegacao({ destinos: casca.barra.map((k) => ({ chave: k, ...TELAS[k] })),
-    contexto: { onde: escolhido.nome, nome: conta.nome, perfil: escolhido.perfil, busca: vePessoas ? 'Buscar pessoa, cidade ou tela' : 'Buscar tela ou ação' }, aoBuscar: buscar, aoConta: abrirConta });
+    contexto: { onde: escolhido.nome, nome: conta.nome, perfil: escolhido.perfil, busca: vePessoas && pode.verDados ? 'Buscar pessoa, cidade ou tela' : 'Buscar tela ou ação' }, aoBuscar: buscar, aoConta: abrirConta });
   $('#topo').replaceChildren(nav.topo, ...(escolhido.via_organizacao ? [faixaOrganizacao(escolhido, diretos)] : []));
   document.body.append(nav.barra);
   document.documentElement.dataset.perfil = tipo;
@@ -252,6 +255,9 @@ async function iniciar() {
   });
 
   estado = { casca, ctx, nav };
+  const ligar = sessionStorage.getItem(CHAVE_LIGAR);
+  sessionStorage.removeItem(CHAVE_LIGAR);
+  if (ligar && abre(casca, 'frente')) history.replaceState(null, '', endereco({ chave: 'frente', params: new URLSearchParams({ convite: ligar }) }));
   window.addEventListener('hashchange', async () => {
     const rota = lerRota();
     // a mesma tela com outros filtros (Voltar, busca, link): ela se atualiza no lugar

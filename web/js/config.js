@@ -17,6 +17,8 @@ export const enderecoDoConvite = (slug) => `${(ENDERECO_PUBLICO || location.orig
 
 // O que a aba lembra (sessionStorage) e sai ao sair da conta: o acesso aberto e a organização de onde a pessoa veio.
 export const CHAVE_ACESSO = 'multiplica.acesso';
+// convite de candidatura aberto antes de entrar: a Frente abre com ele preenchido
+export const CHAVE_LIGAR = 'multiplica.ligar';
 export const CHAVE_ORIGEM = 'multiplica.origem';
 
 const CHAVE_MODO = 'multiplica.modo';

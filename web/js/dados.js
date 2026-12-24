@@ -5,9 +5,9 @@
    com o mesmo contrato, sobre dados fictícios. Ele só carrega no modo exemplo.
    Sessão: o token de entrar() fica em sessionStorage, ou em localStorage com "Manter neste aparelho". */
 import { MODO, SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, SCHEMA } from './config.js';
-import { montarChamada, chamar } from './rpc.js';
+import { montarChamada, chamar, criarChaves, LIMITE_MS, LIMITE_PLANILHA_MS } from './rpc.js';
 import { ErroDados, SESSAO_TERMINOU, semResposta } from './erros.js';
-import { LEITURAS, ficouSemResposta, criarConferencia } from './gravacao.js';
+import { LEITURAS, DEMORAM, grava, ficouSemResposta } from './gravacao.js';
 
 export { ErroDados };
 
@@ -32,8 +32,9 @@ export const PARAMS = {
   pessoa_abrir: ['p_acesso', 'p_pessoa'],
   pessoa_acao: ['p_acesso', 'p_ids', 'p_acao', 'p_valor'],
   pessoa_trocar_indicador: ['p_acesso', 'p_pessoa', 'p_novo'],
-  rede_abrir: ['p_acesso', 'p_pessoa'],
-  mapa_dados: ['p_acesso', 'p_indicador', 'p_campanha'],
+  rede_abrir: ['p_acesso', 'p_pessoa', 'p_filtro', 'p_raizes'],
+  liderancas_listar: ['p_acesso', 'p_filtro', 'p_pagina'],
+  mapa_dados: ['p_acesso', 'p_indicador', 'p_campanha', 'p_filtro'],
   regiao_listar: ['p_acesso'],
   regiao_criar: ['p_acesso', 'p_nome', 'p_nivel', 'p_pai', 'p_cor'],
   regiao_mudar: ['p_acesso', 'p_regiao', 'p_dados'],
@@ -42,6 +43,8 @@ export const PARAMS = {
   link_listar: ['p_acesso'],
   link_criar: ['p_acesso', 'p_slug', 'p_tipo', 'p_rotulo', 'p_dono', 'p_perfil', 'p_validade'],
   link_desativar: ['p_acesso', 'p_slug'],
+  link_mudar: ['p_acesso', 'p_slug', 'p_dados'],
+  link_dias: ['p_acesso', 'p_slug', 'p_de', 'p_ate'],
   slug_livre: ['p_slug'],
   perfil_listar: ['p_acesso'],
   titular_listar: ['p_acesso'],
@@ -51,13 +54,19 @@ export const PARAMS = {
   equipe_incluir: ['p_acesso', 'p_nome', 'p_email', 'p_perfil', 'p_regiao', 'p_pessoa'],
   equipe_senha_nova: ['p_acesso', 'p_membro'],
   equipe_mudar: ['p_acesso', 'p_membro', 'p_dados'],
+  equipe_pedido_listar: ['p_acesso'],
+  equipe_pedido_aprovar: ['p_acesso', 'p_pedido', 'p_dados'],
+  equipe_pedido_recusar: ['p_acesso', 'p_pedido'],
   perfil_criar: ['p_acesso', 'p_dados'],
   perfil_mudar: ['p_acesso', 'p_perfil', 'p_dados'],
   gasto_listar: ['p_acesso'],
   gasto_incluir: ['p_acesso', 'p_dados'],
   gasto_aprovar: ['p_acesso', 'p_gasto'],
   pagamento_incluir: ['p_acesso', 'p_gasto', 'p_dados'],
+  gestao_resumo: ['p_acesso'],
+  planilhas_contar: ['p_acesso'],
   planilha: ['p_acesso', 'p_qual', 'p_filtro'],
+  planilha_pagina: ['p_acesso', 'p_qual', 'p_filtro', 'p_depois'],
   historico_listar: ['p_acesso', 'p_filtro', 'p_pagina'],
   // organização
   organizacao_campanha_incluir: ['p_acesso', 'p_slug_organizacao'],
@@ -75,6 +84,7 @@ export const PARAMS = {
   plataforma_admin_incluir: ['p_nome', 'p_email'],
   plataforma_admin_tirar: ['p_conta'],
   plataforma_historico: ['p_filtro', 'p_pagina'],
+  plataforma_planilha: ['p_qual', 'p_alvo'],
   // versão 4 do banco (migrações 1700 a 1705)
   link_reativar: ['p_acesso', 'p_slug'],
   meta_listar: ['p_acesso'],
@@ -112,14 +122,14 @@ export const aoTerminarSessao = (fn) => { aoTerminar = fn; };
 
 /* ---------- transporte ---------- */
 let servidorExemplo = null;
-async function transportar(nome, args, token) {
+async function transportar(nome, args, token, chaveGravacao = null) {
   if (MODO === 'exemplo') {
     servidorExemplo ||= import('./exemplo/servidor.js');
-    return (await servidorExemplo).chamar(nome, args, token);
+    return (await servidorExemplo).chamar(nome, args, token, chaveGravacao);
   }
-  return chamar(montarChamada({ url: SUPABASE_URL, chave: SUPABASE_CHAVE_PUBLICA, schema: SCHEMA, nome, args, sessao: token }), { leitura: LEITURAS.has(nome) });
+  return chamar(montarChamada({ url: SUPABASE_URL, chave: SUPABASE_CHAVE_PUBLICA, schema: SCHEMA, nome, args, sessao: token, chaveGravacao }), { leitura: LEITURAS.has(nome), limiteMs: DEMORAM.has(nome) ? LIMITE_PLANILHA_MS : LIMITE_MS });
 }
-const conferencia = criarConferencia();
+const chaves = criarChaves();
 
 async function rpc(nome, valores) {
   const publica = PUBLICAS.has(nome);
@@ -129,15 +139,15 @@ async function rpc(nome, valores) {
     throw new ErroDados('sessao_invalida');
   }
   const args = argumentos(nome, valores);
-  const desde = Date.now();
   try {
-    // envio que ficou sem resposta: confere se o banco já gravou antes de mandar de novo
-    const r = await conferencia.jaGravou(nome, args, (n, a) => transportar(n, a, token)) || await transportar(nome, args, token);
-    conferencia.leu(nome, args, r);
-    conferencia.terminou(nome, args);
+    const r = await transportar(nome, args, token, grava(nome, args) ? chaves.de(nome, args) : null);
+    chaves.soltar(nome, args);
     return r;
   } catch (e) {
-    if (ficouSemResposta(nome, args, e)) { conferencia.falhou(nome, args, desde); throw semResposta(e); }
+    if (ficouSemResposta(nome, args, e)) throw semResposta(e); // a chave fica: a repetição manda a mesma
+    chaves.soltar(nome, args);
+    // a 1ª já entrou e só a resposta se perdeu: para a tela, é gravação feita. repetida diz que a resposta veio sem os dados.
+    if (e.codigo === 'gravacao_repetida') return { ...e, repetida: true };
     if (!publica && SESSAO_TERMINOU.has(e.codigo)) { sessao.limpar(); aoTerminar?.(e.codigo); }
     else if (!publica && e.codigo === 'trocar_senha') aoTerminar?.(e.codigo);
     throw e;

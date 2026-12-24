@@ -2,10 +2,13 @@
    Entrada com o login próprio (PROJETO.md, 8.4, item 1): e-mail e senha, "Manter neste aparelho",
    troca obrigatória da senha inicial com a regra à vista, "Esqueci a senha" e a mensagem de sessão terminada.
    Com mais de um acesso, a pessoa escolhe numa janela no centro; quem administra a plataforma vê a Plataforma.
+   Depois de vários erros, o banco pede espera (espere_segundos): a tela conta e libera o botão no fim.
+   ?ligar=<slug>: veio do convite de candidatura; o endereço vai junto até a tela Frente.
    "Perfis para testar" só existe no modo exemplo. */
 import dados from './dados.js';
-import { CHAVE_ACESSO, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
+import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
+import { plural } from './formato.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
 import { campoTexto } from './campos/campo.js';
@@ -25,6 +28,27 @@ function topo() {
   return t;
 }
 
+// a contagem à vista; o leitor de tela ouve só o começo e o fim (o texto da contagem fica fora da fala)
+function esperar(ok, nota, segundos) {
+  const fim = Date.now() + segundos * 1000;
+  const texto = (n) => (n >= 60 ? `${plural(Math.floor(n / 60), 'minuto', 'minutos')}${n % 60 ? ` e ${plural(n % 60, 'segundo', 'segundos')}` : ''}` : plural(n, 'segundo', 'segundos'));
+  ok.disabled = true;
+  nota.hidden = false;
+  nota.innerHTML = `<span class="so-leitor">Espere ${texto(segundos)} para tentar de novo.</span><span aria-hidden="true"></span>`;
+  const conta = nota.lastElementChild;
+  const andar = () => {
+    const falta = Math.ceil((fim - Date.now()) / 1000);
+    if (!ok.isConnected) return clearInterval(relogio);
+    if (falta > 0) { conta.textContent = `Espere ${texto(falta)} para tentar de novo.`; return undefined; }
+    clearInterval(relogio);
+    ok.disabled = false;
+    nota.textContent = 'Você já pode tentar de novo.';
+    return undefined;
+  };
+  const relogio = setInterval(andar, 1000);
+  andar();
+}
+
 function telaLogin() {
   const form = html(`<form class="cartao form-entrar" novalidate>
       <h1>Entrar</h1><p class="apoio">Use o <span class="nw">e-mail</span> e a senha do seu login na Multiplica.</p></form>`);
@@ -36,7 +60,8 @@ function telaLogin() {
   const ok = html('<button type="submit" class="bt cheio" id="entrar-ok">Entrar</button>');
   const esqueci = html('<button type="button" class="bt link" aria-expanded="false" aria-controls="esqueci-t">Esqueci a senha</button>');
   const esqueciTexto = html('<p class="nota" id="esqueci-t" hidden>Peça uma senha nova a quem administra a sua equipe.</p>');
-  form.append(email.el, senha.el, manter, erro, ok, esqueci, esqueciTexto, botaoInstalar());
+  const espera = html('<p class="nota" role="status" data-espera hidden></p>');
+  form.append(email.el, senha.el, manter, erro, espera, ok, esqueci, esqueciTexto, botaoInstalar());
 
   esqueci.addEventListener('click', () => {
     const abrir = esqueciTexto.hidden;
@@ -50,6 +75,7 @@ function telaLogin() {
     const r = email.ler(); if (r.erro) return email.focar();
     if (!senha.input.value) { erro.textContent = 'Digite a senha.'; return senha.input.focus(); }
     ocupado(ok, 'Entrando');
+    let segundos = 0;
     try {
       const s = await dados.entrar(r.valor, senha.input.value, manter.querySelector('input').checked);
       if (s.trocar_senha) return telaTrocarSenha({ atual: senha.input.value, email: r.valor });
@@ -57,7 +83,8 @@ function telaLogin() {
     } catch (ex) {
       erro.textContent = ex.message || mensagemDe('login_invalido');
       senha.input.focus();
-    } finally { if (ok.isConnected) livre(ok); }
+      if (ex.espere_segundos > 0) segundos = ex.espere_segundos;
+    } finally { if (ok.isConnected) { livre(ok); if (segundos) esperar(ok, espera, segundos); } }
   });
 
   const grade = html('<div class="entrar-grade"></div>');
@@ -129,6 +156,12 @@ function telaEscolha(acessos) {
 }
 
 async function abrir() {
+  const ligar = pedido.get('ligar');
+  if (ligar) {
+    sessionStorage.setItem(CHAVE_LIGAR, ligar);
+    // quem já entrou segue direto
+    if (dados.temSessao()) { try { return await depoisDeEntrar(); } catch { /* sessão terminou: volta ao login */ } }
+  }
   if (dados.temSessao() && (pedido.has('trocar') || pedido.has('escolher'))) {
     try {
       // ?trocar=1: o app achou a senha inicial; ?escolher=1: o app pediu a troca de candidatura

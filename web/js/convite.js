@@ -3,6 +3,8 @@
    1 tela só: quem chamou e a candidatura (o banco decide o que aparece de Partido ou Frente), nome, celular e cidade,
    as autorizações, quem vê o cadastro e 1 botão. Os opcionais que a campanha ligou e o CEP ficam em "Mais sobre você".
    Depois do envio: o link próprio, com WhatsApp, "Copiar link" e QR.
+   Link de equipe (espera_aprovacao): o e-mail fica à vista, porque é com ele que a pessoa vai entrar, e a tela diz que a equipe confirma o acesso.
+   Convite de candidatura: leva a entrar na Multiplica, e a Frente abre com o endereço já preenchido.
    Meus dados: no link pessoal, a pessoa confirma o celular e pede para parar as mensagens ou apagar o cadastro. */
 import dados from './dados.js';
 import { enderecoDoConvite } from './config.js';
@@ -84,7 +86,10 @@ function convite(conv, listas) {
   const celular = CampoCelular({ listas });
   const opc = new Set(conv.campos || []);
   const cidade = CampoCidade({ listas, dados, comEndereco: opc.has('endereco') });
-  form.append(nome.el, celular.el, cidade.el);
+  const deEquipe = !!conv.espera_aprovacao;
+  const email = opc.has('email') ? CampoEmail({ opcional: !deEquipe }) : null;
+  form.append(nome.el, celular.el, ...(deEquipe ? [email.el] : []), cidade.el);
+  if (deEquipe) form.querySelector('h2').after(html('<p class="apoio">Este convite é para a equipe da campanha. Depois do cadastro, a equipe confirma o seu acesso. Você entra com o e-mail que informar aqui.</p>'));
 
   // recolhidos: o nome que aparece e o CEP, sempre, e os opcionais que a campanha ligou
   const opcionais = [];
@@ -93,7 +98,7 @@ function convite(conv, listas) {
   const juntar = (chave, campo) => { opcionais.push([chave, campo]); dentro.append(campo.el); };
   juntar('nome_exibicao', CampoNomeExibicao());
   dentro.append(cidade.elCep);
-  if (opc.has('email')) juntar('email', CampoEmail());
+  if (email && !deEquipe) juntar('email', email);
   if (opc.has('cpf')) juntar('cpf', CampoCpf());
   if (opc.has('nascimento')) juntar('nascimento', CampoData());
   if (opc.has('segmento')) juntar('segmento', CampoLista({ rotulo: 'Área de atuação', opcoes: listas.segmentos }));
@@ -135,6 +140,11 @@ function convite(conv, listas) {
       return falha(cid.recolhido || 'Confira a cidade.', cidade.focar);
     }
     const extra = {};
+    if (deEquipe) {
+      const m = email.ler();
+      if (m.erro) return falha('Confira o e-mail.', email.focar);
+      extra.email = m.valor;
+    }
     for (const [chave, campo] of opcionais) {
       const r = campo.ler();
       if (r.erro) { completar.open = true; return falha('Confira os dados de "Mais sobre você".', r.focar || campo.focar); }
@@ -152,6 +162,8 @@ function convite(conv, listas) {
         canal: busca.get('canal') === 'qr' ? 'qr' : 'link',
         consentimentos: Object.fromEntries(termos.map((t) => [t.tipo, marcado(t.tipo)])),
       });
+      // o envio de antes já tinha entrado e só a resposta se perdeu: o link vem quando o banco reconhece a pessoa
+      if (r.repetida) return trocar(() => (r.link ? pronto(conv, { slug: r.link, espera_aprovacao: r.espera_aprovacao }, n.valor.split(' ')[0]) : recebido(r)));
       // o banco devolve o nome que aparece: com apelido, ele inteiro; sem apelido, o primeiro nome
       const mostrado = r.nome || extra.nome_exibicao || n.valor;
       trocar(() => pronto(conv, r, extra.nome_exibicao ? mostrado : mostrado.split(' ')[0]));
@@ -159,8 +171,8 @@ function convite(conv, listas) {
       enviar.disabled = false;
       enviar.textContent = 'Entrar na rede';
       // celular repetido: o link só aparece quando o banco manda (mesmo primeiro nome)
-      if (ex.codigo === 'celular_ja_na_rede' && ex.link) return trocar(() => pronto(conv, { slug: ex.link, repetido: true }, n.valor.split(' ')[0]));
-      falha(ex.codigo === 'celular_ja_na_rede' ? ex.message : `Não foi possível enviar. ${ex.message}`);
+      if (ex.codigo === 'celular_ja_na_rede' && ex.link) return trocar(() => pronto(conv, { slug: ex.link, repetido: true, espera_aprovacao: ex.espera_aprovacao }, n.valor.split(' ')[0]));
+      falha(['celular_ja_na_rede', 'tente_de_novo'].includes(ex.codigo) ? ex.message : `Não foi possível enviar. ${ex.message}`);
     }
   });
 
@@ -170,6 +182,9 @@ function convite(conv, listas) {
 }
 
 /* ---------- depois do envio ---------- */
+const ESPERA = 'A equipe confirma o seu acesso e manda a senha inicial. Até lá, não tente entrar no app.';
+// o cadastro entrou, mas sem o link na resposta
+const recebido = (r) => [topo(), html('<h1>Cadastro recebido</h1>'), html(`<p class="t-abertura" role="status">O seu cadastro já entrou na rede. ${r.espera_aprovacao ? esc(ESPERA) : 'Peça o seu link a quem chamou você.'}</p>`)];
 function pronto(conv, r, primeiro) {
   const url = enderecoDoConvite(r.slug);
   const titulo = r.repetido ? `Você já está na rede, ${primeiro}` : `Agora é a sua vez, ${primeiro}`;
@@ -180,7 +195,7 @@ function pronto(conv, r, primeiro) {
   copiarLink(bloco.querySelector('[data-copiar]'), url);
   bloco.querySelector('.acoes').prepend(mandarNoWhatsApp(textoConvite(conv), url));
   bloco.append(CaixaQr(url));
-  return [topo(), html(`<h1>${esc(titulo)}</h1>`), html(`<p class="t-abertura">${esc(texto)}</p>`), bloco];
+  return [topo(), html(`<h1>${esc(titulo)}</h1>`), ...(r.espera_aprovacao ? [html(`<p class="nota" role="status" data-espera>${esc(ESPERA)}</p>`)] : []), html(`<p class="t-abertura">${esc(texto)}</p>`), bloco];
 }
 
 /* ---------- Meus dados ---------- */
@@ -204,7 +219,7 @@ function meusDados(conv, listas) {
     try {
       const r = await dados.titular_pedir(conv.slug, cel.pais, cel.valor, tipo);
       // a resposta do banco é a mesma com ou sem cadastro: não diz se o celular existe
-      trocar(() => [topo(() => trocar(() => convite(conv, listas))), html('<h1>Pedido enviado</h1>'), html(`<p class="t-abertura" role="status">${esc(r.mensagem)}</p>`)]);
+      trocar(() => [topo(() => trocar(() => convite(conv, listas))), html('<h1>Pedido enviado</h1>'), html(`<p class="t-abertura" role="status">${esc(r.mensagem || 'O seu pedido já tinha chegado. A campanha atende em até 48 horas.')}</p>`)]);
     } catch (ex) {
       enviar.disabled = false;
       enviar.textContent = 'Enviar o pedido';
@@ -231,7 +246,7 @@ async function abrir() {
       link_inativo: ['Este convite foi desativado', 'Peça um link novo a quem chamou você.'],
       link_vencido: ['Este convite venceu', 'Peça um link novo a quem chamou você.'],
       campanha_inativa: ['Esta candidatura não recebe cadastros agora', 'Fale com quem enviou o link para você.'],
-      link_de_candidatura: ['Este convite é para candidaturas', 'Quem coordena a candidatura entra na Multiplica e cola este endereço em Gestão, Frente.', { rotulo: 'Entrar na Multiplica', aoClicar: () => location.assign('/app/entrar.html') }],
+      link_de_candidatura: ['Este convite é para candidaturas', 'Quem coordena a candidatura entra na Multiplica e confirma a ligação em Gestão, Frente. O endereço já vai preenchido.', { rotulo: 'Entrar na Multiplica', aoClicar: () => location.assign(`/app/entrar.html?ligar=${encodeURIComponent(slug)}`) }],
     }[e.codigo];
     raiz.replaceChildren(topo(), fechado
       ? Estado.vazio({ titulo: fechado[0], texto: fechado[1], acao: fechado[2], selo: null })
