@@ -597,6 +597,7 @@ def pwabuilder(nav, site):
         conferir(f"acha a partir de {pag}.html, como fazia até 21/10/2026", detectar(nav, url, espera=0))
         conferir(f"acha a partir de {pag}.html com a resposta de versao.json presa", detectar(nav, url, preso=True))
         conferir(f"o caminho pelo navegador também acha a partir de {pag}.html", detectar(nav, url, no_html=False))
+    conferir("acha a partir da raiz do site, o endereço que se cola lá", detectar(nav, site.url + "/", espera=0))
     # uso sem rede: espera o service worker ativo (até 60 s), corta a rede e recarrega
     ctx, pg = abrir_como_pwabuilder(nav, site.url + "/app/app.html", False)
     ativo = esperar(pg, "navigator.serviceWorker.getRegistration().then((r) => !!r?.active)", 60)
