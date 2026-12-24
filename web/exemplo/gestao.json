@@ -104,6 +104,8 @@
     { "id": "pa-1", "campanha_id": "c-renata", "pessoa_id": "c-renata-9", "link_slug": "equipe-renata", "perfil_id": "pf-renata-lider", "email": "nelson.lacerda@exemplo.com.br", "ja_estava": true, "pedido_em": "2026-12-05T18:20:00-03:00", "situacao": "aberto" }
   ],
   "auditoria": [
+    { "quando": "2026-12-04T10:15:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-caio", "organizacao_id": null, "acao": "equipe_incluir", "alvo_tipo": "membro", "alvo_id": "m-caio-ler", "detalhe": {} },
+    { "quando": "2026-12-03T16:40:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-caio", "organizacao_id": null, "acao": "perfil_criar", "alvo_tipo": "perfil", "alvo_id": "pf-caio-sem", "detalhe": { "nome": "Equipe sem nomes" } },
     { "quando": "2026-12-05T18:20:00-03:00", "conta": "coordenacao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "gasto_incluir", "alvo_tipo": "gasto", "alvo_id": "g-3", "detalhe": { "valor_combinado": 1250.5 } },
     { "quando": "2026-12-05T10:02:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "equipe_incluir", "alvo_tipo": "membro", "alvo_id": "m-reg", "detalhe": { "conta_nova": true } },
     { "quando": "2026-12-04T16:45:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "link_desativar", "alvo_tipo": "link", "alvo_id": "festa-do-peao", "detalhe": {} },
