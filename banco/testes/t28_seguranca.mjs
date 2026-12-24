@@ -130,12 +130,17 @@ for (const d of [null, ...DESTINOS]) {
   p.ok('destino do perfil', errados.length === 0, `perfil só com ${d || 'nada'}: ${errados.join('; ')}`)
 }
 // Função de leitura nova tem de conferir o destino: com o perfil vazio, nada que receba p_acesso responde.
+// Exceção: as 2 que contam. Elas só trazem o que o perfil abre, então voltam vazias.
 const vazio = await novoAcesso(db, { campanha: c1 }, { destinos: [], ver: true, editar: true, financeiro: true })
 const comAcesso = await q(`select p.proname nome, p.pronargs - p.pronargdefaults obrig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'multiplica' and has_function_privilege('anon', p.oid, 'execute') and p.proargnames[1] = 'p_acesso' and p.pronargs - p.pronargdefaults = 1`)
-const abertas = []
-for (const f of comAcesso) if ((await erroDe(chamar(db, vazio, `select multiplica.${f.nome}($1) r`))) !== 'sem_permissao') abertas.push(f.nome)
-p.ok('destino do perfil', abertas.length === 0 && comAcesso.length >= 14, `perfil sem destino recebe sem_permissao nas ${comAcesso.length} funções que pedem só o acesso (abertas: ${abertas.join(', ')})`)
+const CONTAM = ['gestao_resumo', 'planilhas_contar'], abertas = []
+for (const f of comAcesso) if (!CONTAM.includes(f.nome) && (await erroDe(chamar(db, vazio, `select multiplica.${f.nome}($1) r`))) !== 'sem_permissao') abertas.push(f.nome)
+p.ok('destino do perfil', abertas.length === 0 && comAcesso.length >= 14, `perfil sem destino recebe sem_permissao nas ${comAcesso.length - CONTAM.length} funções que pedem só o acesso (abertas: ${abertas.join(', ')})`)
+for (const f of CONTAM) {
+  const r = (await chamar(db, vazio, `select multiplica.${f}($1) r`))
+  p.ok('destino do perfil', JSON.stringify(r?.r ?? r?.[0]?.r ?? r) === '{}', `${f} volta vazia para o perfil sem destino: ${JSON.stringify(r)}`)
+}
 const contato = (a) => erroDe(chamar(db, a, `select multiplica.pessoa_acao($1, array[$2]::uuid[], 'registrar_contato', '{"tipo":"ligacao","resultado":"respondeu"}') r`, [pessoa]))
 p.ok('destino do perfil', (await contato(await novoAcesso(db, { campanha: c1 }, { destinos: ['pessoas'], ver: true }))) === 'sem_permissao', 'registrar contato sem a permissão de editar: recusado')
 p.ok('destino do perfil', (await contato(await novoAcesso(db, { campanha: c1 }, { destinos: ['pessoas'], ver: true, editar: true }))) === null, 'com a permissão de editar: registra')
