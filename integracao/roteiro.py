@@ -488,6 +488,13 @@ def passo8_perfis(p):
     conferir.plataforma(p, pg)
     for r in ("gestao", "plataforma_admins", "plataforma_acessos", "plataforma_historico"):
         p.ver(pg, "Plataforma", r)
+    org = p.um("select id from organizacao where tipo = 'partido'")
+    for r, qual, consulta in (("plataforma_admins", "administradores", "select count(*) from plataforma_admin"),
+                              (f"plataforma_acessos?alvo={org}", "acessos", f"select count(*) from membro where organizacao_id = '{org}'")):
+        p.ir(pg, r)
+        _, csv = p.baixar(pg, lambda: pg.locator(".rede-topo [data-baixar]").click())
+        p.igual(f"Plataforma, planilha de {qual}: linhas do arquivo = banco", len(nv.linhas_csv(csv)) - 1, p.um(consulta))
+        p.caso(f"Plataforma, planilha de {qual}: nenhuma coluna vazia", all(c.strip('" ') for x in nv.linhas_csv(csv) for c in x.split(";")), csv[:300])
     pg.context.close()
 
 
