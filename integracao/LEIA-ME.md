@@ -92,6 +92,6 @@ A troca do endereço acontece numa cópia, na pasta de trabalho. O arquivo `web/
 
 - O Supabase tem a extensão `safeupdate`, que recusa `update` e `delete` sem `where`. O Postgres local não tem.
 - O Supabase real passa por Cloudflare e Kong. A porta local só imita o que a web usa.
-- O serviço de CEP e o WhatsApp são simulados no navegador. Nenhuma chamada sai do computador.
+- O serviço de CEP e o WhatsApp são simulados no navegador. Nenhum pedido das páginas sai do computador. O `wrangler` e o Chrome podem procurar versão nova por conta própria.
 - O bloco do relógio muda a data de entrada de 3 pessoas e cria 1 pessoa com papel de candidatura direto no banco local. As telas não têm caminho para isso.
 - O tempo medido é o deste computador, com 1 pessoa usando. Não é o tempo da produção.
