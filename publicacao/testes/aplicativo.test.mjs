@@ -87,6 +87,8 @@ test('registro do service worker: escrito no HTML do app e da entrada, onde o PW
   for (const f of ['app/app.html', 'app/entrar.html']) {
     assert.equal(registro(f), '/sw.js', f);
     assert.match(ler(f), /scope: '\/app\/', updateViaCache: 'none'/, f);
+    // script embutido depois do CSS espera o CSS chegar e atrasa o módulo da página: medido, 200 ms a mais em rede lenta
+    assert.ok(ler(f).indexOf('registrarServico') < ler(f).indexOf('rel="stylesheet"'), `${f}: registro antes do CSS`);
   }
   assert.doesNotMatch(ler('convite.html'), /serviceWorker/);
   // a página só declara: quem chama é servico.js, depois de ler a chave de desligar
