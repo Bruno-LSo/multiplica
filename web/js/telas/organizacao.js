@@ -17,6 +17,7 @@ import { Painel } from '../componentes/cabecalho.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
 import { Passos } from '../componentes/passos.js';
 import { PreviaConvite } from '../componentes/previa.js';
+import { soLer } from '../componentes/so-ler.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { CamposCandidatura } from '../campos/candidatura.js';
 import { normSlug } from '../regras.js';
@@ -41,7 +42,7 @@ function abrirCandidatura(ctx, campanhaId) {
 export async function telaCandidaturas(alvo, ctx) {
   const d = await dados.organizacao_resumo(ctx.acesso);
   const nomeOrg = ctx.nome || d.organizacao?.organizacao?.nome || 'Organização'; // na Frente, o nome do convite pode ser o do responsável
-  const podeAbrir = ctx.perfilTipo !== 'organizacao';
+  const podeAbrir = ctx.pode.abrirCandidatura;
   const frente = d.organizacao?.contexto === 'frente';
   const recarregar = () => telaCandidaturas(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Candidaturas</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
   const lista = html('<div class="candidaturas"></div>');
@@ -57,7 +58,7 @@ export async function telaCandidaturas(alvo, ctx) {
       b.addEventListener('click', () => abrirCandidatura(ctx, c.campanha_id));
       const acoes = html('<div class="acoes"></div>');
       acoes.append(b);
-      if (ctx.perfilTipo === 'acesso_total') {
+      if (ctx.pode.tudo) {
         const nomeC = a.nome_urna || a.nome || 'esta candidatura';
         const m = html('<button type="button" class="bt sec">Mudar dados</button>');
         m.setAttribute('aria-label', `Mudar os dados de ${nomeC}`);
@@ -71,12 +72,12 @@ export async function telaCandidaturas(alvo, ctx) {
     lista.append(card);
   }
   const topo = html('<div class="secao-topo"><h1>Candidaturas</h1></div>');
-  if (ctx.perfilTipo === 'acesso_total') {
+  if (ctx.pode.tudo) {
     const nova = html('<button type="button" class="bt bt-topo" data-acao="nova-candidatura">Nova candidatura</button>');
     nova.addEventListener('click', () => janelaNova({ ctx, frente, origem: nova, depois: recarregar }));
     topo.append(nova);
   }
-  const corpo = (d.candidaturas || []).length ? lista : Estado.vazio({ titulo: 'Nenhuma candidatura ainda', texto: 'Crie a primeira em Nova candidatura, ou mande o convite da organização a uma candidatura que já existe.' });
+  const corpo = (d.candidaturas || []).length ? lista : Estado.vazio({ titulo: 'Nenhuma candidatura ainda', texto: !ctx.pode.tudo ? 'Peça a quem tem Acesso total para criar a primeira.' : 'Crie a primeira em Nova candidatura, ou mande o convite da organização a uma candidatura que já existe.' });
   alvo.replaceChildren(topo, html(`<p class="t-abertura">${esc(nomeOrg)}. ${esc(plural((d.candidaturas || []).length, 'candidatura', 'candidaturas'))}. Cada número abre a lista por município.</p>`),
     secao('Números por candidatura', AJUDAS.candidaturas, corpo));
 }
@@ -108,7 +109,11 @@ function janelaNova({ ctx, frente, origem, depois }) {
       const email = $('#nc-adm-email').value.trim();
       const r = await dados.organizacao_candidatura_criar(ctx.acesso, d, $('#nc-adm-nome').value.trim(), email);
       j.fechar();
-      mostrarSenhaInicial({ titulo: `Candidatura de ${d.nome_urna} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, aoFechar: depois });
+      mostrarSenhaInicial({ titulo: `Candidatura de ${d.nome_urna} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aoFechar: depois,
+        gerar: async () => { // a organização entra na candidatura como Acesso total: o acesso é o id da campanha
+          const c = (await dados.organizacao_resumo(ctx.acesso)).candidaturas.find((x) => x.apresentacao?.nome_urna === d.nome_urna);
+          return dados.equipe_senha_nova(c.campanha_id, (await dados.equipe_listar(c.campanha_id)).find((m) => m.email === email.toLowerCase()).id);
+        } });
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
   $('#nc-nome').focus();
@@ -123,10 +128,10 @@ export async function telaConvitesOrg(alvo, ctx, params) {
     cartao: (l) => {
       const url = enderecoDoConvite(l.slug);
       const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(l.rotulo || 'Convite de candidatura')}</b><span class="situacao ${l.situacao}">${l.ativo ? 'Ativo' : 'Pausado'}</span><span class="link-endereco">${linkHtml(url)}</span>
-        <span class="apoio">De candidatura. Dono: ${esc(ctx.nome || 'a organização')}. O link não liga a candidatura sozinho: aberto no navegador, só mostra um aviso.</span>
-        <span class="apoio">Para ligar, quem coordena a candidatura entra na Multiplica e cola o endereço em Gestão, Frente.</span></div>
+        <span class="apoio">De candidatura. Dono: ${esc(ctx.nome || 'a organização')}. O link não liga a candidatura sozinho.</span>
+        <span class="apoio">Para ligar, quem coordena a candidatura abre o link, entra na Multiplica e confirma em Gestão, Frente.</span></div>
         <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
-      if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Para ligar a sua candidatura, entre na Multiplica e cole este link em Gestão, Frente:', tituloQr: 'QR do convite de candidatura' }));
+      if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Para ligar a sua candidatura, abra este link, entre na Multiplica e confirme em Gestão, Frente:', tituloQr: 'QR do convite de candidatura' }));
       return c;
     },
     vazio: { titulo: 'Nenhum convite de candidatura', texto: 'Peça o convite de candidatura à administração da plataforma.' } }));
@@ -170,6 +175,7 @@ export async function telaMarca(alvo, ctx) {
     if (e === 'responsavel') { p.responsavel_nome = form.querySelector('#mc-resp').value.trim(); if (!p.responsavel_nome) { erro.textContent = 'Digite o nome do responsável.'; return; } }
     try { await dados.organizacao_ajustar(ctx.acesso, p); avisar('Marca gravada. O convite já mostra a escolha.'); } catch (ex) { erro.textContent = ex.message; }
   });
+  if (!ctx.pode.marca) soLer(form);
   const duas = html('<div class="com-previa"></div>');
   duas.append(form, previa);
   alvo.replaceChildren(html('<h1>Marca</h1>'), html(`<p class="t-abertura">O que aparece ${daOrg} para os candidatos e no convite de cada candidatura.</p>`), secao('O que aparece', AJUDAS.marca, duas));

@@ -3,12 +3,14 @@
    e situação), o texto curto do convite (até 140 caracteres) e os campos a mais, com a prévia do convite.
    Partido, cargo, UF, município e número ficam só para ler: quem muda é a organização, quando ela aparece para a
    candidatura, ou a administração (apresentacao.js). Na Frente, partido e número nem aparecem.
-   Frente, em tela própria: entrar numa organização pelo convite dela. Metas ficam em metas.js. */
+   Frente, em tela própria: a ligação de hoje (campanha_abrir, organizacoes) e a entrada pelo convite da organização. Metas ficam em metas.js. */
 import dados from '../dados.js';
 import { esc, html } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Passos } from '../componentes/passos.js';
 import { avisar } from '../componentes/aviso.js';
+import { soLer } from '../componentes/so-ler.js';
+import { fData } from '../formato.js';
 import { PreviaConvite, NOMES_CAMPOS } from '../componentes/previa.js';
 import { AJUDAS } from './ajudas.js';
 import { organizacaoVisivel } from '../apresentacao.js';
@@ -47,6 +49,7 @@ export async function telaAjustes(alvo, ctx) {
   };
   form.addEventListener('input', atualizar);
   atualizar();
+  if (!ctx.pode.ajustes) soLer(form);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nome = form.querySelector('#aj-nome').value.trim();
@@ -61,10 +64,13 @@ export async function telaAjustes(alvo, ctx) {
 }
 
 /* ---------- Frente: ligar a candidatura a uma organização ---------- */
-export async function telaFrente(alvo, ctx) {
-  const org = organizacaoVisivel({ acesso: ctx });
+export async function telaFrente(alvo, ctx, params = new URLSearchParams()) {
+  const { ligada, lista } = (await dados.campanha_abrir(ctx.acesso)).organizacoes;
+  // com "Nada" na Marca, o banco diz que há ligação e não diz o nome
+  const ligacoes = lista.map((o) => `${o.nome || 'Uma organização que não mostra o nome'}, desde ${fData(o.desde)}`);
+  const situacao = html(`<div class="cartao" data-ligada="${ligada}"><p><b>${ligada ? 'Esta candidatura está ligada a:' : 'Esta candidatura não está ligada a nenhuma Frente nem Partido.'}</b></p>${ligacoes.length ? `<ul class="linhas-simples">${ligacoes.map((t) => `<li>${esc(t)}.</li>`).join('')}</ul>` : ''}</div>`);
   const vinculo = html(`<form class="form-vinculo" novalidate>
-    <div class="campo"><label for="aj-org">Endereço do convite da organização</label><p class="dica" id="aj-org-d">A organização manda o link do convite dela. Cole o link ou só o final dele.</p><input id="aj-org" autocomplete="off" spellcheck="false" aria-describedby="aj-org-d" placeholder="frente-exemplo"></div>
+    <div class="campo"><label for="aj-org">Endereço do convite da organização</label><p class="dica" id="aj-org-d">A organização manda o link do convite dela. Cole o link ou só o final dele.</p><input id="aj-org" autocomplete="off" spellcheck="false" aria-describedby="aj-org-d" placeholder="frente-exemplo" value="${esc(params.get('convite') || '')}"></div>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt sec">Entrar na organização</button></form>`);
   vinculo.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -72,7 +78,13 @@ export async function telaFrente(alvo, ctx) {
     erro.textContent = '';
     const slug = vinculo.querySelector('#aj-org').value.trim().replace(/\/+$/, '').split('/').pop();
     if (!slug) { erro.textContent = 'Cole o endereço do convite da organização.'; return; }
-    try { const r = await dados.organizacao_campanha_incluir(ctx.acesso, slug); avisar(`A candidatura entrou na organização ${r?.organizacao?.nome || ''}.`.replace(' .', '.')); vinculo.reset(); } catch (ex) { erro.textContent = ex.message; }
+    try {
+      const r = await dados.organizacao_campanha_incluir(ctx.acesso, slug);
+      avisar(`A candidatura entrou na organização ${r?.organizacao?.nome || ''}.`.replace(' .', '.'));
+      ctx.mudarEndereco?.(new URLSearchParams());
+      await telaFrente(alvo, ctx);
+    } catch (ex) { erro.textContent = ex.message; }
   });
-  alvo.replaceChildren(cabecalho('Frente', AJUDAS.vinculo), html(`<p class="t-abertura">${org ? `Esta candidatura está ligada a ${esc(org)}.` : 'Liga esta candidatura a uma Frente ou a um Partido. O nome da organização ligada só aparece aqui para quem também é membro dela.'}</p>`), vinculo);
+  if (!ctx.pode.tudo) soLer(vinculo);
+  alvo.replaceChildren(cabecalho('Frente', AJUDAS.vinculo), situacao, vinculo);
 }

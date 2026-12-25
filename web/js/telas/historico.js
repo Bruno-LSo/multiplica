@@ -1,13 +1,13 @@
 /* web/js/telas/historico.js
    Histórico (historico_listar): quem fez o quê e quando, em frase. Filtros: ação, tipo e período.
-   Baixar planilha leva o filtro ligado; quando o banco corta, a tela e o nome do arquivo dizem.
+   Baixar planilha leva o filtro ligado; quando a lista passa do limite do arquivo, a tela diz e oferece o período.
    A mesma lista serve à candidatura, à organização e à plataforma (plataforma_historico).
-   Sem detalhe (a plataforma vê o detalhe só onde também é membro), a frase diz só a ação. */
+   Sem detalhe (completo falso: a plataforma onde não é membro, ou o perfil que não vê nomes), a frase diz só a ação. */
 import dados from '../dados.js';
 import { fNum, fReais, diaDe, fDataHoraFrase } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
-import { Painel } from '../componentes/cabecalho.js';
-import { LIMITE_HISTORICO, gravarArquivo } from './baixar-lista.js';
+import { Painel, botaoAcao } from '../componentes/cabecalho.js';
+import { LIMITE_HISTORICO, gravarArquivo, janelaPeriodo } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
 
 // o que cada ação do banco quer dizer, em frase
@@ -19,6 +19,10 @@ export const ACOES = {
   senha_nova: 'gerou uma senha nova para um acesso',
   equipe_incluir: 'incluiu um acesso na equipe',
   equipe_mudar: 'mudou um acesso da equipe',
+  equipe_pedir: 'pediu acesso pelo link de equipe',
+  equipe_pedido_aprovar: 'aprovou um pedido de acesso',
+  equipe_pedido_recusar: 'recusou um pedido de acesso',
+  cadastro_dado_repetido: 'se cadastrou com um dado que outra pessoa da rede já tem',
   perfil_criar: 'criou um perfil',
   perfil_mudar: 'mudou um perfil',
   gasto_incluir: 'incluiu um gasto',
@@ -67,10 +71,11 @@ export const ACOES = {
   plataforma_admin_incluir: 'incluiu um administrador da plataforma',
   plataforma_admin_tirar: 'tirou um administrador da plataforma',
 };
-export const TIPOS = [['membro', 'Acesso da equipe'], ['perfil', 'Perfil'], ['gasto', 'Gasto'], ['link', 'Link'], ['planilha', 'Planilha'], ['pessoa', 'Pessoa'],
+export const TIPOS = [['membro', 'Acesso da equipe'], ['pedido_acesso', 'Pedido de acesso'], ['perfil', 'Perfil'], ['gasto', 'Gasto'], ['link', 'Link'], ['planilha', 'Planilha'], ['pessoa', 'Pessoa'],
   ['regiao', 'Região'], ['pedido_titular', 'Pedido do titular'], ['meta', 'Meta'], ['aliado', 'Aliado'], ['cenario', 'Cenário'],
   ['organizacao', 'Organização'], ['campanha', 'Candidatura'], ['conta', 'Conta']];
-const PLANILHAS = { pessoas: 'de pessoas', numeros: 'de números', liderancas: 'de lideranças', links: 'de links', gastos: 'de gastos', equipe: 'da equipe', historico: 'do histórico' };
+const PLANILHAS = { pessoas: 'de pessoas', numeros: 'de números', liderancas: 'de lideranças', links: 'de links', gastos: 'de gastos', equipe: 'da equipe', acessos: 'de acessos', perfis: 'de perfis', metas: 'de metas', cenarios: 'de cenários', aliados: 'de aliados', administradores: 'de administradores', historico: 'do histórico' };
+const APAGADO = '[apagado]'; // o que a exclusão do titular tirou da trilha
 const EXIBICAO = { marca: 'a marca', responsavel: 'o nome do responsável', nada: 'nada' };
 // versão 5: o banco grava antes e depois só do que mudou; na Frente, sem partido nem número
 const DADOS_CANDIDATURA = { partido_sigla: 'partido', cargo: 'cargo', ufs: 'estado', municipio: 'cidade', numero: 'número' };
@@ -78,9 +83,9 @@ const mudados = (d) => Object.keys(d.depois || {}).map((k) => DADOS_CANDIDATURA[
 
 // a ação com o detalhe que ajuda a entender; sem detalhe, só a ação
 function acaoComDetalhe(l) {
-  const d = l.detalhe;
+  const d = l.detalhe && typeof l.detalhe === 'object' ? Object.fromEntries(Object.entries(l.detalhe).filter(([, v]) => v !== APAGADO)) : null;
   const base = ACOES[l.acao] || `fez a ação ${String(l.acao || '').replace(/_/g, ' ')}`;
-  if (!d || typeof d !== 'object') return base;
+  if (!d) return base;
   switch (l.acao) {
     case 'gasto_incluir': return d.valor_combinado ? `${base} de ${fReais(d.valor_combinado)}` : base;
     case 'gasto_mudar': { // versão 4: o banco grava antes e depois
@@ -88,8 +93,8 @@ function acaoComDetalhe(l) {
       return typeof v === 'number' ? `${base}: valor combinado agora é ${fReais(v)}` : base;
     }
     case 'pagamento_incluir': return d.valor ? `${base} de ${fReais(d.valor)}` : base;
-    case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${fNum(d.linhas)} ${d.linhas === 1 ? 'linha' : 'linhas'}` : ''}`.replace(' ,', ',');
-    case 'link_criar': case 'link_desativar': case 'link_reativar': case 'link_mudar': return l.alvo_id ? `${base}: ${l.alvo_id}` : base;
+    case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${fNum(d.linhas)} ${d.linhas === 1 ? 'linha' : 'linhas'}` : ''}${d.em_paginas ? ', em páginas' : ''}`.replace(' ,', ',');
+    case 'link_criar': case 'link_desativar': case 'link_reativar': case 'link_mudar': return l.alvo_id && l.alvo_id !== APAGADO ? `${base}: ${l.alvo_id}` : base;
     case 'equipe_mudar':
       if (d.ativo === false) return 'desativou um acesso da equipe';
       if (d.ativo === true) return 'reativou um acesso da equipe';
@@ -108,10 +113,13 @@ function acaoComDetalhe(l) {
   }
 }
 
+// completo falso: o banco não diz quem fez
+const quemFez = (l) => l.nome || l.quem || (l.completo === false ? 'Alguém' : 'Uma conta sem login');
+
 // frase de uma linha: quem, o quê. O quando fica na coluna ao lado.
 export function fraseHistorico(l) {
   // o nome que aparece, como o banco devolve; sem ele, o e-mail
-  const quem = l.nome || l.quem || 'Uma conta sem login';
+  const quem = quemFez(l);
   return `${quem} ${acaoComDetalhe(l)}.`;
 }
 
@@ -120,12 +128,12 @@ const PERIODOS = [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 d
 const desdeDe = (dias) => diaDe(Date.now() - (Number(dias) - 1) * 86400000);
 
 // a planilha traz a frase da tela e as partes dela, para filtrar no Excel
-export const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: (l) => l.nome || l.quem || 'Uma conta sem login' }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(TIPOS, l.alvo_tipo || '') }];
+export const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: quemFez }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(TIPOS, l.alvo_tipo || '') }];
 
 // o Histórico da candidatura, da organização e da plataforma. buscar(filtro, pagina) chama historico_listar ou
-// plataforma_historico. ler(filtro, total) traz as linhas da planilha, até o limite. extras: filtros a mais.
+// plataforma_historico. ler(filtro) traz { linhas, total } da planilha, até o limite. extras: filtros a mais.
 export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extras = [] }) {
-  let semFiltro = null, total = 0;
+  let semFiltro = null;
   const nota = html('<div class="antes" aria-live="polite"></div>');
   const paraBanco = (f) => {
     const filtro = {};
@@ -133,19 +141,23 @@ export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extra
     if (f.periodo) filtro.desde = desdeDe(f.periodo);
     return filtro;
   };
+  const baixar = async (filtro) => { const { linhas, total } = await ler(filtro); gravarArquivo({ nome: 'historico', titulo: 'Histórico', colunas: COLUNAS, linhas, total }); };
   const fonte = async (f, pagina) => {
     const filtro = paraBanco(f), ativo = Object.keys(filtro).length > 0;
     const [r, todos] = await Promise.all([buscar(filtro, pagina), ativo && semFiltro === null ? buscar({}, 1) : null]);
     if (!ativo) semFiltro = r.total; else if (todos) semFiltro = todos.total;
-    total = r.total;
-    nota.innerHTML = total > limite ? `<p class="nota-corte" data-corte>A planilha leva até ${fNum(limite)} linhas por arquivo, as mais novas. Esta lista tem ${fNum(total)}. Filtre por ação, tipo ou período e baixe em partes.</p>` : '';
-    return { total, total_sem_filtro: semFiltro ?? total, pagina: r.pagina, paginas: Math.max(1, Math.ceil(total / (r.por_pagina || 50))),
+    if (r.total > limite) {
+      const p = html(`<p class="nota-corte" data-corte>A planilha leva até ${fNum(limite)} linhas por arquivo, as mais novas. Esta lista tem ${fNum(r.total)}. </p>`);
+      p.append(botaoAcao('Baixar por período', 'baixar-periodo', (b) => janelaPeriodo({ origem: b, baixar: (dias) => baixar({ ...filtro, ...dias }) }), 'bt link'));
+      nota.replaceChildren(p);
+    } else nota.replaceChildren();
+    return { total: r.total, total_sem_filtro: semFiltro ?? r.total, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || 50))),
       linhas: r.linhas.map((l, i) => ({ ...l, id: `${l.quando}-${i}` })) };
   };
   return Painel({ ctx, params, nome: 'Histórico', ajuda, medida: ['registro', 'registros'], fonte, antes: nota,
     escolhas: [{ campo: 'acao', nome: 'Ação', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
       { campo: 'alvo_tipo', nome: 'Tipo', opcoes: TIPOS }, { campo: 'periodo', nome: 'Período', opcoes: PERIODOS }, ...extras],
-    baixar: async (f) => { const linhas = await ler(paraBanco(f), total); gravarArquivo({ nome: 'historico', titulo: 'Histórico', colunas: COLUNAS, linhas, total: Math.max(total, linhas.length) }); },
+    baixar: (f) => baixar(paraBanco(f)),
     colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(fDataHoraFrase(l.quando)) },
       // endereço (palavras com hífen) desce inteiro para a linha de baixo, em vez de quebrar no hífen
       { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)).replace(/[a-z0-9]+(?:-[a-z0-9]+){2,}\.?/g, '<span class="inteiro">$&</span>') }] });
@@ -153,5 +165,5 @@ export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extra
 
 export async function telaHistorico(alvo, ctx, params) {
   alvo.replaceChildren(PainelHistorico({ ctx, params, ajuda: AJUDAS.historico, limite: LIMITE_HISTORICO,
-    buscar: (f, p) => dados.historico_listar(ctx.acesso, f, p), ler: async (f) => (await dados.planilha(ctx.acesso, 'historico', f)).linhas || [] }));
+    buscar: (f, p) => dados.historico_listar(ctx.acesso, f, p), ler: (f) => dados.planilha(ctx.acesso, 'historico', f) }));
 }

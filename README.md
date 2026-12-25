@@ -1,36 +1,86 @@
 # Multiplica
 
-Proposta de produto e protótipo navegável da Multiplica (multipliqueai.com.br), a plataforma de rede de apoiadores para campanhas eleitorais. A plataforma serve a qualquer cargo, em qualquer estado, e a qualquer partido.
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | README | 1.0 | 24/12/2026 | Bruno-LSO |
 
-Conceito: uma boa ideia, multiplicada por muita gente. Cada apoiador recebe um link próprio ("Multiplique aí"), chama quem conhece, e cada pessoa que entra tem um caminho até a fonte inicial.
+**Histórico de versões**
 
-- Proposta: `index.html`
-- Protótipo: `app/index.html`
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 
-## O que o protótipo mostra
+Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador recebe um link próprio, chama quem conhece, e cada pessoa que entra fica ligada a quem a trouxe. A plataforma serve a qualquer cargo, estado e partido.
 
-1. **Entrar:** um cartão por perfil de exemplo, com o que cada perfil vê. "Trocar perfil", no alto, volta para a escolha.
-2. **Partido:** vê só os números de cada campanha e não muda nada. Cria o primeiro administrador de cada campanha.
-3. **Equipe e acessos:** o administrador da campanha dá acesso, cria perfis e outros administradores, e marca as telas e as regras de cada perfil.
-4. **Início:**
-   - saudação e a frase do dia;
-   - o link de convite da pessoa, com o botão "Multiplique aí";
-   - "O que fazer agora", com até 3 avisos.
-5. **Pessoas:** lista de pessoas, quem trouxe quem e melhores lideranças. Cada pessoa mostra a fonte inicial.
-6. **Mapa e regiões:** regiões com nome livre, lista de cidades com busca e aviso quando uma cidade sai da região de cima.
-7. **Gastos e pagamentos:** para onde foi o dinheiro, por tipo de gasto e por cidade. Contrato e comprovante são opcionais.
-8. **Simular votos, Avisos, Baixar planilhas, Histórico de ações e Ajustes da campanha.**
-9. **Convite do apoiador:** "Paula te chamou", cadastro em 1 minuto e o próprio link no fim.
+- Aplicação no ar: <https://multiplica.bruno-ls.workers.dev>
+- Aplicação com dados fictícios: <https://multiplica.bruno-ls.workers.dev/app/entrar.html?modo=exemplo>
+- Protótipo e proposta: <https://bruno-lso.github.io/multiplica/>
 
-Toda tela cabe na janela, do celular à tela grande. O que não cabe vira partes, com abas no alto, e as tabelas mostram as linhas que cabem.
+![Tela Hoje, com a rede, a meta, o que fazer agora e os números](docs/img/hoje-1366-claro.jpg)
 
-## Dados
+*Tela Hoje, com dados fictícios. Web da versão 8, que aguarda publicação.*
 
-Estados, municípios, códigos, malhas e população vêm do IBGE. A população é a do Censo 2022, e os arquivos estão em `app/dados`. Pessoas, telefones, contas, valores, partidos e candidaturas são fictícios. As mudanças feitas no protótipo ficam só no navegador de quem usa.
+## Integrantes
 
-## Aplicação no ar
+- Bruno-LSO
 
-A aplicação (`web/`) fica em https://multiplica.bruno-ls.workers.dev, num Worker da Cloudflare no plano grátis. O link de convite é `https://multiplica.bruno-ls.workers.dev/<slug>`. Detalhe, rotas, cabeçalhos e limites em `publicacao/LEIA-ME.md`.
+## O que tem aqui
+
+| Pasta | Conteúdo | Detalhe |
+|---|---|---|
+| `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 50 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
+| `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
+| `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
+| `docs/` | Documentação do projeto | seção "Documentação" |
+
+## Situação em 24/12/2026
+
+| Parte | Situação |
+|---|---|
+| Aplicação no ar | Commit `cfe3e14`, com o banco na migração 30 |
+| Banco, migrações 31 a 50 | Integradas na `main`. Aguardam aplicação |
+| Web da versão 8 | PR 20, aprovado. Só vai ao ar depois das migrações |
+
+O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
+
+## Como rodar
+
+A web é estática, sem framework e sem etapa de build. Ela precisa de um servidor HTTP, porque o navegador não abre módulos direto do disco.
+
+```
+cd web
+python -m http.server 8000
+```
+
+Abra <http://127.0.0.1:8000/app/entrar.html?modo=exemplo>. O modo exemplo traz 7 perfis de teste, com dados fictícios, e não chama o banco.
+
+Para rodar com as rotas e os cabeçalhos da publicação:
+
+```
+cd publicacao
+npm install
+node montar.mjs
+npx wrangler dev --port 8787 --ip 127.0.0.1
+```
+
+## Como testar
+
+| O que | Comando, na raiz |
+|---|---|
+| Regras, rotas e pacote | `node --test web/testes/ publicacao/testes/ integracao/testes/` |
+| Banco | `cd banco/testes`, `npm install` e `node rodar.mjs` |
+| Telas no Chrome | `py -3.12 web/testes/paralelo.py navegador` |
+| Larguras de 280 a 2560 px | `py -3.12 web/testes/paralelo.py larguras` |
+| Aplicativo instalável | `py -3.12 publicacao/testes/aplicativo.py` |
+| Prova real, com todos os perfis | `node integracao/rodar.mjs` |
+
+Nenhum destes comandos chama a produção. Resultados nos documentos 08, 09 e 10.
+
+## Como publicar
+
+Só a coordenação técnica integra na `main`, aplica migração e publica. As outras frentes param no pull request.
 
 Ensaiar, sem nada ir ao ar:
 
@@ -50,18 +100,38 @@ Voltar à versão anterior, na pasta `publicacao`:
 npx wrangler rollback -m "volta à versão anterior" -y
 ```
 
-## Prova real
+A web da versão 8 não atende banco com menos de 50 migrações. Aplique o banco antes.
 
-A web de verdade contra o banco de verdade, no próprio computador, com todos os perfis e sem chamar a produção:
+## Documentação
 
-```
-node integracao/rodar.mjs
-```
+| Documento | Conteúdo |
+|---|---|
+| [01. Documentação de Contexto](docs/01-Documentação%20de%20Contexto.md) | Problema, objetivos, público e partes interessadas |
+| [02. Especificação do Projeto](docs/02-Especificação%20do%20Projeto.md) | Personas, requisitos, casos de uso, processos e matriz |
+| [03. Metodologia](docs/03-Metodologia.md) | Ambientes, versões, papéis e regra da operação |
+| [04. Projeto de Interface](docs/04-Projeto%20de%20Interface.md) | Fluxo de telas e capturas |
+| [05. Arquitetura da Solução](docs/05-Arquitetura%20da%20Solução.md) | Componentes, banco, segurança, hospedagem e qualidade |
+| [06. Template Padrão da Aplicação](docs/06-Template%20Padrão%20da%20Aplicação.md) | Cores, fonte, medidas e componentes |
+| [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md) | Situação de cada requisito e pendências |
+| [08. Registro de Testes Unitários](docs/08-Registro%20de%20Testes%20Unitários.md) | Regras, em Node |
+| [09. Registro de Testes de Integração](docs/09-Registro%20de%20Testes%20de%20Integração.md) | Banco e prova real |
+| [10. Registro de Testes de Sistema](docs/10-Registro%20de%20Testes%20de%20Sistema.md) | Telas, larguras, aplicativo e tempo |
+| [11. Registro de Contribuição](docs/11-Registro%20de%20Contribuição.md) | Etapas e datas |
+| [12. Apresentação do Projeto](docs/12-Apresentação%20do%20Projeto.md) | Roteiro da apresentação |
+| [13. Referências](docs/13-Referências.md) | Leis, dados e documentação técnica |
 
-Detalhe em `integracao/LEIA-ME.md`.
+Outras pastas do modelo: [src](src/README.md), [presentation](presentation/README.md) e [videos](videos/README.md).
 
-## Como abrir o protótipo
+## Protótipo
 
-Abra pelo GitHub Pages do repositório. Para abrir no próprio computador, sirva a pasta por um servidor local, por exemplo `python -m http.server`. Aberto direto do disco, o navegador bloqueia a leitura dos arquivos de dados.
+O protótipo mostra a ideia sem banco: entrada por perfil de exemplo, visão do Partido, equipe e acessos, início, pessoas, mapa e regiões, gastos, simulação de votos, avisos, planilhas, histórico, ajustes e convite do apoiador. As mudanças ficam só no navegador de quem usa.
 
-Autor: Bruno-LSO.
+Para abrir no próprio computador, rode `python -m http.server` na raiz.
+
+## Dados
+
+Estados, municípios, códigos, malhas e população vêm do IBGE. A população é a do Censo 2022. Os partidos vêm do TSE. Pessoas, telefones, contas, valores e candidaturas do protótipo e do modo exemplo são fictícios.
+
+## Autor
+
+Bruno-LSO. Para citar, use [citation.cff](citation.cff).

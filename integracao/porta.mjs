@@ -30,7 +30,7 @@ export function abrirPorta({ porta, destino, chave, arquivo }) {
     // cada aparelho do roteiro manda o próprio rótulo e a própria origem no cabeçalho (o Playwright acrescenta depois do CORS)
     const rotulo = decodeURIComponent(req.headers['x-prova-rotulo'] || estado.rotulo), origem = req.headers['x-prova-origem'] || estado.origem;
     const t0 = performance.now();
-    const anotar = (status, resposta) => appendFileSync(arquivo, JSON.stringify({ quando: new Date().toISOString(), rotulo, funcao, args: semSegredo(corpo.toString()), sessao: !!req.headers['x-multiplica-sessao'],
+    const anotar = (status, resposta) => appendFileSync(arquivo, JSON.stringify({ quando: new Date().toISOString(), rotulo, funcao, args: semSegredo(corpo.toString()), sessao: !!req.headers['x-multiplica-sessao'], chave: !!req.headers['x-multiplica-chave'],
       de: req.headers.origin || '', status, ms: Math.round((performance.now() - t0) * 10) / 10, bytes: resposta.length, ...(f ? { falha: f.modo } : {}), resposta: resposta.length > 400000 ? null : semSegredo(resposta.toString()) }) + '\n');
     if (f?.modo === 'antes') { anotar(0, Buffer.from('')); req.socket.destroy(); return; }
     const { host, origin, connection, 'cf-connecting-ip': _a, 'x-forwarded-for': _b, 'x-prova-rotulo': _e, 'x-prova-origem': _f, ...h } = req.headers;

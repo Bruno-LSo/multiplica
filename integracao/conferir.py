@@ -6,13 +6,12 @@ from comum import nv
 DIA_SP = "(({}) at time zone 'America/Sao_Paulo')::date"
 
 
-def consulta(banco, chave, extra="", dentro="", raiz=None):
+def consulta(chave, extra="", dentro="", raiz=None):
     """quantas pessoas (ou municípios) na regra do número. raiz: só a rede de uma pessoa, sem ela."""
-    novo = banco >= 40  # versão 7: candidatura fora da conta e dias do calendário de São Paulo
-    base = "p.removido_em is null" + (" and p.papel <> 'candidato'" if novo else "")
+    base = "p.removido_em is null and p.papel <> 'candidato'"  # a candidatura fica fora da conta
 
     def entrou(alias, dias):
-        return f"{DIA_SP.format(alias + '.entrada_em')} >= {DIA_SP.format('now()')} - {dias - 1}" if novo else f"{alias}.entrada_em >= now() - interval '{dias} days'"
+        return f"{DIA_SP.format(alias + '.entrada_em')} >= {DIA_SP.format('now()')} - {dias - 1}"  # dias do calendário de São Paulo
     lider = "p.papel <> 'candidato' and (p.papel = 'lideranca' or (select count(*) from pessoa f where f.indicado_por = p.id and f.removido_em is null) >= 3)"
     regra = {
         "rede_total": "true", "diretas": f"p.indicado_por = '{raiz}'", "confirmados": "p.situacao = 'confirmado'", "pendentes": "p.situacao = 'pendente'",
@@ -29,7 +28,7 @@ def consulta(banco, chave, extra="", dentro="", raiz=None):
 def pelo_banco(p, campanha, chave, raiz=None, extra=""):
     if chave == "pedidos_abertos":
         return p.um(f"select count(*) from pedido_titular where campanha_id = '{campanha}' and tipo = 'excluir' and atendido_em is null")
-    return p.um((consulta(p.banco, chave, raiz=raiz, extra=extra) % campanha))
+    return p.um((consulta(chave, raiz=raiz, extra=extra) % campanha))
 
 
 def chaves_da_tela(p, rotulo, funcao, campanha=None):
@@ -63,7 +62,8 @@ def hoje(p, pg, perfil, campanha, raiz=None):
 
 
 FILTROS_REDE = [("", "rede_total", ""), ("grupo=liderancas", "liderancas", ""), ("grupo=novos_7d", "novos_7d", ""), ("celular=pendente", "pendentes", ""), ("grupo=sem_contato", "sem_contato", ""),
-                ("cidade=3509502", "rede_total", " and p.municipio_cod = '3509502'"), ("papel=lideranca", "rede_total", " and p.papel = 'lideranca'")]
+                ("cidade=3509502", "rede_total", " and p.municipio_cod = '3509502'"), ("papel=lideranca", "rede_total", " and p.papel = 'lideranca'"),
+                ("grupo=novos_7d,sem_contato", "novos_7d", " and not exists (select 1 from contato_feito k where k.pessoa_id = p.id)")]
 
 
 def rede(p, pg, perfil, campanha, raiz=None):
@@ -85,6 +85,9 @@ def rede(p, pg, perfil, campanha, raiz=None):
         d = p.ver(pg, perfil, "rede?visao=mapa")
         r = p.chamadas(rotulo=pg.rotulo, funcao="mapa_dados", status=200)[-1]["resposta"]
         p.igual(f"{perfil}, Rede, Mapa: alto = soma dos municípios = banco", d["contagem"], sum(m["valor"] for m in r["municipios"]), pelo_banco(p, campanha, "rede_total", raiz))
+        for q, chave, extra in FILTROS_REDE[4:]:  # o filtro inteiro vale no Mapa e na árvore, com o mesmo total da Lista
+            esperado = pelo_banco(p, campanha, chave, raiz, extra)
+            p.igual(f"{perfil}, Rede, {q}: Mapa = árvore = banco", p.ver(pg, perfil, "rede?visao=mapa&" + q)["contagem"], p.ver(pg, perfil, "rede?visao=rede&" + q)["contagem"], esperado)
         p.igual(f"{perfil}, Rede, Mapa: municípios = banco", len([m for m in r["municipios"] if m["valor"]]), pelo_banco(p, campanha, "cidades", raiz))
     p.ir(pg, "rede?visao=lista")
     nome, csv = p.baixar(pg, lambda: pg.locator(".rede-topo [data-baixar]").click())
@@ -117,7 +120,9 @@ def metas(p, pg, perfil):
         p.igual(f"{perfil}, Metas, meta {i + 1}: atual = lista = banco", atual, total, pelo_banco(p, p.e["ids"]["a"], "rede_total"))
 
 
-LINHAS = {"links": "select count(*) from link where campanha_id = '%s' and tipo <> 'pessoal'", "gastos": "select count(*) from gasto where campanha_id = '%s'", "equipe": "select count(*) from membro where campanha_id = '%s'"}
+LINHAS = {"metas": "select (select count(*) from meta where campanha_id = '%s') + (select count(*) from campanha where meta_pessoas is not null and id = '%s')", "cenarios": "select count(*) from cenario where campanha_id = '%s'",
+          "aliados": "select count(*) from aliado where campanha_id = '%s'", "perfis": "select count(*) from perfil where campanha_id = '%s'",
+          "links": "select count(*) from link where campanha_id = '%s' and tipo <> 'pessoal'", "gastos": "select count(*) from gasto where campanha_id = '%s'", "equipe": "select count(*) from membro where campanha_id = '%s'"}
 
 
 def planilhas(p, pg, perfil, campanha):
@@ -130,7 +135,7 @@ def planilhas(p, pg, perfil, campanha):
         _, csv = p.baixar(pg, lambda: item.locator("button", has_text="Baixar").click())
         linhas = len(nv.linhas_csv(csv)) - 1
         if q in LINHAS:
-            p.igual(f"{perfil}, Planilhas, {q}: linhas ditas = arquivo = banco", dita, linhas, p.um(LINHAS[q] % campanha))
+            p.igual(f"{perfil}, Planilhas, {q}: linhas ditas = arquivo = banco", dita, linhas, p.um(LINHAS[q].replace("%s", campanha)))
         else:  # o download entra no histórico depois da contagem
             p.caso(f"{perfil}, Planilhas, {q}: linhas ditas = arquivo", dita <= linhas <= dita + 8, f"{dita} x {linhas}")
 
@@ -165,4 +170,8 @@ def plataforma(p, pg, perfil="Plataforma"):
         n.click()
         _, soma = nv.total_da_janela(pg)
         p.fechar_janelas(pg)
-        p.igual(f"{perfil}, {nome}: tela = soma da lista = banco", valor, soma, sum(pelo_banco(p, c, chave) for c in ids))
+        somado = sum(pelo_banco(p, c, chave) for c in ids)
+        if chave == "cidades":  # o município em 2 candidaturas conta 1 vez no total; a lista mostra cada candidatura
+            p.igual(f"{perfil}, {nome}: tela = banco, sem repetir município", valor, p.um("select count(distinct municipio_cod) from pessoa where removido_em is null and papel <> 'candidato'"))
+            valor = somado
+        p.igual(f"{perfil}, {nome}: tela = soma da lista = banco", valor, soma, somado)

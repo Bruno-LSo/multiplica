@@ -14,7 +14,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "web" / "testes"))
 import apoio  # noqa: E402
-from playwright.sync_api import Error  # noqa: E402
+from playwright.sync_api import Error, TimeoutError as TempoEsgotado  # noqa: E402
 from playwright.sync_api._generated import Page  # noqa: E402
 
 WEB = "http://127.0.0.1:8790/"
@@ -54,6 +54,7 @@ class Prova:
         self.arquivo = self.saida / "estado.json"
         self.e = json.loads(self.arquivo.read_text("utf-8")) if self.arquivo.exists() else {"contas": {}, "slugs": {}, "ids": {}}
         self.origens = 0
+        self.segurados = []  # aberturas que o wrangler dev prendeu
         self.csvs = {}  # planilhas baixadas: perfil e nome -> texto
 
     # ---------- registro ----------
@@ -115,6 +116,17 @@ class Prova:
         ctx.set_default_timeout(12000)
         pg = ctx.new_page()
         pg.rotulo = rotulo
+        abrir = pg.goto
+
+        def goto(url, **k):
+            """O wrangler dev prende pedido, até de arquivo estático, depois de uns 5 s parado. Abre de novo 1 vez e conta; a 2ª reprova."""
+            try:
+                return abrir(url, **k)
+            except TempoEsgotado:
+                self.segurados.append(f"{rotulo} {url[len(WEB):]}")
+                print(f"  o servidor local segurou {url}: abro de novo, 1 vez")
+                return abrir(url, **k)
+        pg.goto = goto
         pg.on("console", lambda m: m.type in ("error", "warning") and self._erro(pg, m.text, m.location.get("url", "")))
         pg.on("pageerror", lambda e: self._erro(pg, "pageerror: " + str(e), ""))
         return pg

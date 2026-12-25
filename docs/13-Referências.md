@@ -1,0 +1,69 @@
+# Referências
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 13. Referências | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
+
+## Normas e legislação
+
+| Referência | Onde |
+|---|---|
+| BRASIL. **Lei nº 13.709, de 14 de agosto de 2018**. Lei Geral de Proteção de Dados Pessoais (LGPD). Brasília, DF: Presidência da República, 2018. Disponível em: <https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm>. | 01, 02, 05 |
+| BRASIL. Tribunal Superior Eleitoral. **Resolução nº 23.610, de 18 de dezembro de 2019**. Dispõe sobre propaganda eleitoral. Brasília, DF: TSE, 2019. | 01, 02, `banco/LEIA-ME.md` |
+| AUTORIDADE NACIONAL DE PROTEÇÃO DE DADOS; TRIBUNAL SUPERIOR ELEITORAL. **Guia orientativo**: aplicação da Lei Geral de Proteção de Dados Pessoais (LGPD) por agentes de tratamento no contexto eleitoral. Brasília, DF: ANPD; TSE. | Desenho das autorizações |
+| INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO/IEC 25010**: systems and software engineering: systems and software quality requirements and evaluation (SQuaRE): product quality model. Geneva: ISO. | 05 |
+| INTERNATIONAL TELECOMMUNICATION UNION. **Recommendation ITU-T E.164**: the international public telecommunication numbering plan. Geneva: ITU. | Regra do celular |
+| WORLD WIDE WEB CONSORTIUM. **Web Content Accessibility Guidelines (WCAG)**. Disponível em: <https://www.w3.org/TR/WCAG22/>. | 02, 06 |
+
+A edição do guia da ANPD e da ISO/IEC 25010 consultada está **a confirmar**.
+
+## Fontes de dados
+
+| Referência | Onde |
+|---|---|
+| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo Demográfico 2022**: população dos municípios. Rio de Janeiro: IBGE. | `app/dados` e carga do banco |
+| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Malha municipal**. Rio de Janeiro: IBGE. | `web/dados/geo` |
+| BRASIL. Tribunal Superior Eleitoral. **Portal de Dados Abertos**: candidatos, 2026. Disponível em: <https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip>. Acesso em: 6 dez. 2026. | Carga dos partidos |
+| VIACEP. **Webservice CEP**. Disponível em: <https://viacep.com.br>. | Campo de CEP |
+
+## Documentação técnica
+
+| Referência | Onde |
+|---|---|
+| CLOUDFLARE. **Workers**: limits. Disponível em: <https://developers.cloudflare.com/workers/platform/limits/>. Acesso em: 7 dez. 2026. | 02, 05 |
+| CLOUDFLARE. **Static assets**: billing and limitations. Disponível em: <https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/>. Acesso em: 7 dez. 2026. | 05 |
+| SUPABASE. **PostgREST**: release v17.2. Disponível em: <https://github.com/supabase/postgrest/releases/tag/v17.2>. | `integracao/LEIA-ME.md` |
+| MICROSOFT. **PWABuilder**. Disponível em: <https://www.pwabuilder.com>. Acesso em: 24 dez. 2026. | 05, 10 |
+| GOOGLE. **Play Console Help**: get started. Disponível em: <https://support.google.com/googleplay/android-developer/answer/6112435>. Acesso em: 23 dez. 2026. | 07, custo da loja |
+| GOOGLE. **Play Console Help**: app testing requirements. Disponível em: <https://support.google.com/googleplay/android-developer/answer/14151465>. Acesso em: 23 dez. 2026. | `web/LEIA-ME.md` |
+| MICROSOFT. **Partner Center**: developer account. Disponível em: <https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/partner-center-developer-account>. Acesso em: 23 dez. 2026. | 07, custo da loja |
+| APPLE. **Apple Developer Program**. Disponível em: <https://developer.apple.com/programs/>. Acesso em: 23 dez. 2026. | 07, custo da loja |
+
+## Bibliotecas
+
+| Referência | Licença |
+|---|---|
+| ARASE, Kazuhiko. **qrcode-generator**. Versão 2.0.4. | MIT |
+| VERCEL. **Geist**. Versão 1.9.2. Fonte tipográfica. | SIL Open Font License 1.1 |
+| ELECTRICSQL. **PGlite**. Versão 0.6.1. Só nos testes. | a confirmar |
+
+## Modelo da documentação
+
+PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação da disciplina de Projeto de Aplicação Distribuída**. Belo Horizonte: PUC Minas.
+
+## Documentos do projeto
+
+| Documento | Conteúdo |
+|---|---|
+| `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 8 |
+| `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
+| `integracao/LEIA-ME.md` | Prova real local |

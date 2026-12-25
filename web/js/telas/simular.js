@@ -21,6 +21,10 @@ import { recarregador } from './recarregar.js';
 export const TIPOS = [['quociente', 'Quociente eleitoral'], ['aliancas', 'Alianças'], ['dobradinha', 'Dobradinha'], ['meta', 'Meta de votos']];
 export const FORCAS = [['forte', 'Forte'], ['media', 'Média'], ['fraca', 'Fraca']];
 export const RELACOES = [['mesmo_partido', 'Mesmo partido'], ['federacao', 'Federação'], ['outro_partido', 'Outro partido'], ['sem_partido', 'Sem partido']];
+// as colunas das 2 planilhas do assunto
+export const COLUNAS_CENARIO = [{ campo: 'nome', nome: 'Cenário' }, { nome: 'Tipo', valor: (c) => nomeDe(TIPOS, c.tipo) }, { campo: 'criado_em', nome: 'Criado em', tipo: 'data' }, { campo: 'mudado_em', nome: 'Mudado em', tipo: 'data' }];
+export const COLUNAS_ALIADO = [{ campo: 'nome', nome: 'Aliado' }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'municipio', nome: 'Cidade' }, { campo: 'uf', nome: 'UF' }, { campo: 'base', nome: 'Votos na última eleição', tipo: 'numero' },
+  { nome: 'Força do apoio', valor: (a) => nomeDe(FORCAS, a.forca) }, { nome: 'Relação', valor: (a) => nomeDe(RELACOES, a.relacao) }];
 const vazio = (v) => v === null || v === undefined || Number.isNaN(v);
 const n = (v) => (vazio(v) ? '-' : fNum(v));
 const pct = (v) => (vazio(v) ? '-' : fPercentual(v));
@@ -112,6 +116,7 @@ function cartaoResultado(c, r) {
 const LIMITE = 2;
 export async function telaSimular(alvo, ctx, params) {
   const cenarios = await dados.cenario_listar(ctx.acesso);
+  const muda = ctx.pode.editar;
   const recarregar = recarregador(telaSimular, alvo, ctx);
   // comparar: os 2 primeiros já chegam escolhidos; marcar outro tira o mais antigo da comparação
   let marcados = cenarios.slice(0, LIMITE).map((c) => c.id);
@@ -130,15 +135,15 @@ export async function telaSimular(alvo, ctx, params) {
   };
   const painel = Painel({ ctx, params, nome: 'Cenários', ajuda: AJUDAS.cenarios, medida: ['cenário', 'cenários'], busca: 'Buscar pelo nome', classe: 'cenarios',
     linhas: cenarios, escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: TIPOS }],
-    botoes: [botaoAcao('Novo cenário', 'novo-cenario', (b) => janelaCenario({ ctx, origem: b, depois: recarregar }))],
-    baixar: baixadorLocal({ ctx, nome: 'cenarios', titulo: 'Cenários', colunas: [{ campo: 'nome', nome: 'Cenário' }, { nome: 'Tipo', valor: (c) => nomeDe(TIPOS, c.tipo) }, { campo: 'criado_em', nome: 'Criado em', tipo: 'data' }, { campo: 'mudado_em', nome: 'Mudado em', tipo: 'data' }] }),
+    botoes: muda ? [botaoAcao('Novo cenário', 'novo-cenario', (b) => janelaCenario({ ctx, origem: b, depois: recarregar }))] : [],
+    baixar: baixadorLocal({ nome: 'cenarios', titulo: 'Cenários', colunas: COLUNAS_CENARIO, ler: () => dados.planilha(ctx.acesso, 'cenarios') }),
     cartao: (c) => {
       const el = html(`<article class="cartao cenario-item"><label class="caixa"><input type="checkbox" data-comparar value="${esc(c.id)}" ${marcados.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.nome)}</b><span class="apoio">${esc(nomeDe(TIPOS, c.tipo))}</span></span></label><div class="acoes"></div></article>`);
       el.querySelector('input').addEventListener('change', (e) => {
         marcados = e.target.checked ? [...marcados, c.id].slice(-LIMITE) : marcados.filter((id) => id !== c.id);
         comparar();
       });
-      el.querySelector('.acoes').append(
+      if (muda) el.querySelector('.acoes').append(
         botaoAcao('Mudar cenário', '', (b) => janelaCenario({ ctx, cenario: c, origem: b, depois: recarregar }), 'bt sec'),
         botaoAcao('Tirar cenário', '', () => {
           el.classList.add('saindo');
@@ -146,7 +151,7 @@ export async function telaSimular(alvo, ctx, params) {
         }, 'bt sec'));
       return el;
     },
-    vazio: { titulo: 'Nenhum cenário ainda', texto: 'Crie um cenário de quociente, alianças, dobradinha ou meta para ver a conta.' } });
+    vazio: { titulo: 'Nenhum cenário ainda', texto: muda ? 'Crie um cenário de quociente, alianças, dobradinha ou meta para ver a conta.' : 'Quem tem a permissão Mudar dados cria o primeiro.' } });
   const partes = [painel];
   if (cenarios.length) {
     const s = html('<section class="secao"><div class="secao-topo"><h2>Comparação</h2></div><p class="apoio">Marque 1 ou 2 cenários na lista. Os votos das listas e da referência são digitados por você.</p></section>');

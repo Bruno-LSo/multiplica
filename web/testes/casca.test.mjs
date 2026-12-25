@@ -4,11 +4,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { TELAS, ACOES, cascaDe, abre, abrePedidos, paiDe, lugarNovo, endereco, acoesDe, casa } from '../js/rotas-app.js';
+import { TELAS, ACOES, cascaDe as casca, abre, paiDe, lugarNovo, endereco, acoesDe, casa } from '../js/rotas-app.js';
 import { parteDaMeta, previsaoDaMeta } from '../js/regras.js';
 import { fPercentual } from '../js/formato.js';
 import { iniciais } from '../js/util.js';
 import { icone } from '../js/componentes/icones.js';
+import { permissoesDe } from '../js/permissoes.js';
 import { DESTINOS_CAMPANHA, DESTINOS_ORGANIZACAO } from '../js/telas/equipe.js';
 
 const WEB = new URL('../', import.meta.url);
@@ -16,15 +17,22 @@ const ler = (p) => readFileSync(new URL(p, WEB), 'utf8');
 const arquivos = (pasta) => readdirSync(new URL(pasta, WEB)).flatMap((n) => { const p = `${pasta}${n}`; return statSync(new URL(p, WEB)).isDirectory() ? arquivos(`${p}/`) : [p]; });
 const TOTAL = ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes'];
 
+// a linha de meus_acessos de cada caso. Sem tipo, o perfil criado que vê dados e edita
+const acesso = (destinos, perfil_tipo = 'personalizado', mais = {}) => ({ perfil_tipo, destinos, dado_pessoal: true, editar: true, ...mais });
+const cascaDe = (tipo, destinos, perfil, mais) => casca(tipo, destinos, permissoesDe(acesso(destinos, perfil, mais)));
+
 test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
   const total = cascaDe('total', TOTAL, 'acesso_total');
   assert.deepEqual(total.barra, ['hoje', 'rede', 'convites', 'gestao']);
   assert.deepEqual(total.gestao, ['equipe', 'perfis', 'metas', 'simular', 'aliados', 'gastos', 'planilhas', 'historico', 'ajustes', 'frente']);
   assert.deepEqual(total.visoes.map((v) => v.chave), ['lista', 'rede', 'mapa']);
   assert.deepEqual(total.atalhos.map((v) => v.chave), ['liderancas', 'regioes', 'pedidos']);
-  // titular_listar recusa quem não é Acesso total: o perfil criado não vê a fila
-  assert.deepEqual(cascaDe('total', TOTAL, 'personalizado').atalhos.map((v) => v.chave), ['liderancas', 'regioes']);
-  const lider = cascaDe('lideranca', ['inicio', 'minha_rede', 'convites', 'planilhas']);
+  // o perfil criado com o destino Pessoas vê a fila de pedidos; Frente continua só do Acesso total
+  const criado = cascaDe('total', TOTAL);
+  assert.deepEqual(criado.atalhos.map((v) => v.chave), ['liderancas', 'regioes', 'pedidos']);
+  assert.deepEqual(criado.gestao, ['equipe', 'perfis', 'metas', 'simular', 'aliados', 'gastos', 'planilhas', 'historico', 'ajustes']);
+  assert.deepEqual(criado.negadas, ['frente']);
+  const lider = cascaDe('lideranca', ['inicio', 'minha_rede', 'convites', 'planilhas'], 'lideranca');
   assert.deepEqual(lider.barra, ['hoje', 'rede', 'convites']);
   assert.deepEqual(lider.soltas, ['planilhas']);
   assert.deepEqual(lider.visoes.map((v) => v.chave), ['lista', 'rede']);
@@ -33,16 +41,6 @@ test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
   assert.deepEqual(cascaDe('organizacao', ['candidaturas']).barra, ['candidaturas']); // só números: sem Gestão vazia
   assert.deepEqual(cascaDe('organizacao', ['candidaturas', 'convites', 'acessos', 'marca', 'historico']).gestao, ['acessos', 'perfis', 'marca', 'historico']);
   assert.deepEqual(cascaDe('plataforma', ['organizacoes', 'plataforma_acessos', 'plataforma_historico']).barra, ['organizacoes', 'gestao']);
-});
-
-test('casca: o número de pedidos em Hoje abre a fila também no perfil criado; a Liderança e quem não tem a lista ficam de fora', () => {
-  const fila = new URLSearchParams('visao=lista&pedidos=1'), sem = new URLSearchParams('visao=lista');
-  const ve = (tipo, destinos, perfil, p) => abrePedidos(cascaDe(tipo, destinos, perfil), tipo, destinos, p);
-  assert.equal(ve('total', TOTAL, 'acesso_total', sem), true);
-  assert.equal(ve('total', ['inicio', 'pessoas'], 'personalizado', fila), true);
-  assert.equal(ve('total', ['inicio', 'pessoas'], 'personalizado', sem), false); // sem o número, nenhum botão a mais
-  assert.equal(ve('total', ['inicio', 'gastos'], 'personalizado', fila), false);
-  assert.equal(ve('lideranca', ['inicio', 'pessoas', 'minha_rede'], 'lideranca', fila), false);
 });
 
 test('casca: perfil criado abre na primeira tela que ele tem; sem tela, inicial fica vazia', () => {
@@ -89,10 +87,12 @@ test('busca: cada ação aponta para um botão que existe no código da tela', (
 });
 
 test('busca: a ação só aparece para quem abre a tela', () => {
-  const nomes = (tipo, destinos, perfil) => acoesDe(cascaDe(tipo, destinos), tipo, perfil).map((a) => a.nome);
+  const nomes = (tipo, destinos, perfil, mais) => acoesDe(cascaDe(tipo, destinos, perfil, mais), tipo, permissoesDe(acesso(destinos, perfil, mais))).map((a) => a.nome);
   assert.deepEqual(nomes('total', ['inicio', 'gastos', 'planilhas']), ['Incluir gasto', 'Baixar planilha']);
-  assert.ok(!nomes('total', ['pessoas']).includes('Criar região'));
-  assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'organizacao').includes('Nova candidatura'));
+  // gasto pede só a permissão de gastos; convite pede a de editar
+  assert.deepEqual(nomes('total', ['inicio', 'gastos', 'convites', 'planilhas'], 'personalizado', { editar: false }), ['Convidar pessoas', 'Incluir gasto', 'Baixar planilha']);
+  assert.ok(!nomes('total', ['pessoas', 'mapa']).includes('Criar região'));
+  assert.ok(!nomes('organizacao', ['candidaturas', 'convites']).includes('Nova candidatura'));
   assert.ok(nomes('organizacao', ['candidaturas'], 'acesso_total').includes('Nova candidatura'));
   assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'acesso_total').includes('Criar convite'));
 });
@@ -146,4 +146,33 @@ test('visual: cor só em tokens.css; animação só em efeitos.js, fora o giro d
 test('visual: nenhuma página chama fonte, script ou imagem de fora', () => {
   for (const f of ['app/app.html', 'app/entrar.html', 'app/sem-conexao.html', 'convite.html', 'css/aplicativo.css', 'css/tokens.css', 'css/base.css', 'css/telas.css', 'css/app.css']) assert.ok(!/https?:\/\//.test(ler(f)), f);
   assert.ok(!ler('css/tokens.css').includes('Geist Mono'));
+});
+
+/* ---------- permissões (web/js/permissoes.js) ---------- */
+test('permissões: valem dado_pessoal, editar e os destinos; o nome do perfil não conta', () => {
+  const de = (destinos, tipo, mais) => permissoesDe({ ...acesso(destinos, tipo, mais), perfil: 'Acesso total' });
+  const total = de(TOTAL, 'acesso_total');
+  assert.ok(total.tudo && total.verDados && total.criarConvite && total.atender && total.convitesDeEquipe);
+  // perfil criado que edita: convite e pedido sim; papel, regiões e Frente não
+  const criado = de(['pessoas', 'convites', 'equipe']);
+  assert.ok(criado.criarConvite && criado.atender && criado.equipe && !criado.tudo && !criado.ajustes);
+  // que não edita: abre as listas e não vê o botão
+  const leitor = de(['pessoas', 'convites', 'equipe'], 'personalizado', { editar: false });
+  assert.ok(leitor.pedidos && !leitor.atender && !leitor.criarConvite && !leitor.equipe && !leitor.contato);
+  // Liderança: cria convite em nome próprio e registra contato, sem editar
+  const lider = de(['inicio', 'minha_rede', 'convites'], 'lideranca', { editar: false });
+  assert.ok(lider.criarConvite && lider.contato && !lider.convites && !lider.pedidos);
+  assert.equal(de(['inicio'], 'personalizado', { dado_pessoal: false }).verDados, false);
+});
+test('permissões: o teto do perfil é o de perfil_cabe', () => {
+  const p = permissoesDe(acesso(['inicio', 'pessoas', 'gastos'], 'personalizado', { dado_pessoal: false }));
+  const pf = (mais) => ({ tipo: 'personalizado', destinos: ['inicio'], ver_dados_pessoais: false, editar: true, financeiro: false, ...mais });
+  assert.ok(p.cabe(pf()) && p.cabe(pf({ destinos: ['inicio', 'minha_rede'] })));
+  for (const mais of [{ tipo: 'acesso_total' }, { ver_dados_pessoais: true }, { destinos: ['ajustes'] }]) assert.equal(p.cabe(pf(mais)), false, JSON.stringify(mais));
+  assert.equal(permissoesDe(acesso(['inicio'])).cabe(pf({ financeiro: true })), false);
+  assert.ok(permissoesDe(acesso(TOTAL, 'acesso_total')).cabe(pf({ tipo: 'acesso_total' })));
+});
+test('permissões: o tipo do perfil só é comparado em permissoes.js, e em app.js para escolher a barra da Liderança', () => {
+  const achados = arquivos('js/').filter((f) => f.endsWith('.js') && !f.startsWith('js/exemplo/')).flatMap((f) => (ler(f).match(/perfil_tipo\s*[!=]==/g) || []).map(() => f));
+  assert.deepEqual([...achados].sort(), ['js/app.js', ...Array(4).fill('js/permissoes.js')]);
 });

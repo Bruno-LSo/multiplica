@@ -1,7 +1,7 @@
 /* integracao/rodar.mjs
    A prova real por 1 comando: sobe a pilha local do zero, roda o roteiro pela tela e a sonda de permissão, derruba tudo.
-   Uso: node integracao/rodar.mjs [--banco 30,41] [--rodadas 2] [--sem-longa] [--tempo] [--manter]
-     --banco     quantas migrações o banco tem. 30 é a produção de 24/12/2026; 41 é o banco com a versão 7.
+   Uso: node integracao/rodar.mjs [--banco 50] [--rodadas 2] [--sem-longa] [--tempo] [--manter]
+     --banco     quantas migrações o banco tem. 50 é a versão 8, a única que a web atende. Com 2 números, compara os 2 bancos.
      --rodadas   quantas vezes repete cada banco, sempre do zero.
      --sem-longa pula a espera de 15 minutos (só para desenvolver; a entrega roda com ela).
      --tempo     na última rodada, enche a candidatura com 3.000 e com 30.000 pessoas fictícias e mede cada tela.
@@ -14,7 +14,7 @@ import { PASTA, RAIZ, subir } from './pilha.mjs';
 
 const args = process.argv.slice(2);
 const valor = (nome, padrao) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : padrao);
-const bancos = valor('--banco', '30,41').split(',').map(Number);
+const bancos = valor('--banco', '50').split(',').map(Number);
 const rodadas = Number(valor('--rodadas', 1));
 const PY = process.platform === 'win32' ? ['py', '-3.12'] : ['python3'];
 // sem spawnSync: a porta de entrada roda neste processo e precisa continuar atendendo

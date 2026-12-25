@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MENSAGENS, mensagemDe, SESSAO_TERMINOU, GERAL, ErroDados, semResposta } from '../js/erros.js';
-import { montarChamada, lerResposta, chamar } from '../js/rpc.js';
-import { LEITURAS, REGISTRAM, ficouSemResposta, criarConferencia } from '../js/gravacao.js';
+import { montarChamada, lerResposta, chamar, criarChaves } from '../js/rpc.js';
+import { LEITURAS, REGISTRAM, grava, ficouSemResposta } from '../js/gravacao.js';
 import { PARAMS, PUBLICAS, argumentos } from '../js/dados.js';
 import * as F from '../js/telas/filtros.js';
 import { textoQuemVe, linhaCandidatura, textoOrganizacao } from '../js/apresentacao.js';
@@ -14,9 +14,13 @@ import { textoQuemVe, linhaCandidatura, textoOrganizacao } from '../js/apresenta
 const MIGRACOES = new URL('../../banco/migracoes/', import.meta.url);
 const sql = readdirSync(MIGRACOES).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, MIGRACOES), 'utf8')).join('\n');
 
+// o corpo que vale de cada função: a última definição, fora as que saíram
+const corpos = new Map();
+for (const m of sql.matchAll(/create (?:or replace )?function multiplica\.(\w+)\([\s\S]*?\$(\w*)\$([\s\S]*?)\$\2\$|drop function (?:if exists )?multiplica\.(\w+)/gi)) if (m[1]) corpos.set(m[1], m[3]); else corpos.delete(m[4]);
+
 /* ---------- mapa de erros ---------- */
-test('erros: todo código de erro das migrações tem mensagem de tela', () => {
-  const codigos = [...new Set([...sql.matchAll(/(?:erro|falha)\('([a-z0-9_]+)'/g)].map((m) => m[1]))];
+test('erros: todo código de erro das funções do banco tem mensagem de tela', () => {
+  const codigos = [...new Set([...[...corpos.values()].join('\n').matchAll(/(?:erro|falha)\('([a-z0-9_]+)'/g)].map((m) => m[1]))];
   const faltam = codigos.filter((c) => !(c in MENSAGENS));
   assert.ok(codigos.length >= 90, `só ${codigos.length} códigos`);
   assert.deepEqual(faltam, []);
@@ -72,8 +76,8 @@ test('argumentos: na ordem do banco, sem o que veio vazio (o banco usa o padrão
 /* ---------- leitura da resposta ---------- */
 const erroDe = (fn) => { try { fn(); } catch (e) { return e; } return null; };
 test('resposta: função pública com ok false vira erro com o código e os extras', () => {
-  const e = erroDe(() => lerResposta(200, { ok: false, erro: 'celular_ja_na_rede', mensagem: 'Já está.', link: 'paula-souza' }));
-  assert.equal(e.codigo, 'celular_ja_na_rede');
+  const e = erroDe(() => lerResposta(200, { ok: false, erro: 'codigo_novo', mensagem: 'Já está.', link: 'paula-souza' }));
+  assert.equal(e.codigo, 'codigo_novo');
   assert.equal(e.link, 'paula-souza');
   assert.equal(e.message, 'Já está.');
 });
@@ -143,39 +147,76 @@ test('gravação: falha de rede, de tempo ou do servidor gera 1 chamada', async 
 });
 test('gravação: a função que grava ou anota no Histórico não está na lista de leitura, e toda outra está', () => {
   // volatile não diz nada: desde a migração 30, a leitura com login também é volatile, para renovar a sessão. Vale o corpo.
-  const corpo = (nome) => [...sql.matchAll(new RegExp(`create (?:or replace )?function multiplica\\.${nome}\\([\\s\\S]*?\\$(\\w*)\\$([\\s\\S]*?)\\$\\1\\$`, 'gi'))].at(-1)?.[2];
-  const grava = /\b(insert into|delete from|update \w+( \w+)? set|auditar(_conta)?\(|senha_nova_gravar\()/i;
-  for (const nome of Object.keys(PARAMS)) { assert.ok(corpo(nome), nome); assert.equal(LEITURAS.has(nome), !grava.test(corpo(nome)), nome); }
+  const muda = /\b(insert into|delete from|update \w+( \w+)? set|auditar(_conta)?\(|senha_nova_gravar\()/i;
+  for (const nome of Object.keys(PARAMS)) { assert.ok(corpos.get(nome), nome); assert.equal(LEITURAS.has(nome), !muda.test(corpos.get(nome)), nome); }
   for (const nome of [...LEITURAS, ...REGISTRAM]) assert.ok(nome in PARAMS, nome);
 });
-const gasto = { p_acesso: 'a', p_dados: { tipo_gasto: 'outros', pessoa: null, valor_combinado: 10 } };
-const linha = (id) => ({ id, tipo_gasto: 'outros', pessoa_id: null, valor_combinado: 10, pagamentos: [] });
-test('gravação sem resposta: a linha nova na lista conta como gravada; a igual e antiga, não', async () => {
-  const c = criarConferencia();
-  c.leu('gasto_listar', { p_acesso: 'a' }, { gastos: [linha('velho')] });
-  assert.equal(await c.jaGravou('gasto_incluir', gasto, assert.fail), null); // primeiro envio: não lê nada
-  c.falhou('gasto_incluir', gasto, Date.now());
-  assert.equal(await c.jaGravou('gasto_incluir', gasto, async () => ({ gastos: [linha('velho')] })), null);
-  assert.equal((await c.jaGravou('gasto_incluir', gasto, async () => ({ gastos: [linha('novo'), linha('velho')] }))).id, 'novo');
-  c.terminou('gasto_incluir', gasto);
-  assert.equal(await c.jaGravou('gasto_incluir', gasto, assert.fail), null);
+
+/* ---------- a chave única da gravação ---------- */
+// todas as funções de dados.js, pelo caminho inteiro: o que sai na rede é o que o banco recebe
+async function enviado(fetchFn) {
+  const antes = globalThis.fetch, guarda = globalThis.sessionStorage, local = globalThis.localStorage;
+  const memoria = new Map([['multiplica.sessao', 'tok']]); // entrar grava aqui o token da resposta
+  globalThis.sessionStorage = { getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => memoria.set(k, v), removeItem: (k) => memoria.delete(k) };
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const idas = [];
+  globalThis.fetch = async (url, o) => { idas.push({ nome: url.split('/').at(-1), chave: o.headers['x-multiplica-chave'], args: o.body }); return fetchFn(idas.length); };
+  const { default: dados } = await import('../js/dados.js');
+  return { dados, idas, fim() { globalThis.fetch = antes; globalThis.sessionStorage = guarda; globalThis.localStorage = local; } };
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+test('chave: toda gravação sai com 1 UUID próprio', async () => {
+  const { dados, idas, fim } = await enviado(async () => resposta(200, { ok: true, token: 'tok' }));
+  try {
+    const gravam = Object.keys(PARAMS).filter((n) => !LEITURAS.has(n) && !REGISTRAM.has(n));
+    for (const nome of gravam) await dados[nome]('a1', 'b', 'c');
+    assert.ok(gravam.length >= 40, `só ${gravam.length}`);
+    assert.deepEqual(idas.filter((i) => !UUID.test(i.chave || '')).map((i) => i.nome), []);
+    assert.equal(new Set(idas.map((i) => i.chave)).size, gravam.length);
+  } finally { fim(); }
 });
-test('gravação sem resposta e sem lista lida antes: não adivinha, pede para conferir', async () => {
-  const c = criarConferencia();
-  c.falhou('gasto_incluir', gasto, Date.now());
-  await assert.rejects(c.jaGravou('gasto_incluir', gasto, async () => ({ gastos: [linha('x')] })), (e) => e.codigo === 'conferir_antes');
+test('chave: nenhuma leitura e nenhum download sai com ela', async () => {
+  const { dados, idas, fim } = await enviado(async () => resposta(200, { ok: true, token: 'tok' }));
+  try {
+    // sair fecha a sessão: fica por último. O 3º valor de entrar é "Manter neste aparelho"
+    for (const nome of [...LEITURAS, ...REGISTRAM].filter((n) => n !== 'sair')) await dados[nome]('a1', 'b', false);
+    await dados.pessoa_acao('a1', ['p1'], 'baixar_planilha');
+    await dados.sair();
+    assert.equal(idas.length, LEITURAS.size + REGISTRAM.size + 1);
+    assert.deepEqual(idas.filter((i) => i.chave).map((i) => i.nome), []);
+  } finally { fim(); }
 });
-test('gravação sem resposta: contato conta pelo tipo, pelo resultado e pela hora', async () => {
-  const c = criarConferencia(), a = { p_acesso: 'a', p_ids: ['p1'], p_acao: 'registrar_contato', p_valor: { tipo: 'visita', resultado: 'respondeu' } };
-  c.falhou('pessoa_acao', a, Date.now());
-  const com = (quando) => async () => ({ contatos: [{ ...a.p_valor, quando: new Date(quando).toISOString() }] });
-  assert.equal(await c.jaGravou('pessoa_acao', a, com(Date.now() - 864e5)), null);
-  assert.ok(await c.jaGravou('pessoa_acao', a, com(Date.now())));
+test('chave: o clique repetido depois da falha de rede manda a mesma; depois da resposta, a ação é nova', async () => {
+  const { dados, idas, fim } = await enviado(async (n) => { if (n === 1) throw new TypeError('x'); return n === 2 ? resposta(400, { code: 'P0001', message: 'gravacao_repetida' }) : resposta(200, { id: 'g' }); });
+  try {
+    const gasto = { tipo_gasto: 'outros', valor_combinado: 10 };
+    await assert.rejects(dados.gasto_incluir('a', gasto), (e) => e.incerta && e.codigo === 'rede');
+    assert.equal((await dados.gasto_incluir('a', gasto)).repetida, true); // não é erro: a 1ª já entrou
+    await dados.gasto_incluir('a', gasto);
+    await dados.gasto_incluir('a', gasto);
+    assert.equal(idas[0].chave, idas[1].chave);
+    assert.equal(new Set(idas.map((i) => i.chave)).size, 3);
+  } finally { fim(); }
+});
+test('chave: recusa de regra solta a chave; dado diferente é outra ação', () => {
+  let n = 0;
+  const c = criarChaves(() => ++n);
+  assert.equal(c.de('f', { a: 1 }), 1);
+  assert.equal(c.de('f', { a: 1 }), 1);
+  assert.equal(c.de('f', { a: 2 }), 2);
+  c.soltar('f', { a: 1 });
+  assert.equal(c.de('f', { a: 1 }), 3);
+});
+test('chave: o cabeçalho é escrito só em rpc.js', () => {
+  const achados = [];
+  const olhar = (pasta) => { for (const n of readdirSync(new URL(pasta, import.meta.url), { withFileTypes: true })) { const p = `${pasta}${n.name}`; if (n.isDirectory()) olhar(`${p}/`); else if (n.name.endsWith('.js') && /\['x-multiplica-chave'\]|randomUUID/.test(readFileSync(new URL(p, import.meta.url), 'utf8'))) achados.push(p); } };
+  olhar('../js/');
+  assert.deepEqual(achados, ['../js/rpc.js']);
 });
 test('gravação sem resposta: só a que grava ganha o aviso; planilha e leitura ficam com a mensagem da conexão', () => {
   const e = new ErroDados('rede');
   assert.ok(ficouSemResposta('gasto_incluir', {}, e) && ficouSemResposta('pessoa_acao', { p_acao: 'mudar_papel' }, e));
-  assert.ok(!ficouSemResposta('planilha', {}, e) && !ficouSemResposta('inicio', {}, e) && !ficouSemResposta('pessoa_acao', { p_acao: 'baixar_planilha' }, e));
+  assert.ok(!grava('planilha_pagina') && !ficouSemResposta('planilha', {}, e) && !ficouSemResposta('inicio', {}, e) && !ficouSemResposta('pessoa_acao', { p_acao: 'baixar_planilha' }, e));
   assert.ok(!ficouSemResposta('gasto_incluir', {}, new ErroDados('sem_permissao')));
   const s = semResposta(e);
   assert.ok(s.incerta && s.codigo === 'rede' && /pode ter sido gravado/.test(s.message));
@@ -204,9 +245,9 @@ test('filtros: limpar tira vazio e campo desconhecido', () => {
   assert.deepEqual(F.limpar({ texto: ' ana ', municipio: '', papel: null, hack: 'x', situacao: 'pendente' }), { texto: 'ana', situacao: 'pendente' });
 });
 test('filtros: ida e volta pelo endereço', () => {
-  const f = { texto: 'Ana Paula', municipio: '3509502', chave: 'novos_7d', rede: 'instagram' };
+  const f = { texto: 'Ana Paula', municipio: '3509502', chaves: ['novos_7d', 'sem_contato'], rede: 'instagram' };
   const e = F.paraEndereco(f);
-  assert.equal(e, 'busca=Ana+Paula&cidade=3509502&rede=instagram&grupo=novos_7d');
+  assert.equal(e, 'busca=Ana+Paula&cidade=3509502&rede=instagram&grupo=novos_7d%2Csem_contato');
   assert.deepEqual(F.doEndereco(e), f);
 });
 test('filtros: endereço com parâmetro estranho é ignorado', () => {
@@ -240,17 +281,4 @@ test('apresentação: quem vê o cadastro, pelos 4 casos', () => {
   assert.equal(textoQuemVe({ apresentacao: { contexto: 'frente', organizacao: null, candidatura: c } }),
     'Quem guarda e quem vê o seu cadastro: a candidatura de Renata Lobo e a coordenação da candidatura.');
   assert.equal(textoOrganizacao({ contexto: 'frente', organizacao: { nome: 'Marta Quintela' } }), 'Com o apoio de Marta Quintela');
-});
-test('busca por nome: a recusa do banco vale como "não vê nomes"; outra falha continua falha', async () => {
-  const { default: dados } = await import('../js/dados.js');
-  const { buscarPessoas, semNomes } = await import('../js/telas/rede-dados.js');
-  const original = dados.pessoas_listar;
-  try {
-    dados.pessoas_listar = async () => { throw new ErroDados('sem_permissao'); };
-    const ctx = { acesso: 'a' };
-    assert.equal(await semNomes(ctx, (await buscarPessoas(ctx, { texto: 'ana' })).linhas, true), true);
-    await assert.rejects(buscarPessoas({ acesso: 'a' }, { uf: 'SP' }), (e) => e.codigo === 'sem_permissao');
-    dados.pessoas_listar = async () => { throw new ErroDados('rede'); };
-    await assert.rejects(buscarPessoas({ acesso: 'a' }, { texto: 'ana' }), (e) => e.codigo === 'rede');
-  } finally { dados.pessoas_listar = original; }
 });

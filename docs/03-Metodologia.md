@@ -1,0 +1,130 @@
+# Metodologia
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 03. Metodologia | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+## Relação de Ambientes de Trabalho
+
+| Ambiente | Para que serve | Onde fica | Dados |
+|---|---|---|---|
+| Protótipo | Mostrar a ideia | <https://bruno-lso.github.io/multiplica/> | Fictícios, no navegador |
+| Modo exemplo | Ver as telas sem banco | Qualquer página da aplicação com `?modo=exemplo` | Fictícios, na aba |
+| Banco de teste | Provar as migrações e as funções | PGlite, em `banco/testes` | Fictícios, em memória |
+| Prova real local | Web de verdade contra banco de verdade | `integracao/`, só em `127.0.0.1` | Fictícios, apagados no fim |
+| Produção | Uso real | <https://multiplica.bruno-ls.workers.dev> e projeto Supabase | Reais. Nenhum dado de demonstração entra |
+
+Não há ambiente de homologação separado. A página de homologação está **não iniciada**.
+
+## Controle de Versão
+
+O código fica em <https://github.com/Bruno-LSo/multiplica>, com Git.
+
+| Item | Regra |
+|---|---|
+| Ramo principal | `main`: sempre pronta para publicar |
+| Ramo de trabalho | 1 por frente, com nome curto do assunto, por exemplo `banco-b2` |
+| Commit | Mensagem em português, no nome do autor, com o que mudou |
+| Pull request | 1 por frente. O texto diz o que mudou, as provas e o que falta |
+| Integração | Só a coordenação integra, depois de conferir |
+| Segredo | Nunca entra em arquivo. Vai em variável de ambiente ou no cofre do banco |
+| Volta | Cada migração tem o arquivo de volta. A web volta com `wrangler rollback` |
+
+Em 24/12/2026, o ramo `web-contrato-8` tinha 220 commits, de 19/11 a 24/12/2026. Eram 19 PRs integrados e 1 aberto.
+
+```mermaid
+gitGraph
+    commit id: "da728b0 PR 19"
+    branch web-contrato-8
+    checkout web-contrato-8
+    commit id: "eab747c PR 20 aberto"
+    branch documentacao
+    checkout documentacao
+    commit id: "docs 01 a 13"
+```
+
+## Gerenciamento de Projeto
+
+### Divisão de Papéis
+
+| Papel | Quem | O que faz |
+|---|---|---|
+| Dono do produto | Bruno-LSO | Pede, aprova custo e escrita na produção, valida o uso |
+| Coordenação técnica (o "cérebro da operação") | Bruno-LSO | Desenha, divide em frentes, confere, integra, aplica o banco e publica |
+| Execução | Bruno-LSO | Constrói 1 frente por vez, testa e abre o PR |
+
+Todo o código e toda a documentação são assinados por Bruno-LSO.
+
+### Processo
+
+```mermaid
+flowchart LR
+    A[Pedido] --> B[Desenho e decisão com data]
+    B --> C[Tarefa de 1 frente]
+    C --> D[Ramo, código e provas]
+    D --> E[PR com relatório]
+    E --> F{Coordenação confere}
+    F -->|falta algo| D
+    F -->|aprovado| G[Integra na main]
+    G --> H{Muda o banco?}
+    H -->|sim| I[Ensaio em transação desfeita]
+    I --> J[Aplica 1 migração por vez]
+    H -->|não| K[Ensaio e publicação da web]
+    J --> K
+    K --> L[Confere no ar e registra]
+```
+
+**Regra da operação.** Só a coordenação integra PR, aplica migração e publica. As frentes param no PR aberto.
+
+**Ordem entre web e banco.**
+
+1. A web atende ao banco antigo e ao novo: publique a web antes da migração que muda o contrato.
+2. A web depende do banco novo: aplique a migração, integre o PR e publique a web, nessa ordem.
+3. A web do PR 20 está no caso 2. Ela só pode ir ao ar depois das migrações 31 a 50.
+
+**Conferência de cada entrega.**
+
+1. Autoria dos commits e pastas alteradas.
+2. Testes repetidos por quem confere, no todo ou em parte.
+3. Leitura do código dos pontos de risco.
+4. Capturas abertas nas larguras principais, nos 2 temas.
+5. Número conferido por 2 caminhos diferentes.
+
+### Manutenção da documentação
+
+O commit que muda o sistema muda também a documentação. Cada documento alterado ganha 1 linha no histórico de versões.
+
+| O que mudou | Documentos a atualizar |
+|---|---|
+| Requisito novo, mudado ou retirado | 02, 07 e a prova em 08, 09 ou 10 |
+| Tela nova ou mudada | 04 (fluxo e captura), 07, 10 e `web/LEIA-ME.md` |
+| Migração do banco | 05 (ER e funções), 09 e `banco/LEIA-ME.md` |
+| Cor, fonte, medida ou componente | 06 e a captura do 04 |
+| Rota, cabeçalho ou limite da hospedagem | 05 e `publicacao/LEIA-ME.md` |
+| Execução de bateria de testes | 08, 09 ou 10, com data e resultado |
+| Publicação ou aplicação do banco | 01 (situação), 07 e 11 |
+| Biblioteca nova | 05 e 13 |
+| Lei, norma ou decisão | 02 (origem) e 13 |
+
+### Ferramentas
+
+| Ferramenta | Versão | Uso |
+|---|---|---|
+| Node | 20.20.2 na máquina de publicação; 22 ou maior na prova real | Testes de regra, montagem e publicação |
+| Python | 3.12 | Testes de navegador, medição e geração de dados |
+| Playwright com Google Chrome | a instalada na máquina | Testes de tela |
+| PGlite | 0.6.1 | Postgres dentro do Node, para as provas do banco |
+| PostgreSQL | 17 | Banco da prova real |
+| PostgREST | 17.2 | Porta do banco na prova real |
+| Wrangler | 4.86.0 | Servidor local e publicação na Cloudflare |
+| GitHub | serviço | Código, PR e página do protótipo |
+| PWABuilder | serviço | Relatório do aplicativo e pacotes de loja |
+| Mermaid | no GitHub | Diagramas destes documentos |
+
+Etapas e datas em [11. Registro de Contribuição](11-Registro%20de%20Contribuição.md).

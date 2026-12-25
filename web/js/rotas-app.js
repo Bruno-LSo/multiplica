@@ -6,7 +6,7 @@
 import { paraBusca } from './regras.js';
 
 // tela: nome, ícone e os destinos do banco que abrem (basta 1). texto: a linha do cartão em Gestão.
-// total: o banco só responde ao perfil Acesso total, mesmo com o destino marcado em outro perfil.
+// total: só o perfil Acesso total abre, mesmo com o destino marcado em outro perfil (entrar numa organização).
 export const TELAS = {
   hoje: { nome: 'Hoje', precisa: ['inicio'] },
   rede: { nome: 'Rede', precisa: ['pessoas', 'minha_rede', 'mapa'] },
@@ -14,18 +14,18 @@ export const TELAS = {
   candidaturas: { nome: 'Candidaturas', precisa: ['candidaturas'] },
   organizacoes: { nome: 'Organizações', icone: 'candidaturas', precisa: ['organizacoes'] },
   gestao: { nome: 'Gestão' },
-  equipe: { nome: 'Equipe', precisa: ['equipe'], total: true, texto: 'Quem entra na candidatura e com qual perfil.' },
-  perfis: { nome: 'Perfis', icone: 'acessos', precisa: ['equipe', 'acessos'], total: true, texto: 'O que cada perfil abre e pode fazer.' },
+  equipe: { nome: 'Equipe', precisa: ['equipe'], texto: 'Quem entra na candidatura e com qual perfil.' },
+  perfis: { nome: 'Perfis', icone: 'acessos', precisa: ['equipe', 'acessos'], texto: 'O que cada perfil abre e pode fazer.' },
   metas: { nome: 'Metas', precisa: ['ajustes'], texto: 'Quantas pessoas a rede precisa ter, e até quando.' },
   simular: { nome: 'Cenários', palavras: 'simular votos', precisa: ['simular'], texto: 'Contas de votos, para comparar de 2 em 2.' },
   aliados: { nome: 'Aliados', precisa: ['simular'], texto: 'Quem traz votos para a candidatura.' },
   gastos: { nome: 'Gastos', precisa: ['gastos'], texto: 'Combinado, pago e a pagar, em reais.' },
   planilhas: { nome: 'Planilhas', precisa: ['planilhas'], texto: 'As listas do seu perfil, para abrir no Excel.' },
-  ajustes: { nome: 'Ajustes', precisa: ['ajustes'], total: true, texto: 'Nome, texto do convite, campos a mais e situação.' },
+  ajustes: { nome: 'Ajustes', precisa: ['ajustes'], texto: 'Nome, texto do convite, campos a mais e situação.' },
   frente: { nome: 'Frente', icone: 'marca', precisa: ['ajustes'], total: true, texto: 'Liga a candidatura a uma Frente ou a um Partido.' },
-  historico: { nome: 'Histórico', precisa: ['historico'], total: true, texto: 'Quem fez o quê e quando.' },
-  acessos: { nome: 'Acessos', precisa: ['acessos'], total: true, texto: 'Quem entra na organização e com qual perfil.' },
-  marca: { nome: 'Marca', precisa: ['marca'], total: true, texto: 'O nome da organização que aparece no convite.' },
+  historico: { nome: 'Histórico', precisa: ['historico'], texto: 'Quem fez o quê e quando.' },
+  acessos: { nome: 'Acessos', precisa: ['acessos'], texto: 'Quem entra na organização e com qual perfil.' },
+  marca: { nome: 'Marca', precisa: ['marca'], texto: 'O nome da organização que aparece no convite.' },
   plataforma_acessos: { nome: 'Acessos', icone: 'acessos', precisa: ['plataforma_acessos'], texto: 'Quem entra em cada organização e em cada candidatura.' },
   plataforma_admins: { nome: 'Administradores', icone: 'equipe', precisa: ['plataforma_acessos'], texto: 'Quem administra a plataforma.' },
   plataforma_historico: { nome: 'Histórico', icone: 'historico', precisa: ['plataforma_historico'], texto: 'Quem fez o quê e quando, em toda a plataforma.' },
@@ -46,31 +46,27 @@ export const VISOES = [
   { chave: 'rede', nome: 'Quem trouxe quem', precisa: DA_LISTA },
   { chave: 'mapa', nome: 'Mapa', precisa: ['mapa'] },
 ];
-// lugares da Rede que são um filtro ou uma janela. perfil: tipo de perfil que o banco aceita.
+// lugares da Rede que são um filtro ou uma janela. pode: a permissão (permissoes.js) que o banco pede.
 const ATALHOS_REDE = [
   { chave: 'liderancas', nome: 'Lideranças', precisa: DA_LISTA, params: { visao: 'lista', grupo: 'liderancas' } },
   { chave: 'regioes', nome: 'Regiões', precisa: ['mapa'], params: { visao: 'mapa', regioes: '1' } },
-  { chave: 'pedidos', nome: 'Pedidos de exclusão', precisa: ['pessoas'], perfil: 'acesso_total', params: { visao: 'lista', pedidos: '1' } },
+  { chave: 'pedidos', nome: 'Pedidos de exclusão', precisa: ['pessoas'], pode: 'pedidos', params: { visao: 'lista', pedidos: '1' } },
 ];
 
 const tem = (precisa, destinos) => (precisa || []).some((d) => destinos.includes(d));
-const daRede = (itens, tipo, destinos, perfilTipo) => (tipo === 'total' || tipo === 'lideranca' ? itens.filter((v) => tem(v.precisa, destinos) && (!v.perfil || v.perfil === perfilTipo)) : []);
+const daRede = (itens, tipo, destinos, pode) => (tipo === 'total' || tipo === 'lideranca' ? itens.filter((v) => tem(v.precisa, destinos) && (!v.pode || pode[v.pode])) : []);
 
 // tudo o que este acesso abre: { barra, gestao, negadas, soltas, visoes, atalhos, inicial }, sem o que o banco não deu.
-// negadas: o perfil tem o destino, mas o banco só responde ao Acesso total. Não vira cartão; a tela diz o motivo.
-export function cascaDe(tipo, destinos, perfilTipo = null) {
+// negadas: o perfil tem o destino, mas só o Acesso total abre a tela (Frente). Não vira cartão; a tela diz o motivo.
+export function cascaDe(tipo, destinos, pode) {
   const c = CASCA[tipo];
-  const pode = (k) => tem(TELAS[k].precisa, destinos);
-  const recusa = (k) => TELAS[k].total && !!perfilTipo && perfilTipo !== 'acesso_total';
-  const gestao = c.gestao.filter((k) => pode(k) && !recusa(k));
-  const negadas = c.gestao.filter((k) => pode(k) && recusa(k));
-  const barra = c.barra.filter((k) => (k === 'gestao' ? gestao.length + negadas.length > 0 : pode(k)));
-  return { barra, gestao, negadas, soltas: (c.soltas || []).filter(pode), visoes: daRede(VISOES, tipo, destinos), atalhos: daRede(ATALHOS_REDE, tipo, destinos, perfilTipo), inicial: barra[0] || gestao[0] };
+  const temDestino = (k) => tem(TELAS[k].precisa, destinos);
+  const recusa = (k) => TELAS[k].total && !pode.total;
+  const gestao = c.gestao.filter((k) => temDestino(k) && !recusa(k));
+  const negadas = c.gestao.filter((k) => temDestino(k) && recusa(k));
+  const barra = c.barra.filter((k) => (k === 'gestao' ? gestao.length + negadas.length > 0 : temDestino(k)));
+  return { barra, gestao, negadas, soltas: (c.soltas || []).filter(temDestino), visoes: daRede(VISOES, tipo, destinos), atalhos: daRede(ATALHOS_REDE, tipo, destinos, pode), inicial: barra[0] || gestao[0] };
 }
-
-// A fila de pedidos: o Acesso total sempre vê. Para o perfil criado com a lista de pessoas, quem decide é o banco:
-// o número só vem em Hoje quando ele libera, então o endereço abre a fila e a resposta dele aparece na tela.
-export const abrePedidos = (casca, tipo, destinos, params) => casca.atalhos.some((a) => a.chave === 'pedidos') || (tipo === 'total' && params.get('pedidos') === '1' && destinos.includes('pessoas'));
 
 export const abre = (casca, chave) => casca.barra.includes(chave) || casca.gestao.includes(chave) || casca.soltas.includes(chave);
 // o destino da barra que fica marcado e para onde "Voltar" leva: a tela de Gestão volta para Gestão
@@ -96,26 +92,26 @@ function paramsDaRede(p) {
 export const endereco = ({ chave, params }) => { const q = params?.toString(); return `#/${chave}${q ? '?' + q : ''}`; };
 
 // Ações que a busca oferece. botao: o data-acao do botão que a tela já tem; a busca abre a tela e aciona o botão.
-// params: o que vai no endereço. so: tipos de acesso. perfil: tipo de perfil que tem o botão.
+// params: o que vai no endereço. so: tipos de acesso. pode: a permissão (permissoes.js) que o botão pede.
 export const ACOES = [
   { nome: 'Convidar pessoas', tela: 'convites', so: ['total', 'lideranca'], palavras: 'link whatsapp qr chamar' },
-  { nome: 'Criar convite', tela: 'convites', botao: 'criar-link', so: ['total', 'lideranca'], palavras: 'link evento' },
+  { nome: 'Criar convite', tela: 'convites', botao: 'criar-link', so: ['total', 'lideranca'], pode: 'criarConvite', palavras: 'link evento' },
   { nome: 'Incluir gasto', tela: 'gastos', botao: 'incluir-gasto', palavras: 'pagamento despesa' },
-  { nome: 'Incluir pessoa na equipe', tela: 'equipe', botao: 'incluir-pessoa', palavras: 'acesso senha' },
-  { nome: 'Criar perfil', tela: 'perfis', botao: 'criar-perfil', palavras: 'permissão equipe' },
-  { nome: 'Incluir meta', tela: 'metas', botao: 'incluir-meta', perfil: 'acesso_total', palavras: 'gravar região' },
-  { nome: 'Criar região', tela: 'rede', visao: 'mapa', params: { regioes: 'criar' }, palavras: 'municípios cidades' },
-  { nome: 'Novo cenário', tela: 'simular', botao: 'novo-cenario', palavras: 'simular votos quociente' },
-  { nome: 'Incluir aliado', tela: 'aliados', botao: 'incluir-aliado', palavras: 'apoio aliança' },
+  { nome: 'Incluir pessoa na equipe', tela: 'equipe', botao: 'incluir-pessoa', pode: 'equipe', palavras: 'acesso senha' },
+  { nome: 'Criar perfil', tela: 'perfis', botao: 'criar-perfil', pode: 'equipe', palavras: 'permissão equipe' },
+  { nome: 'Incluir meta', tela: 'metas', botao: 'incluir-meta', pode: 'ajustes', palavras: 'gravar região' },
+  { nome: 'Criar região', tela: 'rede', visao: 'mapa', params: { regioes: 'criar' }, pode: 'tudo', palavras: 'municípios cidades' },
+  { nome: 'Novo cenário', tela: 'simular', botao: 'novo-cenario', pode: 'editar', palavras: 'simular votos quociente' },
+  { nome: 'Incluir aliado', tela: 'aliados', botao: 'incluir-aliado', pode: 'editar', palavras: 'apoio aliança' },
   { nome: 'Baixar planilha', tela: 'planilhas', palavras: 'excel csv exportar' },
-  { nome: 'Nova candidatura', tela: 'candidaturas', botao: 'nova-candidatura', perfil: 'acesso_total', palavras: 'criar' },
-  { nome: 'Incluir pessoa na organização', tela: 'acessos', botao: 'incluir-pessoa', palavras: 'acesso senha' },
+  { nome: 'Nova candidatura', tela: 'candidaturas', botao: 'nova-candidatura', pode: 'tudo', palavras: 'criar' },
+  { nome: 'Incluir pessoa na organização', tela: 'acessos', botao: 'incluir-pessoa', pode: 'equipe', palavras: 'acesso senha' },
   { nome: 'Criar Frente', tela: 'organizacoes', botao: 'criar-frente', palavras: 'organização' },
   { nome: 'Criar Partido', tela: 'organizacoes', botao: 'criar-partido', palavras: 'organização' },
   { nome: 'Incluir administrador', tela: 'plataforma_admins', botao: 'incluir-administrador', palavras: 'acesso' },
 ];
-export const acoesDe = (casca, tipo, perfilTipo) => ACOES.filter((a) => abre(casca, a.tela) && (!a.visao || casca.visoes.some((v) => v.chave === a.visao))
-  && (!a.so || a.so.includes(tipo)) && (!a.perfil || a.perfil === perfilTipo));
+export const acoesDe = (casca, tipo, pode) => ACOES.filter((a) => abre(casca, a.tela) && (!a.visao || casca.visoes.some((v) => v.chave === a.visao))
+  && (!a.so || a.so.includes(tipo)) && (!a.pode || pode[a.pode]));
 
 // busca sem acento e sem ordem: todas as palavras digitadas precisam aparecer
 export const casa = (texto, pedido) => { const t = paraBusca(texto); return paraBusca(pedido).split(/\s+/).filter(Boolean).every((p) => t.includes(p)); };

@@ -2,9 +2,11 @@
    Entrada com o login próprio (PROJETO.md, 8.4, item 1): e-mail e senha, "Manter neste aparelho",
    troca obrigatória da senha inicial com a regra à vista, "Esqueci a senha" e a mensagem de sessão terminada.
    Com mais de um acesso, a pessoa escolhe numa janela no centro; quem administra a plataforma vê a Plataforma.
+   Depois de vários erros, o banco pede espera (espere_segundos): a tela conta e libera o botão no fim.
+   ?ligar=<slug>: veio do convite de candidatura; o endereço vai junto até a tela Frente.
    "Perfis para testar" só existe no modo exemplo. */
 import dados from './dados.js';
-import { CHAVE_ACESSO, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
+import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
@@ -36,7 +38,8 @@ function telaLogin() {
   const ok = html('<button type="submit" class="bt cheio" id="entrar-ok">Entrar</button>');
   const esqueci = html('<button type="button" class="bt link" aria-expanded="false" aria-controls="esqueci-t">Esqueci a senha</button>');
   const esqueciTexto = html('<p class="nota" id="esqueci-t" hidden>Peça uma senha nova a quem administra a sua equipe.</p>');
-  form.append(email.el, senha.el, manter, erro, ok, esqueci, esqueciTexto, botaoInstalar());
+  const espera = html('<p class="nota" role="status" data-espera hidden></p>');
+  form.append(email.el, senha.el, manter, erro, espera, ok, esqueci, esqueciTexto, botaoInstalar());
 
   esqueci.addEventListener('click', () => {
     const abrir = esqueciTexto.hidden;
@@ -50,6 +53,7 @@ function telaLogin() {
     const r = email.ler(); if (r.erro) return email.focar();
     if (!senha.input.value) { erro.textContent = 'Digite a senha.'; return senha.input.focus(); }
     ocupado(ok, 'Entrando');
+    let esperar = null;
     try {
       const s = await dados.entrar(r.valor, senha.input.value, manter.querySelector('input').checked);
       if (s.trocar_senha) return telaTrocarSenha({ atual: senha.input.value, email: r.valor });
@@ -57,7 +61,8 @@ function telaLogin() {
     } catch (ex) {
       erro.textContent = ex.message || mensagemDe('login_invalido');
       senha.input.focus();
-    } finally { if (ok.isConnected) livre(ok); }
+      if (ex.espere_segundos > 0) esperar = await import('./componentes/espera.js').then((m) => () => m.esperar(ok, espera, ex.espere_segundos), () => null);
+    } finally { if (ok.isConnected) { livre(ok); esperar?.(); } }
   });
 
   const grade = html('<div class="entrar-grade"></div>');
@@ -129,6 +134,12 @@ function telaEscolha(acessos) {
 }
 
 async function abrir() {
+  const ligar = pedido.get('ligar');
+  if (ligar) {
+    sessionStorage.setItem(CHAVE_LIGAR, ligar);
+    // quem já entrou segue direto
+    if (dados.temSessao()) { try { return await depoisDeEntrar(); } catch { /* sessão terminou: volta ao login */ } }
+  }
   if (dados.temSessao() && (pedido.has('trocar') || pedido.has('escolher'))) {
     try {
       // ?trocar=1: o app achou a senha inicial; ?escolher=1: o app pediu a troca de candidatura

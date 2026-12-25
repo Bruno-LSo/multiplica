@@ -1,0 +1,83 @@
+# Registro de Testes Unitários
+
+| Projeto | Documento | Versão | Data | Autor |
+|---|---|---|---|---|
+| Multiplica | 08. Registro de Testes Unitários | 1.0 | 24/12/2026 | Bruno-LSO |
+
+**Histórico de versões**
+
+| Versão | Data | Autor | Alteração |
+|---|---|---|---|
+| 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+
+## Escopo
+
+Os testes unitários cobrem as regras que rodam sem navegador e sem banco: formato dos campos, permissão da tela, rotas, montagem do pacote, planilha, service worker e contrato com o banco.
+
+## Ferramentas
+
+| Ferramenta | Uso |
+|---|---|
+| `node --test` | Executa os testes, sem biblioteca extra |
+| `node:assert` | Compara o resultado |
+
+## Como rodar
+
+Na raiz do repositório:
+
+```
+node --test web/testes/ publicacao/testes/ integracao/testes/
+```
+
+O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
+
+## Casos de teste
+
+| ID | Arquivo | O que prova | Requisitos | Casos |
+|---|---|---|---|---:|
+| CT-01 | `web/testes/regras.test.mjs` | Formato de nome, celular, e-mail, CPF, CEP, data, número, rede social e slug | RF-002 | 104 |
+| CT-02 | `web/testes/dados.test.mjs` | Chamada ao banco, nova tentativa, chave da gravação, mensagens de erro e contrato com as migrações | RF-054 | 38 |
+| CT-03 | `web/testes/exemplo.test.mjs` | O servidor de exemplo devolve o mesmo que o banco | RF-029 a RF-041 | 25 |
+| CT-04 | `web/testes/casca.test.mjs` | Destinos por perfil, permissões, busca, meta e regras do visual | RF-014, RF-031, RF-050 | 16 |
+| CT-05 | `web/testes/telas.test.mjs` | Mapa, cartão, senha nova, contato, rótulos e ajuda | RF-010, RF-016, RF-020 | 15 |
+| CT-06 | `web/testes/onda-d.test.mjs` | Listas de referência, planilha CSV, reais e Histórico | RF-035 a RF-037 | 15 |
+| CT-07 | `web/testes/nome-exibicao.test.mjs` | Nome que aparece, organização em "nada" e Mudar dados | RF-007, RF-013, RF-043, RF-044 | 11 |
+| CT-08 | `web/testes/formato.test.mjs` | Número, percentual, data e moeda, em 1 lugar só | RNF-019 | 7 |
+| CT-09 | `web/testes/rede.test.mjs` | Estado da Rede no endereço, grupos e planilha de pessoas | RF-018, RF-036 | 7 |
+| CT-10 | `publicacao/testes/rotas.test.mjs` | Rotas, palavras reservadas, cabeçalhos e pacote | RF-001, RF-008, RNF-011 | 65 |
+| CT-11 | `publicacao/testes/aplicativo.test.mjs` | Manifesto, ícones, alcance e service worker | RF-052, RF-053 | 14 |
+| CT-12 | `integracao/testes/pacote.test.mjs` | Nenhum endereço local entra no pacote | RNF-011 | 1 |
+| | **Total** | | | **318** |
+
+O CT-01 soma 103 casos de formato e 1 caso que confere a contagem.
+
+### Regras permanentes
+
+Estes testes falham quando alguém quebra uma regra do projeto:
+
+- Cor fora de `tokens.css` ou animação fora de `efeitos.js`.
+- Número, data ou moeda formatados fora de `formato.js`.
+- Rótulo de número escrito na tela, em vez de vir do banco.
+- Função do banco sem mensagem de erro na tela.
+- Função da tela com parâmetro diferente do que está nas migrações.
+- Página que chama fonte, script ou imagem de fora.
+
+## Resultado da última execução
+
+| Item | Valor |
+|---|---|
+| Data | 24/12/2026 |
+| Código | ramo `documentacao`, sobre `eab747c` |
+| Node | 20.20.2 |
+| Resultado | 318 de 318, 0 falha |
+| Fonte | Execução feita para este documento |
+
+## Execuções anteriores
+
+| Data | Código | Resultado | Fonte |
+|---|---|---|---|
+| 07/12/2026 | `main` em `647fcd3` | 241 de 241 | Registro da operação |
+| 23/12/2026 | `main` em `910ba14` | 254 de 254 | Registro da operação |
+| 23/12/2026 | `main` em `fabb06f` | 261 de 261 | Registro da operação |
+| 24/12/2026 | `main` em `cfe3e14` | 303 de 303 | Registro da operação |
+| 24/12/2026 | `web-contrato-8` em `eab747c` | 318 de 318 | Relatório da frente e conferência da coordenação |

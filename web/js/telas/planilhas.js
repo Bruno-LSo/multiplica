@@ -1,72 +1,68 @@
 /* web/js/telas/planilhas.js
-   Planilhas que o perfil pode baixar (planilha). Cada uma diz o que traz e quantas linhas tem, contadas pelas
-   mesmas listas da tela, antes de baixar. O arquivo é CSV com ";", UTF-8 com BOM e identificadores como texto.
+   Planilhas que o perfil pode baixar. planilhas_contar diz, em 1 chamada, quais são e quantas linhas cada uma tem.
+   O arquivo é CSV com ";", UTF-8 com BOM e identificadores como texto. Todo download vem do banco, que o registra.
    Só as colunas listadas aqui saem: senha, hash e token nunca entram. Na Frente, nem partido nem número. */
 import dados from '../dados.js';
-import { plural } from '../formato.js';
-import { esc, html } from '../util.js';
+import { fPercentual, plural } from '../formato.js';
+import { esc, html, nomeDe } from '../util.js';
+import { parteDaMeta } from '../regras.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
-import { avisar } from '../componentes/aviso.js';
-import { LIMITE_HISTORICO, gravarArquivo, notaDoCorte } from './baixar-lista.js';
-import { PESSOAS, LIDERANCAS } from './planilha-pessoas.js';
+import { baixarDoBanco, LIMITE_HISTORICO, notaDoCorte } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
 
-// cada planilha: o que traz, quem baixa (destino ou permissão), como contar as linhas e as colunas
+const DE_META = [['campanha', 'Candidatura'], ['regiao', 'Região'], ['municipio', 'Cidade'], ['pessoa', 'Rede de uma pessoa']];
+
+// cada planilha: o que traz e as colunas. colunas em função: lidas só na hora de baixar.
+// cartao: a chave de gestao_resumo que diz se o perfil abre o assunto. Sem ela, basta abrir a tela Planilhas.
 export const PLANILHAS = [
-  { qual: 'pessoas', daRede: true, nome: 'Pessoas', traz: 'Cada pessoa da rede que o seu perfil vê, com cidade, papel e quem trouxe.',
-    contar: (ctx) => dados.pessoas_listar(ctx.acesso, {}, 1).then((r) => r.total), colunas: PESSOAS },
-  { qual: 'liderancas', daRede: true, nome: 'Lideranças', traz: 'As lideranças da rede: quem tem 3 indicações diretas ou mais, ou foi marcado.',
-    contar: (ctx) => dados.pessoas_listar(ctx.acesso, { chave: 'liderancas' }, 1).then((r) => r.total), colunas: LIDERANCAS },
+  { qual: 'pessoas', daRede: true, nome: 'Pessoas', traz: 'Cada pessoa da rede que o seu perfil vê, com cidade, papel e quem trouxe.' },
+  { qual: 'liderancas', daRede: true, nome: 'Lideranças', traz: 'As lideranças da rede: quem tem 3 indicações diretas ou mais, ou foi marcado.' },
   { qual: 'numeros', nome: 'Números', traz: 'Os números da tela Hoje, com a medida de cada um.',
-    contar: (ctx) => dados.inicio(ctx.acesso).then((r) => (r.numeros || []).length),
     colunas: [{ campo: 'rotulo', nome: 'Número' }, { campo: 'valor', nome: 'Valor', tipo: 'numero' }, { campo: 'medida', nome: 'Medida' }] },
   { qual: 'links', nome: 'Links de convite', traz: 'Cada link com o endereço, o dono, as visitas ao link e as pessoas que entraram.',
-    contar: (ctx) => dados.link_listar(ctx.acesso).then((r) => r.length),
     colunas: [{ campo: 'rotulo', nome: 'Nome do link' }, { campo: 'slug', nome: 'Endereço', tipo: 'id' }, { campo: 'tipo', nome: 'Tipo' }, { campo: 'dono_nome', nome: 'Dono' },
       { campo: 'ativo', nome: 'Ativo' }, { campo: 'visitas', nome: 'Visitas ao link', tipo: 'numero' }, { campo: 'cadastros', nome: 'Pessoas que entraram', tipo: 'numero' }] },
-  { qual: 'gastos', nome: 'Gastos', traz: 'Cada gasto com o tipo, quem recebe, o combinado, o pago e o que falta pagar.', precisa: 'gastos',
-    contar: (ctx) => dados.gasto_listar(ctx.acesso).then((r) => r.totais.gastos),
+  { qual: 'gastos', cartao: 'gastos', nome: 'Gastos', traz: 'Cada gasto com o tipo, quem recebe, o combinado, o pago e o que falta pagar.',
     colunas: [{ campo: 'tipo_nome', nome: 'Tipo' }, { campo: 'pessoa', nome: 'Quem recebe' }, { campo: 'valor_combinado', nome: 'Combinado (R$)', tipo: 'reais' },
       { campo: 'pago', nome: 'Pago (R$)', tipo: 'reais' }, { campo: 'saldo', nome: 'A pagar (R$)', tipo: 'reais' },
       { campo: 'lancado_spce', nome: 'Lançado no SPCE' }, { campo: 'aprovado_em', nome: 'Aprovado em', tipo: 'data' }, { campo: 'criado_em', nome: 'Incluído em', tipo: 'data' }] },
-  { qual: 'equipe', nome: 'Equipe', traz: 'Cada acesso da equipe com o perfil e a situação. Sem senha.', precisa: 'equipe',
-    contar: (ctx) => dados.equipe_listar(ctx.acesso).then((r) => r.length),
+  { qual: 'metas', cartao: 'metas', nome: 'Metas', traz: 'Cada meta com as pessoas de hoje, a meta e o prazo.',
+    colunas: [{ nome: 'Meta de', valor: (m) => (m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede') }, { nome: 'Tipo', valor: (m) => nomeDe(DE_META, m.alvo_tipo) },
+      { campo: 'atual', nome: 'Pessoas hoje', tipo: 'numero' }, { campo: 'pessoas', nome: 'Meta em pessoas', tipo: 'numero' },
+      { nome: 'Parte da meta', valor: (m) => fPercentual(m.pessoas ? parteDaMeta(m.atual, m.pessoas) : 0) }, { campo: 'ate', nome: 'Até', tipo: 'data' }] },
+  { qual: 'cenarios', cartao: 'simular', nome: 'Cenários', traz: 'Cada cenário de votos com o tipo e os números informados.',
+    colunas: async () => (await import('./simular.js')).COLUNAS_CENARIO },
+  { qual: 'aliados', cartao: 'aliados', nome: 'Aliados', traz: 'Quem apoia a candidatura, com os votos da última eleição e a força do apoio.',
+    colunas: async () => (await import('./simular.js')).COLUNAS_ALIADO },
+  { qual: 'equipe', cartao: 'equipe', nome: 'Equipe', traz: 'Cada acesso da equipe com o perfil e a situação. Sem senha.',
     colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { campo: 'ativo', nome: 'Ativo' }, { campo: 'criado_em', nome: 'Desde', tipo: 'data' }] },
-  { qual: 'historico', nome: 'Histórico', traz: 'Quem fez o quê e quando, do mais novo ao mais antigo.', precisa: 'historico',
-    contar: (ctx) => dados.historico_listar(ctx.acesso, {}, 1).then((r) => r.total),
-    // as da tela Histórico, lidas só na hora de baixar
+  { qual: 'perfis', cartao: 'perfis', nome: 'Perfis', traz: 'O que cada perfil abre e pode fazer.',
+    colunas: async () => (await import('./equipe.js')).COLUNAS_PERFIL },
+  { qual: 'historico', cartao: 'historico', nome: 'Histórico', traz: 'Quem fez o quê e quando, do mais novo ao mais antigo.',
     colunas: async () => (await import('./historico.js')).COLUNAS },
 ];
+export const planilhaDe = (qual) => PLANILHAS.find((p) => p.qual === qual);
 
-export const colunasDa = (qual) => PLANILHAS.find((p) => p.qual === qual).colunas;
-
-// O perfil baixa a planilha quando abre a tela que ela resume: equipe e histórico, só Acesso total no banco.
 // A de pessoas e a de lideranças saem da Rede, com os filtros; aqui ficam só para o perfil que não abre a Lista.
-const temLista = (ctx) => !!ctx.casca?.visoes.some((v) => v.chave === 'lista');
-export const planilhasDoPerfil = (ctx) => PLANILHAS.filter((p) => !p.precisa || (ctx.destinos || []).includes(p.precisa))
-  .filter((p) => ctx.tipo === 'total' || !['equipe', 'historico', 'gastos'].includes(p.qual))
-  .filter((p) => !(ctx.casca?.negadas || []).includes(p.qual))
-  .filter((p) => !p.daRede || !temLista(ctx));
+const temLista = (ctx) => ctx.casca.visoes.some((v) => v.chave === 'lista');
+export const planilhasDoPerfil = (ctx, baixa) => PLANILHAS.filter((p) => baixa(p) && !(p.daRede && temLista(ctx)));
 
 export async function telaPlanilhas(alvo, ctx, params) {
-  const lista = planilhasDoPerfil(ctx);
-  const contas = await Promise.all(lista.map((p) => p.contar(ctx).catch(() => null)));
+  const linhas = await dados.planilhas_contar(ctx.acesso);
   const antes = temLista(ctx) ? html('<p class="apoio">A planilha de pessoas e a de lideranças saem da tela Rede, com os filtros que você ligar. <a class="bt link" href="#/rede">Abrir a Rede</a></p>') : null;
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Planilhas', ajuda: AJUDAS.planilhas, medida: ['planilha', 'planilhas'], classe: 'planilhas', antes,
-    linhas: lista.map((p, i) => ({ ...p, n: contas[i] })),
+    linhas: planilhasDoPerfil(ctx, (p) => p.qual in linhas),
     cartao: (p) => {
-      const corta = p.qual === 'historico' && p.n > LIMITE_HISTORICO;
+      const n = linhas[p.qual];
       const li = html(`<article class="cartao planilha-item" data-planilha="${p.qual}"><span class="txt"><b>${esc(p.nome)}</b><span class="apoio">${esc(p.traz)}</span>
-        <span class="t-legenda" data-linhas="${p.n ?? ''}">${p.n === null ? 'Contagem indisponível agora.' : esc(plural(p.n, 'linha', 'linhas'))}</span>${corta ? notaDoCorte(p.n) : ''}</span></article>`);
+        <span class="t-legenda" data-linhas="${n}">${esc(plural(n, 'linha', 'linhas'))}</span>${p.qual === 'historico' && n > LIMITE_HISTORICO ? notaDoCorte(n) : ''}</span></article>`);
       const b = botaoAcao('Baixar', '', async () => {
         b.disabled = true;
-        try {
-          const [r, colunas] = await Promise.all([dados.planilha(ctx.acesso, p.qual, {}), typeof p.colunas === 'function' ? p.colunas() : p.colunas]);
-          gravarArquivo({ nome: p.qual, titulo: p.nome, colunas, linhas: r.linhas || [], total: corta ? p.n : undefined });
-        } catch (ex) { avisar(`Não foi possível baixar. ${ex.message}`); } finally { b.disabled = false; }
+        await baixarDoBanco({ ctx, planilha: p, origem: b });
+        b.disabled = false;
       }, 'bt sec');
       b.setAttribute('aria-label', `Baixar a planilha ${p.nome}`);
-      b.disabled = p.n === 0;
+      b.disabled = n === 0;
       li.append(b);
       return li;
     },

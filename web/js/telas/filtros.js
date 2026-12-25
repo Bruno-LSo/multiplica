@@ -12,7 +12,7 @@ export const CAMPOS = [
   { campo: 'papel', nome: 'Papel', url: 'papel' },
   { campo: 'situacao', nome: 'Celular', url: 'celular' },
   { campo: 'rede', nome: 'Rede social', url: 'rede' },
-  { campo: 'chave', nome: 'Grupo', url: 'grupo' },
+  { campo: 'chaves', nome: 'Grupo', url: 'grupo' }, // lista de grupos; no endereço, separados por vírgula
   { campo: 'fonte', nome: 'Fonte inicial', url: 'fonte' },
   { campo: 'indicado_por', nome: 'Indicada por', url: 'indicada' },
   { campo: 'link', nome: 'Link', url: 'link' },
@@ -27,20 +27,21 @@ export const TIPOS_CONTATO = [['mensagem', 'Mensagem'], ['ligacao', 'Ligação']
 export const RESULTADOS_CONTATO = [['respondeu', 'Respondeu'], ['sem_resposta', 'Sem resposta'], ['confirmou_apoio', 'Confirmou apoio'], ['numero_errado', 'Número errado'], ['pediu_para_sair', 'Pediu para sair']];
 export const PAPEIS_MUDAR = PAPEIS.filter(([v]) => v !== 'candidato');
 
-// tira o que está vazio; o banco recebe só filtro com valor
+// tira o que está vazio; o banco recebe só filtro com valor. chave (1 grupo só) vem dos números do banco.
 export function limpar(filtro) {
-  return Object.fromEntries(Object.entries(filtro || {}).filter(([k, v]) => CAMPOS.some((c) => c.campo === k) && v != null && String(v).trim() !== '').map(([k, v]) => [k, String(v).trim()]));
+  return Object.fromEntries(Object.entries(filtro || {}).filter(([k, v]) => (k === 'chave' || CAMPOS.some((c) => c.campo === k)) && v != null && String(v).trim() !== '')
+    .map(([k, v]) => [k, k === 'chaves' ? [].concat(v) : String(v).trim()]));
 }
 
 export function paraEndereco(filtro) {
   const p = new URLSearchParams();
-  for (const c of CAMPOS) { const v = limpar(filtro)[c.campo]; if (v) p.set(c.url, v); }
+  for (const c of CAMPOS) { const v = limpar(filtro)[c.campo]; if (v) p.set(c.url, String(v)); }
   return p.toString();
 }
 
 export function doEndereco(busca) {
   const p = new URLSearchParams(busca);
-  return limpar(Object.fromEntries(CAMPOS.filter((c) => p.has(c.url)).map((c) => [c.campo, p.get(c.url)])));
+  return limpar(Object.fromEntries(CAMPOS.filter((c) => p.has(c.url)).map((c) => [c.campo, c.campo === 'chaves' ? p.get(c.url).split(',').filter(Boolean) : p.get(c.url)])));
 }
 
 // "Cidade: Campinas". nomes: { campo: { valor: texto } } com o que a tela já sabe (nome da cidade, da região, da pessoa).

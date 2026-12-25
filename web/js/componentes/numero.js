@@ -19,13 +19,13 @@ const CORES_MEDIDA = {
 const NOME_MEDIDA = {
   pessoas: ['pessoa', 'pessoas'],
   liderancas: ['liderança', 'lideranças'],
-  'municípios': ['cidade', 'cidades'],
+  'municípios': ['município', 'municípios'],
   cidades: ['cidade', 'cidades'],
   pedidos: ['pedido', 'pedidos'],
   campanhas: ['candidatura', 'candidaturas'],
 };
 export const textoMedida = (medida, n) => (NOME_MEDIDA[medida] || [medida, medida])[n === 1 ? 0 : 1];
-// palavras que já dizem a medida no rótulo ("Pessoas na rede"). Em "Cidades com pessoas" há 2 medidas no rótulo: a unidade fica escrita
+// palavras que já dizem a medida no rótulo ("Pessoas na rede"). Em "Municípios com pessoas" há 2 medidas no rótulo: a unidade fica escrita
 const DIZ_A_MEDIDA = { pessoas: ['pessoa', 'pessoas'], 'municípios': [],
   liderancas: ['lideranca', 'liderancas'], pedidos: ['pedido', 'pedidos'], campanhas: ['candidatura', 'candidaturas'] };
 const palavras = (s) => paraBusca(s).split(/[^a-z]+/).filter(Boolean);

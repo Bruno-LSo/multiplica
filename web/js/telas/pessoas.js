@@ -1,6 +1,6 @@
 /* web/js/telas/pessoas.js
    Visão Lista da tela Rede (rede.js): a lista de pessoas (pessoas_listar), com as colunas próprias quando o filtro
-   Lideranças está ligado (liderancas.js), e a fila de pedidos de exclusão (titular_listar, só Acesso total).
+   Lideranças está ligado (liderancas.js), e a fila de pedidos de exclusão (titular_listar).
    Cada visão recebe a área, o estado e o que a tela oferece: ctx, chegou, mudou, limpar, verRede. */
 import dados from '../dados.js';
 import { fDataHoraFrase } from '../formato.js';
@@ -8,8 +8,10 @@ import { esc, html } from '../util.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
-import { ListaPessoas, COLUNAS_PESSOAS } from './lista-pessoas.js';
-import { Liderancas } from './liderancas.js';
+import { ListaPessoas, colunasDePessoas } from './lista-pessoas.js';
+import { colunasDeLiderancas, ligarLiderancas, ORDEM } from './liderancas.js';
+import { ligado as temGrupo } from './rede-estado.js';
+import { metricas } from './rede-dados.js';
 import { abrirFicha } from './ficha.js';
 import { nomeCompletoDiferente } from '../exibicao.js';
 
@@ -22,21 +24,21 @@ function secaoSemTitulo(titulo, ...filhos) {
 /* ---------- Lista ---------- */
 export async function visaoLista(area, st, tela) {
   const { ctx } = tela;
-  let lista;
-  let ligado = st.filtro.chave === 'liderancas';
-  const nota = html('<p class="apoio" data-ordem-lideres hidden></p>');
-  const lideres = Liderancas({ ctx, verRede: tela.verRede, lista: () => lista, aoOrdenar: (texto) => { nota.textContent = texto; } });
+  const numeros = await metricas();
+  let lista, ligado;
+  const nota = html(`<p class="apoio" data-ordem-lideres hidden>${ORDEM}</p>`);
+  const colunas = (filtro) => { ligado = temGrupo(filtro, 'chaves', 'liderancas'); return ligado ? colunasDeLiderancas(numeros) : colunasDePessoas(ctx); };
   lista = ListaPessoas({ ctx, inicial: st.filtro, rede: {
-    colunas: ligado ? lideres.colunas : COLUNAS_PESSOAS,
-    aoCarregar: (r, filtro) => { if (r.sem_busca) tela.semNomes(); lideres.esquecer(); nota.hidden = !ligado || !r.linhas.length; if (ligado) nota.textContent = lideres.ordem(r); tela.chegou(r.total, filtro); },
+    colunas: colunas(st.filtro),
+    aoCarregar: (r, filtro) => { nota.hidden = !ligado || !r.linhas.length; tela.chegou(r.total, filtro); },
     aoFalhar: tela.semTotal, aoLimpar: tela.limpar, aoMudar: tela.mudou,
-    aoDesenhar: (linhas) => { if (ligado) lideres.carregar(linhas); },
   }, aoAbrir: (l, b) => abrirFicha({ ctx, id: l.id, origem: b, aoMudar: () => lista.mudou() }) });
+  ligarLiderancas({ ctx, lista, verRede: tela.verRede, numeros });
   const s = secaoSemTitulo('Lista de pessoas', nota, lista);
   // sem Gestão na barra, as outras planilhas da pessoa ficam aqui
   if (ctx.casca.soltas.includes('planilhas')) s.append(html('<p class="apoio">Números e links de convite em planilha: <a class="bt link" href="#/planilhas">Planilhas</a></p>'));
   area.replaceChildren(s);
-  return (novo) => { ligado = novo.filtro.chave === 'liderancas'; nota.hidden = true; lista.filtrar(novo.filtro, ligado ? lideres.colunas : COLUNAS_PESSOAS); };
+  return (novo) => { nota.hidden = true; lista.filtrar(novo.filtro, colunas(novo.filtro)); };
 }
 
 /* ---------- Pedidos de exclusão ---------- */
@@ -53,8 +55,8 @@ export async function visaoPedidos(area, st, tela) {
   for (const p of linhas) {
     const completo = nomeCompletoDiferente(p);
     const li = html(`<li><span class="txt"><b>${esc(p.nome || 'Titular')}</b>${completo ? `<span class="apoio">Nome completo: ${esc(completo)}.</span>` : ''}<span class="apoio">Pediu a exclusão em ${esc(fDataHoraFrase(p.pedido_em))}.</span>
-      <span class="${p.vencido ? 'retorno erro' : 'apoio'}">${p.vencido ? 'Prazo vencido em' : 'Prazo até'} ${esc(fDataHoraFrase(p.prazo_em))}.</span></span><button type="button" class="bt">Atender</button></li>`);
-    li.querySelector('button').addEventListener('click', (e) => confirmarAtender(ctx, p, e.currentTarget, () => tela.mudou()));
+      <span class="${p.vencido ? 'retorno erro' : 'apoio'}">${p.vencido ? 'Prazo vencido em' : 'Prazo até'} ${esc(fDataHoraFrase(p.prazo_em))}.</span></span>${ctx.pode.atender ? '<button type="button" class="bt">Atender</button>' : ''}</li>`);
+    li.querySelector('button')?.addEventListener('click', (e) => confirmarAtender(ctx, p, e.currentTarget, () => tela.mudou()));
     ul.append(li);
   }
   area.replaceChildren(secaoSemTitulo('Pedidos de exclusão', html('<p class="apoio">Do prazo mais curto ao mais longo.</p>'), ul));
