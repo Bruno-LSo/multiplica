@@ -1,9 +1,15 @@
 # integracao/conferir.py
 # Cada número por 3 caminhos: o que a tela mostra, o total da lista que abre e uma consulta direta nas tabelas.
 # A consulta anda na rede por indicado_por (recursiva) e não usa nenhuma função do schema: é um caminho separado do banco.
+import re
+
 from comum import nv
 
 DIA_SP = "(({}) at time zone 'America/Sao_Paulo')::date"
+
+
+# autorização de mensagens dada e não retirada: a mesma regra, escrita direto na tabela
+AUTORIZOU = " and exists (select 1 from consentimento k where k.pessoa_id = p.id and k.tipo = 'mensagens' and k.revogado_em is null)"
 
 
 def consulta(chave, extra="", dentro="", raiz=None):
@@ -58,11 +64,60 @@ def hoje(p, pg, perfil, campanha, raiz=None):
             total = nv.total_da_janela(pg)[0]
             p.fechar_janelas(pg)
         p.igual(f"{perfil}, Hoje, {nome}: tela = lista = banco", valor, total, pelo_banco(p, campanha, chave, raiz))
+    # chamar e dar boas-vindas: só quem autorizou, no texto, na lista e no banco
+    p.ir(pg, "hoje")
+    acoes = pg.locator(".fazer li", has_text=re.compile("^(Chame|Dê boas-vindas)"))
+    p.caso(f"{perfil}, Hoje: toda ação de mensagem fala da autorização", all("autoriz" in t for t in acoes.locator("b").all_inner_texts()), acoes.locator("b").all_inner_texts())
+    for li in acoes.all():
+        t = li.locator("b").inner_text()
+        li.locator("button").click()
+        total = nv.total_da_janela(pg)[0]
+        marcadas = pg.locator("dialog[open] .sem-mensagem").count()
+        p.fechar_janelas(pg)
+        p.igual(f"{perfil}, Hoje, {t} texto = lista = banco", nv.numero_do_texto(t), total, pelo_banco(p, campanha, "sem_contato" if t.startswith("Chame") else "novos_7d", raiz, AUTORIZOU))
+        p.igual(f"{perfil}, Hoje, {t} ninguém sem autorização na lista", marcadas, 0)
     return d
 
 
+def mensagens(p, pg, perfil, campanha, raiz=None):
+    """quem não autorizou: a ficha não abre conversa e o registro de contato não oferece Mensagem"""
+    nega = AUTORIZOU.replace("exists", "not exists")
+    ids = p.sql((consulta("rede_total", nega, raiz=raiz) % campanha).replace("count(*)", "string_agg(p.id::text, ' ')")).split()
+    p.caso(f"{perfil}, mensagens: há quem não autorizou", len(ids) > 0, len(ids))
+    p.ir(pg, "rede?visao=lista")
+    na_lista = [i for i in ids if pg.locator(f".conteudo tr[data-k='{i}']").count()]
+    if p.banco >= 60:
+        p.igual(f"{perfil}, mensagens: a marca na linha = banco", sorted(pg.locator(".conteudo tbody tr", has=pg.locator(".sem-mensagem")).evaluate_all("(l) => l.map((x) => x.dataset.k)")), sorted(na_lista))
+        p.igual(f"{perfil}, mensagens: filtro Não autorizou = banco", p.ver(pg, perfil, "rede?visao=lista&mensagens=sem_mensagens")["contagem"], len(ids))
+        p.ir(pg, "rede?visao=lista")
+    for i in na_lista[:2]:
+        pg.locator(f".conteudo tr[data-k='{i}'] .linha-abrir").click()
+        d = pg.locator("dialog.janela[open]")
+        d.locator(".ficha-dados").wait_for()
+        p.igual(f"{perfil}, ficha de quem não autorizou: links de conversa", d.locator("a[href*='wa.me'], a[href*='t.me']").count(), 0)
+        ve = "Celular" in d.locator(".ficha-dados").inner_text()
+        p.igual(f"{perfil}, ficha de quem não autorizou: o aviso no lugar do botão", d.locator("[data-sem-mensagem]").count(), int(ve))
+        bt = d.get_by_role("button", name="Registrar contato feito")
+        if bt.count():
+            bt.click()
+            tipos = d.get_by_label("Como foi o contato").locator("option").all_inner_texts()
+            p.caso(f"{perfil}, contato com quem não autorizou: sem Mensagem", "Mensagem" not in tipos and "Ligação" in tipos, tipos)
+        p.fechar_janelas(pg)
+
+
+def ritmo(p, texto, campanha):
+    """os 2 números por dia da frase do prazo, refeitos do banco"""
+    falta, dias = p.um(f"select meta_pessoas from campanha where id = '{campanha}'") - pelo_banco(p, campanha, "rede_total"), p.um(f"select meta_ate - {DIA_SP.format('now()')} from campanha where id = '{campanha}'")
+    entra = pelo_banco(p, campanha, "novos_7d") / 7
+
+    def fmt(v):
+        return (f"{v:.2g}" if 0 < v < 1 else f"{int(v * 10 + 0.5) / 10:.1f}").replace(".", ",")
+    m = re.search(r"precisam entrar ([\d.,]+) pessoas por dia\. Entram ([\d.,]+) por dia\. Neste ritmo, a rede (não )?chega", texto)
+    return (m.group(1), m.group(2), not m.group(3)) if m else None, (fmt(falta / dias), fmt(entra), entra >= falta / dias)
+
+
 FILTROS_REDE = [("", "rede_total", ""), ("grupo=liderancas", "liderancas", ""), ("grupo=novos_7d", "novos_7d", ""), ("celular=pendente", "pendentes", ""), ("grupo=sem_contato", "sem_contato", ""),
-                ("cidade=3509502", "rede_total", " and p.municipio_cod = '3509502'"), ("papel=lideranca", "rede_total", " and p.papel = 'lideranca'"),
+                ("mensagens=mensagens", "rede_total", AUTORIZOU), ("cidade=3509502", "rede_total", " and p.municipio_cod = '3509502'"), ("papel=lideranca", "rede_total", " and p.papel = 'lideranca'"),
                 ("grupo=novos_7d,sem_contato", "novos_7d", " and not exists (select 1 from contato_feito k where k.pessoa_id = p.id)")]
 
 
@@ -93,6 +148,10 @@ def rede(p, pg, perfil, campanha, raiz=None):
     nome, csv = p.baixar(pg, lambda: pg.locator(".rede-topo [data-baixar]").click())
     linhas = nv.linhas_csv(csv)
     p.igual(f"{perfil}, Rede: linhas da planilha = banco", len(linhas) - 1, pelo_banco(p, campanha, "rede_total", raiz))
+    i = linhas[0].split(";").index("Autorizou mensagens")
+    sim = [x.split(";")[i] for x in linhas[1:]].count("Sim")
+    p.igual(f"{perfil}, Rede: Autorizou mensagens na planilha = banco", sim, pelo_banco(p, campanha, "rede_total", raiz, AUTORIZOU) if p.banco >= 60 else 0)
+    mensagens(p, pg, perfil, campanha, raiz)
     return csv
 
 

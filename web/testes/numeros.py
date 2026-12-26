@@ -9,7 +9,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -69,6 +69,10 @@ def da_regiao(rid):
     return {m for r in B["regioes"] if r["id"] in filhas for m in r["municipios"]}
 
 
+def autorizou(p):
+    return any(k["tipo"] == "mensagens" and not k.get("revogado_em") for k in p["consentimentos"])
+
+
 def lider(p):
     return p["papel"] != "candidato" and (p["papel"] == "lideranca" or DIRETAS[p["id"]] >= 3)
 
@@ -97,6 +101,18 @@ class Rede:
 
     def abaixo(self, pid):
         return [p for p in B["pessoas"] if pid in p["acima"]]
+
+
+def ritmo(perfil, codigo, texto, total, meta, d7, prazo):
+    """a frase do prazo, com os 2 números por dia refeitos aqui"""
+    m = re.search(r"precisam entrar ([\d.,]+) pessoas por dia\. Entram ([\d.,]+) por dia\. Neste ritmo, a rede (não )?chega", texto)
+    if not prazo or total >= meta:
+        conferir(codigo, perfil, "sem prazo ou batida: sem ritmo", m, None)
+        return
+    dias = max(1, (date.fromisoformat(prazo) - AGORA.astimezone(FUSO).date()).days)
+    conferir(codigo, perfil, "pessoas por dia que faltam até o prazo", m.group(1), taxa((meta - total) / dias))
+    conferir(codigo, perfil, "pessoas por dia que entram", m.group(2), taxa(d7 / 7))
+    conferir(codigo, perfil, "chega à meta no prazo", not m.group(3), d7 / 7 >= (meta - total) / dias)
 
 
 def parte(total, meta):
@@ -206,6 +222,8 @@ def hoje(pg, perfil, rede, meta=None, fundo=True):
         conferir("hoje.meta", perfil, "Meta: N pessoas", num(re.search(r"Meta: ([\d.]+)", t).group()), meta)
         falta = re.search(r"Faltam? ([\d.]+)|passou da meta em ([\d.]+)|chegou à meta", t)
         conferir("hoje.meta_falta", perfil, "Faltam N pessoas", num(falta.group()) or 0, abs(meta - total))
+        prazo = next((c.get("meta_ate") or G["metas_campanha"].get(c["id"]) for c in B["campanhas"] if c["id"] == rede.campanha), None)
+        ritmo(perfil, "hoje.ritmo", t, total, meta, d7, prazo)
         dias = re.search(r"em ([\d.]+) dias?\.$", t)
         conferir("hoje.meta_previsao", perfil, "Dias até a meta no ritmo de 7 dias", num(dias.group()) if dias else None, math.ceil((meta - total) * 7 / d7) if d7 and total < meta else None)
     for li in pg.locator(".fazer li").all():
@@ -215,7 +233,8 @@ def hoje(pg, perfil, rede, meta=None, fundo=True):
             abertos = [x for x in G["pedidos_acesso"] if x["campanha_id"] == rede.campanha and x["situacao"] == "aberto"]
             conferir("hoje.fazer.pedidos_acesso", perfil, texto, num(texto), len(abertos))
             continue
-        conta = rede.valor(chave)
+        # chamar e dar boas-vindas contam só quem autorizou mensagens
+        conta = rede.valor(chave) if chave not in ("sem_contato", "novos_7d") else sum(autorizou(p) for p in rede.grupo(chave))
         no_botao = num(botao.inner_text()) or 1
         if chave == "pedidos_abertos":
             prazo = min(quando(x["prazo_em"]) for x in B["pedidos"] if x["campanha_id"] == rede.campanha and not x["atendido_em"]).astimezone(FUSO)
@@ -271,7 +290,7 @@ def rede_tela(pg, perfil, rede):
         if m:
             conferir("rede.paginas", perfil, "Página X de Y", int(m.group(2)), math.ceil(n / 50))
     for chave, params, conta in [("liderancas", "grupo=liderancas", rede.valor("liderancas")), ("novos_7d", "grupo=novos_7d", rede.valor("novos_7d")), ("pendentes", "celular=pendente", rede.valor("pendentes")),
-                                 ("sem_contato", "grupo=sem_contato", rede.valor("sem_contato")), ("confirmados", "celular=confirmado", rede.valor("confirmados")), ("novos_14d", "grupo=novos_14d", rede.valor("novos_14d"))]:
+                                 ("sem_contato", "grupo=sem_contato", rede.valor("sem_contato")), ("mensagens", "mensagens=mensagens", sum(autorizou(p) for p in rede.todas)), ("sem_mensagens", "mensagens=sem_mensagens", sum(not autorizou(p) for p in rede.todas)), ("confirmados", "celular=confirmado", rede.valor("confirmados")), ("novos_14d", "grupo=novos_14d", rede.valor("novos_14d"))]:
         nav.abrir_rede(pg, f"visao=lista&{params}")
         total, base = nav.contagem(pg)
         conferir(f"rede.filtro.{chave}", perfil, f"N de M, filtro {chave}", (total, base), (conta, n))
@@ -522,6 +541,8 @@ def metas(pg, perfil, rede):
         tela = tuple(re.search(r"([\d.]+) pessoas?Meta: ([\d.]+) pessoas?\. ([\d,]+%)", t).groups())
         conferir("metas.linha", perfil, f"Meta de {m['alvo_tipo']}: hoje, meta e parte", tela, (inteiro(atual), inteiro(m["pessoas"]), perc(parte(atual, m["pessoas"]))))
         conferir("metas.atual", perfil, f"Meta de {m['alvo_tipo']}: pessoas hoje", num(t), atual, abrir_total(pg, pg.locator("[data-meta] .num-bt").nth(i))[0])
+        texto = pg.locator("[data-meta]").nth(i).inner_text()
+        ritmo(perfil, "metas.ritmo", texto, atual, m["pessoas"], len(rede.grupo("novos_7d", filtro_meta(rede, m))), m.get("ate") or G["metas_campanha"].get(rede.campanha))
 
 
 def distribuir(votos, vagas):
@@ -550,7 +571,7 @@ def cenarios(pg, perfil, rede):
     for c in cs:
         card = nav.marcar_so(pg, c["nome"])
         card.locator("summary").evaluate_all("(l) => l.forEach((s) => s.click())")
-        tela = {a: b for a, b in card.locator("dl.grandes > div").evaluate_all("(l) => l.map((d) => [d.querySelector('dt').textContent, d.querySelector('.valor').textContent])")}
+        tela = {a: b for a, b in card.locator("dl.grandes > div").evaluate_all("(l) => l.map((d) => [d.querySelector('dt').firstChild.textContent, d.querySelector('.valor').textContent])")}
         tabelas = card.locator("table").evaluate_all("(l) => l.map((t) => [...t.querySelectorAll('tbody tr')].map((r) => [...r.children].map((x) => x.textContent)))")
         p, tipo = c["parametros"], c["tipo"]
         if tipo == "quociente":
