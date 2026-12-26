@@ -112,6 +112,9 @@ fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .linha-campos > * { min-width: 0; }
 .linha-campos .estreito { flex: 0 0 auto; width: 9.5em; }
 .linha-campos .cresce { flex: 1 1 8em; }
+/* (19) 9 9999-9999 cabe inteiro; sem espaço, o número desce para a linha dele */
+.linha-campos.celular .estreito { width: 8.5em; }
+.linha-campos.celular .cresce { flex-basis: 9.75em; }
 .linha-campos > .bt { flex: none; }
 .com-prefixo { display: flex; align-items: stretch; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--campo); min-width: 0; }
 .com-prefixo:focus-within { box-shadow: var(--halo-foco); }

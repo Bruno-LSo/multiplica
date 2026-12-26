@@ -9,7 +9,7 @@ import dados, { aoTerminarSessao } from './dados.js';
 import { $, esc, html, semMovimento } from './util.js';
 import { icone } from './componentes/icones.js';
 import { Navegacao } from './componentes/navegacao.js';
-import { Estado } from './componentes/estado.js';
+import { Estado, faltaPermissao } from './componentes/estado.js';
 import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 import { permissoesDe } from './permissoes.js';
 import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
@@ -73,12 +73,12 @@ function mostrar(montar) {
 
 // cada visita à tela tem a própria caixa: a resposta atrasada da tela de antes escreve numa caixa que já saiu
 const novaTela = (...filhos) => { const t = html('<div class="tela"></div>'); t.append(...filhos); return t; };
-// chave: a tela pedida. motivo: a frase do banco. O texto diz por que a tela não abre e o que fazer.
-const semPermissao = (nome, chave = '', motivo = '') => {
+// chave: a tela pedida. O texto diz por que a tela não abre e a quem pedir.
+const semPermissao = (nome, chave = '') => {
   const { inicial, negadas } = estado.casca;
   const texto = negadas.includes(chave) ? `O seu perfil tem ${nome}, mas só o perfil Acesso total abre este assunto. Peça a quem coordena a campanha para trocar o seu perfil por Acesso total.`
-    : motivo ? `${motivo} Se precisar deste assunto, fale com quem coordena a campanha.` : undefined;
-  return [html(`<h1>${esc(nome)}</h1>`), Estado.semPermissao({ texto, acao: inicial ? { rotulo: `Voltar para ${TELAS[inicial].nome}`, aoClicar: () => { location.hash = `#/${inicial}`; } } : null })];
+    : inicial ? undefined : 'Peça o acesso a quem coordena a campanha.';
+  return [html(`<h1>${esc(nome)}</h1>`), Estado.semPermissao({ oQue: inicial ? `a tela ${nome}` : 'nenhuma tela', texto, acao: inicial ? { rotulo: `Voltar para ${TELAS[inicial].nome}`, aoClicar: () => { location.hash = `#/${inicial}`; } } : null })];
 };
 
 // "Voltar para Gestão": fica fora do conteúdo, que cada tela redesenha
@@ -119,8 +119,8 @@ async function irPara({ chave, params }, focar = true) {
         entrarSecoes(alvo);
       } catch (e) {
         if (vez !== minha || e.codigo === 'sessao_invalida' || e.codigo === 'sem_login') return;
-        if (e.codigo === 'sem_permissao') { alvo.replaceChildren(...semPermissao(nome, chave, e.message)); return; }
-        alvo.replaceChildren(html(`<h1>${esc(nome)}</h1>`), Estado.erro({ texto: e.message, tentar: () => { alvo.replaceChildren(Estado.carregando(formato)); tentar(); } }));
+        if (faltaPermissao(e)) { alvo.replaceChildren(...semPermissao(nome, chave)); return; }
+        alvo.replaceChildren(html(`<h1>${esc(nome)}</h1>`), Estado.falha(e, () => { alvo.replaceChildren(Estado.carregando(formato)); tentar(); }, `a tela ${nome}`));
       }
     };
     await tentar();
@@ -202,7 +202,7 @@ async function iniciar() {
     if (conta.trocar_senha) { location.replace('entrar.html?trocar=1'); return; }
   } catch (e) {
     if (['sessao_invalida', 'sem_login', 'trocar_senha'].includes(e.codigo)) return;
-    conteudo.replaceChildren(Estado.erro({ texto: e.message, tentar: iniciar }));
+    conteudo.replaceChildren(Estado.falha(e, iniciar, 'a sua conta'));
     return;
   }
   // os acessos que a pessoa escolhe; a candidatura aberta pela organização também vale aqui

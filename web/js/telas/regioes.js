@@ -4,6 +4,7 @@
    aoMudar(): uma região mudou; o filtro Região e as contas da Rede valem de novo a partir do banco. */
 import dados from '../dados.js';
 import { compararNomes, plural } from '../formato.js';
+import { NOME_REGIAO } from '../regras.js';
 import { esc, html, anunciar } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
@@ -26,7 +27,7 @@ export function janelaRegioes({ ctx, origem = null, criar: abrirCriar = false, a
   let criar;
   async function carregar() {
     area.replaceChildren(Estado.carregando('cartoes'));
-    try { desenhar(await dados.regiao_listar(ctx.acesso)); } catch (e) { area.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
+    try { desenhar(await dados.regiao_listar(ctx.acesso)); } catch (e) { area.replaceChildren(Estado.falha(e, carregar, 'as regiões')); }
   }
   const mudou = () => { aoMudar(); return carregar(); };
   function desenhar(regioes) {
@@ -55,16 +56,20 @@ export function janelaRegioes({ ctx, origem = null, criar: abrirCriar = false, a
 
 // criar (sem regiao) ou renomear (com regiao)
 function janelaNome({ ctx, regiao = null, regioes = [], origem, depois }) {
-  const form = html(`<form class="secao" novalidate><div class="campo"><label for="rg-nome">Nome da região</label><input id="rg-nome" maxlength="60" autocomplete="off" value="${esc(regiao?.nome || '')}"></div></form>`);
-  if (!regiao && regioes.length) form.append(html(`<div class="campo"><label for="rg-pai">Dentro de <span class="opc">(opcional)</span></label><select id="rg-pai"><option value="">Nenhuma</option>${regioes.map((r) => `<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('')}</select></div>`));
+  const form = html(`<form class="secao" novalidate><div class="campo"><label for="rg-nome">Nome da região</label><p class="dica" id="rg-nome-d">${NOME_REGIAO.dica}</p><input id="rg-nome" maxlength="${NOME_REGIAO.max}" autocomplete="off" aria-describedby="rg-nome-d rg-nome-e" value="${esc(regiao?.nome || '')}"><p class="retorno erro" id="rg-nome-e"></p></div></form>`);
+  if (!regiao && regioes.length) form.append(html(`<div class="campo"><label for="rg-pai">Dentro de <span class="opc">(opcional)</span></label><select id="rg-pai" aria-describedby="rg-pai-e"><option value="">Nenhuma</option>${regioes.map((r) => `<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('')}</select><p class="retorno erro" id="rg-pai-e"></p></div>`));
+  // o erro aparece no campo dele; o que não é de campo fica acima do botão
+  const noCampo = (id, texto) => { const c = form.querySelector(id); form.querySelector(`${id}-e`).textContent = texto; if (texto) { c.setAttribute('aria-invalid', 'true'); c.focus(); } else c.removeAttribute('aria-invalid'); };
+  for (const id of ['#rg-nome', '#rg-pai']) form.querySelector(id)?.addEventListener('input', () => noCampo(id, ''));
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html(`<button type="submit" class="bt cheio">${regiao ? 'Salvar o nome' : 'Criar região'}</button>`);
   form.append(erro, ok);
   const j = abrirJanela({ titulo: regiao ? 'Renomear região' : 'Criar região', estreita: true, conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const nome = form.querySelector('#rg-nome').value.trim();
-    if (nome.length < 2) { erro.textContent = 'Digite o nome da região, com 2 letras ou mais.'; return form.querySelector('#rg-nome').focus(); }
+    erro.textContent = '';
+    const { erro: nomeErrado, valor: nome } = NOME_REGIAO.norm(form.querySelector('#rg-nome').value);
+    if (nomeErrado) { noCampo('#rg-nome', nomeErrado); return; }
     ok.disabled = true;
     try {
       if (regiao) await dados.regiao_mudar(ctx.acesso, regiao.id, { nome });
@@ -76,7 +81,11 @@ function janelaNome({ ctx, regiao = null, regioes = [], origem, depois }) {
       j.fechar();
       avisar(regiao ? `Região renomeada para ${nome}.` : `Região ${nome} criada. Agora inclua os municípios.`);
       depois();
-    } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
+    } catch (ex) {
+      ok.disabled = false;
+      const campo = { regiao_nome_invalido: '#rg-nome', regiao_nivel_invalido: '#rg-pai', regiao_pai_invalida: '#rg-pai' }[ex.codigo];
+      if (campo && form.querySelector(campo)) noCampo(campo, ex.message); else erro.textContent = ex.message;
+    }
   });
   form.querySelector('#rg-nome').focus();
 }

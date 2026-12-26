@@ -728,7 +728,7 @@ def passo12_organizacao(p):
     pg = p.aparelho("frente")
     p.abrir(pg, "frente")
     urna = CANDIDATURAS["a"][1]
-    pg.get_by_role("button", name=f"Abrir a candidatura de {urna}").click()
+    pg.get_by_role("button", name=f"Abrir candidatura de {urna}").click()
     pg.locator(".faixa-via").wait_for()
     nv.esperar_tela(pg)
     p.caso("Frente: a faixa diz onde está e pela organização", f"Você está em {urna}" in pg.locator(".faixa-via").inner_text() and FRENTE in pg.locator(".faixa-via").inner_text(), pg.locator(".faixa-via").inner_text())

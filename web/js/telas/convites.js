@@ -34,7 +34,7 @@ export async function telaConvites(alvo, ctx, params) {
   const linhas = links.map((l) => ({ ...l, id: l.slug, situacao: situacaoDe(l), meu: l === meu, nome: [l.rotulo, l.slug, l.dono_nome].filter(Boolean).join(' ') }))
     .sort((a, b) => b.meu - a.meu || ordem.indexOf(a.situacao) - ordem.indexOf(b.situacao));
   const tipos = Object.keys(TIPO).filter((t) => links.some((l) => l.tipo === t));
-  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.links, medida: ['convite', 'convites'], busca: 'Buscar por nome, endereço ou dono', linhas,
+  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.links, medida: ['convite', 'convites'], busca: 'Buscar por nome, endereço ou dono', exemploBusca: 'Nome, link ou dono', linhas,
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' },
       ...(linhas.some((l) => l.situacao === 'vencido') ? [{ campo: 'situacao', valor: 'vencido', nome: 'Vencidos' }] : []),
       ...(tipos.length > 1 ? tipos.map((t) => ({ campo: 'tipo', valor: t, nome: t === 'nomeado' ? 'Nomeados' : TIPO[t] })) : [])],

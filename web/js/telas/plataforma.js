@@ -74,7 +74,7 @@ function linhaDaCandidatura(c, depois) {
     gravar: () => dados.plataforma_candidatura_mudar(c.campanha_id, { situacao: ativa ? 'suspensa' : 'ativa' }), depois }));
   // a plataforma muda partido e número também na Frente; plataforma_resumo só traz o cargo
   const m = html('<button type="button" class="bt sec">Mudar dados</button>');
-  m.setAttribute('aria-label', `Mudar os dados de ${c.nome_urna}`);
+  m.setAttribute('aria-label', `Mudar dados de ${c.nome_urna}`);
   m.addEventListener('click', () => abrirMudarDados({ nome: c.nome_urna, origem: m, partido: 'editar', numero: true, inicial: { cargo: c.cargo },
     dica: 'Campo em branco fica como está.', gravar: (p) => dados.plataforma_candidatura_mudar(c.campanha_id, p), depois }));
   const acoes = html('<div class="acoes"></div>');
@@ -137,7 +137,7 @@ function janelaCriarOrg({ tipo, origem, depois }) {
   const exibicao = () => form.querySelector('[name="exibicao"]:checked').value;
   Passos(form, { erro, enviar: html(`<button type="submit" class="bt">Criar ${TIPOS_ORG[tipo]}</button>`), passos: [
     { nome: 'Nome', els: [html(`<div class="campo"><label for="og-nome">Nome ${frente ? 'da Frente' : 'do Partido'}</label><input id="og-nome" maxlength="80" autocomplete="off"></div>`),
-      frente ? null : html('<div class="campo"><label for="og-partido">Partido</label><input id="og-partido" placeholder="Digite a sigla ou o nome"><p class="retorno" aria-live="polite"></p></div>')],
+      frente ? null : html('<div class="campo"><label for="og-partido">Partido</label><input id="og-partido" placeholder="Sigla ou nome"><p class="retorno" aria-live="polite"></p></div>')],
       conferir: () => ($('#og-nome').value.trim().length < 3 ? ['Digite o nome, com 3 letras ou mais.', $('#og-nome')] : !frente && !partido ? ['Escolha o partido na lista.', $('#og-partido')] : null) },
     { nome: 'O que aparece no convite', els: [aparece], conferir: () => (exibicao() === 'responsavel' && !$('#og-resp').value.trim() ? ['Digite o nome do responsável.', $('#og-resp')] : null) },
     { nome: 'Convite e primeiro acesso', els: [html('<div class="campo"><label for="og-slug">Endereço do convite de candidatura</label><p class="dica" id="og-slug-d">Letras sem acento, números e hífen.</p><input id="og-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="og-slug-d"></div>'),
@@ -205,7 +205,7 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
     ...semRepetir(resumo).map((c) => ({ id: c.campanha_id, nome: c.nome_urna, que: 'candidatura', tipo: 'Candidatura', situacao: SITUACOES[c.situacao] || c.situacao }))];
   const a = lugares.find((x) => x.id === params.get('alvo'));
   if (!a) {
-    alvo.replaceChildren(Painel({ ctx, params, nome: 'Acessos', ajuda: AJUDAS.acessosPlataforma, medida: ['lugar', 'lugares'], busca: 'Buscar organização ou candidatura', linhas: lugares,
+    alvo.replaceChildren(Painel({ ctx, params, nome: 'Acessos', ajuda: AJUDAS.acessosPlataforma, medida: ['lugar', 'lugares'], busca: 'Buscar organização ou candidatura', exemploBusca: 'Nome do lugar', linhas: lugares,
       toques: [{ campo: 'que', valor: 'organizacao', nome: 'Organizações' }, { campo: 'que', valor: 'candidatura', nome: 'Candidaturas' }],
       antes: html('<p class="apoio">Toque na organização ou na candidatura para ver quem entra nela.</p>'),
       colunas: [{ campo: 'nome', nome: 'Organização ou candidatura', principal: true }, { campo: 'tipo', nome: 'Tipo' }, { campo: 'situacao', nome: 'Situação' }],

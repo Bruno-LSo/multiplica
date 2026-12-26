@@ -7,6 +7,7 @@ import dados from '../dados.js';
 import { fNum, fReais, fLista, plural } from '../formato.js';
 import { esc, html } from '../util.js';
 import { icone } from '../componentes/icones.js';
+import { Estado } from '../componentes/estado.js';
 import { TELAS } from '../rotas-app.js';
 import { planilhasDoPerfil } from './planilhas.js';
 
@@ -48,7 +49,10 @@ export async function telaGestao(alvo, ctx) {
     alvo.append(html(`<section class="cartao nota-perfil" data-negadas><h2>Assuntos que o seu perfil ainda não abre</h2><p>O seu perfil tem ${esc(fLista(negadas.map((k) => TELAS[k].nome)))}. Só o perfil Acesso total abre ${negadas.length === 1 ? 'este assunto' : 'estes assuntos'}.</p><p class="apoio">O que fazer: peça a quem coordena a campanha para trocar o seu perfil por Acesso total.</p></section>`));
   }
   const resumos = [...lista.querySelectorAll('.resumo')];
-  (ctx.tipo === 'plataforma' ? daPlataforma() : daCandidatura(ctx)).then((r) => {
+  // sem os números, os cartões continuam abrindo: 1 quadro diz o que houve
+  let quadro = null;
+  const carregar = () => (ctx.tipo === 'plataforma' ? daPlataforma() : daCandidatura(ctx)).then((r) => {
+    quadro?.remove();
     for (const el of resumos) {
       const cartao = el.closest('.cartao'), k = cartao.dataset.cartao;
       if (!r[k]) { cartao.remove(); continue; }
@@ -58,6 +62,10 @@ export async function telaGestao(alvo, ctx) {
     }
   }).catch((e) => {
     if (e.codigo === 'sessao_invalida') return;
-    for (const el of resumos) { el.innerHTML = '<span class="medida">O número não carregou. Toque para abrir.</span>'; el.removeAttribute('aria-busy'); }
+    for (const el of resumos) { el.replaceChildren(); el.removeAttribute('aria-busy'); }
+    const novo = Estado.falha(e, () => { for (const el of resumos) { el.innerHTML = '<span class="linha-e"></span>'; el.setAttribute('aria-busy', 'true'); } carregar(); }, 'os números de Gestão');
+    if (quadro?.isConnected) quadro.replaceWith(novo); else lista.before(novo);
+    quadro = novo;
   });
+  carregar();
 }

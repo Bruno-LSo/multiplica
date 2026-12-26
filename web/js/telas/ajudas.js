@@ -96,12 +96,12 @@ export const AJUDAS = {
   gastos: {
     oque: 'Cada gasto da campanha, com o tipo, quem recebe e o que falta pagar.',
     como: 'Toque em Incluir gasto. Toque no gasto para registrar um pagamento, aprovar ou corrigir.',
-    exemplo: 'Impressão de santinhos, Gráfica Exemplo, R$ 3.000,00, a pagar R$ 1.000,00.',
+    exemplo: 'Impressão de santinhos, Gráfica Exemplo, R$\u00a03.000,00, a pagar R$\u00a01.000,00.',
   },
   gastosPessoa: {
     oque: 'Os gastos somados por quem recebe.',
     como: 'Toque em uma linha para ver os gastos que formam o total.',
-    exemplo: 'Gráfica Exemplo: 2 gastos, R$ 5.000,00 combinados.',
+    exemplo: 'Gráfica Exemplo: 2 gastos, R$\u00a05.000,00 combinados.',
   },
   cenarios: {
     oque: 'Uma conta de votos. Há 4 tipos: quociente eleitoral, alianças, dobradinha e meta de votos. O quociente reparte as cadeiras entre as listas. Ele não confere o mínimo de votos de cada candidato.',

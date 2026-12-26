@@ -21,7 +21,7 @@ import { Estado } from './estado.js';
 
 export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pessoa', 'pessoas'], medidaSoma = null, chaveLinha = 'id',
   inicial = {}, aoMudar = null, aoAbrir = null, rotuloFiltro = null, rotuloBusca = 'Buscar pelo nome', busca: comBusca = true, somaTexto = null,
-  topo = true, aoCarregar = null, aoFalhar = null, aoLimpar = null }) {
+  topo = true, aoCarregar = null, aoFalhar = null, aoLimpar = null, oQue = `a lista de ${medida[1]}` }) {
   const id = novoId('lista');
   const raiz = html(`<div class="lista" id="${id}"></div>`);
   const st = { extra: topo ? { ...inicial } : inicial, pagina: 1, marcadas: new Map(), resposta: null };
@@ -40,7 +40,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   maisBt.addEventListener('click', () => { const abrir = maisCaixa.hidden; maisCaixa.hidden = !abrir; maisBt.setAttribute('aria-expanded', String(abrir)); });
   // mesmo evento de mudança para os filtros que estão atrás de "Mais filtros"
   maisCaixa.addEventListener('change', (e) => { if (e.target.dataset.campo) mudarFiltro(e.target.dataset.campo, e.target.value); });
-  const chips = html('<div class="chips" aria-label="Filtros ativos"></div>');
+  const chips = html('<div class="chips" role="group" aria-label="Filtros ativos"></div>');
   const corpo = html('<div class="lista-corpo"></div>');
   const barra = html('<div class="barra-acao" hidden><span class="quantas" aria-live="polite"></span></div>');
   const paginas = html(`<nav class="paginas" aria-label="Páginas"><button type="button" class="bt sec" data-p="-1">Anterior</button><span class="t-legenda"></span><button type="button" class="bt sec" data-p="1">Próxima</button></nav>`);
@@ -198,7 +198,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     } catch (e) {
       if (meu !== pedido) return;
       aoFalhar?.(e);
-      corpo.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar }));
+      corpo.replaceChildren(Estado.falha(e, carregar, oQue));
     }
   }
   carregar();

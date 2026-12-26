@@ -1,6 +1,6 @@
 # web/testes/larguras.py
 # Mede rolagem lateral, sobreposição, palavra quebrada e texto cortado em cada tela, de 280 a 2560 px, nos 2 temas.
-# Com --capturas <pasta>, salva as capturas em 390, 768, 1366 e 1920 px.
+# Com --capturas <pasta>, salva as capturas em 280, 390, 768, 1366 e 1920 px.
 # A medição inteira, mais rápida: py -3.12 web/testes/paralelo.py larguras. Uma parte:
 # Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
 import json
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
 
 LARGURAS = {280: 800, 320: 800, 390: 844, 768: 1024, 1366: 768, 1920: 1080, 2560: 1440}
-CAPTURAR = {390, 768, 1366, 1920}
+CAPTURAR = {280, 390, 768, 1366, 1920}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
 PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"
@@ -32,7 +32,9 @@ MEDIR = r"""() => {
   const parado = (el) => { for (let e = el; e && e !== raiz; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; };
   const temTexto = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   const alvos = [...raiz.querySelectorAll('*')].filter((el) => (temTexto(el) || /^(INPUT|SELECT|TEXTAREA|SVG|IMG)$/i.test(el.tagName)) && visivel(el) && !(el.closest('svg') && el.tagName.toLowerCase() !== 'svg'));
-  const rets = alvos.map((el) => el.getBoundingClientRect());
+  // o que rolou para trás do título da janela não está à vista: conta só a parte dentro do corpo que rola
+  const rets = alvos.map((el) => { const r = el.getBoundingClientRect(), c = el.closest('.janela-corpo')?.getBoundingClientRect();
+    return c && !el.matches('.janela-corpo') ? { left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) } : r; });
   const donos = alvos.map(parado);
   const sobre = [];
   for (let i = 0; i < alvos.length; i++) for (let j = i + 1; j < alvos.length; j++) {
@@ -49,7 +51,7 @@ MEDIR = r"""() => {
   for (let n = it.nextNode(); n; n = it.nextNode()) {
     const el = n.parentElement;
     if (!el || !visivel(el) || el.closest('script,style')) continue;
-    const re = /[^\s]{2,}/g; let m;
+    const re = /R\$\s[\d.,]+|[^\s]{2,}/g; let m; // o valor em reais conta como 1 palavra
     while ((m = re.exec(n.textContent))) {
       const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
       const tops = new Set([...rg.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)));
@@ -74,6 +76,14 @@ MEDIR = r"""() => {
     const texto = el.options[el.selectedIndex].text;
     const util = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 20;
     if (regua.measureText(texto).width > util) cortes.push(`SELECT:"${texto}"`);
+  }
+  // o texto de exemplo do campo vazio também cabe inteiro
+  for (const el of raiz.querySelectorAll('input[placeholder]')) {
+    if (!visivel(el) || el.value) continue;
+    const s = getComputedStyle(el);
+    regua.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const util = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    if (regua.measureText(el.placeholder).width > util) cortes.push(`EXEMPLO:"${el.placeholder}" ${Math.round(regua.measureText(el.placeholder).width)} em ${Math.round(util)} px`);
   }
   const doc = document.documentElement;
   const lateral = Math.max(doc.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open] .janela-corpo')].map((c) => c.scrollWidth - c.clientWidth));
@@ -301,6 +311,9 @@ def main():
                 registrar("rede-regioes")
                 pg.locator("[data-acao=criar-regiao]").click()
                 registrar("regiao-criar")
+                pg.locator("dialog[open] #rg-nome").fill("A")
+                pg.locator("dialog[open] [type=submit]:visible").click()
+                registrar("regiao-nome-curto")
                 pg.locator("dialog[open]").get_by_role("button", name="Voltar").click()
                 pg.locator(".regiao").first.get_by_role("button", name="Mudar municípios").click()
                 pg.locator("dialog[open] .rg-atuais li").first.wait_for()
@@ -371,6 +384,9 @@ def main():
                 janela("Criar perfil", "perfil-criar", [{"input[type=text], input:not([type])": "Comunicação", "input[type=checkbox]": True}])
                 # nome repetido: a mensagem no campo do nome
                 pg.get_by_role("button", name="Criar perfil").first.click()
+                pg.locator("dialog[open] #pf-nome").fill("AB")
+                pg.locator("dialog[open] [data-continuar]").click()
+                registrar("perfil-nome-curto")
                 pg.locator("dialog[open] #pf-nome").fill("Financeiro")
                 pg.locator("dialog[open] [name=destino]").first.check()
                 pg.locator("dialog[open] [data-continuar]").click()
@@ -413,6 +429,19 @@ def main():
                 pg.reload()
                 pg.wait_for_selector("[data-estado=erro]")
                 registrar("estado-erro")
+                apoio.falhar(pg)
+
+                # a mesma falta de permissão em telas diferentes, e Gestão sem os números
+                for nome, funcao, codigo, rota, alvo in (("rede-sem-permissao", "pessoas_listar", "sem_permissao", "rede", ".visao-area [data-estado=sem-permissao]"),
+                                                         ("mapa-sem-permissao", "mapa_dados", "sem_permissao", "rede?visao=mapa", ".visao-area [data-estado=sem-permissao]"),
+                                                         ("regioes-sem-permissao", "regiao_listar", "sem_permissao", "rede?visao=regioes", "dialog[open] [data-estado=sem-permissao]"),
+                                                         ("historico-sem-permissao", "historico_listar", "sem_permissao", "historico", "[data-estado=sem-permissao]"),
+                                                         ("gestao-sem-permissao", "gestao_resumo", "sem_permissao", "gestao", "[data-estado=sem-permissao]"),
+                                                         ("gestao-erro", "gestao_resumo", "servidor", "gestao", "[data-estado=erro]")):
+                    apoio.falhar(pg, **{funcao: codigo})
+                    pg.goto(apoio.BASE + f"app/app.html?e={nome}#/{rota}")
+                    pg.wait_for_selector(alvo)
+                    registrar(nome)
                 apoio.falhar(pg)
 
                 # planilha em páginas: a 2ª página fica sem resposta e o progresso fica à vista
@@ -461,7 +490,7 @@ def main():
                 tela_app("gestao", GESTAO, "gestao-partido")
                 tela_app("candidaturas", ".candidatura-linha", "candidaturas-partido")
                 janela("Nova candidatura", "nova-candidatura-partido", [NOVA[0], {**NOVA[1], "#nc-numero": "99777"}], campo="#nc-nome")
-                pg.get_by_role("button", name="Mudar os dados de Renata Lobo").click()
+                pg.get_by_role("button", name="Mudar dados de Renata Lobo").click()
                 pg.locator("dialog[open] #md-cargo").wait_for()
                 registrar("mudar-dados-partido")
                 fechar()
@@ -471,7 +500,7 @@ def main():
                 tela_app("perfis", ".perfil-cartao", "perfis-organizacao")
                 tela_app("historico", topo, "historico-organizacao")
                 tela_app("candidaturas", ".candidatura-linha", "candidaturas-partido")
-                pg.get_by_role("button", name=re.compile("^Abrir a candidatura")).first.click()
+                pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
                 pg.wait_for_selector(".faixa-via")
                 pg.wait_for_selector(".conteudo h2")
                 pg.wait_for_timeout(500)
@@ -483,7 +512,7 @@ def main():
                 registrar("janela-municipios")
                 fechar()
                 janela("Nova candidatura", "nova-candidatura-frente", NOVA, campo="#nc-nome")
-                pg.get_by_role("button", name="Mudar os dados de Caio Prado").click()
+                pg.get_by_role("button", name="Mudar dados de Caio Prado").click()
                 pg.locator("dialog[open] #md-cargo").wait_for()
                 registrar("mudar-dados-frente")
                 fechar()
@@ -497,7 +526,7 @@ def main():
                 tela_app("organizacoes", "[data-organizacao]", "organizacoes")
                 pg.locator("[data-organizacao=o-frente] summary").click()
                 registrar("organizacoes-candidaturas", longa=True)
-                pg.get_by_role("button", name="Mudar os dados de Caio Prado").click()
+                pg.get_by_role("button", name="Mudar dados de Caio Prado").click()
                 pg.locator("dialog[open] #md-partido").wait_for()
                 registrar("mudar-dados-plataforma")
                 fechar()

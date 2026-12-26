@@ -3,7 +3,7 @@
    Data e hora saem no fuso de Brasília, o mesmo que o banco usa para contar as entradas do dia: 23h30 é o mesmo dia no
    celular, no gráfico e na planilha. testes/formato.test.mjs falha se outra tela formatar por conta própria.
    Sem dependência de tela: os testes do Node importam este arquivo. O convite público não carrega este arquivo. */
-import { digitos } from './regras.js';
+import { colarReais, digitos } from './regras.js';
 
 const numero = (opcoes) => { const f = new Intl.NumberFormat('pt-BR', opcoes); return (n) => f.format(n); };
 const casas = (min, max = min) => ({ minimumFractionDigits: min, maximumFractionDigits: max });
@@ -27,7 +27,7 @@ export function fPercentual(v) {
 
 /* ---------- reais ---------- */
 const duasCasas = numero(casas(2));
-export const fReais = (n) => `R$ ${duasCasas(n ?? 0)}`;
+export const fReais = (n) => colarReais(`R$ ${duasCasas(n ?? 0)}`);
 // célula de valor na planilha: sem ponto de milhar e sem R$, para o Excel somar
 export const fReaisPlanilha = numero({ ...casas(2), useGrouping: false });
 export const centavos = (n) => Math.round((n || 0) * 100) / 100;
@@ -68,5 +68,5 @@ export function normReais(entrada, { zero = false } = {}) {
   if (!d) return { erro: 'Digite o valor em reais.' };
   const v = Number(d) / 100;
   if (!zero && v <= 0) return { erro: 'O valor precisa ser maior que zero.' };
-  return { valor: v, rotulo: `R$ ${mascaraReais(d)}` };
+  return { valor: v, rotulo: fReais(v) };
 }

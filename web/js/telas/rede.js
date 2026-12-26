@@ -9,7 +9,7 @@ import { esc, html, anunciar } from '../util.js';
 import { icone } from '../componentes/icones.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { seguirTopo } from '../componentes/cabecalho.js';
-import { Estado } from '../componentes/estado.js';
+import { Estado, faltaPermissao, semContagem } from '../componentes/estado.js';
 import { lugarDoToque } from '../componentes/janela.js';
 import { escolherNaLista } from '../componentes/escolha-lista.js';
 import { AJUDAS } from './ajudas.js';
@@ -23,6 +23,7 @@ const VISOES = {
   rede: async () => (await import('./arvore.js')).visaoArvore,
   mapa: async () => (await import('./mapa.js')).visaoMapa,
 };
+const O_QUE = { lista: 'a lista de pessoas', pedidos: 'os pedidos de exclusão', rede: 'quem trouxe quem', mapa: 'o mapa' };
 const semAcesso = () => Object.assign(new Error('O seu perfil não abre esta visão.'), { codigo: 'sem_permissao' });
 
 export async function telaRede(alvo, ctx, params) {
@@ -41,12 +42,12 @@ export async function telaRede(alvo, ctx, params) {
   const toque = (id, nome) => `<button type="button" class="toque" data-toque="${id}" aria-pressed="false">${esc(nome)}</button>`;
   const topo = html(`<header class="rede-topo" aria-label="Rede: contagem, visão e filtros">
     <div class="rede-linha-1"><h1 aria-live="polite"><span class="so-leitor">Rede: </span><span class="contagem"><small>Contando as pessoas</small></span></h1>
-      <label class="rede-busca">${icone('busca')}<span class="so-leitor">Buscar por nome ou celular</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar por nome ou celular"></label>
+      <label class="rede-busca">${icone('busca')}<span class="so-leitor">Buscar por nome ou celular</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="Nome ou celular"></label>
       <div class="visoes" role="group" aria-label="Visão">${visoes.map((v) => `<button type="button" class="visao" data-visao="${v.chave}" aria-pressed="false">${esc(v.nome)}</button>`).join('')}</div>
       <div class="rede-fim">${veLista ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
     <div class="rede-filtros" role="group" aria-label="Filtros">${veLista ? toque('minha', 'Minha rede') : ''}${TOQUES.map((t) => toque(t.id, nomes.chaves[t.chave])).join('')}${vePedidos ? toque('pedidos', nomes.chaves.pedidos_abertos) : ''}
       <span class="toque-duplo" data-escolha="municipio"></span>${lider ? '' : '<span class="toque-duplo" data-escolha="regiao"></span>'}<button type="button" class="toque" data-mais aria-haspopup="dialog">Mais filtros</button>
-      <span class="chips" aria-label="Outros filtros ativos"></span><button type="button" class="bt link" data-limpar hidden>Limpar filtros</button></div></header>`);
+      <span class="chips" role="group" aria-label="Outros filtros ativos"></span><button type="button" class="bt link" data-limpar hidden>Limpar filtros</button></div></header>`);
   const area = html('<div></div>');
   const rede = html('<div class="rede"></div>');
   rede.append(topo, area);
@@ -124,8 +125,10 @@ export async function telaRede(alvo, ctx, params) {
     } catch (e) {
       if (meu !== vezConta) return;
       conta.removeAttribute('aria-busy');
-      conta.innerHTML = '<small>A contagem não carregou.</small> <button type="button" class="bt link" data-recontar>Tentar de novo</button>';
-      conta.querySelector('button').addEventListener('click', () => { esquecer(); viva = null; desenhar(); });
+      // a visão que falhou já mostra o quadro com o botão; aqui ele só entra quando a visão abriu e o total não
+      const recontar = !e.daVisao && !faltaPermissao(e);
+      conta.innerHTML = `<small>${semContagem(e)}</small>${recontar ? ' <button type="button" class="bt link" data-recontar>Tentar de novo</button>' : ''}`;
+      conta.querySelector('button')?.addEventListener('click', () => { esquecer(); viva = null; desenhar(); });
     }
   }
 
@@ -147,7 +150,7 @@ export async function telaRede(alvo, ctx, params) {
       if (espera) espera.ok(n); else atualizarConta(Promise.resolve(n));
       espera = null;
     },
-    semTotal: (e) => { espera?.nao(e); espera = null; },
+    semTotal: (e) => { e.daVisao = true; espera?.nao(e); espera = null; },
   };
   // a visão traz o próprio total: a contagem espera por ele, sem outra chamada
   let espera = null;
@@ -171,7 +174,7 @@ export async function telaRede(alvo, ctx, params) {
     } catch (e) {
       if (e.codigo === 'sessao_invalida' || meu !== pedido) return;
       acoes.semTotal(e);
-      caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: desenhar }));
+      caixa.replaceChildren(Estado.falha(e, desenhar, O_QUE[chave]));
     }
   }
   // nomes que só o banco sabe: cidade, região, pessoa, rede social

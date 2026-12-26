@@ -14,7 +14,8 @@ export function celula(valor, tipo = '') {
   if (tipo === 'numero') return String(valor).replace('.', ',');
   if (tipo === 'data') return fData(valor);
   if (typeof valor === 'boolean') return valor ? 'Sim' : 'Não';
-  let s = typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
+  // o espaço que não quebra é da tela; na planilha ele atrapalharia a busca
+  let s = (typeof valor === 'object' ? JSON.stringify(valor) : String(valor)).replace(/\u00a0/g, ' ');
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return aspas(s);
 }

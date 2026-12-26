@@ -47,7 +47,7 @@ export function Numero({ rotulo, valor, medida, aoClicar, grande = false, extra 
   const med = formatar ? '' : medidaVisivel(rotulo, medida, valor);
   const f = formatar || fNum;
   b.setAttribute('aria-label', `${rotulo}: ${f(valor)}${med ? ' ' + med : ''}.${descricao ? ' ' + descricao : ''} Abrir a lista.`);
-  b.innerHTML = `<span class="nome">${esc(rotulo)}</span><span class="valor">${f(valor)}</span>${med ? `<span class="medida">${esc(med)}</span>` : ''}`;
+  b.innerHTML = `<span class="nome">${esc(rotulo)}</span> <span class="valor">${f(valor)}</span>${med ? ` <span class="medida">${esc(med)}</span>` : ''}`;
   if (extra) b.append(extra);
   b.addEventListener('click', () => aoClicar?.(b));
   contarAoVer(b, b.querySelector('.valor'), valor, { formatar: f });

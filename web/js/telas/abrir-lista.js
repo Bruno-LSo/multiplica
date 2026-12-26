@@ -28,7 +28,7 @@ function abrirListaCidades({ ctx, indicador, campanha = null, titulo, medida = [
         ...(contaMunicipios ? [] : [{ campo: 'valor', nome: medida[1].replace(/^./, (c) => c.toUpperCase()), num: true }])],
       medida: ['município', 'municípios'], medidaSoma: contaMunicipios ? null : medida, chaveLinha: 'cod', rotuloBusca: 'Buscar pelo município',
     }));
-  }).catch((e) => caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })));
+  }).catch((e) => caixa.replaceChildren(Estado.falha(e, carregar, 'esta lista')));
   carregar();
   return j;
 }

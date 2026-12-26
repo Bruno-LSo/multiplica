@@ -61,11 +61,11 @@ const casos = [
   ['celular', 'máscara', () => R.mascaraCelular('BR', '19991234567'), '(19) 9 9123-4567'],
   ['celular', 'máscara parcial', () => R.mascaraCelular('BR', '199'), '(19) 9'],
   // e-mail (7)
-  ['email', 'minúsculo', () => R.normEmail(' Maria@Gmail.COM '), 'maria@gmail.com'],
+  ['email', 'minúsculo', () => R.normEmail(' Maria@Multiplica.EXAMPLE '), 'maria@multiplica.example'],
   ['email', 'subdomínio', () => R.normEmail('ana@mail.empresa.com.br'), 'ana@mail.empresa.com.br'],
-  ['email', 'sem arroba', () => R.normEmail('maria.gmail.com'), { erro: /1 arroba/ }],
+  ['email', 'sem arroba', () => R.normEmail('maria.multiplica.example'), { erro: /1 arroba/ }],
   ['email', '2 arrobas', () => R.normEmail('a@b@c.com'), { erro: /1 arroba/ }],
-  ['email', 'domínio sem ponto', () => R.normEmail('maria@gmail'), { erro: /domínio/ }],
+  ['email', 'domínio sem ponto', () => R.normEmail('maria@multiplica'), { erro: /domínio/ }],
   ['email', 'acima de 120', () => R.normEmail('a'.repeat(115) + '@x.com'), { erro: /120/ }],
   ['email', 'vazio', () => R.normEmail(''), { erro: /Digite o e-mail/ }],
   // CPF (8)

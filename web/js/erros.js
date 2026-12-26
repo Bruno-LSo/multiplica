@@ -4,11 +4,13 @@
    que só ele sabe (o DDD digitado, o valor que falta pagar), a entrada é uma função que usa o texto do banco.
    Código fora do mapa: a tela mostra o texto do banco, ou a mensagem geral. */
 
+import { colarReais } from './regras.js';
+
 const doBanco = (padrao) => (texto) => texto || padrao;
 
 export const MENSAGENS = {
   // conexão e sessão
-  rede: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
+  rede: 'O servidor não respondeu. Confira a internet e tente de novo.',
   tempo: 'O servidor demorou para responder. Tente de novo.',
   servidor: 'O servidor teve um problema. Tente de novo em alguns minutos.',
   resposta_invalida: 'O servidor mandou uma resposta que a tela não entende. Tente de novo.',
@@ -17,7 +19,7 @@ export const MENSAGENS = {
   funcao_ausente: 'Esta parte ainda não está ligada no servidor.',
   sem_login: 'A sua sessão terminou. Entre de novo.',
   sessao_invalida: 'A sua sessão terminou. Entre de novo.',
-  muitas_tentativas: 'Muitas tentativas a partir desta conexão. Espere 10 minutos e tente de novo.',
+  muitas_tentativas: 'Muitas tentativas a partir desta internet. Espere 10 minutos e tente de novo.',
   // login próprio (seção 8 do desenho)
   login_invalido: 'E-mail ou senha não conferem. Confira e tente de novo.',
   entrada_recusada: 'E-mail ou senha não conferem. Confira e tente de novo.',
@@ -64,7 +66,7 @@ export const MENSAGENS = {
   celular_ddi_diferente: doBanco('O número começa com o código de outro país.'),
   celular_tamanho_pais: doBanco('Confira a quantidade de dígitos do celular.'),
   email_tamanho: 'O e-mail tem até 120 caracteres.',
-  email_invalido: 'Confira o e-mail: 1 arroba e o domínio, por exemplo maria@gmail.com.',
+  email_invalido: 'Confira o e-mail: 1 arroba e o domínio, por exemplo maria@multiplica.example.',
   cpf_tamanho: 'O CPF tem 11 números.',
   cpf_invalido: 'Confira o CPF: os dígitos finais não conferem.',
   cep_invalido: 'O CEP tem 8 números.',
@@ -100,6 +102,9 @@ export const MENSAGENS = {
   pedido_ja_atendido: 'Este pedido já foi atendido.',
   pedido_so_inclusao: 'O registro de pedidos só aceita pedido novo e atendimento.',
   // regiões
+  regiao_nome_invalido: 'O nome da região tem de 2 a 60 caracteres.',
+  regiao_cor_invalida: 'Escolha a cor da região no seletor. O formato é # e 6 algarismos ou letras de a até f.',
+  regiao_nivel_invalido: 'A região fica em 1 de 3 níveis. Só a do primeiro nível não tem região acima.',
   regiao_pai_invalida: 'A região de cima não existe ou não fica no nível anterior.',
   regiao_de_outra_campanha: 'Esta região é de outra candidatura.',
   municipio_fora_da_campanha: 'Uma ou mais cidades ficam fora da área da candidatura.',
@@ -107,7 +112,7 @@ export const MENSAGENS = {
   slug_invalido: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.',
   slug_reservado: 'Este endereço é reservado. Escolha outro.',
   slug_em_uso: 'Este endereço já está em uso. Escolha outro.',
-  rotulo_invalido: 'O nome do convite tem de 2 a 60 caracteres, sem os sinais < e >.',
+  rotulo_invalido: doBanco('O nome do convite tem de 2 a 60 caracteres, sem os sinais < e >.'),
   validade_invalida: 'O prazo do convite fica no futuro. Para parar agora, pause o convite.',
   periodo_invalido: 'Escolha um período de 1 a 366 dias, com o início antes do fim.',
   tipo_de_link_invalido: 'Escolha o tipo de link: nomeado ou de equipe.',
@@ -115,6 +120,10 @@ export const MENSAGENS = {
   // equipe, perfis, gastos, organização (telas da onda D; o texto já fica pronto)
   ja_na_equipe: 'Este login já está na equipe.',
   perfil_repetido: 'Já existe um perfil com este nome. Escolha outro nome.',
+  perfil_nome_invalido: 'O nome do perfil tem de 3 a 40 caracteres.',
+  perfil_telas_invalidas: 'Escolha as telas do perfil na lista.',
+  perfil_so_da_candidatura: 'O perfil da organização não fica preso à própria rede nem a uma região.',
+  perfil_obrigatorio: 'Escolha o perfil de quem entra por este convite.',
   perfil_fixo: 'Este perfil é fixo e não muda.',
   perfil_acima_do_seu: 'Este perfil abre mais do que o seu. Peça a quem tem Acesso total.',
   perfil_de_outro_lugar: 'Este perfil é de outra candidatura ou organização.',
@@ -126,6 +135,8 @@ export const MENSAGENS = {
   quem_registra_nao_aprova: 'Quem registrou o gasto não pode aprovar. Peça a outra pessoa da equipe.',
   pagamento_acima_do_combinado: doBanco('A soma dos pagamentos passaria do valor combinado.'),
   planilha_invalida: 'Esta planilha não existe.',
+  marca_nome_invalido: 'O nome da marca tem de 2 a 80 caracteres.',
+  responsavel_vazio: 'Para mostrar o responsável, informe o nome dele.',
   exibicao_invalida: 'Escolha o que aparece no convite: a marca, o nome do responsável ou nada.',
   partido_exibe_marca: 'O Partido aparece com a marca ou não aparece. Escolha a marca ou nada.',
   partido_diferente: 'A candidatura é de outro partido.',
@@ -164,7 +175,8 @@ export const MENSAGENS = {
   cenario_invalido: doBanco('Confira os números do cenário.'),
   aliado_nao_existe: 'Este aliado não existe na candidatura.',
   cenario_nao_existe: 'Este cenário não existe na candidatura.',
-  valor_invalido: 'Informe o valor combinado em reais, 0 ou mais.',
+  valor_invalido: doBanco('Informe o valor em reais.'),
+  arquivo_invalido: 'O endereço do arquivo tem até 300 caracteres.',
   combinado_abaixo_do_pago: doBanco('O valor combinado não fica abaixo do que já foi pago.'),
   // nome que aparece (versão 5)
   nome_exibicao_invalido: 'Use de 2 a 40 caracteres, só letras, espaço, apóstrofo e hífen, sem número, e-mail ou site. Para aparecer com o nome completo, deixe em branco.',
@@ -178,8 +190,7 @@ export const SESSAO_TERMINOU = new Set(['sem_login', 'sessao_invalida']);
 
 export function mensagemDe(codigo, textoDoBanco = '') {
   const m = MENSAGENS[codigo];
-  if (typeof m === 'function') return m(textoDoBanco);
-  return m || textoDoBanco || GERAL;
+  return colarReais((typeof m === 'function' ? m(textoDoBanco) : m || textoDoBanco) || GERAL);
 }
 
 export class ErroDados extends Error {
@@ -191,7 +202,7 @@ export class ErroDados extends Error {
 }
 
 // Gravação sem resposta: o banco pode ter gravado. O código continua o da falha; incerta diz à tela que dá para repetir.
-const O_QUE_HOUVE = { rede: 'A conexão caiu antes da resposta.', tempo: 'O servidor demorou para responder.', servidor: 'O servidor teve um problema.' };
+const O_QUE_HOUVE = { rede: 'A internet caiu antes da resposta.', tempo: 'O servidor demorou para responder.', servidor: 'O servidor teve um problema.' };
 export function semResposta(e) {
   e.message = `${O_QUE_HOUVE[e.codigo] || 'A resposta do servidor veio com defeito.'} O pedido pode ter sido gravado. Tente de novo: a repetição não grava 2 vezes.`;
   e.incerta = true;

@@ -19,7 +19,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
   const cargo0 = chaveDoCargo(inicial.cargo), uf0 = (inicial.ufs || [])[0] || '';
   const opc = parcial ? '' : ' <span class="opc">(opcional)</span>';
   const el = html(`<div class="campos-candidatura">
-    ${partido === 'editar' ? `<div class="campo"><label for="${id}-partido">Partido</label><input id="${id}-partido" placeholder="Digite a sigla ou o nome" value="${esc(inicial.partido_sigla || '')}"><p class="retorno" aria-live="polite"></p></div>` : ''}
+    ${partido === 'editar' ? `<div class="campo"><label for="${id}-partido">Partido</label><input id="${id}-partido" placeholder="Sigla ou nome" value="${esc(inicial.partido_sigla || '')}"><p class="retorno" aria-live="polite"></p></div>` : ''}
     ${partido === 'ler' && inicial.partido_sigla ? `<dl class="ficha-dados"><div><dt>Partido</dt><dd>${esc(inicial.partido_sigla)}</dd></div></dl><p class="dica">O Partido só reúne candidaturas do próprio partido.</p>` : ''}
     <div class="campo"><label for="${id}-cargo">Cargo</label><select id="${id}-cargo"><option value="">Escolha o cargo</option>${CARGOS.map(([k, n]) => `<option value="${k}" ${k === cargo0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
     <div class="campo"><label for="${id}-uf">Estado</label><select id="${id}-uf"><option value="">${parcial && !uf0 ? 'Fica como está' : 'Escolha o estado'}</option>${uf0 ? `<option value="${esc(uf0)}" selected>${esc(uf0)}</option>` : ''}</select></div>

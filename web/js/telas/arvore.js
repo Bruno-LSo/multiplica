@@ -89,7 +89,7 @@ export async function visaoArvore(area, st, tela) {
       botao.setAttribute('aria-expanded', 'true');
       const espera = Estado.carregando('lista');
       li.append(espera);
-      try { espera.replaceWith(lista((await dados.rede_abrir(ctx.acesso, p.id, f)).diretas)); } catch (e) { espera.replaceWith(Estado.erro({ texto: e.message, tentar: () => { botao.setAttribute('aria-expanded', 'false'); abrirRamo(botao, li, p); } })); }
+      try { espera.replaceWith(lista((await dados.rede_abrir(ctx.acesso, p.id, f)).diretas)); } catch (e) { espera.replaceWith(Estado.falha(e, () => { botao.setAttribute('aria-expanded', 'false'); abrirRamo(botao, li, p); }, 'quem trouxe quem')); }
     }
   }
 
@@ -97,7 +97,7 @@ export async function visaoArvore(area, st, tela) {
   return async (novo) => {
     const meu = vez + 1;
     area.replaceChildren(Estado.carregando('lista'));
-    const tentar = () => montar(novo).catch((e) => { if (e.codigo !== 'sessao_invalida' && vez === meu) { tela.semTotal(e); area.replaceChildren(Estado.erro({ texto: e.message, tentar: () => { area.replaceChildren(Estado.carregando('lista')); tentar(); } })); } });
+    const tentar = () => montar(novo).catch((e) => { if (e.codigo !== 'sessao_invalida' && vez === meu) { tela.semTotal(e); area.replaceChildren(Estado.falha(e, () => { area.replaceChildren(Estado.carregando('lista')); tentar(); }, 'quem trouxe quem')); } });
     await tentar();
   };
 }
