@@ -82,12 +82,18 @@ TIPOS_GASTO = [
     ("outros", "Outros gastos da campanha"),
 ]
 
-# Slugs proibidos: rotas e arquivos do site, e nomes que confundem.
+# Município sem Censo 2022: vale a 1ª estimativa do IBGE depois da instalação (SIDRA, tabela 6579, variável 9324, ano 2025).
+# 5101837: Boa Esperança do Norte (MT), instalado em 01/01/2025. Em app/dados/municipios.json ele vem com 0.
+POPULACAO_ESTIMADA = {5101837: 5877}
+
+# Slugs proibidos: rotas, arquivos e pastas do site, pastas do projeto e nomes que confundem. É a única lista escrita à
+# mão: publicacao/rotas.mjs e web/js/regras.js têm uma cópia, e os testes delas comparam com a carga gerada aqui.
 RESERVADAS = [
     "app", "entrar", "sair", "api", "convite", "admin", "login", "logout", "cadastro", "conta", "ajuda", "suporte",
     "termos", "privacidade", "sobre", "contato", "index", "css", "js", "img", "imagens", "dados", "vendor", "assets",
     "static", "favicon", "robots", "sitemap", "manifest", "sw", "www", "mail", "status", "health", "multiplica",
     "multiplique", "multipliqueai", "partido", "frente", "campanha", "organizacao", "suporte-multiplica",
+    "404", "erro", "exemplo", "fontes", "ferramentas", "integracao", "publicacao", "testes",
 ]
 
 # Texto do consentimento, versão 1. Situação: a validar com advogado.
@@ -106,6 +112,11 @@ def gerar():
     municipios = [(uf, m) for uf, lista in dados["municipios"].items() for m in lista]
     assert len(estados) == 27, f"esperava 27 UFs, veio {len(estados)}"
     assert len(municipios) == 5571, f"esperava 5.571 municípios, veio {len(municipios)}"
+    for _, m in municipios:
+        if m[0] in POPULACAO_ESTIMADA:
+            assert not m[2], f"{m[1]} já tem população na base: tire de POPULACAO_ESTIMADA"
+            m[2] = POPULACAO_ESTIMADA[m[0]]
+    assert all(m[2] for _, m in municipios), "município sem população"
     ufs = {e["sigla"] for e in estados}
     assert all(uf in ufs for uf, _ in municipios), "município com UF fora da lista"
 
@@ -117,7 +128,7 @@ def gerar():
     # Formato de cada município: [código IBGE, nome, população, cód. imediata, imediata, cód. intermediária, intermediária]
     linhas.append(",\n".join(f"  ({q(str(m[0]))}, {q(m[1])}, {q(uf)}, {m[2] if m[2] is not None else 'null'}, {q(m[4])}, {q(m[6])})"
                              for uf, m in sorted(municipios, key=lambda x: x[1][0])) + "\non conflict (cod_ibge) do nothing;")
-    (AQUI / "0100_uf_municipio.sql").write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    (AQUI / "0100_uf_municipio.sql").write_text("\n".join(linhas) + "\n", encoding="utf-8", newline="\n")
 
     ddds = sorted((d, uf) for uf, lista in DDD_UF.items() for d in lista)
     assert len(ddds) == 67 and {d for d, _ in ddds} == DDD_PROTOTIPO, "lista de DDD diferente da do protótipo"
@@ -146,7 +157,7 @@ def gerar():
     r.append("insert into multiplica.termo (tipo, versao, texto, situacao) values\n" +
              ",\n".join(f"  ({q(t)}, 1, {q(x)}, 'a validar com advogado')" for t, x in TERMOS) +
              "\non conflict (tipo, versao) do nothing;")
-    (AQUI / "0200_referencia.sql").write_text("\n\n".join(r) + "\n", encoding="utf-8")
+    (AQUI / "0200_referencia.sql").write_text("\n\n".join(r) + "\n", encoding="utf-8", newline="\n")
 
     print(f"UFs: {len(estados)}; municípios: {len(municipios)}; DDDs: {len(ddds)}; países: {len(PAISES)}; "
           f"cargos: {len(CARGOS)}; segmentos: {len(SEGMENTOS)}; canais: {len(CANAIS)}; tipos de gasto: {len(TIPOS_GASTO)}; "

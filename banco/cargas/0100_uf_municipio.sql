@@ -5228,7 +5228,7 @@ insert into multiplica.municipio (cod_ibge, nome, uf, populacao, regiao_imediata
   ('5101605', 'Barão de Melgaço', 'MT', 7253, 'Cuiabá', 'Cuiabá'),
   ('5101704', 'Barra do Bugres', 'MT', 29403, 'Tangará da Serra', 'Cuiabá'),
   ('5101803', 'Barra do Garças', 'MT', 69210, 'Barra do Garças', 'Barra do Garças'),
-  ('5101837', 'Boa Esperança do Norte', 'MT', 0, 'Sorriso', 'Sinop'),
+  ('5101837', 'Boa Esperança do Norte', 'MT', 5877, 'Sorriso', 'Sinop'),
   ('5101852', 'Bom Jesus do Araguaia', 'MT', 7280, 'Confresa - Vila Rica', 'Barra do Garças'),
   ('5101902', 'Brasnorte', 'MT', 17004, 'Tangará da Serra', 'Cuiabá'),
   ('5102504', 'Cáceres', 'MT', 89681, 'Cáceres', 'Cáceres'),
