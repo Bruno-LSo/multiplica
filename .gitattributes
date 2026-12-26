@@ -1,0 +1,6 @@
+# Fim de linha LF em toda máquina: o pacote publicado e os testes não dependem do core.autocrlf
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.ico binary
+*.woff2 binary
