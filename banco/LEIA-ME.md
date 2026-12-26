@@ -31,7 +31,7 @@ Banco de produção, com as 50 primeiras e as 4 cargas já aplicadas. As 5 da ve
 | 1 | `202612261100_perfil_repetido.sql` | `perfil_criar` e `perfil_mudar` com nome repetido devolvem `perfil_repetido`, não o erro cru do banco |
 | 2 | `202612261110_pedidos_no_inicio.sql` | `inicio.acoes` traz os pedidos de acesso à equipe que esperam resposta (seção 8.14) |
 | 3 | `202612261120_limites_do_acesso.sql` | `financeiro`, `so_propria_rede` e `preso_a_regiao` em `meus_acessos` |
-| 4 | `202612261130_palavras_reservadas.sql` | 8 palavras reservadas que só a web recusava; a lista única fica com 50 (seção 8.15) |
+| 4 | `202612261130_palavras_reservadas.sql` | 8 palavras reservadas a mais: 7 que só a web recusava e `integracao`; a lista única fica com 50 (seção 8.15) |
 | 5 | `202612261140_boa_esperanca_do_norte.sql` | população de Boa Esperança do Norte (MT), de 0 para 5.877 (seção 8.16) |
 
 Nenhuma tabela, função, assinatura ou `grant` novo. As cargas `0100` e `0200` já saem com os valores novos, para banco do zero; não rode as cargas de novo na produção. Publique primeiro a web desta versão: ela atende o banco com 50 e com 55 migrações (seção 13.0). A prova 35 volta e aplica de novo cada uma das 5.
