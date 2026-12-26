@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { decidirRota, ehSlug, RESERVADAS, RESERVADAS_BANCO, RESERVADAS_SO_WEB } from '../rotas.mjs';
+import { decidirRota, ehSlug, RESERVADAS } from '../rotas.mjs';
 import { CSP, SEGURANCA, SCRIPTS_EMBUTIDOS, textoHeaders, cabecalhosDoWorker } from '../cabecalhos.mjs';
 import { montar, scriptsEmbutidos, WEB, PACOTE } from '../montar.mjs';
 import { SUPABASE_URL } from '../../web/js/config.js';
+import { RESERVADAS as DA_TELA } from '../../web/js/regras.js';
 
 const ARQUIVOS = new Set(['/app/entrar.html', '/app/app.html', '/app/versao.json', '/sw.js', '/manifest.webmanifest', '/convite.html', '/404.html', '/css/base.css', '/js/app.js', '/fontes/Geist-Variable.woff2']);
 const rota = (c) => decidirRota(c, ARQUIVOS).tipo;
@@ -93,13 +94,13 @@ test('palavras reservadas: a lista pedida está toda lá', () => {
   }
 });
 
-test('palavras reservadas: a cópia do banco bate com a carga banco/cargas/0200_referencia.sql', () => {
+test('palavras reservadas: a lista da web é a do banco, palavra por palavra (banco/cargas/0200_referencia.sql)', () => {
   const sql = readFileSync(join(WEB, '..', 'banco', 'cargas', '0200_referencia.sql'), 'utf8');
   const bloco = sql.slice(sql.indexOf('insert into multiplica.palavra_reservada'));
   const doBanco = [...bloco.slice(0, bloco.indexOf(';')).matchAll(/\('([a-z0-9-]+)'\)/g)].map((m) => m[1]).sort();
-  assert.deepEqual([...RESERVADAS_BANCO].sort(), doBanco);
-  assert.equal(doBanco.length, 42);
-  for (const p of RESERVADAS_SO_WEB) assert.ok(!doBanco.includes(p), `${p} já está no banco: tire de RESERVADAS_SO_WEB`);
+  assert.equal(doBanco.length, 50);
+  assert.deepEqual([...RESERVADAS].sort(), doBanco);
+  assert.deepEqual([...DA_TELA].sort(), doBanco); // sem palavra repetida na lista que a tela usa
 });
 
 test('CSP: fechada, com Supabase e ViaCEP no connect-src', () => {

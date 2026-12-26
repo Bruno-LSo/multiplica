@@ -191,11 +191,15 @@ export function normRede(chave, entrada, listas) {
 }
 
 /* ---------- slug ---------- */
-// Palavras reservadas do banco (palavra_reservada, carga 0200): endereços do próprio site.
-export const RESERVADAS = ['admin', 'ajuda', 'api', 'app', 'assets', 'cadastro', 'campanha', 'conta', 'contato', 'convite', 'css', 'dados',
-  'entrar', 'favicon', 'frente', 'health', 'imagens', 'img', 'index', 'js', 'login', 'logout', 'mail', 'manifest', 'multiplica', 'multiplique',
-  'multipliqueai', 'organizacao', 'partido', 'privacidade', 'robots', 'sair', 'sitemap', 'sobre', 'static', 'status', 'suporte',
-  'suporte-multiplica', 'sw', 'termos', 'vendor', 'www'];
+// Palavras reservadas: endereços do próprio site. É a lista do banco (palavra_reservada, 50 palavras), repetida aqui 1 vez
+// só: o convite, a rota do Worker e o pacote leem esta. O teste compara com banco/cargas/0200_referencia.sql.
+export const RESERVADAS = [
+  '404', 'admin', 'ajuda', 'api', 'app', 'assets', 'cadastro', 'campanha', 'conta', 'contato', 'convite', 'css',
+  'dados', 'entrar', 'erro', 'exemplo', 'favicon', 'ferramentas', 'fontes', 'frente', 'health', 'imagens', 'img',
+  'index', 'integracao', 'js', 'login', 'logout', 'mail', 'manifest', 'multiplica', 'multiplique', 'multipliqueai',
+  'organizacao', 'partido', 'privacidade', 'publicacao', 'robots', 'sair', 'sitemap', 'sobre', 'static', 'status',
+  'suporte', 'suporte-multiplica', 'sw', 'termos', 'testes', 'vendor', 'www',
+];
 export function normSlug(entrada) {
   const v = String(entrada ?? '').trim().toLowerCase();
   if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) || v.includes('--')) return { erro: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.' };

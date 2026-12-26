@@ -1,20 +1,11 @@
 /* publicacao/rotas.mjs
-   Único lugar com as palavras reservadas e a regra de rota do Worker.
+   A regra de rota do Worker. As palavras reservadas são as de web/js/regras.js.
    O Worker só roda quando nenhum arquivo do pacote casa com o endereço (regra da Cloudflare).
    Por isso, aqui chegam só o slug do convite e o que não existe. */
+import { RESERVADAS as LISTA } from '../web/js/regras.js';
 
-// Cópia de multiplica.palavra_reservada lida em produção em 07/12/2026 (42 palavras, igual a banco/cargas/0200_referencia.sql).
-export const RESERVADAS_BANCO = [
-  'admin', 'ajuda', 'api', 'app', 'assets', 'cadastro', 'campanha', 'conta', 'contato', 'convite', 'css', 'dados',
-  'entrar', 'favicon', 'frente', 'health', 'imagens', 'img', 'index', 'js', 'login', 'logout', 'mail', 'manifest',
-  'multiplica', 'multiplique', 'multipliqueai', 'organizacao', 'partido', 'privacidade', 'robots', 'sair', 'sitemap',
-  'sobre', 'static', 'status', 'suporte', 'suporte-multiplica', 'sw', 'termos', 'vendor', 'www',
-];
-
-// Trechos que a web usa e o banco ainda não reserva. Vão no aviso ao cérebro para entrar no banco.
-export const RESERVADAS_SO_WEB = ['404', 'erro', 'exemplo', 'ferramentas', 'fontes', 'publicacao', 'testes'];
-
-export const RESERVADAS = new Set([...RESERVADAS_BANCO, ...RESERVADAS_SO_WEB]);
+// A lista única do site: igual a multiplica.palavra_reservada (o teste compara com a carga do banco).
+export const RESERVADAS = new Set(LISTA);
 
 // Mesma regra de multiplica.norm_slug: a-z, 0-9 e hífen, de 3 a 40, começa e termina com letra ou número, sem hífen duplo.
 // O banco converte para minúsculas antes de conferir; a página do convite também.

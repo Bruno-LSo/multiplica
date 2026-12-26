@@ -43,7 +43,7 @@ A entrada e o app moram em `/app/` por causa do alcance do aplicativo instalado.
 
 ## Palavras reservadas
 
-A lista fica em `rotas.mjs`. `RESERVADAS_BANCO` é a cópia das 42 palavras de `multiplica.palavra_reservada`, lida em produção em 07/12/2026. O teste confere a cópia contra `banco/cargas/0200_referencia.sql`. `RESERVADAS_SO_WEB` traz o que a web usa e o banco ainda não reserva: `404`, `erro`, `exemplo`, `ferramentas`, `fontes`, `publicacao` e `testes`. Essas palavras precisam entrar no banco, para o banco não aceitar um link com esse endereço. O `montar.mjs` recusa o pacote se algum nome da raiz não estiver reservado.
+A lista única é a do banco: `multiplica.palavra_reservada`, com 50 palavras a partir da migração 54. A web repete a lista 1 vez só, em `web/js/regras.js`. A tela do convite, a rota do Worker (`rotas.mjs`) e o `montar.mjs` leem essa cópia. O teste compara as 2 palavra por palavra, com `banco/cargas/0200_referencia.sql`. Com o banco na migração 50, o banco ainda aceita 8 delas (`404`, `erro`, `exemplo`, `ferramentas`, `fontes`, `integracao`, `publicacao` e `testes`), e a tela já as recusa. O `montar.mjs` recusa o pacote se algum nome da raiz não estiver reservado.
 
 ## O que vai ao ar
 
