@@ -162,6 +162,8 @@ dialog.janela::backdrop { background: var(--veu); }
 
 /* ---------- Estado ---------- */
 .estado { display: grid; justify-items: start; gap: var(--espaco-3); padding: var(--espaco-6); max-width: 560px; }
+/* na janela e dentro do cartão da visão, o quadro acompanha a largura */
+.janela-corpo .estado, .visao-area > .estado, .lista .estado { max-width: none; }
 .estado h1, .estado h2 { font: var(--t-subtitulo); }
 .estado .selo { font: var(--t-rotulo); letter-spacing: var(--espaco-rotulo); text-transform: uppercase; padding: 4px var(--espaco-3); border-radius: var(--raio-pilula); background: var(--cheio); color: var(--tinta-2); }
 .estado.erro .selo { color: var(--critico); }
