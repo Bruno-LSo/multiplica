@@ -89,7 +89,14 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 8 do banco, com 50 migrações (`banco/LEIA-ME.md`, seção 13), e não atende banco anterior. Publique a web só depois de aplicar as migrações 31 a 50.parameters`). O teste de contrato confere cada uma contra a última definição nas migrações. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 9 do banco, com 55 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 8, com 50 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 55. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 9 na tela:
+
+- **Pedidos de acesso em Hoje**: a tarefa `pedidos_acesso` leva a Equipe com `?pedidos=1`. Com 1 pedido, a janela de aprovar abre. Com 2 ou mais, a lista de pedidos aparece no alto.
+- **Limites do perfil**: `js/permissoes.js` lê `financeiro`, `so_propria_rede` e `preso_a_regiao` de `meus_acessos`. Com o banco na versão 8, os campos não vêm: `financeiro` sai do destino Gastos, e os outros 2 valem falso.
+- **Nome de perfil repetido**: `perfil_repetido` aparece no campo do nome, no passo 1.
+- **Janela atrasada**: a janela que depende de resposta do servidor só abre se a pessoa continua na mesma tela. A regra é `lugarDoToque`, em `js/componentes/janela.js`.
 
 Versão 8 na tela:
 
@@ -114,9 +121,9 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/rotas-app.js` | Mapa do app: destinos, visões, cartões, ações da busca e endereços antigos. |
 | `js/efeitos.js` | Todos os efeitos de movimento. |
 | `js/gravacao.js` | O que cada função faz: lê, registra ou grava. A leitura tenta de novo sozinha em falha de rede. A gravação vai 1 vez só, com 1 chave por ação (`x-multiplica-chave`). Sem resposta, "Tentar de novo" manda a mesma chave, e o banco não grava 2 vezes. |
-| `js/permissoes.js` | O que o acesso pode fazer, num lugar só, pela resposta de `meus_acessos`. Nenhuma tela decide pelo nome do perfil. |
+| `js/permissoes.js` | O que o acesso pode fazer, num lugar só, pela resposta de `meus_acessos`: dado pessoal, editar, financeiro e limite à rede ou à região. Nenhuma tela decide pelo nome do perfil. |
 | `js/formato.js` | O único lugar que escreve número, percentual, reais, data e hora, no fuso de Brasília, e que lê número digitado. Tem as máscaras de reais e de inteiro. `testes/formato.test.mjs` falha se outro arquivo formatar por conta própria. |
-| `js/regras.js` | Normalização dos campos e regra da senha nova, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
+| `js/regras.js` | Normalização dos campos, regra da senha nova e palavras reservadas, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. |
@@ -126,7 +133,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `sw.js` e `js/servico.js` | Service worker e o lado dele na página. Ver "Aplicativo instalável". |
 | `manifest.webmanifest`, `imagens/`, `favicon.svg` e `favicon.ico` | Manifesto, ícones, telas do manifesto e ícone da aba. |
 | `ferramentas/icones/` | Os 3 desenhos do ícone, em SVG: `icone.svg` (com volume), `simples.svg` (24 px) e `monocromatico.svg`. |
-| `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. |
+| `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população do Censo 2022. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. Mato Grosso usa a malha do IBGE em `ferramentas/malha_ibge/MT.json`, com 142 municípios. Boa Esperança do Norte traz `ano`: a população é a estimativa do IBGE para 2025, e a tela diz isso. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. |
 | `vendor/` e `fontes/` | Cópias locais das bibliotecas e das fontes. Ver `vendor/LEIA-ME.md`. |
 | `testes/` | Testes de regra, de navegador e de largura. |
@@ -171,6 +178,8 @@ Para gerar de novo os dados de exemplo e a malha do mapa:
 py -3.12 -I web/ferramentas/gerar_exemplo.py app/dados web/exemplo
 py -3.12 web/ferramentas/copiar_geo.py
 ```
+
+`copiar_geo.py --baixar MT` busca de novo a malha de Mato Grosso no IBGE antes de gerar. Sem a opção, o comando não usa a internet.
 
 ## Aplicativo instalável
 

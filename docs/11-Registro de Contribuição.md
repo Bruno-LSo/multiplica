@@ -2,19 +2,20 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 11. Registro de Contribuição | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 11. Registro de Contribuição | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Publicação da versão 8, PR 20 a 22 e etapa 6 |
 
 ## Visão Geral
 
 Este registro usa as datas reais do `git log` e do registro da operação. As horas são de Brasília. Todo o trabalho é de Bruno-LSO.
 
-O ramo `web-contrato-8` tem 220 commits em 24/12/2026: 199 de trabalho e 21 de junção. Das junções, 19 são de PR integrado.
+A `main` tem 241 commits em 26/12/2026: 217 de trabalho e 24 de junção. Das junções, 22 são de PR integrado.
 
 | Dia | Commits |
 |---|---:|
@@ -25,8 +26,10 @@ O ramo `web-contrato-8` tem 220 commits em 24/12/2026: 199 de trabalho e 21 de j
 | 06/12/2026 | 45 |
 | 07/12/2026 | 28 |
 | 23/12/2026 | 43 |
-| 24/12/2026 | 93 |
-| **Total** | **220** |
+| 24/12/2026 | 111 |
+| 25/12/2026 | 1 |
+| 26/12/2026 | 2 |
+| **Total** | **241** |
 
 ## Etapa 1: proposta e protótipo (19/11 a 22/11/2026)
 
@@ -68,25 +71,35 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | PR | Entrega | Responsável | Integrado em | Situação |
 |---|---|---|---|---|
 | 12 | Banco versão 6: leitura com login depois de 1 minuto de sessão | Bruno-LSO | 24/12/2026, 00h53 | Concluído e aplicado |
-| 16 | Banco versão 7: filtro único, dado pessoal e perfis | Bruno-LSO | 24/12/2026, 03h44 | Integrado. Aguarda aplicação |
+| 16 | Banco versão 7: filtro único, dado pessoal e perfis | Bruno-LSO | 24/12/2026, 03h44 | Concluído. Aplicado em 25/12/2026 |
 | 17 | Web: números, limpeza, segurança e tempo | Bruno-LSO | 24/12/2026, 06h57 | Concluído e no ar |
 | 18 | Prova real local, com todos os perfis | Bruno-LSO | 24/12/2026, 11h57 | Concluído e no ar |
-| 19 | Banco versão 8: gravação única, origem, planilha em páginas e pedido de acesso | Bruno-LSO | 24/12/2026, 13h41 | Integrado. Aguarda aplicação |
-| 20 | Web no contrato da versão 8 | Bruno-LSO | aberto em 24/12/2026, 19h01 | Aprovado. Aguarda o banco |
+| 19 | Banco versão 8: gravação única, origem, planilha em páginas e pedido de acesso | Bruno-LSO | 24/12/2026, 13h41 | Concluído. Aplicado em 25/12/2026 |
+| 20 | Web no contrato da versão 8 | Bruno-LSO | 25/12/2026, 19h49 | Concluído. No ar em 26/12/2026 |
 
 ## Etapa 5: documentação (24/12/2026)
 
 | Tarefa | Responsável | Data | Situação |
 |---|---|---|---|
-| Documentos 01 a 13, README e `citation.cff` | Bruno-LSO | 24/12/2026 | Em conferência |
+| Documentos 01 a 13, README e `citation.cff` (PR 21) | Bruno-LSO | 24/12/2026 | Concluído |
+
+## Etapa 6: versão 8 no ar e fecho (25/12 e 26/12/2026)
+
+| Tarefa | Responsável | Data | Situação |
+|---|---|---|---|
+| Migrações 31 a 50 aplicadas na produção | Bruno-LSO | 25/12/2026 | Concluído |
+| Fim de linha LF em toda máquina (PR 22) | Bruno-LSO | 26/12/2026 | Concluído |
+| Web da versão 8 publicada, da `main` em `6544e5e` | Bruno-LSO | 26/12/2026 | Concluído |
+| Prova da origem inventada na produção | Bruno-LSO | 26/12/2026 | Concluído |
+| Fecho: migrações 51 a 55, itens pequenos da web e documentação (ramo `fecho-b3`) | Bruno-LSO | 26/12/2026 | Em conferência |
 
 ## Próximas etapas
 
 | Tarefa | Depende de | Situação |
 |---|---|---|
-| Aplicar as migrações 31 a 50 | Ok do dono do produto | Não iniciado |
-| Integrar e publicar o PR 20 e a documentação | Migrações aplicadas | Não iniciado |
-| Corrigir os defeitos 4 a 7 do documento 07 | Nova frente do banco e da web | Não iniciado |
+| Integrar e publicar o ramo `fecho-b3` | Conferência da coordenação | Não iniciado |
+| Aplicar as migrações 51 a 55 | Web publicada e ok do dono do produto | Não iniciado |
+| Corrigir os defeitos 12 e 13 do documento 07 | Nova frente do banco e da web | Não iniciado |
 | Página de homologação | Decisão do dono do produto | Não iniciado |
 | Teste em aparelhos reais | Aparelhos | Não iniciado |
 

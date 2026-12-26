@@ -164,6 +164,27 @@ test('permissões: valem dado_pessoal, editar e os destinos; o nome do perfil n�
   assert.ok(lider.criarConvite && lider.contato && !lider.convites && !lider.pedidos);
   assert.equal(de(['inicio'], 'personalizado', { dado_pessoal: false }).verDados, false);
 });
+test('permissões: financeiro, própria rede e região vêm de meus_acessos; sem os campos (banco na migração 50), vale a regra antiga', () => {
+  const de = (destinos, mais, tipo = 'personalizado') => permissoesDe(acesso(destinos, tipo, mais));
+  const tudo = ['pessoas', 'convites', 'equipe', 'ajustes', 'gastos'];
+  const antigo = de(tudo), novo = de(tudo, { financeiro: true, so_propria_rede: false, preso_a_regiao: false });
+  assert.deepEqual({ ...antigo, cabe: 0 }, { ...novo, cabe: 0 });
+  assert.ok(antigo.gastos && antigo.convites && antigo.equipe);
+  // preso: lê as mesmas telas e não grava no que vale para a candidatura inteira
+  for (const preso of [{ so_propria_rede: true }, { preso_a_regiao: true }]) {
+    const p = de(tudo, { financeiro: true, ...preso });
+    assert.ok(p.pedidos && p.contato && p.gastos, 'lê e registra contato');
+    assert.deepEqual([p.equipe, p.ajustes, p.atender, p.convites, p.convitesDeEquipe], Array(5).fill(false));
+    // convite em nome próprio pede pessoa ligada: o perfil da própria rede sempre tem
+    assert.equal(p.criarConvite, !!preso.so_propria_rede);
+  }
+  // destino Gastos sem a permissão de financeiro: o banco recusa, então a tela não aparece
+  const sem = { financeiro: false };
+  assert.equal(de(['gastos'], sem).gastos, false);
+  assert.ok(!cascaDe('total', ['inicio', 'gastos', 'planilhas'], 'personalizado', sem).gestao.includes('gastos'));
+  assert.ok(cascaDe('total', ['inicio', 'gastos', 'planilhas']).gestao.includes('gastos'));
+  assert.equal(de(['inicio', 'gastos'], sem).cabe({ destinos: ['inicio'], financeiro: true }), false);
+});
 test('permissões: o teto do perfil é o de perfil_cabe', () => {
   const p = permissoesDe(acesso(['inicio', 'pessoas', 'gastos'], 'personalizado', { dado_pessoal: false }));
   const pf = (mais) => ({ tipo: 'personalizado', destinos: ['inicio'], ver_dados_pessoais: false, editar: true, financeiro: false, ...mais });

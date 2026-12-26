@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Execução de 26/12/2026 nas telas que mudaram |
 
 ## Escopo
 
@@ -80,6 +81,20 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 26/12/2026, ramo `fecho-b3`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 1.283 casos. 2 falhas, as 2 no próprio teste. Corrigidos, os 2 grupos passaram em 27 de 27 casos |
+| Navegador com a CSP ligada | Todos os grupos | 1.301 casos, 0 falha, 0 violação |
+| Larguras | 18 telas que mudaram, 7 larguras, 2 temas | 252 medições, 0 problema |
+| Números por 2 caminhos | Todos | 509 conferências, 0 diferença |
+| Dependências (`npm audit`) | `publicacao` e `banco/testes` | 0 vulnerabilidade |
+
+Aplicativo instalável, rotas, contraste e tempo das telas não foram repetidos nesta data.
+
+### 24/12/2026, versão 8
 
 | Bateria | Data | Código | Resultado |
 |---|---|---|---|

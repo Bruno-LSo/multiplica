@@ -94,3 +94,10 @@ export const voltarJanela = () => { if (aberta) tirar(aberta.paginas.at(-1)); };
 
 // quantas páginas a janela aberta tem (0 sem janela). Serve à tela que decide o texto de "Voltar".
 export const paginasAbertas = () => (aberta ? aberta.paginas.length : 0);
+
+// Janela que espera o arquivo ou o banco: chame no toque, e abra só se a resposta for verdadeira. Com o servidor lento, a
+// pessoa pode ter ido para outra tela, aberto outra janela ou tocado 2 vezes; a janela atrasada não abre por cima.
+export function lugarDoToque(origem = null) {
+  const lugar = location.hash, paginas = paginasAbertas();
+  return () => location.hash === lugar && paginasAbertas() === paginas && (!origem || origem.isConnected);
+}

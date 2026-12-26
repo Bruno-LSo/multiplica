@@ -210,7 +210,11 @@ def hoje(pg, perfil, rede, meta=None, fundo=True):
         conferir("hoje.meta_previsao", perfil, "Dias até a meta no ritmo de 7 dias", num(dias.group()) if dias else None, math.ceil((meta - total) * 7 / d7) if d7 and total < meta else None)
     for li in pg.locator(".fazer li").all():
         texto, botao = li.locator("b").inner_text(), li.locator("button")
-        chave = "pedidos_abertos" if "exclusão" in texto else "sem_contato" if "Chame" in texto else "pendentes" if "Confirme" in texto else "novos_7d"
+        chave = "pedidos_abertos" if "exclusão" in texto else "pedidos_acesso" if "acesso à equipe" in texto else "sem_contato" if "Chame" in texto else "pendentes" if "Confirme" in texto else "novos_7d"
+        if chave == "pedidos_acesso":  # o botão abre a Equipe, sem número
+            abertos = [x for x in G["pedidos_acesso"] if x["campanha_id"] == rede.campanha and x["situacao"] == "aberto"]
+            conferir("hoje.fazer.pedidos_acesso", perfil, texto, num(texto), len(abertos))
+            continue
         conta = rede.valor(chave)
         no_botao = num(botao.inner_text()) or 1
         if chave == "pedidos_abertos":

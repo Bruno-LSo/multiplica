@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 04. Projeto de Interface | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 04. Projeto de Interface | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Web da versão 8 no ar |
 
 ## Visão geral
 
@@ -16,7 +17,7 @@ A aplicação tem 4 páginas: convite, entrada, app e tela sem conexão. O app t
 
 Todas as capturas usam dados fictícios. A origem de cada uma está na legenda:
 
-- **Web da versão 8**: código do PR 20, em 24/12/2026. Aguarda publicação.
+- **Web da versão 8**: código do PR 20, em 24/12/2026. No ar desde 26/12/2026.
 - **Onda anterior**: captura de 23 ou 24/12/2026, feita antes do código final. O lugar e a função são os mesmos. Alguns rótulos e o símbolo da marca mudaram depois.
 
 As telas foram desenhadas direto em código, sobre um visual aprovado pelo dono do produto em 23/12/2026. Não há wireframe separado.

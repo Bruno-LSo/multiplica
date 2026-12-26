@@ -21,6 +21,23 @@ test('mapa: faixas de contagem inteiras e do mesmo tamanho', () => {
   assert.deepEqual(faixas([7]), [[1, 2], [3, 4], [5, 6], [7, 7]]);
 });
 
+test('mapa: todo município do banco tem forma na malha, com o mesmo nome e a mesma população', () => {
+  const sql = readFileSync(new URL('../../banco/cargas/0100_uf_municipio.sql', import.meta.url), 'utf8');
+  const doBanco = [...sql.matchAll(/^\s*\('(\d{7})',\s*'((?:[^']|'')+)',\s*'([A-Z]{2})',\s*(\d+)/gm)].map(([, cod, nome, uf, pop]) => `${cod} ${uf} ${nome.replaceAll("''", "'")} ${pop}`).sort();
+  const pasta = new URL('../dados/geo/', import.meta.url), semAno = [], daMalha = [];
+  for (const arq of readdirSync(pasta)) {
+    for (const f of JSON.parse(readFileSync(new URL(arq, pasta), 'utf8')).features) {
+      assert.ok(f.geometry.coordinates.length && ufDoCodigo(f.id) === arq.slice(0, 2), f.id);
+      daMalha.push(`${f.id} ${arq.slice(0, 2)} ${f.properties.nome} ${f.properties.pop}`);
+      if (f.properties.ano) semAno.push([f.id, f.properties.pop, f.properties.ano]);
+      assert.ok(f.properties.pop > 0, `${f.properties.nome} sem população`);
+    }
+  }
+  assert.equal(doBanco.length, 5571);
+  assert.deepEqual(daMalha.sort(), doBanco);
+  assert.deepEqual(semAno, [['5101837', 5877, 2025]]); // o único fora do Censo 2022: a tela diz a base dele
+});
+
 test('mapa: faixas de taxa vão de 0 ao maior valor', () => {
   const fx = faixas([0.5, 2.5, 1.25]);
   assert.equal(fx.length, 5);

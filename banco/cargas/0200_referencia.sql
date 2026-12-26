@@ -163,6 +163,7 @@ insert into multiplica.tipo_gasto (chave, nome, ordem) values
 on conflict (chave) do nothing;
 
 insert into multiplica.palavra_reservada (palavra) values
+  ('404'),
   ('admin'),
   ('ajuda'),
   ('api'),
@@ -176,12 +177,17 @@ insert into multiplica.palavra_reservada (palavra) values
   ('css'),
   ('dados'),
   ('entrar'),
+  ('erro'),
+  ('exemplo'),
   ('favicon'),
+  ('ferramentas'),
+  ('fontes'),
   ('frente'),
   ('health'),
   ('imagens'),
   ('img'),
   ('index'),
+  ('integracao'),
   ('js'),
   ('login'),
   ('logout'),
@@ -193,6 +199,7 @@ insert into multiplica.palavra_reservada (palavra) values
   ('organizacao'),
   ('partido'),
   ('privacidade'),
+  ('publicacao'),
   ('robots'),
   ('sair'),
   ('sitemap'),
@@ -203,6 +210,7 @@ insert into multiplica.palavra_reservada (palavra) values
   ('suporte-multiplica'),
   ('sw'),
   ('termos'),
+  ('testes'),
   ('vendor'),
   ('www')
 on conflict (palavra) do nothing;

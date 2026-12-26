@@ -1,7 +1,8 @@
 /* web/js/telas/mapa.js
    Visão Mapa da tela Rede: o mapa real dos municípios, com os mesmos filtros da Lista e 4 medidas.
    As entradas em 7 dias e as lideranças são os filtros do mesmo nome: escolher a medida liga o filtro, e a contagem do alto
-   acompanha. "Pessoas por 1.000 habitantes" muda só a conta de cada município, sobre a população do Censo 2022.
+   acompanha. "Pessoas por 1.000 habitantes" muda só a conta de cada município, sobre a população do Censo 2022
+   (ou a estimativa do IBGE, no município criado depois dele).
    mapa_dados recebe o filtro inteiro, menos a cidade: ela vem numa linha da resposta. Tocar num município liga o filtro
    Cidade nas 3 visões, e o painel mostra só ele. Os outros ficam no mapa em cor fraca, para trocar com 1 toque.
    A malha de cada UF chega só quando o mapa abre (geo.js). Regiões abre em janela (regioes.js). */
@@ -82,6 +83,7 @@ export async function visaoMapa(area, st, tela) {
     const r = filtrado ? await dados.mapa_dados(ctx.acesso, 'rede_total', null, f) : await mapaBase(ctx);
     if (meu !== vez) return;
     const pop = (c) => porCod.get(c)?.properties.pop || 0;
+    const anoDe = (c) => porCod.get(c)?.properties.ano;
     // município sem população na malha fica na lista, sem taxa: some da cor, não da conta
     const todas = r.municipios.filter((m) => m.valor > 0).map((m) => ({ ...m, v: ind.taxa ? porMil(m.valor, pop(m.cod)) : m.valor })).sort((a, b) => b.v - a.v || compararNomes(a.nome, b.nome));
     const linhas = cod ? todas.filter((m) => m.cod === cod) : todas;
@@ -106,7 +108,7 @@ export async function visaoMapa(area, st, tela) {
     const escolhido = svg.querySelector('path.escolhido');
     escolhido?.parentNode.append(escolhido); // fica por cima, com a borda inteira
     const textoFaixa = ([a, b]) => (ind.taxa ? `${fTaxa(a)} a ${fTaxa(b)}` : a === b ? fNum(a) : `${fNum(a)} a ${fNum(b)}`);
-    legenda.innerHTML = `<p class="t-legenda"><b>${esc(ind.taxa ? 'Pessoas por 1.000 habitantes, população do Censo 2022' : `${medida[1][0].toUpperCase()}${medida[1].slice(1)} em cada município`)}</b></p><ul>${fx.map((faixa, i) => `<li><span class="amostra f${i}" aria-hidden="true"></span>${esc(textoFaixa(faixa))}</li>`).join('')}<li><span class="amostra f-zero" aria-hidden="true"></span>Nenhuma</li></ul>${cod ? '<p class="t-legenda">Cor fraca: fora do filtro Cidade.</p>' : ''}`;
+    legenda.innerHTML = `<p class="t-legenda"><b>${esc(ind.taxa ? `Pessoas por 1.000 habitantes, população do Censo 2022${todas.filter((m) => anoDe(m.cod)).map((m) => `. ${m.nome}: estimativa do IBGE para ${anoDe(m.cod)}`).join('')}` : `${medida[1][0].toUpperCase()}${medida[1].slice(1)} em cada município`)}</b></p><ul>${fx.map((faixa, i) => `<li><span class="amostra f${i}" aria-hidden="true"></span>${esc(textoFaixa(faixa))}</li>`).join('')}<li><span class="amostra f-zero" aria-hidden="true"></span>Nenhuma</li></ul>${cod ? '<p class="t-legenda">Cor fraca: fora do filtro Cidade.</p>' : ''}`;
 
     // painel da cidade
     if (cod) {
@@ -115,7 +117,7 @@ export async function visaoMapa(area, st, tela) {
       tela.nomes.municipio[cod] ||= `${nome} - ${ufDoCodigo(cod)}`;
       info.innerHTML = `<p class="rotulo">Cidade em foco</p><p class="foco-nome"><b>${esc(nome)} - ${esc(ufDoCodigo(cod))}</b></p>
         <p><b>${esc(plural(n, ...medida))}</b>${r.total ? `, ${fPercentual((n / r.total) * 100)} ${r.total === 1 ? 'de 1' : `das ${fNum(r.total)}`} ${esc(r.total === 1 ? medida[0] : medida[1])}${filtrado ? esc(doFiltro) : ' da rede'}` : ''}</p>
-        <p class="apoio">${pop(cod) ? `${fTaxa(porMil(n, pop(cod)))} ${esc(medida[1])} por 1.000 habitantes. População: ${fNum(pop(cod))}, do Censo 2022.` : 'População não encontrada na malha do mapa.'}</p><div class="acoes"></div>`;
+        <p class="apoio">${pop(cod) ? `${fTaxa(porMil(n, pop(cod)))} ${esc(medida[1])} por 1.000 habitantes. População: ${fNum(pop(cod))}, ${anoDe(cod) ? `da estimativa do IBGE para ${anoDe(cod)}` : 'do Censo 2022'}.` : 'População não encontrada na malha do mapa.'}</p><div class="acoes"></div>`;
       if (n) {
         const b = html(`<button type="button" class="bt" data-ver>${n === 1 ? `Ver a ${esc(medida[0])}` : `Ver as ${esc(plural(n, ...medida))}`}</button>`);
         b.addEventListener('click', () => (tela.veLista ? tela.mudar({ visao: 'lista' }) : abrirListaPessoas({ ctx, filtro, titulo: `${nome}: ${nomeDa(ind)}`, origem: b })));

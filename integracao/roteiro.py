@@ -1114,7 +1114,17 @@ def passo7b_pedidos(p):
     d2 = p.ver(pg, "Acesso total com pedidos", "gestao")
     p.caso("Gestão: o cartão Equipe diz 2 pedidos de acesso", "2 pedidos de acesso" in d2["texto"], d2["texto"][:300])
     p.igual("Gestão: 1 chamada de resumo", [x["funcao"] for x in d2["chamadas"] if x["funcao"] not in ("conta_minha", "meus_acessos")], ["gestao_resumo"])
-    p.ir(pg, "equipe")
+    # da versão 9 em diante, "Fazer agora" traz os pedidos e o botão leva até eles; na versão 8 a tarefa não vem
+    p.ver(pg, "Acesso total com pedidos", "hoje")
+    tarefa = pg.locator(".conteudo .fazer li", has_text="acesso à equipe")
+    p.igual("Hoje: tarefas de pedido de acesso, conforme a versão do banco", tarefa.count(), 1 if p.banco >= 52 else 0)
+    if tarefa.count():
+        p.caso("Hoje: a tarefa diz 2 pedidos", tarefa.inner_text().startswith("2 pedidos de acesso"), tarefa.inner_text())
+        tarefa.get_by_role("button", name="Abrir os pedidos").click()
+        pg.locator("[data-pedido]", has_text="Rosa").wait_for()
+        p.igual("Hoje: o botão chega a Equipe com os 2 pedidos na tela", pg.locator("[data-pedido]").count(), 2)
+    else:
+        p.ir(pg, "equipe")
     pg.locator("[data-pedido]", has_text="Rosa").get_by_role("button", name="Aprovar").click()
     d.get_by_role("button", name="Aprovar o acesso").click()
     p.inicial(pg, "rosa", "rosa@exemplo.com.br")

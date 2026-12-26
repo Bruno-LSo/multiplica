@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 13. Referências | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 13. Referências | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Estimativa da população de 2025 e malha de Mato Grosso com 142 municípios |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -30,7 +31,9 @@ A edição do guia da ANPD e da ISO/IEC 25010 consultada está **a confirmar**.
 | Referência | Onde |
 |---|---|
 | INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo Demográfico 2022**: população dos municípios. Rio de Janeiro: IBGE. | `app/dados` e carga do banco |
+| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Estimativas da população**: tabela 6579, 2025. Rio de Janeiro: IBGE. Disponível em: <https://sidra.ibge.gov.br/tabela/6579>. Acesso em: 26 dez. 2026. | População de Boa Esperança do Norte (MT) |
 | INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Malha municipal**. Rio de Janeiro: IBGE. | `web/dados/geo` |
+| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **API de malhas geográficas**, versão 4: Mato Grosso, com 142 municípios. Disponível em: <https://servicodados.ibge.gov.br/api/docs/malhas?versao=4>. Acesso em: 26 dez. 2026. | `web/dados/geo/MT.json` |
 | BRASIL. Tribunal Superior Eleitoral. **Portal de Dados Abertos**: candidatos, 2026. Disponível em: <https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip>. Acesso em: 6 dez. 2026. | Carga dos partidos |
 | VIACEP. **Webservice CEP**. Disponível em: <https://viacep.com.br>. | Campo de CEP |
 
@@ -64,6 +67,6 @@ PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação d
 | Documento | Conteúdo |
 |---|---|
 | `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
-| `banco/LEIA-ME.md` | Contrato do banco, versão 8 |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 9 |
 | `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
 | `integracao/LEIA-ME.md` | Prova real local |

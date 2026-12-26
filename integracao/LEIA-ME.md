@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8, a única que a web atende. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9. A web atende as 2. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 50` | Quantas migrações o banco recebe. Com 2 números, `50,51`, roda os 2 e compara. |
+| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8 e `55` é a versão 9. Com 2 números, `50,55`, roda os 2 e compara. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -68,12 +68,12 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `comparar.mjs` | Tabela de diferenças, quando `--banco` recebe 2 números. |
 | `testes/` | `node --test integracao/testes/`: o endereço local não entra no pacote. |
 
-## O que o roteiro prova na versão 8
+## O que o roteiro prova
 
 | Bloco | Prova |
 |---|---|
 | `passo10_queda` | A rede cai depois da gravação e o Chrome reenvia sozinho: 2 chegadas, 1 registro. Vale em gasto, convite público e conta nova, com "Gerar senha nova". |
-| `passo7b_pedidos` | Do link de equipe até a pessoa entrar com a senha inicial e trocar. |
+| `passo7b_pedidos` | Do link de equipe até a pessoa entrar com a senha inicial e trocar. Com a versão 9, a tarefa de Hoje leva aos pedidos. |
 | `passo11_semnomes` e `passo11b_consulta` | O perfil sem dado pessoal não vê nome. O perfil que não edita não vê botão de gravar. |
 | `passo13b_espera` | A espera da entrada, com contagem. |
 | `tempo` | A planilha em páginas com 30.000 pessoas: linhas do arquivo = banco. Traz também "Cancelar". |

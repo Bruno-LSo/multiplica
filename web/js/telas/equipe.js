@@ -11,7 +11,7 @@ import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Ajuda } from '../componentes/ajuda.js';
-import { abrirJanela } from '../componentes/janela.js';
+import { abrirJanela, lugarDoToque } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
@@ -50,11 +50,14 @@ export const COLUNAS_PERFIL = [{ campo: 'nome', nome: 'Perfil' }, { nome: 'Tipo'
 
 export async function telaEquipe(alvo, ctx, params) {
   const org = ctx.tipo === 'organizacao';
-  const nome = org ? 'Acessos' : 'Equipe';
+  const nome = org ? 'Acessos' : 'Equipe', naTela = lugarDoToque(alvo);
   const [membros, perfis, regioes, pedidos] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => null),
     org ? { total: 0, linhas: [] } : dados.equipe_pedido_listar(ctx.acesso)]);
   const recarregar = recarregador(telaEquipe, alvo, ctx);
   const servem = perfis.filter(ctx.pode.cabe); // os perfis que este acesso pode dar
+  // veio de Hoje (#/equipe?pedidos=1): o endereço perde o pedido, para recarregar não abrir a janela de novo
+  const deHoje = params.get('pedidos') === '1' && naTela();
+  if (deHoje) { params.delete('pedidos'); ctx.mudarEndereco(params); }
   alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: ctx.pode.verDados ? 'Buscar pelo nome' : null,
     linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'desativado', nome: 'Desativados' }],
@@ -66,6 +69,8 @@ export async function telaEquipe(alvo, ctx, params) {
       { campo: 'situacao', nome: 'Situação', formato: (l) => (l.ativo ? 'Ativo' : '<span class="apoio">Desativado</span>') }],
     aoAbrir: (l, b) => janelaAcesso({ ctx, membro: l, perfis: servem, regioes, origem: b, depois: recarregar }),
     vazio: { titulo: 'Nenhum acesso ainda', texto: ctx.pode.equipe ? 'Toque em Incluir pessoa.' : 'Quem coordena a equipe inclui o primeiro.' } }));
+  // 1 pedido só: a janela de aprovar já abre. Com mais, a pessoa escolhe na lista do alto
+  if (deHoje && pedidos.total === 1) alvo.querySelector('[data-acao=aprovar-pedido]')?.click();
 }
 
 /* ---------- pedidos de acesso ---------- */
@@ -76,7 +81,7 @@ function secaoPedidos({ ctx, pedidos, perfis, regioes, depois }) {
     const li = html(`<li data-pedido="${esc(p.pedido)}"><span class="quem-l"><b>${esc(nome)}</b><span>${esc(`Perfil pedido: ${p.perfil}. Pediu em ${fDataHoraFrase(p.pedido_em)}.${p.ja_estava ? ' Já estava na rede.' : ''}`)}</span></span></li>`);
     if (p.pode_decidir) {
       const acoes = html('<div class="acoes"></div>');
-      acoes.append(botaoAcao('Aprovar', '', (b) => janelaAprovar({ ctx, pedido: p, nome, perfis, regioes, origem: b, depois })),
+      acoes.append(botaoAcao('Aprovar', 'aprovar-pedido', (b) => janelaAprovar({ ctx, pedido: p, nome, perfis, regioes, origem: b, depois })),
         botaoAcao('Recusar', '', () => {
           li.classList.add('saindo');
           gravarComAviso(`Pedido de ${nome} recusado.`, () => dados.equipe_pedido_recusar(ctx.acesso, p.pedido), { depois, voltar: () => li.classList.remove('saindo') });
@@ -252,7 +257,10 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
   const destinos = (ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA).filter(([k]) => cabe({ destinos: [k] }));
   const tem = (k) => (perfil ? !!perfil[k] : false);
   const form = html('<form class="secao form-perfil" novalidate></form>');
-  const campoNome = html(`<div class="campo"><label for="pf-nome">Nome do perfil</label><input id="pf-nome" maxlength="60" autocomplete="off" value="${esc(perfil?.nome || '')}" placeholder="Financeiro"></div>`);
+  const campoNome = html(`<div class="campo"><label for="pf-nome">Nome do perfil</label><input id="pf-nome" maxlength="60" autocomplete="off" aria-describedby="pf-nome-e" value="${esc(perfil?.nome || '')}" placeholder="Financeiro"><p class="retorno erro" id="pf-nome-e"></p></div>`);
+  const nomeInput = campoNome.querySelector('input');
+  const erroNome = (texto) => { campoNome.querySelector('.retorno').textContent = texto; if (texto) { nomeInput.setAttribute('aria-invalid', 'true'); nomeInput.focus(); } else nomeInput.removeAttribute('aria-invalid'); };
+  nomeInput.addEventListener('input', () => erroNome(''));
   const telas = html(`<fieldset class="campo"><legend>Telas que o perfil abre</legend>
     ${ctx.pode.total ? '' : '<p class="dica">O perfil criado por você abre as mesmas telas que o seu, ou menos.</p>'}${ctx.tipo === 'organizacao' ? '' : '<p class="dica">Frente, papel das pessoas e regiões ficam só com o perfil Acesso total.</p>'}
     <div class="caixas">${destinos.map(([k, n]) => `<label class="caixa"><input type="checkbox" name="destino" value="${k}" ${perfil?.destinos?.includes(k) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>`);
@@ -267,13 +275,13 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
     caixa.append(linha);
   }
   const marcados = () => [...telas.querySelectorAll(':checked')].map((x) => x.value);
-  Passos(form, { erro, livre: !!perfil, enviar: html(`<button type="submit" class="bt">${perfil ? 'Gravar o perfil' : 'Criar perfil'}</button>`),
-    passos: [{ nome: 'Nome e telas', els: [campoNome, telas], conferir: () => (campoNome.querySelector('input').value.trim().length < 2 ? ['Digite o nome do perfil.', campoNome.querySelector('input')] : marcados().length ? null : ['Marque 1 tela ou mais.', telas.querySelector('input')]) },
+  const passos = Passos(form, { erro, livre: !!perfil, enviar: html(`<button type="submit" class="bt">${perfil ? 'Gravar o perfil' : 'Criar perfil'}</button>`),
+    passos: [{ nome: 'Nome e telas', els: [campoNome, telas], conferir: () => (nomeInput.value.trim().length < 2 ? ['Digite o nome do perfil.', nomeInput] : marcados().length ? null : ['Marque 1 tela ou mais.', telas.querySelector('input')]) },
       { nome: 'Permissões', els: [permissoes] }] });
   const j = abrirJanela({ titulo: perfil ? `Mudar o perfil ${perfil.nome}` : 'Criar perfil', conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const nome = campoNome.querySelector('input').value.trim();
+    const nome = nomeInput.value.trim();
     const d = { nome, destinos: marcados() };
     for (const [k] of PERMISSOES) { const x = form.querySelector(`[name="${k}"]`); if (x) d[k] = x.checked; }
     try {
@@ -281,7 +289,12 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
       j.fechar();
       avisar(perfil ? 'Perfil gravado.' : `Perfil ${nome} criado.`);
       depois();
-    } catch (ex) { erro.textContent = ex.message; }
+    } catch (ex) {
+      if (ex.codigo !== 'perfil_repetido') { erro.textContent = ex.message; return; }
+      // o nome fica no 1º passo: a tela volta a ele e mostra o erro no campo
+      passos.mostrar(0, false);
+      erroNome(ex.message);
+    }
   });
   form.querySelector('#pf-nome').focus();
 }
