@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 01. Documentação de Contexto | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 01. Documentação de Contexto | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Situação de 26/12/2026: banco na migração 50 e web da versão 8 no ar |
 
 ## Introdução
 
@@ -124,13 +125,13 @@ flowchart TB
 | Apoiador | Entrar rápido e sair quando quiser | Autoriza, para as mensagens ou apaga o cadastro |
 | TSE e ANPD | Cumprimento da norma | Dão os limites do que se pode guardar |
 
-## Situação em 24/12/2026
+## Situação em 26/12/2026
 
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 30 aplicadas |
-| Banco pronto | Migrações 31 a 50 integradas na `main`, à espera de aplicação |
-| Web pronta para o banco novo | PR 20, aprovado, à espera da aplicação das migrações |
+| Banco em produção | Migrações 1 a 50 aplicadas. As de 31 a 50 entraram em 25/12/2026 |
+| Web no ar | Pacote `9947c34fc236`, publicado em 26/12/2026 a partir da `main` em `6544e5e` |
+| Em conferência | Ramo `fecho-b3`: migrações 51 a 55, a web que as usa e estes documentos |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

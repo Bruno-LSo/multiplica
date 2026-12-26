@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 05. Arquitetura da Solução | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 05. Arquitetura da Solução | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Migração 50 na produção, migrações 51 a 55 prontas, origem provada na produção e versão no ar em 26/12/2026 |
 
 ## Visão geral
 
@@ -148,9 +149,9 @@ classDiagram
 
 ## Documentação do Banco de Dados
 
-Os números abaixo são da migração 50, medidos em 24/12/2026 no catálogo de um banco montado do zero com os arquivos do repositório.
+Os números abaixo são da migração 50, medidos em 24/12/2026 no catálogo de um banco montado do zero com os arquivos do repositório. A produção está na migração 50 desde 25/12/2026.
 
-| Item | Migração 30 (produção) | Migração 50 (pronta) |
+| Item | Migração 30 | Migração 50 (produção) |
 |---|---:|---:|
 | Tabelas | 39 | 42 |
 | Tabelas com RLS ligado | 39 | 42 |
@@ -163,6 +164,16 @@ Os números abaixo são da migração 50, medidos em 24/12/2026 no catálogo de 
 | Gatilhos | 22 | 21 |
 
 As 3 tabelas novas são `entrada_espera`, `gravacao_chave` e `pedido_acesso`.
+
+As migrações 51 a 55 estão prontas e aguardam aplicação. Elas não criam tabela, coluna, índice nem função: continuam 42 tabelas e 211 funções. Elas mudam 5 pontos:
+
+| Migração | O que muda |
+|---|---|
+| 51 | Nome de perfil repetido devolve `perfil_repetido` |
+| 52 | `inicio` traz os pedidos de acesso em "Fazer agora" |
+| 53 | `meus_acessos` diz se o perfil tem financeiro, se só vê a própria rede e se é preso à região |
+| 54 | 8 palavras reservadas a mais. A lista passa de 42 para 50 |
+| 55 | População de Boa Esperança do Norte (MT): de 0 para 5.877 pessoas, na estimativa do IBGE para 2025 |
 
 Convenções:
 
@@ -275,7 +286,7 @@ erDiagram
 | `canal` | 5 formas de chegada à rede | 2 | 0 |
 | `rede_social` | 9 redes sociais, com a regra do identificador | 14 | 0 |
 | `tipo_gasto` | 9 tipos de gasto | 3 | 0 |
-| `palavra_reservada` | 42 palavras que não viram endereço de convite | 1 | 0 |
+| `palavra_reservada` | 42 palavras que não viram endereço de convite. São 50 com a migração 54 | 1 | 0 |
 | `palavra_senha` | 1.611 palavras para a senha inicial | 2 | 0 |
 | `metrica` | 11 números, com rótulo, medida e lista | 8 | 0 |
 | `termo` | 3 textos de autorização, com a versão | 5 | 0 |
@@ -822,12 +833,12 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 50 migrações, em ordem |
-| `banco/voltas` | 50 voltas, 1 por migração |
+| `banco/migracoes` | 55 migrações, em ordem |
+| `banco/voltas` | 55 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 8. O contrato na produção é a versão 6.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 9. O contrato na produção é a versão 8. A web deste ramo atende os 2.
 
 ## Funções do banco, por área
 
@@ -863,12 +874,12 @@ As outras 128 funções são internas: regra de formato, conta de números, perm
 | Senha errada | A partir do 5º erro seguido, espera de 1, 2, 4, 8 e até 15 minutos |
 | Resposta | A mesma para e-mail que não existe, senha errada e conta desligada |
 
-A espera por origem e e-mail entra com a migração 44. Na produção atual, a espera é da conta.
+A espera é do par origem e e-mail, desde a migração 44.
 
 ### Permissão por perfil, no banco
 
 1. Toda função com login confere a sessão, o acesso e o perfil antes de responder.
-2. O perfil marca os destinos e 3 permissões: ver dados pessoais, editar e financeiro.
+2. O perfil marca os destinos e 3 permissões: ver dados pessoais, editar e financeiro. A partir da migração 53, `meus_acessos` devolve as 3 e diz se o perfil é preso à própria rede ou à região. A tela lê a resposta em 1 lugar só, `web/js/permissoes.js`.
 3. Quem não é Acesso total não dá perfil maior que o próprio.
 4. O perfil preso à própria rede ou a uma região só recebe a parte dele.
 5. A organização abre as candidaturas dela. O administrador da plataforma vê números e histórico, mas não vê ficha de apoiador onde não é membro.
@@ -890,7 +901,12 @@ A origem é o endereço que a Cloudflare informa em `cf-connecting-ip`. O banco 
 | `municipios_buscar` | 300 |
 | `titular_pedir` | 10 |
 
-A prova de que a produção ignora uma origem inventada está **a confirmar**. Ela depende da aplicação das migrações 31 a 50.
+A coordenação provou em produção, em 26/12/2026, que uma origem inventada não vale:
+
+| Chamada a `convite_abrir` | Resultado |
+|---|---|
+| 1 sem cabeçalho e 2 com `x-forwarded-for` inventado, cada um com um valor | As 3 caíram na mesma origem: 1 linha em `tentativa`, com 3 chamadas |
+| 1 com `cf-connecting-ip` inventado | A Cloudflare recusou com 403 (erro 1000), antes do banco |
 
 ### LGPD
 
@@ -947,8 +963,9 @@ As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias lo
 | Item | Valor |
 |---|---|
 | Endereço | <https://multiplica.bruno-ls.workers.dev> |
-| Versão no ar em 24/12/2026 | pacote `1183ea58ad0e`, commit `cfe3e14` |
-| Pacote do ramo `web-contrato-8` | 173 arquivos, 6.775,4 KB |
+| Versão no ar em 26/12/2026 | `0149f157-b334-4327-b7ef-ada8b636e715`, pacote `9947c34fc236`, commit `6544e5e` |
+| Versão anterior | `10fb78b3-caaf-49d3-88fe-e75fa2b365d1` |
+| Pacote do ramo `fecho-b3` | 173 arquivos, 6.802,1 KB |
 | Limite do servidor de rotas | 100.000 chamadas por dia. Arquivo estático não conta |
 | O que gasta chamada | 1 por convite aberto e 1 por entrada pelo endereço curto |
 | Ao passar do limite | O convite e os endereços curtos param até as 21h de Brasília. O app instalado continua. Não há cobrança |
@@ -963,7 +980,7 @@ A avaliação segue as características da ISO/IEC 25010. Cada linha traz uma me
 | Característica | Métrica | Meta | Medido | Fonte |
 |---|---|---|---|---|
 | Adequação funcional | Requisitos funcionais com código pronto | 57 de 57 | 54 de 57 | Documento 07 |
-| Adequação funcional | Números da tela iguais à conta feita por outro caminho | 0 diferença | 0 em 510 conferências | `numeros.py`, 24/12/2026 |
+| Adequação funcional | Números da tela iguais à conta feita por outro caminho | 0 diferença | 0 em 509 conferências | `numeros.py`, 26/12/2026 |
 | Desempenho | Tempo até a tela Hoje ficar pronta, com rede e CPU reduzidas e dados de exemplo | sem meta fixada | 2.326 ms | `tempo.py`, 24/12/2026 |
 | Desempenho | Tempo da função `inicio` com 30.000 pessoas, em Postgres local | teto de 3.000 ms do banco | 149,4 ms, mediana | `banco/LEIA-ME.md`, 11.2 |
 | Desempenho | Primeira carga do app, compactada | sem meta fixada | 151.216 bytes | `peso.py`, 24/12/2026 |
@@ -971,12 +988,12 @@ A avaliação segue as características da ISO/IEC 25010. Cada linha traz uma me
 | Usabilidade | Contraste do texto e das bordas nos 2 temas | 4,5:1 no texto | 0 de 504 pares abaixo do mínimo | `contraste.py`, 24/12/2026 |
 | Usabilidade | Erros no relatório do PWABuilder | 0 | 0 erro e 0 aviso | Relatório de 24/12/2026 |
 | Confiabilidade | Registros depois de 2 envios da mesma gravação | 1 | 1 | Prova real, passo da queda |
-| Segurança | Vazamento na sonda de função por perfil | 0 | 0 em 1.769 chamadas | Prova real, 24/12/2026 |
-| Segurança | Violação da política de conteúdo da página | 0 | 0 em 1.262 casos | Navegador com a CSP, 24/12/2026 |
+| Segurança | Vazamento na sonda de função por perfil | 0 | 0 em 1.769 chamadas | Prova real, 26/12/2026 |
+| Segurança | Violação da política de conteúdo da página | 0 | 0 em 1.301 casos | Navegador com a CSP, 26/12/2026 |
 | Manutenibilidade | Funções liberadas com requisito ligado | 83 de 83 | 83 de 83 | Matriz do documento 02 |
-| Portabilidade | Migrações com volta | 50 de 50 | 50 de 50 | `banco/voltas` |
+| Portabilidade | Migrações com volta | 55 de 55 | 55 de 55 | `banco/voltas` |
 
-Sem medida até 24/12/2026: uso em Android e iPhone reais, Safari, Firefox e tempo da produção.
+Sem medida até 26/12/2026: uso em Android e iPhone reais, Safari, Firefox e tempo da produção.
 
 ### Tempo com rede grande
 
@@ -990,5 +1007,7 @@ Mediana em milissegundos, em Postgres 17 local, com 30.000 pessoas fictícias e 
 | `rede_abrir` | 133,1 | 130,0 |
 | `liderancas_listar` | 187,6 | 185,6 |
 | `planilha` de pessoas, inteira | 2.166,4 | 1.496,8 |
+
+Com as migrações 51 a 55, em medição própria de 26/12/2026 e sem pedido aberto, `inicio` leva 140,9 ms, contra 139,7 ms na migração 50. `meus_acessos` leva 3,0 ms, contra 2,7 ms. A conta nova, dos pedidos de acesso, leva de 1,14 a 2,20 ms.
 
 Com 100.000 pessoas, a planilha inteira leva 5.496,7 ms e passa do teto de 3 segundos. Por isso a tela baixa em páginas de 10.000 linhas. A 1ª página de pessoas leva 696,2 ms.

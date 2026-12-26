@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 09. Registro de Testes de Integração | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 09. Registro de Testes de Integração | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Provas t33 a t36, bateria inteira e prova real de 26/12/2026, com 50 e com 55 migrações |
 
 ## Escopo
 
@@ -83,7 +84,11 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-49 | t30 | Planilha em páginas igual à inteira | RF-036 | 19 |
 | CT-50 | t31 | Pedido de acesso pelo link de equipe | RF-030 | 35 |
 | CT-51 | t32 | Volta e nova ida de cada migração da versão 8 | R-02 | 43 |
-| | **Total** | | | **2.559** |
+| CT-53 | t33 | Nome de perfil repetido, pedidos em "Fazer agora", limites do perfil, palavras reservadas e município novo | RF-015, RF-020, RF-025, RF-031 | 50 |
+| CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 56 |
+| CT-55 | t35 | Volta e nova ida de cada migração da versão 9 | R-02 | 20 |
+| CT-56 | t36 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | RNF-016 | 11 |
+| | **Total** | | | **2.696** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -94,7 +99,7 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 | CT-60 | 1 a 4 | Plataforma, organizações, Partidos e preparo das candidaturas | RF-042, RF-046 |
 | CT-61 | 5 e 6 | Convite público e Liderança | RF-001 a RF-003, RF-017 |
 | CT-62 | 7 e 8 | Acesso total e perfis criados, em todas as telas | RF-014 a RF-039 |
-| CT-63 | 7b | Do link de equipe até a pessoa entrar com a senha inicial | RF-030 |
+| CT-63 | 7b | Do link de equipe até a pessoa entrar com a senha inicial. Na versão 9, também de Hoje até os pedidos | RF-015, RF-030 |
 | CT-64 | 9 | Pedido do titular, do link até o atendimento | RF-006, RF-024 |
 | CT-65 | 10 | A rede cai depois da gravação: 2 envios, 1 registro | RF-054 |
 | CT-66 | 11 e 11b | Perfil sem dado pessoal e perfil que só consulta | RNF-007, RF-031 |
@@ -107,6 +112,25 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+| Prova | Data | Código | Resultado | Fonte |
+|---|---|---|---|---|
+| Banco, 36 provas | 26/12/2026 | `fecho-b3`, migração 55 | 2.696 de 2.696 | Relatório da frente |
+| Roteiro, banco com 50 migrações | 26/12/2026 | `fecho-b3` | 602 de 602 | Relatório da frente |
+| Sonda, banco com 50 migrações | 26/12/2026 | `fecho-b3` | 1.769 chamadas, 0 vazamento | Relatório da frente |
+| Roteiro, banco com 55 migrações | 26/12/2026 | `fecho-b3` | 604 de 604 | Relatório da frente |
+| Sonda, banco com 55 migrações | 26/12/2026 | `fecho-b3` | 1.769 chamadas, 0 vazamento | Relatório da frente |
+| Origem inventada, na produção | 26/12/2026 | migração 50 | Recusada em 4 de 4 chamadas | Conferência da coordenação |
+
+Observações da execução:
+
+1. O roteiro tem mais conferências com 55 migrações, porque só a versão 9 traz os pedidos de acesso em Hoje.
+2. A prova da origem fez 3 chamadas a `convite_abrir`: 1 sem cabeçalho e 2 com `x-forwarded-for` inventado. As 3 contaram na mesma origem. A 4ª, com `cf-connecting-ip` inventado, parou na Cloudflare com 403.
+3. A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias.
+4. A t20 e a t36 medem tempo. Cada uma falhou em 1 caso na 1ª rodada, com a máquina ocupada, e passou inteira na repetição. Medidas com chamadas intercaladas, as migrações 50 e 55 dão o mesmo tempo nesses 2 casos.
+5. As provas de tempo das telas com 3.000 e 30.000 pessoas e os 10 casos de `api_b2.mjs` não foram repetidos em 26/12/2026.
+
+### Execução de 24/12/2026, na versão 8
 
 | Prova | Data | Código | Resultado | Fonte |
 |---|---|---|---|---|
@@ -138,6 +162,5 @@ Observações da execução:
 
 ## Ainda sem teste de integração
 
-- Origem inventada na produção (`cf-connecting-ip`). Depende das migrações 31 a 50.
 - Extensão `safeupdate` do Supabase, que o Postgres local não tem.
 - Serviço real de CEP. Os testes usam uma resposta simulada.

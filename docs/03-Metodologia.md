@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 03. Metodologia | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 03. Metodologia | 1.1 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 26/12/2026 | Bruno-LSO | Ramos e ordem entre web e banco em 26/12/2026 |
 
 ## Relação de Ambientes de Trabalho
 
@@ -36,7 +37,7 @@ O código fica em <https://github.com/Bruno-LSo/multiplica>, com Git.
 | Segredo | Nunca entra em arquivo. Vai em variável de ambiente ou no cofre do banco |
 | Volta | Cada migração tem o arquivo de volta. A web volta com `wrangler rollback` |
 
-Em 24/12/2026, o ramo `web-contrato-8` tinha 220 commits, de 19/11 a 24/12/2026. Eram 19 PRs integrados e 1 aberto.
+Em 26/12/2026, a `main` tem 241 commits, de 19/11 a 26/12/2026, com 22 PRs integrados. O desenho abaixo mostra os 2 últimos ramos da versão 8, em 24/12/2026.
 
 ```mermaid
 gitGraph
@@ -86,7 +87,8 @@ flowchart LR
 
 1. A web atende ao banco antigo e ao novo: publique a web antes da migração que muda o contrato.
 2. A web depende do banco novo: aplique a migração, integre o PR e publique a web, nessa ordem.
-3. A web do PR 20 está no caso 2. Ela só pode ir ao ar depois das migrações 31 a 50.
+3. A web da versão 8 esteve no caso 2: as migrações 31 a 50 entraram em 25/12/2026, e a web em 26/12/2026.
+4. O ramo `fecho-b3` está no caso 1: publique a web e depois aplique as migrações 51 a 55.
 
 **Conferência de cada entrega.**
 
