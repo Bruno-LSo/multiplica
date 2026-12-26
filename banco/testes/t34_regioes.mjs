@@ -75,7 +75,8 @@ for (const [desc, sql, args, cod] of [['município que não existe', 'regiao_mun
   ['1 válido e 1 inválido: nada entra', 'regiao_municipio_incluir($1, $2, $3)', [nova, ['3548500', '3304557']], 'municipio_fora_da_campanha']]) {
   const e = await erroDe(fn(coord, sql, args)); p.ok('caso inválido', e === cod, `${desc}: ${e}`)
 }
-// O banco recusa pela restrição da tabela. A tela não deixa chegar aqui.
-for (const d of [{ nome: 'x' }, { nome: '' }, { nome: 'n'.repeat(61) }, { cor: 'azul' }]) p.ok('caso inválido', /check constraint/.test(await erroDe(fn(coord, 'regiao_mudar($1, $2, $3)', [nova, d])) || ''), `regiao_mudar recusa ${JSON.stringify(d).slice(0, 40)}`)
+for (const [d, cod] of [[{ nome: 'x' }, 'regiao_nome_invalido'], [{ nome: '' }, 'regiao_nome_invalido'], [{ nome: 'n'.repeat(61) }, 'regiao_nome_invalido'], [{ cor: 'azul' }, 'regiao_cor_invalida']]) {
+  const e = await erroDe(fn(coord, 'regiao_mudar($1, $2, $3)', [nova, d])); p.ok('caso inválido', e === cod, `regiao_mudar com ${JSON.stringify(d).slice(0, 40)}: ${e}`)
+}
 p.ok('recusa não grava', (await foto()) === antes, 'caso inválido: tudo igual')
 process.exit(p.imprimir('Prova 34: regiões') ? 1 : 0)

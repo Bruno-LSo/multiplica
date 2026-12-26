@@ -82,9 +82,10 @@ TIPOS_GASTO = [
     ("outros", "Outros gastos da campanha"),
 ]
 
-# Município sem Censo 2022: vale a 1ª estimativa do IBGE depois da instalação (SIDRA, tabela 6579, variável 9324, ano 2025).
-# 5101837: Boa Esperança do Norte (MT), instalado em 01/01/2025. Em app/dados/municipios.json ele vem com 0.
-POPULACAO_ESTIMADA = {5101837: 5877}
+# Município que o Censo 2022 não mede como ele é hoje: vale a 1ª estimativa do IBGE depois da instalação do município novo
+# (SIDRA, tabela 6579, variável 9324, ano 2025). código: (população em app/dados/municipios.json, estimativa).
+# Boa Esperança do Norte (MT) foi instalado em 01/01/2025, com área que era de Sorriso e de Nova Ubiratã.
+POPULACAO_ESTIMADA = {5101837: (0, 5877), 5107925: (110635, 124665), 5106240: (11530, 9760)}
 
 # Slugs proibidos: rotas, arquivos e pastas do site, pastas do projeto e nomes que confundem. É a única lista escrita à
 # mão: publicacao/rotas.mjs e web/js/regras.js têm uma cópia, e os testes delas comparam com a carga gerada aqui.
@@ -114,8 +115,9 @@ def gerar():
     assert len(municipios) == 5571, f"esperava 5.571 municípios, veio {len(municipios)}"
     for _, m in municipios:
         if m[0] in POPULACAO_ESTIMADA:
-            assert not m[2], f"{m[1]} já tem população na base: tire de POPULACAO_ESTIMADA"
-            m[2] = POPULACAO_ESTIMADA[m[0]]
+            censo, estimada = POPULACAO_ESTIMADA[m[0]]
+            assert (m[2] or 0) == censo, f"{m[1]} mudou na base: confira POPULACAO_ESTIMADA"
+            m[2] = estimada
     assert all(m[2] for _, m in municipios), "município sem população"
     ufs = {e["sigla"] for e in estados}
     assert all(uf in ufs for uf, _ in municipios), "município com UF fora da lista"
