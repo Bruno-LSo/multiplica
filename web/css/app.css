@@ -88,6 +88,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .gestao { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 .gestao .cartao { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espaco-1) var(--espaco-2); align-content: start; padding: var(--espaco-6) var(--espaco-4); color: var(--tinta); text-decoration: none; transition: transform var(--t-rapido) var(--curva); }
 .gestao .resumo { grid-column: 1 / -1; min-height: 30px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-1); }
+.gestao .resumo:empty { display: none; }
 .gestao .resumo .linha-e { display: block; width: 45%; height: 20px; margin: 5px 0; border-radius: var(--raio-p); background: var(--cheio); }
 .gestao .valor { font: 700 24px/30px var(--sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .gestao .medida { color: var(--tinta-2); font-weight: 500; }

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.1 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 07. Programação de Funcionalidades | 1.2 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Versão 8 no ar, defeitos 4 a 8 e limite 13 da versão 1.0 resolvidos, e lista nova de pendências |
+| 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: defeitos 12 e 13 e limite 17 resolvidos; pendências em dia |
 
 ## Como ler este documento
 
@@ -146,11 +147,23 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b3`
+## O que muda com o ramo `fecho-b4`
 
-Publique a web antes de aplicar as migrações 51 a 55. A web nova atende o banco com 50 e com 55 migrações.
+Publique a web antes de aplicar as migrações 51 a 59. A web nova atende o banco com 50, com 55 e com 59 migrações.
 
-| Requisito | No ar hoje | Com o ramo `fecho-b3` e as migrações 51 a 55 |
+| Requisito | No ar hoje | Com o ramo `fecho-b4` e as migrações 56 a 59 |
+|---|---|---|
+| RF-020 | A taxa de Sorriso e de Nova Ubiratã (MT) usa a população do Censo, com a área que virou Boa Esperança do Norte | Usa a estimativa do IBGE para 2025. A tela diz a base |
+| RF-022 | Nome ou cor de região fora da regra mostra um erro geral | O erro diz a regra e aparece no campo |
+| RF-031 | A tela aceita nome de perfil de 2 a 60 caracteres, e o banco, de 3 a 40 | 1 regra só, de 3 a 40, escrita no campo |
+| Todas as telas | O quadro sem permissão muda de uma tela para outra e às vezes oferece "Tentar de novo" | Carregando, vazio, erro e sem permissão usam o mesmo quadro. Sem permissão diz o que a pessoa não vê e a quem pedir |
+| Todas as telas | O valor em reais pode quebrar entre "R$" e o número | O valor nunca quebra |
+
+## O que muda com as migrações 51 a 55
+
+A web que as usa já está no ar. A tabela compara o banco de hoje com o banco depois delas.
+
+| Requisito | Antes | Com as migrações 51 a 55 |
 |---|---|---|
 | RF-015 | "Fazer agora" não traz os pedidos de acesso à equipe | Traz a quantidade de pedidos, e o botão abre a janela de aprovar |
 | RF-016 | Com servidor lento, a janela tocada em Hoje pode abrir sobre a tela seguinte | A janela só abre se a pessoa continua na mesma tela |
@@ -172,9 +185,9 @@ Publique a web antes de aplicar as migrações 51 a 55. A web nova atende o banc
 | RNF-008 | Atendido | Provas t2 e t3 |
 | RNF-009 | Atendido | Prova t4 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 509 conferências, 0 diferença |
-| RNF-011 | Atendido | Navegador com a CSP: 1.301 casos, 0 violação |
+| RNF-011 | Atendido | Navegador com a CSP: 1.654 casos, 0 violação |
 | RNF-012 | Atendido | `larguras.py`: 2.016 telas, 0 problema |
-| RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo |
+| RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 61 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |
 | RNF-016 | Atendido no computador de teste. Celular real a confirmar | `tempo.py` e `peso.py` |
@@ -186,12 +199,12 @@ Publique a web antes de aplicar as migrações 51 a 55. A web nova atende o banc
 
 Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b3`
+### Para publicar o ramo `fecho-b4`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
 | 1 | Integrar o PR e publicar a web | Coordenação |
-| 2 | Aplicar as migrações 51 a 55 na produção, depois da web | Dono do produto |
+| 2 | Aplicar as migrações 51 a 59 na produção, juntas, depois da web | Dono do produto |
 
 ### Espera o dono do produto
 
@@ -207,12 +220,13 @@ Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 10 | Página de homologação | Decidir se entra |
 | 11 | Origem de parte dos requisitos do documento 02 | Conferir os 15 requisitos revistos em 26/12/2026 |
 
+| 12 | Base da população: hoje, Censo 2022 em 5.568 municípios e estimativa de 2025 em 3 | Decidir a troca para a estimativa de 2025 no país inteiro (`banco/LEIA-ME.md`, seção 8.16) |
+
 ### Defeitos abertos
 
 | Nº | Defeito | Efeito |
 |---|---|---|
-| 12 | Nome de perfil fora de 3 a 40 caracteres devolve o erro cru 23514. A tela aceita de 2 a 60 | A tela mostra um erro geral |
-| 13 | `regiao_criar` e `regiao_mudar` devolvem o erro cru do banco com nome ou cor fora da regra | A tela mostra um erro geral |
+| 13 | `equipe_mudar` e `gasto_incluir` devolvem o erro cru 22P02 quando o código de um registro não é um UUID | Nenhum pela tela, que só manda código vindo do banco |
 
 ### Limites aceitos
 
@@ -221,7 +235,7 @@ Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 14 | "Esqueci a senha" não tem autoatendimento. A pessoa pede senha nova à equipe | Depende de alguém da equipe |
 | 15 | Quem envia um CPF já cadastrado recebe um link ligado à pessoa existente. Ele mostra só o nome do envio | Baixo |
 | 16 | A prova local não passa pela Cloudflare nem tem a extensão `safeupdate` do Supabase | Diferença de ambiente |
-| 17 | A população de Sorriso e de Nova Ubiratã (MT) é a do Censo 2022 e inclui a área que virou Boa Esperança do Norte | A taxa por 1.000 habitantes dos 2 municípios sai um pouco menor |
+| 17 | 3 municípios de MT usam a estimativa de 2025, e os outros, o Censo 2022 | A taxa por 1.000 habitantes dos 3 sai cerca de 5,8% menor que a dos vizinhos, só pelo ano da base |
 
 ### Teste não iniciado
 

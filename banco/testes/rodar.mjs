@@ -12,7 +12,8 @@ const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs
   't21_sessao_leitura.mjs', 't22_conta_filtro.mjs', 't23_dado_pessoal.mjs', 't24_perfis_convites.mjs', 't25_producao_b1.mjs',
   't26_medicao_b1.mjs', 't27_chave.mjs', 't28_seguranca.mjs',
   't29_contrato.mjs', 't30_planilha.mjs', 't31_equipe.mjs', 't32_volta_b2.mjs',
-  't33_fecho.mjs', 't34_regioes.mjs', 't35_volta_b3.mjs', 't36_medicao_b3.mjs']
+  't33_fecho.mjs', 't34_regioes.mjs', 't35_volta_b3.mjs', 't36_medicao_b3.mjs',
+  't37_erro_tratado.mjs', 't38_volta_b4.mjs', 't39_medicao_b4.mjs']
 const resumo = []
 for (const f of provas) {
   const t0 = Date.now()

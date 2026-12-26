@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 01. Documentação de Contexto | 1.1 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 01. Documentação de Contexto | 1.2 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Situação de 26/12/2026: banco na migração 50 e web da versão 8 no ar |
+| 1.2 | 26/12/2026 | Bruno-LSO | Situação com a onda B4: web da B3 no ar, migrações 51 a 59 à espera |
 
 ## Introdução
 
@@ -131,7 +132,8 @@ flowchart TB
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
 | Banco em produção | Migrações 1 a 50 aplicadas. As de 31 a 50 entraram em 25/12/2026 |
-| Web no ar | Pacote `9947c34fc236`, publicado em 26/12/2026 a partir da `main` em `6544e5e` |
-| Em conferência | Ramo `fecho-b3`: migrações 51 a 55, a web que as usa e estes documentos |
+| Web no ar | Pacote `f9be2138e40a`, publicado em 26/12/2026 a partir da `main` em `15347ee` |
+| Pronto, à espera de liberação | Migrações 51 a 55, na `main` |
+| Em conferência | Ramo `fecho-b4`: migrações 56 a 59, a web que as usa e estes documentos |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

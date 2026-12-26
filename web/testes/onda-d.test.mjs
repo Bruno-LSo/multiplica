@@ -72,7 +72,7 @@ test('reais: máscara com centavos, valor gravado em número', () => {
   assert.equal(mascaraReais('150050'), '1.500,50');
   assert.equal(mascaraReais('5'), '0,05');
   assert.equal(mascaraReais(''), '');
-  assert.deepEqual(normReais('1.500,50'), { valor: 1500.5, rotulo: 'R$ 1.500,50' });
+  assert.deepEqual(normReais('1.500,50'), { valor: 1500.5, rotulo: 'R$\u00a01.500,50' });
   assert.ok(normReais('0').erro);
   assert.equal(normReais('0', { zero: true }).valor, 0);
   assert.equal(fReais(1500.5).replace(/\s/g, ' '), 'R$ 1.500,50');

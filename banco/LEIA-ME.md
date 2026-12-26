@@ -2,13 +2,13 @@
 
 Banco da aplicação real, para o Supabase Arquivologia. O desenho está em `PROJETO.md`, seções 3.1 a 3.8 e 8.2 a 8.6, mantido pelo cérebro da operação. Este documento diz como aplicar, como voltar e o que cada função recebe e devolve.
 
-Autor: Bruno-LSO. Versão 9, de 26/12/2026.
+Autor: Bruno-LSO. Versão 10, de 26/12/2026.
 
 ## 1. Pastas
 
 | Pasta | Conteúdo |
 |---|---|
-| `migracoes/` | 55 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 50 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026 e 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026. As 5 da versão 9 (`20261226*`) esperam aplicação |
+| `migracoes/` | 59 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 50 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026 e 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026. As 5 da versão 9 (`20261226*`) e as 4 da versão 10 (`20261227*`) esperam aplicação |
 | `voltas/` | A volta de cada migração, com o mesmo nome |
 | `cargas/` | Dados de referência: `gerar_cargas.py` gera `0100_uf_municipio.sql` e `0200_referencia.sql`; `partido_tse.py` gera `0300_partido.sql` a partir do arquivo de candidaturas do TSE; `gerar_palavras.py` gera `0400_palavra_senha.sql` a partir de `palavras_senha.txt` e `bloqueio_palavras.txt` |
 | `exemplo/` | `gerar_exemplo.py` gera `0100_exemplo.sql`: dados e contas fictícios só para teste local. Nunca aplicar no Supabase |
@@ -18,13 +18,13 @@ Autor: Bruno-LSO. Versão 9, de 26/12/2026.
 
 Banco novo, do zero:
 
-1. Aplicar as 55 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
+1. Aplicar as 59 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
 2. Aplicar as 4 cargas de `cargas/`, na ordem do nome (seções 4 e 8.4).
 3. Criar a chave do CPF no Vault (seção 3).
 4. No painel do Supabase, expor o schema na API (seção 6).
 5. Criar o primeiro administrador da plataforma (seção 8.5).
 
-Banco de produção, com as 50 primeiras e as 4 cargas já aplicadas. As 5 da versão 9 (onda B3) entram numa transação só, na ordem do nome:
+Banco de produção, com as 50 primeiras e as 4 cargas já aplicadas. As 5 da versão 9 (onda B3) e as 4 da versão 10 (onda B4) entram juntas, numa transação só, na ordem do nome:
 
 | Passo | Arquivo | O que faz |
 |---|---|---|
@@ -33,8 +33,12 @@ Banco de produção, com as 50 primeiras e as 4 cargas já aplicadas. As 5 da ve
 | 3 | `202612261120_limites_do_acesso.sql` | `financeiro`, `so_propria_rede` e `preso_a_regiao` em `meus_acessos` |
 | 4 | `202612261130_palavras_reservadas.sql` | 8 palavras reservadas a mais: 7 que só a web recusava e `integracao`; a lista única fica com 50 (seção 8.15) |
 | 5 | `202612261140_boa_esperanca_do_norte.sql` | população de Boa Esperança do Norte (MT), de 0 para 5.877 (seção 8.16) |
+| 6 | `202612270900_erro_de_gravacao.sql` | cria `erro_de_gravacao`, a regra única do erro de restrição; `perfil_criar` e `perfil_mudar` passam por ela (seção 8.17) |
+| 7 | `202612270910_erro_de_regiao.sql` | `regiao_criar` e `regiao_mudar` passam pela mesma regra |
+| 8 | `202612270920_erro_de_restricao.sql` | `gasto_incluir`, `pagamento_incluir`, `link_criar` e `organizacao_ajustar` passam pela mesma regra |
+| 9 | `202612270930_populacao_sorriso_nova_ubirata.sql` | população de Sorriso, de 110.635 para 124.665, e de Nova Ubiratã, de 11.530 para 9.760 (seção 8.16) |
 
-Nenhuma tabela, função, assinatura ou `grant` novo. As cargas `0100` e `0200` já saem com os valores novos, para banco do zero; não rode as cargas de novo na produção. Publique primeiro a web desta versão: ela atende o banco com 50 e com 55 migrações (seção 13.0). A prova 35 volta e aplica de novo cada uma das 5.
+Nenhuma tabela, assinatura ou `grant` novo. A única função nova é `erro_de_gravacao`, interna: `anon` e `authenticated` não a executam. As cargas `0100` e `0200` já saem com os valores novos, para banco do zero; não rode as cargas de novo na produção. Publique primeiro a web desta versão: ela atende o banco com 50, com 55 e com 59 migrações (seção 13.0). As provas 35 e 38 voltam e aplicam de novo cada uma das 9.
 
 As 20 das versões 7 e 8, sobre as 30 primeiras, entraram numa transação só em 25/12/2026. As 9 da versão 8 (onda B2):
 
@@ -117,7 +121,7 @@ Banco de produção da versão 3, com as 13 primeiras já aplicadas (aplicado em
 
 Não aplicar `exemplo/0100_exemplo.sql` no Supabase. O arquivo para sozinho quando encontra o papel `supabase_admin`.
 
-Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
+Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 4 da versão 10: `202612270930` até `202612270900`, nessa ordem. Essa volta devolve o texto anterior das 8 funções, apaga `erro_de_gravacao` e devolve a população do Censo 2022 aos 2 municípios. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
 
 Migração futura que criar tabela ou função repete o padrão da 13ª e da 18ª: RLS ligado, `revoke` geral (inclusive de `public`: função criada nasce executável por `public`) e `grant execute` só no que a tela chama. Função com login é `VOLATILE`, mesmo quando só lê (seção 8.8).
 
@@ -530,20 +534,39 @@ O que a tela esconde, o banco recusa com `sem_permissao`. O perfil precisa de 1 
 
 A lista única é a tabela `palavra_reservada`, com 50 palavras. Ela sai de `RESERVADAS`, em `cargas/gerar_cargas.py`. `norm_slug` recusa a palavra em link, candidatura e organização; `slug_disponivel` a evita no endereço que nasce do nome. A web repete a lista, e um teste dela lê `cargas/0200_referencia.sql` e prova que as 2 são iguais. Palavra nova: entre em `RESERVADAS`, numa migração e na web.
 
-### 8.16 População dos municípios (versão 9)
+### 8.16 População dos municípios (versões 9 e 10)
 
-A base é o Censo 2022 do IBGE em 5.570 dos 5.571 municípios da carga. Boa Esperança do Norte (MT, código 5101837) foi instalada em 01/01/2025 e não existe no Censo 2022. Ela usa a estimativa do IBGE para 2025: 5.877 pessoas.
+A base é o Censo 2022 do IBGE em 5.568 dos 5.571 municípios da carga. Os outros 3 ficam em Mato Grosso e usam a estimativa do IBGE para 2025. Boa Esperança do Norte foi instalada em 01/01/2025 e não existe no Censo 2022. Sorriso e Nova Ubiratã cederam área a ela, e a população de Censo dos 2 ainda incluía essa área.
+
+| Município | Código | Censo 2022 | Estimativa 2025, em uso |
+|---|---|---:|---:|
+| Boa Esperança do Norte | 5101837 | não existe | 5.877 |
+| Sorriso | 5107925 | 110.635 | 124.665 |
+| Nova Ubiratã | 5106240 | 11.530 | 9.760 |
 
 | Conferência | Resultado |
 |---|---|
-| API de agregados, tabela 6579, variável 9324 | 5.877 em 2025; 5.983 em 2026 |
-| API SIDRA, mesma tabela | 5.877 em 2025; 5.983 em 2026 |
-| API de pesquisas, indicador 29171 | 5.877 em 2025; 5.983 em 2026 |
+| API de agregados, tabela 6579, variável 9324 | os 3 valores de 2025 acima |
+| API SIDRA, mesma tabela | os mesmos 3 valores |
+| API de pesquisas, indicador 29171 | os mesmos 3 valores |
+| Soma dos 142 municípios de MT em 2025 e total da UF | 3.893.659 nos dois |
 | Soma dos 142 municípios de MT em 2026 e total da UF | 3.950.330 nos dois |
 
-A estimativa de 2025 é a mais próxima do Censo 2022, a base dos outros. Sorriso e Nova Ubiratã cederam área ao município novo; a população de Censo dos dois ainda inclui essa área. O banco usa a população só na ordem da busca de município.
+O banco usa a população só na ordem da busca de município. A web a usa na medida "Pessoas por 1.000 habitantes" do Mapa e escreve a base de cada um dos 3.
+
+**O que a base mista distorce.** Do Censo 2022 para a estimativa de 2025, a população do Brasil sobe 5,09%, de 203.080.756 para 213.415.160 pessoas. Nos outros 139 municípios de MT, a soma sobe 6,13%. Com a mesma rede e a mesma população real, a taxa por 1.000 habitantes dos 3 municípios sai cerca de 5,8% menor que a dos vizinhos, só pelo ano da base. No país, 1.012 municípios mudam mais de 5% entre as 2 bases, e 107 mudam mais de 10%.
+
+**Regra proposta, ainda não aplicada:** 1 base e 1 ano para o país inteiro, a estimativa de 2025. A troca muda a taxa de todos os municípios. Ela depende da decisão da coordenação.
 
 Fonte: <a href="https://sidra.ibge.gov.br/tabela/6579" target="_blank" rel="noopener noreferrer">IBGE, SIDRA, tabela 6579</a>.
+
+### 8.17 Erro de restrição (versão 10)
+
+Entrada fora da regra devolve sempre um erro tratado: código estável e mensagem que diz a regra. A regra fica num lugar só, `erro_de_gravacao(tabela, restrição, coluna)`. A função que grava põe o comando num bloco, pega o erro das classes 23 (restrição) e 22 (formato) e chama `erro_de_gravacao`. Restrição que a lista não conhece vira `dados_invalidos`, nunca o texto do banco.
+
+A lista das funções saiu de uma varredura. A prova 37 chama as 83 funções com `grant` com entrada inválida. Antes da versão 10, 8 delas deixavam sair o erro cru 23514, 23502 ou 23505. Depois, nenhuma.
+
+Restrição nova em tabela que a tela grava: acrescente o caso em `erro_de_gravacao`, na mesma migração. Função nova que grava: repita o bloco. A prova 37 falha se uma delas deixar sair erro de restrição.
 
 ## 9. Números (registro em `metrica`)
 
@@ -633,9 +656,12 @@ node rodar.mjs
 | Pedido de acesso pelo link de equipe | `t31_equipe.mjs` | 35 |
 | Volta e nova ida de cada uma das 9 da versão 8, com cadastro gravado | `t32_volta_b2.mjs` | 43 |
 | Itens da versão 9: perfil repetido, pedidos no Início iguais a `gestao_resumo`, limites em `meus_acessos`, 50 palavras, município novo. `node t33_fecho.mjs 50` mostra os defeitos de antes (13 de 50) | `t33_fecho.mjs` | 50 |
+| Erro tratado: nome de perfil e de região, cor e nível; as 83 funções com `grant` chamadas com entrada inválida, sem erro cru de restrição. `node t37_erro_tratado.mjs 55` mostra as 8 de antes | `t37_erro_tratado.mjs` | 227 |
 | Regiões: `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | `t34_regioes.mjs` | 56 |
 | Volta e nova ida de cada uma das 5 da versão 9 | `t35_volta_b3.mjs` | 20 |
 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | `t36_medicao_b3.mjs` | 11 |
+| Volta e nova ida de cada uma das 4 da versão 10 | `t38_volta_b4.mjs` | 17 |
+| Tempo das 8 funções tocadas, antes e depois da versão 10 | `t39_medicao_b4.mjs` | 8 |
 | Antes e depois da versão 5 com 3.000 pessoas (61 pares de chamadas alternadas) e plano da busca | `t20_medicao_a5.mjs` | tempos e 11 casos |
 | Função com login no modo de transação do PostgREST: defeito nas 29 primeiras, POST e só leitura nas 22 funções, regra permanente, 12 horas sem uso, ida e volta da versão 6 | `t21_sessao_leitura.mjs` | 68 |
 | Conta da rede e filtro único: candidatura fora, dias do calendário, 39 filtros em 3 acessos iguais em 4 saídas e em JavaScript, árvore inteira, lideranças, diretas na região | `t22_conta_filtro.mjs` | 150 |
@@ -644,7 +670,7 @@ node rodar.mjs
 | Tempo antes (30 migrações) e depois (versão 7), 27 chamadas em pares alternados. Critério: até 20% ou 1 ms | `t26_medicao_b1.mjs` | 26 |
 | Da produção para a versão 7: sonda, volta e nova ida de cada uma das 11; as 11 juntas; 56 chamadas antigas comparadas | `t25_producao_b1.mjs` | 106 |
 
-Total: 36 provas, 2.696 casos (versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026 e 215 em 23/12/2026, na `main` e na versão 6.
+Total: 39 provas, 2.948 casos (versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026 e 215 em 23/12/2026, na `main` e na versão 6.
 
 Fora da bateria, `api_b2.mjs` prova pela API local (PostgREST em `127.0.0.1:8793`, pasta `integracao`) o que 1 conexão não mostra: chamadas ao mesmo tempo com a mesma chave e origem forjada. São 10 casos com as 50 migrações. `node api_b2.mjs antes` mostra o defeito da origem com 41.
 
@@ -751,7 +777,43 @@ Mediana em milissegundos de 28 chamadas por lado, neste computador, com 30.000 p
 
 Com 40 pedidos, a diferença muda de sinal entre os perfis (+20,7 ms e -29,7 ms): é ruído da máquina. A consulta nova, medida sozinha, custa de 1,14 a 2,20 ms.
 
+### 11.4 Tempo da versão 10 (Postgres 17 local)
+
+Mediana em milissegundos de 480 chamadas por lado, em ordem alternada, com 30.000 pessoas fictícias. Antes = 55 migrações; depois = 59. É a 3ª de 3 medições; as outras 2 estão na mesma faixa, de 0,8 a 1,5 ms.
+
+| Função | Antes | Depois |
+|---|---:|---:|
+| `perfil_criar` | 1,034 | 0,981 |
+| `perfil_mudar` | 1,070 | 1,150 |
+| `regiao_criar` | 0,771 | 0,779 |
+| `regiao_mudar` | 0,836 | 0,784 |
+| `gasto_incluir` | 0,832 | 0,837 |
+| `pagamento_incluir` | 0,913 | 0,933 |
+| `link_criar` | 1,104 | 1,107 |
+| `organizacao_ajustar` | 0,912 | 1,050 |
+
+A maior diferença é de 0,138 ms.
+
 ## 12. Códigos de erro
+
+### 12.0f Novos na versão 10
+
+| Código | Onde | Quando |
+|---|---|---|
+| `perfil_nome_invalido` | `perfil_criar`, `perfil_mudar` | nome fora de 3 a 40 caracteres |
+| `perfil_telas_invalidas` | as mesmas | tela que não está na lista |
+| `perfil_so_da_candidatura` | as mesmas | perfil da organização preso à própria rede ou a uma região |
+| `regiao_nome_invalido` | `regiao_criar`, `regiao_mudar` | nome fora de 2 a 60 caracteres |
+| `regiao_cor_invalida` | as mesmas | cor fora do formato `#rrggbb` |
+| `regiao_nivel_invalido` | `regiao_criar` | nível fora de 1 a 3, ou sem combinar com a região de cima |
+| `valor_invalido` (amplia) | `gasto_incluir`, `pagamento_incluir` | valor combinado vazio ou negativo; pagamento vazio, 0 ou negativo |
+| `arquivo_invalido` | as mesmas e `organizacao_ajustar` | endereço de arquivo com mais de 300 caracteres |
+| `rotulo_invalido` | `link_criar` | nome do convite fora de 2 a 60 caracteres |
+| `tipo_de_link_invalido` | `link_criar` | tipo vazio |
+| `perfil_obrigatorio` | `link_criar` | link de equipe sem perfil |
+| `slug_em_uso` (amplia) | `link_criar` | 2 pedidos do mesmo endereço ao mesmo tempo |
+| `marca_nome_invalido`, `responsavel_vazio` | `organizacao_ajustar` | nome da marca fora de 2 a 80 caracteres; responsável à mostra sem nome |
+| `dados_invalidos` | as 8 funções da seção 8.17 | campo fora do formato, sem regra própria na lista |
 
 ### 12.0e Novo na versão 9
 
@@ -851,6 +913,16 @@ Com 40 pedidos, a diferença muda de sinal entre os perfis (+20,7 ms e -29,7 ms)
 | `chave_de_outra_lista` | `pessoas_listar`, `mapa_dados`, `planilha` | a chave do número abre outra lista (`pedidos_abertos`) |
 
 ## 13. O que a web muda
+
+### 13.0a Versão 10
+
+Ordem: publique a web desta versão e depois aplique as migrações 51 a 59, juntas. A web nova atende o banco com 50, com 55 e com 59. A web anterior também funciona com o banco novo: ela mostra a mensagem do banco, sem pôr o erro no campo.
+
+| Tela | Com 55 migrações | Com 59 |
+|---|---|---|
+| Perfis | a tela já recusa nome fora de 3 a 40; o banco devolveria o erro cru | o banco devolve `perfil_nome_invalido`, mostrado no campo do nome |
+| Regiões | a tela já recusa nome fora de 2 a 60 | `regiao_nome_invalido` e `regiao_pai_invalida` no campo certo |
+| Mapa | a malha já traz a população de 2025 nos 3 municípios de MT, com a base escrita | igual; a ordem da busca de município usa os mesmos valores |
 
 ### 13.0 Versão 9
 
@@ -965,3 +1037,4 @@ Desde a versão 8, o link de equipe cria pedido de acesso (seção 8.14).
 | 7 | 24/12/2026 | Bruno-LSO | Onda B1: a candidatura não conta; dias do calendário; 1 filtro para Lista, Mapa, árvore e planilha, com vários grupos; `liderancas_listar`; dado pessoal só com a permissão; perfil criado abre Equipe, Histórico, Ajustes e Pedidos, com teto; planilha do histórico com total e corte avisado; planilhas novas; soma da plataforma sem repetição; `link_mudar` e `link_dias`; convite de candidatura confere o prazo; 5 índices; `resumo_dia` parada. Migrações 31 a 41 só de acréscimo, com volta. Provas 22 a 26; provas 4, 6, 7, 12 e 14 com a regra nova |
 | 8 | 24/12/2026 | Bruno-LSO | Onda B2: chave única por gravação; Frente sem partido na própria candidatura; origem que o cliente não escolhe; espera por origem e e-mail; leitura por destino; convite sem aviso de dado repetido; exclusão do titular na trilha e no segmento; `dado_pessoal` e `editar` em `meus_acessos`; `planilhas_contar`, `gestao_resumo` e `planilha_pagina`; pedido de acesso pelo link de equipe. Migrações 42 a 50 só de acréscimo, com volta. Provas 27 a 32; provas 3, 4, 5, 11, 15, 23 e 26 com a regra nova |
 | 9 | 26/12/2026 | Bruno-LSO | Onda B3: `perfil_repetido`; pedidos de acesso em `inicio.acoes`; `financeiro`, `so_propria_rede` e `preso_a_regiao` em `meus_acessos`; lista única de 50 palavras reservadas; população de Boa Esperança do Norte (MT). Migrações 51 a 55 só de acréscimo, com volta. Provas 33 a 36. Migrações 31 a 50 marcadas como em produção |
+| 10 | 26/12/2026 | Bruno-LSO | Onda B4: 1 regra só para o erro de restrição (`erro_de_gravacao`), em 8 funções: perfil, região, gasto, pagamento, link e organização; população de Sorriso e de Nova Ubiratã (MT) pela estimativa de 2025. Migrações 56 a 59 só de acréscimo, com volta. Provas 37 a 39; prova 34 com os códigos novos |

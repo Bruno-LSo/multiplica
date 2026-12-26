@@ -11,13 +11,15 @@ import { icone } from './icones.js';
 
 const mac = () => /Mac|iPhone|iPad/.test(navigator.platform || '');
 
+// o nome para leitor de tela traz todo o texto à vista: quem fala o que lê aciona o botão certo
 export function Navegacao({ destinos, contexto, aoBuscar, aoConta }) {
+  const atalho = mac() ? 'Cmd K' : 'Ctrl K';
   const topo = html(`<header class="topo">
     <a class="topo-marca" href="#/">${SIMBOLO}<span><b>Multiplica</b><span class="onde" title="${esc(contexto.onde)}">${esc(contexto.onde)}</span></span></a>
     <nav class="topo-nav" aria-label="Principal">${destinos.map((d) => `<a class="item" href="#/${d.chave}" data-destino="${d.chave}">${esc(d.nome)}</a>`).join('')}</nav>
     <div class="topo-lado">
-      <button type="button" class="bt-busca" data-buscar aria-haspopup="dialog" aria-label="${esc(contexto.busca)}" aria-keyshortcuts="Control+K Meta+K">${icone('busca')}<span class="txt" aria-hidden="true">${esc(contexto.busca)}</span><kbd aria-hidden="true">${mac() ? 'Cmd K' : 'Ctrl K'}</kbd></button>
-      <button type="button" class="bt-conta" data-conta aria-haspopup="dialog"><span class="avatar conta" aria-hidden="true"></span><span class="txt"><b data-nome-conta></b><span data-perfil-conta>${esc(contexto.perfil)}</span></span></button>
+      <button type="button" class="bt-busca" data-buscar aria-haspopup="dialog" aria-label="${esc(contexto.busca)} ${atalho}" aria-keyshortcuts="Control+K Meta+K">${icone('busca')}<span class="txt" aria-hidden="true">${esc(contexto.busca)}</span> <kbd aria-hidden="true">${atalho}</kbd></button>
+      <button type="button" class="bt-conta" data-conta aria-haspopup="dialog"><span class="avatar conta" aria-hidden="true"></span><span class="txt"><b data-nome-conta></b> <span data-perfil-conta>${esc(contexto.perfil)}</span></span></button>
     </div></header>`);
   const barra = html(`<nav class="barra" aria-label="Principal">${destinos.map((d) => `<a class="item" href="#/${d.chave}" data-destino="${d.chave}"><span class="ic">${icone(d.icone || d.chave)}</span><span class="nome">${esc(d.nome)}</span></a>`).join('')}</nav>`);
 
@@ -25,10 +27,10 @@ export function Navegacao({ destinos, contexto, aoBuscar, aoConta }) {
   // Minha conta muda o nome sem recarregar a página
   const nomear = (nome) => {
     conta.querySelector('[data-nome-conta]').textContent = nome;
-    conta.querySelector('.avatar').textContent = iniciais(nome);
+    conta.querySelector('.avatar').dataset.iniciais = iniciais(nome);
     // o perfil não se repete quando a conta tem o mesmo nome dele
     conta.querySelector('[data-perfil-conta]').hidden = nome === contexto.perfil;
-    conta.setAttribute('aria-label', `Conta: ${nome}`);
+    conta.setAttribute('aria-label', `Conta: ${nome}${nome === contexto.perfil ? '' : `, ${contexto.perfil}`}`);
   };
   nomear(contexto.nome);
   conta.addEventListener('click', () => aoConta(conta));

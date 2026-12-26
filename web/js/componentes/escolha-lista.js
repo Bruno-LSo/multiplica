@@ -32,7 +32,7 @@ export function escolherNaLista({ titulo, rotulo, pedir, atual = null, vazio, or
     const abrir = (i) => { if (!visiveis[i]) return; escolhido = visiveis[i][0]; j.fechar(); };
     const carregar = async () => {
       lista.replaceChildren(Estado.carregando('lista'));
-      try { itens = await pedir(); desenhar(); } catch (e) { lista.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
+      try { itens = await pedir(); desenhar(); } catch (e) { lista.replaceChildren(Estado.falha(e, carregar, 'esta lista')); }
     };
     campo.addEventListener('input', desenhar);
     campo.addEventListener('keydown', (e) => {

@@ -8,7 +8,7 @@
 import { ErroDados } from '../erros.js';
 import { grava } from '../gravacao.js';
 import { lerResposta } from '../rpc.js';
-import { semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome } from '../regras.js';
+import { NOME_REGIAO, semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome } from '../regras.js';
 import { funcoesGestao } from './gestao.js';
 
 const URL_BASE = new URL('../../exemplo/', import.meta.url);
@@ -155,7 +155,9 @@ function eLideranca(p) {
   return p.papel !== 'candidato' && (p.papel === 'lideranca' || diretasDe(p.id) >= 3);
 }
 // dia no fuso de São Paulo, como o banco (dia_br)
-const diaBr = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+// criar o formatador a cada conta travava Hoje por quase 1 segundo
+const formatoDia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
+const diaBr = (ms) => formatoDia.format(new Date(ms));
 const desdeDias = (n) => diaBr(AGORA - (n - 1) * DIA); // dias do calendário, hoje incluso
 // a candidatura não conta. chave (1) e chaves (vários): a pessoa precisa estar em todos os grupos
 function filtradas(campanha, raiz, eu, f = {}) {
@@ -536,7 +538,7 @@ const comSessao = {
   regiao_criar({ p_acesso, p_nome, p_nivel = 0, p_pai = null, p_cor = null }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'campanha'); exigir(c, 'acesso_total'); exigir(c, 'editar');
     const nome = String(p_nome || '').trim();
-    if (nome.length < 2 || nome.length > 60) erro('dados_invalidos', 'O nome da região tem de 2 a 60 caracteres.');
+    if (NOME_REGIAO.norm(nome).erro) erro('regiao_nome_invalido');
     const id = `r-${B.regioes.length + 1}-${Date.now() % 100000}`;
     B.regioes.push({ id, campanha_id: c.campanha_id, nome, nivel: p_nivel, pai: p_pai, cor: p_cor, municipios: [] });
     return id;
@@ -544,6 +546,7 @@ const comSessao = {
   regiao_mudar({ p_acesso, p_regiao, p_dados = {} }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'acesso_total'); exigir(c, 'editar');
     const r = regiao(c, p_regiao);
+    if (p_dados.nome != null && NOME_REGIAO.norm(p_dados.nome).erro) erro('regiao_nome_invalido');
     if (p_dados.nome) r.nome = String(p_dados.nome).trim();
     if (p_dados.cor) r.cor = p_dados.cor;
     return null;

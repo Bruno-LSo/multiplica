@@ -37,7 +37,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
   listasDaFicha();
   const carregar = async () => {
     caixa.replaceChildren(Estado.carregando('lista'));
-    try { const p = await dados.pessoa_abrir(ctx.acesso, id); await listasDaFicha(); desenhar(p); } catch (e) { caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
+    try { const p = await dados.pessoa_abrir(ctx.acesso, id); await listasDaFicha(); desenhar(p); } catch (e) { caixa.replaceChildren(Estado.falha(e, carregar, 'a ficha')); }
   };
 
   function desenhar(p) {

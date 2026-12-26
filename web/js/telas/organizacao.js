@@ -44,7 +44,7 @@ export async function telaCandidaturas(alvo, ctx) {
   const nomeOrg = ctx.nome || d.organizacao?.organizacao?.nome || 'Organização'; // na Frente, o nome do convite pode ser o do responsável
   const podeAbrir = ctx.pode.abrirCandidatura;
   const frente = d.organizacao?.contexto === 'frente';
-  const recarregar = () => telaCandidaturas(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Candidaturas</h1>'), Estado.erro({ texto: e.message, tentar: recarregar })));
+  const recarregar = () => telaCandidaturas(alvo, ctx).catch((e) => alvo.replaceChildren(html('<h1>Candidaturas</h1>'), Estado.falha(e, recarregar, 'as candidaturas')));
   const lista = html('<div class="candidaturas"></div>');
   for (const c of d.candidaturas || []) {
     const a = c.apresentacao || {};
@@ -54,14 +54,14 @@ export async function telaCandidaturas(alvo, ctx) {
     card.append(g);
     if (podeAbrir) {
       const b = html(`<button type="button" class="bt sec">Abrir candidatura</button>`);
-      b.setAttribute('aria-label', `Abrir a candidatura de ${a.nome_urna || 'esta candidatura'}`);
+      b.setAttribute('aria-label', `Abrir candidatura de ${a.nome_urna || a.nome || 'nome não informado'}`);
       b.addEventListener('click', () => abrirCandidatura(ctx, c.campanha_id));
       const acoes = html('<div class="acoes"></div>');
       acoes.append(b);
       if (ctx.pode.tudo) {
         const nomeC = a.nome_urna || a.nome || 'esta candidatura';
         const m = html('<button type="button" class="bt sec">Mudar dados</button>');
-        m.setAttribute('aria-label', `Mudar os dados de ${nomeC}`);
+        m.setAttribute('aria-label', `Mudar dados de ${nomeC}`);
         m.addEventListener('click', () => abrirMudarDados({ nome: nomeC, origem: m, partido: frente ? false : 'ler', numero: !frente,
           inicial: { partido_sigla: a.partido?.sigla, cargo: a.cargo, ufs: a.ufs, municipio_nome: a.municipio, numero: a.numero },
           gravar: (p) => dados.organizacao_candidatura_ajustar(ctx.acesso, c.campanha_id, p), depois: recarregar }));
@@ -122,7 +122,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
 /* ---------- Convites da organização ---------- */
 export async function telaConvitesOrg(alvo, ctx, params) {
   const links = await dados.link_listar(ctx.acesso);
-  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.convitesOrg, medida: ['convite', 'convites'], busca: 'Buscar por nome ou endereço',
+  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.convitesOrg, medida: ['convite', 'convites'], busca: 'Buscar por nome ou endereço', exemploBusca: 'Nome ou link',
     linhas: links.map((l) => ({ ...l, id: l.slug, nome: `${l.rotulo || 'Convite de candidatura'} ${l.slug}`, situacao: l.ativo ? 'ativo' : 'pausado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' }],
     cartao: (l) => {

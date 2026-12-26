@@ -7,6 +7,7 @@
    Quem não edita a equipe só lê. Quem não é Acesso total só dá e muda perfil com o mesmo que o seu, ou menos. */
 import dados from '../dados.js';
 import { fData, fDataHoraFrase, plural } from '../formato.js';
+import { NOME_PERFIL } from '../regras.js';
 import { esc, html } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
@@ -257,9 +258,9 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
   const destinos = (ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA).filter(([k]) => cabe({ destinos: [k] }));
   const tem = (k) => (perfil ? !!perfil[k] : false);
   const form = html('<form class="secao form-perfil" novalidate></form>');
-  const campoNome = html(`<div class="campo"><label for="pf-nome">Nome do perfil</label><input id="pf-nome" maxlength="60" autocomplete="off" aria-describedby="pf-nome-e" value="${esc(perfil?.nome || '')}" placeholder="Financeiro"><p class="retorno erro" id="pf-nome-e"></p></div>`);
+  const campoNome = html(`<div class="campo"><label for="pf-nome">Nome do perfil</label><p class="dica" id="pf-nome-d">${NOME_PERFIL.dica}</p><input id="pf-nome" maxlength="${NOME_PERFIL.max}" autocomplete="off" aria-describedby="pf-nome-d pf-nome-e" value="${esc(perfil?.nome || '')}" placeholder="Financeiro"><p class="retorno erro" id="pf-nome-e"></p></div>`);
   const nomeInput = campoNome.querySelector('input');
-  const erroNome = (texto) => { campoNome.querySelector('.retorno').textContent = texto; if (texto) { nomeInput.setAttribute('aria-invalid', 'true'); nomeInput.focus(); } else nomeInput.removeAttribute('aria-invalid'); };
+  const erroNome = (texto) => { campoNome.querySelector('.retorno').textContent = texto; if (texto) { nomeInput.setAttribute('aria-invalid', 'true'); nomeInput.focus({ preventScroll: true }); campoNome.scrollIntoView({ block: 'nearest' }); } else nomeInput.removeAttribute('aria-invalid'); };
   nomeInput.addEventListener('input', () => erroNome(''));
   const telas = html(`<fieldset class="campo"><legend>Telas que o perfil abre</legend>
     ${ctx.pode.total ? '' : '<p class="dica">O perfil criado por você abre as mesmas telas que o seu, ou menos.</p>'}${ctx.tipo === 'organizacao' ? '' : '<p class="dica">Frente, papel das pessoas e regiões ficam só com o perfil Acesso total.</p>'}
@@ -276,7 +277,7 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
   }
   const marcados = () => [...telas.querySelectorAll(':checked')].map((x) => x.value);
   const passos = Passos(form, { erro, livre: !!perfil, enviar: html(`<button type="submit" class="bt">${perfil ? 'Gravar o perfil' : 'Criar perfil'}</button>`),
-    passos: [{ nome: 'Nome e telas', els: [campoNome, telas], conferir: () => (nomeInput.value.trim().length < 2 ? ['Digite o nome do perfil.', nomeInput] : marcados().length ? null : ['Marque 1 tela ou mais.', telas.querySelector('input')]) },
+    passos: [{ nome: 'Nome e telas', els: [campoNome, telas], conferir: () => (NOME_PERFIL.norm(nomeInput.value).erro ? (erroNome(NOME_PERFIL.regra), ['', nomeInput]) : marcados().length ? null : ['Marque 1 tela ou mais.', telas.querySelector('input')]) },
       { nome: 'Permissões', els: [permissoes] }] });
   const j = abrirJanela({ titulo: perfil ? `Mudar o perfil ${perfil.nome}` : 'Criar perfil', conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
@@ -290,7 +291,7 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
       avisar(perfil ? 'Perfil gravado.' : `Perfil ${nome} criado.`);
       depois();
     } catch (ex) {
-      if (ex.codigo !== 'perfil_repetido') { erro.textContent = ex.message; return; }
+      if (!['perfil_repetido', 'perfil_nome_invalido'].includes(ex.codigo)) { erro.textContent = ex.message; return; }
       // o nome fica no 1º passo: a tela volta a ele e mostra o erro no campo
       passos.mostrar(0, false);
       erroNome(ex.message);

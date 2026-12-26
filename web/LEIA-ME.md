@@ -78,6 +78,19 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 - **Busca por nome** (`rede-dados.js`): o perfil que não vê nomes não tem a busca de pessoa. O banco também recusa.
 - **Contagens guardadas** (`rede-dados.js`): a mesma conta não vai 2 vezes ao banco. Uma gravação ou uma visita nova à tela limpa tudo.
 
+## Estados da tela
+
+`js/componentes/estado.js` (`Estado`) desenha os 4 estados com o mesmo quadro. Nenhuma tela escreve o próprio.
+
+| Estado | O que mostra |
+|---|---|
+| Carregando | Linhas no lugar do conteúdo |
+| Vazio | O que falta e, quando há, o botão que resolve |
+| Erro | "Não foi possível carregar" e o nome do que faltou, 1 frase com a causa e "Tentar de novo" |
+| Sem permissão | O que o perfil não mostra e a quem pedir. Não oferece "Tentar de novo" |
+
+A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e sem permissão pelo código do banco (`sem_permissao` e `fora_do_escopo`). O texto de cada erro vem de `js/erros.js`.
+
 ## Visual
 
 - `css/tokens.css` é a versão 10 da identidade e o único lugar com cor, fonte, raio, espaço, sombra e tempo. O tema claro é o padrão. O escuro é azul-marinho.
@@ -89,7 +102,12 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 9 do banco, com 55 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 8, com 50 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 55. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 10 do banco, com 59 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8 e 9, com 50 e com 55 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 59. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 10 na tela:
+
+- **Regra do nome**: `NOME_PERFIL` (3 a 40 caracteres) e `NOME_REGIAO` (2 a 60), em `js/regras.js`, são iguais às do banco. O campo mostra a regra e o erro. `testes/regra-unica.test.mjs` compara com as migrações.
+- **Erro de região**: `regiao_nome_invalido` e `regiao_pai_invalida` aparecem no campo certo da janela.
 
 Versão 9 na tela:
 
@@ -122,7 +140,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/efeitos.js` | Todos os efeitos de movimento. |
 | `js/gravacao.js` | O que cada função faz: lê, registra ou grava. A leitura tenta de novo sozinha em falha de rede. A gravação vai 1 vez só, com 1 chave por ação (`x-multiplica-chave`). Sem resposta, "Tentar de novo" manda a mesma chave, e o banco não grava 2 vezes. |
 | `js/permissoes.js` | O que o acesso pode fazer, num lugar só, pela resposta de `meus_acessos`: dado pessoal, editar, financeiro e limite à rede ou à região. Nenhuma tela decide pelo nome do perfil. |
-| `js/formato.js` | O único lugar que escreve número, percentual, reais, data e hora, no fuso de Brasília, e que lê número digitado. Tem as máscaras de reais e de inteiro. `testes/formato.test.mjs` falha se outro arquivo formatar por conta própria. |
+| `js/formato.js` | O único lugar que escreve número, percentual, reais, data e hora, no fuso de Brasília, e que lê número digitado. Tem as máscaras de reais e de inteiro. O valor em reais sai com espaço que não quebra entre "R$" e o número (`colarReais`). `testes/formato.test.mjs` falha se outro arquivo formatar por conta própria. |
 | `js/regras.js` | Normalização dos campos, regra da senha nova e palavras reservadas, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
@@ -133,7 +151,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `sw.js` e `js/servico.js` | Service worker e o lado dele na página. Ver "Aplicativo instalável". |
 | `manifest.webmanifest`, `imagens/`, `favicon.svg` e `favicon.ico` | Manifesto, ícones, telas do manifesto e ícone da aba. |
 | `ferramentas/icones/` | Os 3 desenhos do ícone, em SVG: `icone.svg` (com volume), `simples.svg` (24 px) e `monocromatico.svg`. |
-| `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população do Censo 2022. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. Mato Grosso usa a malha do IBGE em `ferramentas/malha_ibge/MT.json`, com 142 municípios. Boa Esperança do Norte traz `ano`: a população é a estimativa do IBGE para 2025, e a tela diz isso. |
+| `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população do Censo 2022. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. Mato Grosso usa a malha do IBGE em `ferramentas/malha_ibge/MT.json`, com 142 municípios. Boa Esperança do Norte, Sorriso e Nova Ubiratã trazem `ano`: a população é a estimativa do IBGE para 2025, e a tela diz isso. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. |
 | `vendor/` e `fontes/` | Cópias locais das bibliotecas e das fontes. Ver `vendor/LEIA-ME.md`. |
 | `testes/` | Testes de regra, de navegador e de largura. |
@@ -161,6 +179,8 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 
 `paralelo.py` divide a bateria em partes e usa 1 Chrome só. `navegador.py` e `larguras.py` também rodam sozinhos: `py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]`. Com `--servidor 127.0.0.1:8787`, `paralelo.py navegador` roda contra o `wrangler dev`, com a CSP ligada. Não rode `node --test publicacao/testes/` com o `wrangler dev` aberto: o teste monta o pacote de novo e o servidor passa a responder erro 500.
 
+- `teste_axe_*`, do `navegador.py`, roda o axe-core em 61 telas e janelas, em 390 e 1366 px, nos 2 temas. Falha com problema grave ou sério. A biblioteca é a 4.14.1, só de desenvolvimento: rode `npm ci` em `publicacao/` antes. Ela não entra no pacote.
+- `teste_quatro_estados` confere os 4 estados em cada tela que os tem.
 - `crypto.randomUUID()` só existe em página segura. `apoio.py` marca `http://teste.local` como segura na opção `SEGURO`.
 - `paralelo.py numeros [bloco ...]` divide `numeros.py` em partes, num Chrome só.
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
@@ -170,7 +190,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `tempo.py` mede o tempo até a tela ficar pronta e as chamadas ao banco, com rede e CPU reduzidas. Com `--raiz`, mede outra cópia da web, para comparar antes e depois.
 - O grupo `teste_texto_com_codigo`, do `navegador.py`, põe código HTML em todo texto do exemplo. Nenhum elemento pode nascer dele. Texto do banco entra na página sempre por `esc()`.
 
-Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select`.
+Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select` e no texto de exemplo do campo. Valor em reais conta como 1 palavra.
 
 Para gerar de novo os dados de exemplo e a malha do mapa:
 

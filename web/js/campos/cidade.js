@@ -30,7 +30,7 @@ async function consultarCep(cep) {
 
 export function CampoCidade({ listas, dados, comEndereco = false }) {
   const c = montarCampo({ rotulo: 'Cidade' });
-  const cidInput = html('<input placeholder="Digite e escolha na lista">');
+  const cidInput = html('<input placeholder="Digite e escolha">');
   c.ligar(cidInput);
   c.el.querySelector('label').after(cidInput);
   const cc = montarCampo({ rotulo: 'CEP da sua casa', opcional: true });

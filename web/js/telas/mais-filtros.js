@@ -24,7 +24,7 @@ export function abrirMaisFiltros({ st, nomes, aplicar, origem }) {
       const redes = (listas.redes || []).map((r) => [r.chave, r.nome]);
       Object.assign(nomes.rede, Object.fromEntries(redes));
       desenhar({ situacao: SITUACOES, papel: PAPEIS, rede: redes }, grupos);
-    } catch (e) { caixa.replaceChildren(Estado.erro({ texto: e.message, tentar: carregar })); }
+    } catch (e) { caixa.replaceChildren(Estado.falha(e, carregar, 'os filtros')); }
   };
   function desenhar(opcoes, grupos) {
     const form = html(`<form class="secao" novalidate>${CAMPOS.map((c) => {

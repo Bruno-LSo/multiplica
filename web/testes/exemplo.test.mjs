@@ -74,7 +74,7 @@ test('gastos: combinado, pago e a pagar somam as linhas; quem registra não apro
   await assert.rejects(c('pagamento_incluir', { p_acesso: 'm-total-c1', p_gasto: meu, p_dados: { data: '2026-12-06', valor: 600, forma: 'pix' } }), (e) => e.codigo === 'pagamento_acima_do_combinado');
   await c('pagamento_incluir', { p_acesso: 'm-total-c1', p_gasto: meu, p_dados: { data: '2026-12-06', valor: 200, forma: 'pix' } });
   await assert.rejects(c('gasto_mudar', { p_acesso: 'm-total-c1', p_gasto: meu, p_dados: { valor_combinado: 150 } }),
-    (e) => e.codigo === 'combinado_abaixo_do_pago' && e.message.includes('R$ 200,00'));
+    (e) => e.codigo === 'combinado_abaixo_do_pago' && e.message.includes('R$\u00a0200,00'));
   const depois = (await c('gasto_listar', { p_acesso: 'm-total-c1' })).totais;
   assert.equal(depois.gastos, g.length + 1);
   assert.equal(depois.pago, pago + 200);

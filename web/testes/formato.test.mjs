@@ -59,8 +59,8 @@ test('a data do instante é a do dia em Brasília, igual na tela e na planilha',
 });
 
 test('reais na tela, na planilha e no campo', () => {
-  assert.equal(F.fReais(1250.5), 'R$ 1.250,50');
-  assert.equal(F.fReais(null), 'R$ 0,00');
+  assert.equal(F.fReais(1250.5), 'R$\u00a01.250,50'); // o valor nunca quebra entre R$ e o número
+  assert.equal(F.fReais(null), 'R$\u00a00,00');
   assert.equal(celula(1250.5, 'reais'), '1250,50');
   assert.equal(F.centavos(0.1 + 0.2), 0.3);
   for (const d of ['1', '99', '100', '12345678901', '000150050']) assert.equal(F.mascaraReais(d), F.fReais(F.normReais(d, { zero: true }).valor).slice(3), d);

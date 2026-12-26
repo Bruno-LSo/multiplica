@@ -8,6 +8,9 @@ export const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ
 export const paraBusca = (s) => semAcento(s).toLowerCase();
 export const digitos = (s) => String(s ?? '').replace(/\D/g, '');
 
+// valor em dinheiro nunca quebra: o espaço entre "R$" e o número não deixa a linha virar ali. Vale para o texto do banco também
+export const colarReais = (texto) => String(texto ?? '').replace(/R\$\s(?=-?\d)/g, 'R$\u00a0');
+
 /* ---------- nome ---------- */
 const LIGACAO = new Set(['da', 'das', 'de', 'do', 'dos', 'e', 'di', 'du', 'del', 'la', 'van', 'von', 'der']);
 export function normNome(entrada) {
@@ -38,6 +41,18 @@ export function normNomeExibicao(entrada) {
   }
   return { valor: v, rotulo: v };
 }
+
+/* ---------- nome de perfil e de região (as mesmas medidas do banco) ---------- */
+// a medida conta letras, não bytes. regra: a dica do campo e a mensagem de erro
+const nomeCom = (dono, min, max) => {
+  const regra = `O nome ${dono} tem de ${min} a ${max} caracteres.`;
+  return { min, max, regra, dica: `De ${min} a ${max} caracteres.`, norm: (entrada) => {
+    const valor = String(entrada ?? '').trim(), n = [...valor].length;
+    return n < min || n > max ? { erro: regra } : { valor, rotulo: valor };
+  } };
+};
+export const NOME_PERFIL = nomeCom('do perfil', 3, 40);
+export const NOME_REGIAO = nomeCom('da região', 2, 60);
 
 /* ---------- celular ---------- */
 // Brasil: DDD da lista + 9 + 8 dígitos. Grava +55DDDNÚMERO.
@@ -94,8 +109,8 @@ export function normEmail(entrada) {
   const v = String(entrada ?? '').trim().toLowerCase();
   if (!v) return { erro: 'Digite o e-mail.' };
   if (v.length > 120) return { erro: 'O e-mail pode ter até 120 caracteres.' };
-  if ((v.match(/@/g) || []).length !== 1) return { erro: 'O e-mail tem 1 arroba. Exemplo: maria@gmail.com.' };
-  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v)) return { erro: 'Confira o domínio depois do arroba. Exemplo: maria@gmail.com.' };
+  if ((v.match(/@/g) || []).length !== 1) return { erro: 'O e-mail tem 1 arroba. Exemplo: maria@multiplica.example.' };
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v)) return { erro: 'Confira o domínio depois do arroba. Exemplo: maria@multiplica.example.' };
   return { valor: v, rotulo: v };
 }
 

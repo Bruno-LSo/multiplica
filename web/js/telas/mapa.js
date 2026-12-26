@@ -7,7 +7,7 @@
    Cidade nas 3 visões, e o painel mostra só ele. Os outros ficam no mapa em cor fraca, para trocar com 1 toque.
    A malha de cada UF chega só quando o mapa abre (geo.js). Regiões abre em janela (regioes.js). */
 import dados from '../dados.js';
-import { fNum, fTaxa, fPercentual, compararNomes, plural } from '../formato.js';
+import { fLista, fNum, fTaxa, fPercentual, compararNomes, plural } from '../formato.js';
 import { esc, html, semMovimento, anunciar } from '../util.js';
 import { acender } from '../efeitos.js';
 import { Estado } from '../componentes/estado.js';
@@ -63,7 +63,7 @@ export async function visaoMapa(area, st, tela) {
   const titulo = html('<h2 class="t-subtitulo"></h2>');
   const svg = html(`<svg class="mapa-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa dos municípios. A lista ao lado traz os mesmos valores."><g>${features.map((f) => `<path d="${caminho(f, lim, W)}" data-cod="${f.id}"><title>${esc(f.properties.nome)}</title></path>`).join('')}</g></svg>`);
   const info = html('<div class="mapa-info cartao" aria-live="polite"></div>');
-  const legenda = html('<div class="legenda" aria-label="Legenda"></div>');
+  const legenda = html('<div class="legenda" role="group" aria-label="Legenda"></div>');
   const cidades = html('<div class="mapa-cidades"></div>');
   const grade = html('<div class="mapa-grade"><div class="mapa-esq"><div class="mapa-quadro cartao"></div></div><div class="mapa-lado"></div></div>');
   const quadro = grade.querySelector('.mapa-quadro');
@@ -84,6 +84,9 @@ export async function visaoMapa(area, st, tela) {
     if (meu !== vez) return;
     const pop = (c) => porCod.get(c)?.properties.pop || 0;
     const anoDe = (c) => porCod.get(c)?.properties.ano;
+    // os municípios à vista fora do Censo, juntos pelo ano da estimativa
+    const notaDaBase = (lista) => [...new Set(lista.map((m) => anoDe(m.cod)).filter(Boolean))].sort()
+      .map((ano) => `. ${fLista(lista.filter((m) => anoDe(m.cod) === ano).map((m) => m.nome).sort(compararNomes))}: estimativa do IBGE para ${ano}`).join('');
     // município sem população na malha fica na lista, sem taxa: some da cor, não da conta
     const todas = r.municipios.filter((m) => m.valor > 0).map((m) => ({ ...m, v: ind.taxa ? porMil(m.valor, pop(m.cod)) : m.valor })).sort((a, b) => b.v - a.v || compararNomes(a.nome, b.nome));
     const linhas = cod ? todas.filter((m) => m.cod === cod) : todas;
@@ -108,7 +111,7 @@ export async function visaoMapa(area, st, tela) {
     const escolhido = svg.querySelector('path.escolhido');
     escolhido?.parentNode.append(escolhido); // fica por cima, com a borda inteira
     const textoFaixa = ([a, b]) => (ind.taxa ? `${fTaxa(a)} a ${fTaxa(b)}` : a === b ? fNum(a) : `${fNum(a)} a ${fNum(b)}`);
-    legenda.innerHTML = `<p class="t-legenda"><b>${esc(ind.taxa ? `Pessoas por 1.000 habitantes, população do Censo 2022${todas.filter((m) => anoDe(m.cod)).map((m) => `. ${m.nome}: estimativa do IBGE para ${anoDe(m.cod)}`).join('')}` : `${medida[1][0].toUpperCase()}${medida[1].slice(1)} em cada município`)}</b></p><ul>${fx.map((faixa, i) => `<li><span class="amostra f${i}" aria-hidden="true"></span>${esc(textoFaixa(faixa))}</li>`).join('')}<li><span class="amostra f-zero" aria-hidden="true"></span>Nenhuma</li></ul>${cod ? '<p class="t-legenda">Cor fraca: fora do filtro Cidade.</p>' : ''}`;
+    legenda.innerHTML = `<p class="t-legenda"><b>${esc(ind.taxa ? `Pessoas por 1.000 habitantes, população do Censo 2022${notaDaBase(todas)}` : `${medida[1][0].toUpperCase()}${medida[1].slice(1)} em cada município`)}</b></p><ul>${fx.map((faixa, i) => `<li><span class="amostra f${i}" aria-hidden="true"></span>${esc(textoFaixa(faixa))}</li>`).join('')}<li><span class="amostra f-zero" aria-hidden="true"></span>Nenhuma</li></ul>${cod ? '<p class="t-legenda">Cor fraca: fora do filtro Cidade.</p>' : ''}`;
 
     // painel da cidade
     if (cod) {
@@ -158,7 +161,7 @@ export async function visaoMapa(area, st, tela) {
   jaAcendeu = true;
   return async (novo) => {
     const tentar = async () => {
-      try { await pintar(novo); if (!s.isConnected) area.replaceChildren(s); } catch (e) { if (e.codigo !== 'sessao_invalida' && agora === novo) { tela.semTotal(e); area.replaceChildren(Estado.erro({ texto: e.message, tentar })); } }
+      try { await pintar(novo); if (!s.isConnected) area.replaceChildren(s); } catch (e) { if (e.codigo !== 'sessao_invalida' && agora === novo) { tela.semTotal(e); area.replaceChildren(Estado.falha(e, tentar, 'o mapa')); } }
     };
     await tentar();
   };

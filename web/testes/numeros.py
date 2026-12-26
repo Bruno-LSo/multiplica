@@ -451,7 +451,7 @@ def cartoes_gestao(pg, perfil, esperado):
     pg.wait_for_function("!document.querySelector('.gestao [aria-busy]')")
     lidos = pg.locator("[data-cartao]").evaluate_all("(l) => l.map((e) => [e.dataset.cartao, (e.querySelector('.resumo .valor')?.textContent || '').trim(), (e.querySelector('.resumo .medida')?.textContent || '').trim()])")
     for k, valor, medida in lidos:
-        conferir(f"gestao.{k}", perfil, f"Cartão {k}: {medida}", valor, esperado.get(k, "sem conta"))
+        conferir(f"gestao.{k}", perfil, f"Cartão {k}: {medida}", valor.replace("\xa0", " ") if isinstance(valor, str) else valor, esperado.get(k, "sem conta"))
     return [k for k, *_ in lidos]
 
 

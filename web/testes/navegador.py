@@ -1176,7 +1176,7 @@ def teste_equipe(b):
     caso("Criar perfil: toda tela marcada abre para o perfil criado", d.locator("label", has_text="(Acesso total)").count() == 0)
     caso("Criar perfil: telas com nome claro", "Cenários e Aliados" in d.inner_text() and "Planilhas" in d.inner_text())
     continuar(pg)
-    caso("Criar perfil: o passo sem nome não avança", "Digite o nome do perfil" in d.locator("[role=alert]").inner_text() and "Passo 1 de 2" in d.inner_text())
+    caso("Criar perfil: o passo sem nome não avança", "O nome do perfil tem de 3 a 40" in d.locator("#pf-nome-e").inner_text() and "Passo 1 de 2" in d.inner_text())
     d.get_by_label("Nome do perfil").fill("Comunicação")
     d.get_by_label("Convites", exact=True).check()
     continuar(pg)
@@ -1235,7 +1235,7 @@ def teste_gastos(b):
         dj.locator("[data-soma]").wait_for()
         soma = float(dj.locator("[data-soma]").get_attribute("data-soma"))
         caso(f"Gastos: {rotulo} igual à soma da lista", abs(valor - soma) < 0.005, f"{valor} x {soma}")
-        caso(f"Gastos: {rotulo} em reais no padrão brasileiro", bool(re.search(r"R\$ \d{1,3}(\.\d{3})*,\d{2}", n.inner_text())), n.inner_text().replace("\n", " "))
+        caso(f"Gastos: {rotulo} em reais no padrão brasileiro", bool(re.search(r"R\$\xa0\d{1,3}(\.\d{3})*,\d{2}", n.inner_text())), n.inner_text().replace("\n", " "))
         fechar_janela(pg)
     pg.get_by_role("button", name="Incluir gasto").click()
     d = pg.locator("dialog.janela[open]")
@@ -1556,9 +1556,12 @@ def teste_gestao_cartoes(b):
             # falha na chamada: os cartões continuam abrindo
             apoio.falhar(pg, gestao_resumo="servidor")
             pg.goto(apoio.BASE + "app/app.html?f=9#/gestao")
-            pg.wait_for_function("document.querySelector('[data-cartao=perfis]')?.innerText.includes('não carregou')")
-            caso("Gestão: com o resumo fora, cada cartão diz e continua abrindo", pg.locator("[data-cartao]").count() == 10 and pg.locator("[data-estado=erro]").count() == 0)
+            pg.locator("[data-estado=erro]").wait_for()
+            caso("Gestão: com o resumo fora, 1 quadro diz e os cartões continuam abrindo", pg.locator("[data-cartao]").count() == 10 and pg.locator("[data-estado=erro]").count() == 1 and pg.locator(".resumo[aria-busy]").count() == 0)
             apoio.falhar(pg)
+            pg.get_by_role("button", name="Tentar de novo").click()
+            pg.locator("[data-cartao=gastos] .valor").wait_for()
+            caso("Gestão: Tentar de novo traz os números e tira o quadro", pg.locator("[data-estado]").count() == 0 and pg.locator(".gestao .valor").count() >= 8)
         caso(f"{perfil}: Gestão sem erro de console", not pg.erros, "; ".join(pg.erros))
         ctx.close()
 
@@ -1707,7 +1710,7 @@ def teste_ajustes(b):
 def teste_organizacao_d(b):
     ctx, pg = nova_pagina(b, 1366, 900)
     entrar(pg, "Partido")
-    pg.get_by_role("button", name=re.compile("^Abrir a candidatura")).first.click()
+    pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
     pg.wait_for_selector(".faixa-via")
     esperar_tela(pg)
     faixa = pg.locator(".faixa-via").inner_text()
@@ -1805,7 +1808,7 @@ def teste_nome_exibicao(b):
     ctx, pg = nova_pagina(b)
     entrar(pg, "Financeiro")
     topo = pg.locator("#topo [data-conta]")
-    caso("Conta no celular: o botão tem as iniciais e o nome para leitor de tela", topo.locator(".avatar").inner_text() == "T" and topo.get_attribute("aria-label") == "Conta: Tavinho", topo.get_attribute("aria-label"))
+    caso("Conta no celular: o botão tem as iniciais e o nome para leitor de tela", topo.locator(".avatar").get_attribute("data-iniciais") == "T" and topo.get_attribute("aria-label").startswith("Conta: Tavinho, "), topo.get_attribute("aria-label"))
     d = abrir_conta(pg)
     caso("Conta: Minha conta, tema e Sair; sem Trocar de acesso com 1 acesso só", d.locator(".conta-acoes .bt").all_inner_texts() == ["Minha conta", "Usar tema escuro", "Sair"], str(d.locator(".conta-acoes .bt").all_inner_texts()))
     d.get_by_role("button", name="Minha conta").click()
@@ -1817,7 +1820,7 @@ def teste_nome_exibicao(b):
     caso("Minha conta sem rolagem lateral em 390", sem_lateral(pg))
     campo.fill("T")
     d.get_by_role("button", name="Gravar").click()
-    caso("Minha conta: curto não grava", "2 caracteres ou mais" in d.inner_text() and topo.get_attribute("aria-label") == "Conta: Tavinho")
+    caso("Minha conta: curto não grava", "2 caracteres ou mais" in d.inner_text() and topo.get_attribute("aria-label").startswith("Conta: Tavinho, "))
     campo.fill("Otávio do Caixa")
     d.get_by_role("button", name="Gravar").click()
     pg.wait_for_function("document.querySelector('#topo [data-nome-conta]').textContent === 'Otávio do Caixa'")
@@ -1949,7 +1952,7 @@ def teste_nada(b):
     caso("Marca do Partido: Nada fica gravado", pg.locator("[name=exibicao]:checked").get_attribute("value") == "nada")
     # quem entra pela organização continua vendo a faixa com o nome
     ir(pg, "candidaturas")
-    pg.get_by_role("button", name=re.compile("^Abrir a candidatura")).first.click()
+    pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
     pg.wait_for_selector(".faixa-via")
     esperar_tela(pg)
     caso("Nada: a faixa continua para quem entrou pela organização", "Partido Exemplo" in pg.locator(".faixa-via").inner_text())
@@ -1985,7 +1988,7 @@ def teste_nada(b):
 
 # ---------- D2: Mudar dados da candidatura ----------
 def abrir_mudar(pg, nome):
-    pg.get_by_role("button", name=f"Mudar os dados de {nome}").first.click()
+    pg.get_by_role("button", name=f"Mudar dados de {nome}").first.click()
     d = pg.locator("dialog.janela[open]")
     d.locator("#md-cargo").wait_for()
     return d
@@ -2012,7 +2015,7 @@ def teste_mudar_dados(b):
     pg.wait_for_function("document.querySelector('[data-campanha=c-renata]').innerText.includes('99124')")
     caso("Mudar dados do Partido: o número novo aparece na candidatura", pg.locator("dialog.janela[open]").count() == 0)
     # Ajustes da candidatura aberta pela organização: os dados ficam só para ler
-    pg.get_by_role("button", name=re.compile("^Abrir a candidatura")).first.click()
+    pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
     pg.wait_for_selector(".faixa-via")
     ir(pg, "ajustes")
     form = pg.locator(".form-ajustes")
@@ -4426,8 +4429,16 @@ def teste_perfil_repetido(b):
         antes = contagem(pg)[0]
         pg.get_by_role("button", name="Criar perfil").click()
         d = pg.locator("dialog.janela[open]")
-        d.get_by_label("Nome do perfil").fill("Financeiro")
+        # a regra fica à vista, e o nome fora dela avisa no próprio campo, sem outra mensagem
+        campo = d.get_by_label("Nome do perfil")
+        caso(f"{largura}: o campo mostra a regra do nome do perfil", d.locator("#pf-nome-d").inner_text() == "De 3 a 40 caracteres." and campo.get_attribute("maxlength") == "40")
         d.get_by_label("Convites", exact=True).check()
+        for nome in ("", "AB"):
+            campo.fill(nome)
+            continuar(pg)
+            caso(f"{largura}: nome com {len(nome)} letras para no campo, com a regra", d.locator("#pf-nome-e").inner_text() == "O nome do perfil tem de 3 a 40 caracteres." and "Passo 1 de 2" in d.inner_text()
+                 and campo.get_attribute("aria-invalid") == "true" and campo.evaluate("(e) => e === document.activeElement") and d.locator("[role=alert]").inner_text() == "")
+        campo.fill("Financeiro")
         continuar(pg)
         d.get_by_role("button", name="Criar perfil").click()
         campo = d.get_by_label("Nome do perfil")
@@ -4449,12 +4460,225 @@ def teste_perfil_repetido(b):
         ctx.close()
 
 
+def teste_erro_de_regiao(b):
+    # nome e nível fora da regra: a mensagem fica no campo dela; a cor, que a janela não tem, fica acima do botão
+    for largura, altura in ((390, 844), (1366, 900)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Acesso total")
+        ir(pg, "rede?visao=regioes")
+        pg.locator("[data-acao=criar-regiao]").click()
+        d = pg.locator("dialog.janela[open]")
+        nome, pai = d.locator("#rg-nome"), d.locator("#rg-pai")
+        enviar = d.locator("[type=submit]:visible")
+        caso(f"{largura}: o campo mostra a regra do nome da região", d.locator("#rg-nome-d").inner_text() == "De 2 a 60 caracteres.")
+        nome.fill("A")
+        enviar.click()
+        caso(f"{largura}: região com 1 letra avisa no campo", d.locator("#rg-nome-e").inner_text() == "O nome da região tem de 2 a 60 caracteres." and nome.get_attribute("aria-invalid") == "true" and "".join(d.locator("[role=alert]").all_inner_texts()) == "")
+        nome.fill("Região de Teste")
+        caso(f"{largura}: digitar limpa o erro da região", d.locator("#rg-nome-e").inner_text() == "" and nome.get_attribute("aria-invalid") is None)
+        for codigo, campo in (("regiao_nome_invalido", "#rg-nome"), ("regiao_nivel_invalido", "#rg-pai"), ("regiao_pai_invalida", "#rg-pai"), ("regiao_cor_invalida", None)):
+            apoio.falhar(pg, regiao_criar=codigo)
+            enviar.click()
+            pg.wait_for_function("[...document.querySelectorAll('dialog[open] .retorno.erro')].some((e) => e.textContent)")
+            ditos = d.locator(".retorno.erro").evaluate_all("(l) => l.filter((e) => e.textContent).map((e) => e.id || 'geral')")
+            caso(f"{largura}: {codigo} aparece 1 vez, no lugar certo", ditos == ([f"{campo[1:]}-e"] if campo else ["geral"]), str(ditos))
+            caso(f"{largura}: {codigo}: o campo recebe o foco", not campo or d.locator(campo).evaluate("(e) => e === document.activeElement"))
+            nome.fill("Região de Teste 2"); pai.select_option(index=0); pai.dispatch_event("input")
+        apoio.falhar(pg)
+        enviar.click()
+        pg.locator("dialog[open] .regiao", has_text="Região de Teste 2").wait_for()
+        caso(f"{largura}: depois do erro, a região entra", True)
+        caso(f"{largura}: erro de região sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+
+
+# (perfil, acesso, tela, endereço, função que falha)
+ESTADOS = (("Acesso total", 0, "Hoje", "hoje", "inicio"), ("Acesso total", 0, "Rede, Lista", "rede?visao=lista", "pessoas_listar"), ("Acesso total", 0, "Rede, Quem trouxe quem", "rede?visao=rede", "rede_abrir"),
+           ("Acesso total", 0, "Rede, Mapa", "rede?visao=mapa", "mapa_dados"), ("Acesso total", 0, "Rede, Pedidos", "rede?visao=lista&pedidos=1", "titular_listar"), ("Acesso total", 0, "Regiões", "rede?visao=regioes", "regiao_listar"),
+           ("Acesso total", 0, "Convites", "convites", "link_listar"), ("Acesso total", 0, "Gestão", "gestao", "gestao_resumo"), ("Acesso total", 0, "Equipe", "equipe", "equipe_listar"), ("Acesso total", 0, "Perfis", "perfis", "perfil_listar"),
+           ("Acesso total", 0, "Metas", "metas", "meta_listar"), ("Acesso total", 0, "Cenários", "simular", "cenario_listar"), ("Acesso total", 0, "Aliados", "aliados", "aliado_listar"), ("Acesso total", 0, "Gastos", "gastos", "gasto_listar"),
+           ("Acesso total", 0, "Histórico", "historico", "historico_listar"), ("Acesso total", 0, "Ajustes", "ajustes", "campanha_abrir"),
+           ("Partido", 0, "Candidaturas", "candidaturas", "organizacao_resumo"), ("Partido", 0, "Convites da organização", "convites", "link_listar"), ("Partido", 0, "Acessos da organização", "acessos", "equipe_listar"),
+           ("Plataforma", 1, "Organizações", "organizacoes", "plataforma_resumo"), ("Plataforma", 1, "Administradores", "plataforma_admins", "plataforma_acessos"), ("Plataforma", 1, "Histórico da plataforma", "plataforma_historico", "plataforma_historico"))
+
+
+def teste_quatro_estados(b):
+    # erro, sem permissão e carregando, no mesmo quadro em toda tela; o vazio, na candidatura nova
+    contagem_estados = {}
+    atual, ctx, pg = None, None, None
+    for perfil, acesso, nome, rota, funcao in ESTADOS:
+        if perfil != atual:
+            if ctx:
+                caso(f"{atual}: os estados sem erro de console", not pg.erros, "; ".join(pg.erros))
+                ctx.close()
+            ctx, pg = nova_pagina(b, 1366, 900)
+            entrar(pg, perfil, acesso)
+            atual = perfil
+        for codigo, estado in (("servidor", "erro"), ("sem_permissao", "sem-permissao"), ("segurar", "carregando")):
+            apoio.falhar(pg, **{funcao: codigo})
+            pg.goto(apoio.BASE + f"app/app.html?e={funcao}-{codigo}#/{rota}")
+            quadro = pg.locator(f"[data-estado={estado}]:visible") if estado != "carregando" else pg.locator("[data-estado=carregando], .resumo[aria-busy=true]")
+            try:
+                quadro.first.wait_for(timeout=15000, state="attached")
+            except Error:
+                caso(f"{nome}: {estado}", False, pg.locator("body").inner_text()[:160]); continue
+            pg.wait_for_timeout(150)
+            if estado == "carregando":
+                certo, dito = quadro.count() >= 1 and pg.locator("[data-estado=erro], [data-estado=sem-permissao]").count() == 0, str(quadro.count())
+            else:
+                texto = dito = quadro.first.inner_text().replace("\n", " ")
+                pagina = pg.locator("body").inner_text().lower()
+                botoes = pg.get_by_role("button", name="Tentar de novo").count()
+                selo = quadro.first.locator(".selo").inner_text().lower()
+                if estado == "erro":
+                    certo = quadro.count() == 1 and botoes == 1 and selo == "erro" and "Não foi possível carregar" in texto and texto.lower().count("tente de novo") == 1
+                else:
+                    certo = quadro.count() == 1 and botoes == 0 and selo == "sem permissão" and "O seu perfil não mostra" in texto and "eça o acesso a quem coordena a campanha" in texto and "tentar de novo" not in pagina and "não carregou" not in pagina
+            caso(f"{nome}: {estado}", certo, dito)
+            contagem_estados[estado] = contagem_estados.get(estado, 0) + 1
+        apoio.falhar(pg)
+    ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar_por(pg, "solo@exemplo.com.br"); esperar_tela(pg)
+    for nome, rota in (("Aliados", "aliados"), ("Cenários", "simular"), ("Gastos", "gastos"), ("Histórico", "historico"), ("Regiões", "rede?visao=regioes"), ("Rede, Pedidos", "rede?visao=lista&pedidos=1"), ("Rede, Mapa", "rede?visao=mapa"), ("Rede, filtro sem ninguém", "rede?visao=lista&busca=xyzxyz")):
+        pg.goto(apoio.BASE + f"app/app.html?v={nome[:4]}{len(nome)}#/{rota}")
+        q = pg.locator(("dialog[open] " if "regioes" in rota else "") + "[data-estado=vazio]:visible")
+        try:
+            q.first.wait_for(timeout=8000)
+        except Error:
+            pass
+        caso(f"{nome}: vazio diz o que fazer", q.count() == 1 and len(q.first.locator("p").inner_text()) > 20 and q.first.locator(".selo").count() == 1, pg.locator(".conteudo").inner_text()[:120].replace("\n", " "))
+        contagem_estados["vazio"] = contagem_estados.get("vazio", 0) + 1
+    ctx.close()
+    print("Estados conferidos:", json.dumps(contagem_estados, ensure_ascii=False))
+
+
+# ---------- acessibilidade com axe-core ----------
+AXE = RAIZ.parent / "publicacao" / "node_modules" / "axe-core" / "axe.min.js"
+AXE_RODAR = """() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], resultTypes: ['violations', 'incomplete'] }).then((r) => {
+  const curto = (l) => l.map((v) => ({ id: v.id, impacto: v.impact, ajuda: v.help, nos: v.nodes.map((n) => n.target.flat().join(' ')), dado: v.nodes[0]?.any?.[0]?.message || v.nodes[0]?.none?.[0]?.message || '' }));
+  return { violacoes: curto(r.violations), a_ver: curto(r.incomplete) }; })"""
+
+
+def axe_em(b, tema, largura):
+    if not AXE.is_file():
+        caso("axe-core instalado (npm ci em publicacao)", False, str(AXE)); return
+    fonte = AXE.read_text(encoding="utf-8")
+    ctx = apoio.novo_contexto(b, largura, 844 if largura < 500 else 900, tema)
+    apoio.preparar(ctx)
+    pg = ctx.new_page()
+    leves, a_ver, telas = {}, {}, []
+
+    def medir(nome):
+        pg.wait_for_timeout(350)
+        if not pg.evaluate("!!window.axe"):
+            pg.evaluate(fonte)
+        r = pg.evaluate(AXE_RODAR)
+        telas.append(nome)
+        graves = [v for v in r["violacoes"] if v["impacto"] in ("critical", "serious")]
+        for v in r["violacoes"]:
+            if v not in graves:
+                leves.setdefault((v["id"], v["impacto"], v["ajuda"]), []).append(nome)
+        for v in r["a_ver"]:
+            a_ver.setdefault((v["id"], v["impacto"] or "", v["ajuda"]), []).append(nome)
+        caso(f"axe {tema} {largura}: {nome}", not graves, json.dumps([{**v, "nos": v["nos"][:3], "n": len(v["nos"])} for v in graves], ensure_ascii=False)[:900] if graves else "")
+
+    def tela(rota, nome=None):
+        ir(pg, rota); medir(nome or rota)
+
+    def fechar():
+        # a janela com página de trás fecha 1 página por vez
+        for _ in range(4):
+            if pg.locator("dialog[open]").count():
+                pg.keyboard.press("Escape"); pg.wait_for_timeout(120)
+
+    def janela(abre, nome):
+        abre.click()
+        pg.locator("dialog[open]").first.wait_for()
+        pg.wait_for_function("!document.querySelector('dialog[open] [data-estado=carregando]')")
+        medir(nome)
+        fechar()
+
+    pg.goto(apoio.BASE + "paula-souza"); pg.wait_for_selector("h1.chamou")
+    medir("convite")
+    pg.locator("details.completar summary").click(); pg.locator("form button[type=submit]").click()
+    medir("convite com erro")
+    pg.goto(apoio.BASE + "equipe-renata"); pg.wait_for_selector("form.form-convite"); medir("convite de equipe")
+    pg.goto(apoio.BASE + "nao-existe-este"); pg.wait_for_selector("[data-estado=vazio]"); medir("convite que não existe")
+    pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector(".perfil-teste"); medir("entrar")
+    pg.goto(apoio.BASE + "app/sem-conexao.html"); pg.wait_for_selector("h1"); medir("sem internet")
+    entrar(pg, "Acesso total")
+    for rota in ("hoje", "rede", "rede?visao=rede", "rede?visao=liderancas", "rede?visao=pedidos", "rede?visao=mapa", "rede?visao=mapa&cidade=3509502", "rede?visao=lista&papel=apoiador", "convites", "gestao",
+                 "equipe", "perfis", "metas", "gastos", "gastos?por=pessoa", "simular", "aliados", "planilhas", "historico", "ajustes", "frente"):
+        tela(rota)
+    ir(pg, "hoje")
+    janela(pg.locator(".conteudo button.numero").first, "janela: lista de um número")
+    janela(pg.locator(".recentes .linha-abrir").first, "janela: ficha")
+    janela(pg.locator("#topo [data-conta]"), "janela: conta")
+    janela(pg.locator("[data-buscar]"), "janela: busca")
+    ir(pg, "rede")
+    janela(pg.locator("[data-mais]"), "janela: mais filtros")
+    janela(pg.locator("[data-abre-escolha=municipio]"), "janela: escolher cidade")
+    ir(pg, "rede?visao=mapa")
+    janela(pg.locator("[data-acao=regioes]"), "janela: regiões")
+    ir(pg, "rede?visao=regioes")
+    pg.locator("[data-acao=criar-regiao]").click()
+    pg.locator("dialog[open] #rg-nome").fill("A"); pg.locator("dialog[open] [type=submit]:visible").click()
+    medir("janela: criar região, com erro no campo"); fechar()
+    ir(pg, "convites")
+    janela(pg.get_by_role("button", name="Criar convite"), "janela: criar convite")
+    janela(pg.locator(".link-cartao").first.get_by_role("button", name="Mostrar QR"), "janela: QR")
+    ir(pg, "equipe")
+    janela(pg.get_by_role("button", name="Incluir pessoa"), "janela: incluir na equipe")
+    ir(pg, "perfis")
+    pg.get_by_role("button", name="Criar perfil").first.click()
+    continuar(pg)
+    medir("janela: criar perfil, com erro no campo"); fechar()
+    for rota, botao in (("metas", "Incluir meta"), ("gastos", "Incluir gasto"), ("aliados", "Incluir aliado"), ("simular", "Novo cenário")):
+        ir(pg, rota)
+        janela(pg.get_by_role("button", name=botao).first, f"janela: {botao}")
+    for codigo, nome in (("servidor", "erro"), ("sem_permissao", "sem-permissao")):
+        apoio.falhar(pg, historico_listar=codigo)
+        pg.goto(apoio.BASE + f"app/app.html?x={codigo}#/historico"); pg.wait_for_selector(f"[data-estado={nome}]"); medir(f"estado: {nome}")
+    apoio.falhar(pg)
+    entrar(pg, "Liderança")
+    for rota in ("hoje", "rede", "convites"):
+        tela(rota, f"liderança: {rota}")
+    entrar(pg, "Frente")
+    for rota in ("candidaturas", "convites", "gestao", "acessos", "perfis", "marca", "historico"):
+        tela(rota, f"organização: {rota}")
+    entrar(pg, "Plataforma", escolher=1)
+    for rota in ("organizacoes", "gestao", "plataforma_admins", "plataforma_acessos", "plataforma_acessos?alvo=o-partido", "plataforma_historico"):
+        tela(rota, f"plataforma: {rota}")
+    ctx.close()
+    print(f"axe {tema} {largura}: {len(telas)} telas e janelas")
+    for titulo_, d in (("leve ou moderado", leves), ("para olhar", a_ver)):
+        for (i, imp, ajuda), onde in sorted(d.items()):
+            print(f"axe {titulo_}: {i} [{imp}] {ajuda}. {len(onde)} telas: {', '.join(onde[:4])}")
+
+
+def teste_axe_claro_celular(b):
+    axe_em(b, "claro", 390)
+
+
+def teste_axe_claro_mesa(b):
+    axe_em(b, "claro", 1366)
+
+
+def teste_axe_escuro_celular(b):
+    axe_em(b, "escuro", 390)
+
+
+def teste_axe_escuro_mesa(b):
+    axe_em(b, "escuro", 1366)
+
+
 def teste_mapa_municipio_novo(b):
     # município criado depois do Censo 2022: tem forma, e a tela diz a base da população dele
     ctx, pg = nova_pagina(b, 1366, 900)
     base = json.loads((RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))
-    for p in [p for p in base["pessoas"] if p["campanha_id"] == "c-renata"][5:25]:
-        p.update(municipio_cod="5101837", uf="MT")
+    for i, p in enumerate([p for p in base["pessoas"] if p["campanha_id"] == "c-renata"][5:25]):
+        p.update(municipio_cod="5107925" if i < 4 else "5101837", uf="MT")
     ctx.route("**/exemplo/base.json", lambda r: r.fulfill(status=200, body=json.dumps(base), content_type="application/json"))
     entrar(pg, "Acesso total")
     ir(pg, "rede?visao=mapa&cidade=5101837&medida=por_mil")
@@ -4465,7 +4689,7 @@ def teste_mapa_municipio_novo(b):
     caso("Boa Esperança do Norte: tem forma no mapa", forma["width"] > 2 and forma["height"] > 2, str(forma))
     pg.get_by_role("button", name="Pessoas por 1.000 habitantes").click()
     leg = pg.locator(".legenda p").first.inner_text()
-    caso("Legenda da taxa: Censo 2022 e a exceção", leg == "Pessoas por 1.000 habitantes, população do Censo 2022. Boa Esperança do Norte: estimativa do IBGE para 2025", leg)
+    caso("Legenda da taxa: Censo 2022 e a exceção", leg == "Pessoas por 1.000 habitantes, população do Censo 2022. Boa Esperança do Norte e Sorriso: estimativa do IBGE para 2025", leg)
     caso("Mapa do município novo sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 
@@ -4723,7 +4947,8 @@ if __name__ == "__main__":
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
-                  teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo)
+                  teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
+                  teste_erro_de_regiao, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_axe_escuro_mesa)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 02. Especificação do Projeto | 1.1 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 02. Especificação do Projeto | 1.2 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Origem dos 15 requisitos do protótipo conferida contra o protótipo, o plano de 06/12/2026 e a tela. Provas t33 a t36 na matriz |
+| 1.2 | 26/12/2026 | Bruno-LSO | Prova t37 na matriz, em RF-022 e RF-031 |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -353,7 +354,7 @@ A soma dos pagamentos nunca passa do combinado. O banco recusa.
 
 ## Matriz de rastreabilidade
 
-As provas `t1` a `t36` estão em [09. Registro de Testes de Integração](09-Registro%20de%20Testes%20de%20Integração.md). Os grupos do navegador têm o prefixo `teste_`, em `web/testes/navegador.py`. Cada linha traz até 5 provas do banco que chamam as funções do requisito.
+As provas `t1` a `t39` estão em [09. Registro de Testes de Integração](09-Registro%20de%20Testes%20de%20Integração.md). Os grupos do navegador têm o prefixo `teste_`, em `web/testes/navegador.py`. Cada linha traz até 5 provas do banco que chamam as funções do requisito.
 
 | Requisito | Tela | Função do banco | Provas do banco | Grupos do navegador |
 |---|---|---|---|---|
@@ -378,7 +379,7 @@ As provas `t1` a `t36` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-019 | Rede, Quem trouxe quem | `rede_abrir` | t4, t5, t7, t8, t22 | `pessoas`, `rede_filtros` |
 | RF-020 | Rede, Mapa | `mapa_dados` | t4, t5, t6, t8, t18 | `mapa`, `mapa_de_uma_pessoa`, `mapa_municipio_novo` |
 | RF-021 | Rede, Lista, filtro Lideranças | `liderancas_listar`, `pessoas_listar` | t4, t22, t23, t25, t28 | `rede_lideres` |
-| RF-022 | Rede, Mapa, janela Regiões | `regiao_listar`, `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | t5, t8, t14, t18, t34 | `mapa`, `rede_janelas` |
+| RF-022 | Rede, Mapa, janela Regiões | `regiao_listar`, `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | t5, t8, t14, t18, t34, t37 | `mapa`, `rede_janelas`, `erro_de_regiao` |
 | RF-023 | Ficha | `pessoa_abrir`, `pessoa_acao`, `pessoa_trocar_indicador` | t4, t9, t12, t17, t23 | `pessoas`, `trocar_celular`, `rede_janelas` |
 | RF-024 | Rede, Lista, Pedidos de exclusão | `titular_listar`, `titular_atender` | t5, t6, t9, t17, t23 | `pessoas`, `rede_perfis` |
 | RF-025 | Convites | `link_criar`, `slug_livre`, `link_listar` | t5, t21, t23, t24, t33 | `convites`, `acoes_convites` |
@@ -387,7 +388,7 @@ As provas `t1` a `t36` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-028 | Gestão | `gestao_resumo` | t23, t28, t29, t31 | `gestao_cartoes` |
 | RF-029 | Equipe | `equipe_listar`, `equipe_incluir`, `equipe_mudar`, `equipe_senha_nova` | t4, t12, t17, t23, t24 | `equipe`, `acoes_equipe`, `senha_perdida` |
 | RF-030 | Equipe, Pedidos de acesso | `equipe_pedido_listar`, `equipe_pedido_aprovar`, `equipe_pedido_recusar` | t23, t31 | `pedidos_acesso`, `convite_equipe` |
-| RF-031 | Perfis | `perfil_listar`, `perfil_criar`, `perfil_mudar` | t4, t5, t12, t24, t33 | `equipe`, `perfil_repetido`, `perfil_recusado`, `perfil_sem_nomes`, `permissao_do_banco` |
+| RF-031 | Perfis | `perfil_listar`, `perfil_criar`, `perfil_mudar` | t4, t5, t12, t24, t33, t37 | `equipe`, `perfil_repetido`, `perfil_recusado`, `perfil_sem_nomes`, `permissao_do_banco` |
 | RF-032 | Metas | `meta_listar`, `meta_gravar`, `meta_tirar` | t5, t14, t15, t16, t23 | `ajustes` |
 | RF-033 | Cenários | `cenario_listar`, `cenario_gravar`, `cenario_tirar`, `cenario_calcular` | t5, t14, t15, t16, t23 | `simular`, `simular_celular`, `acoes_cenarios` |
 | RF-034 | Aliados | `aliado_listar`, `aliado_gravar`, `aliado_tirar` | t5, t14, t15, t16, t23 | `simular`, `acoes_cenarios` |

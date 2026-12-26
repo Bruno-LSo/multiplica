@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 05. Arquitetura da Solução | 1.1 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 05. Arquitetura da Solução | 1.2 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Migração 50 na produção, migrações 51 a 55 prontas, origem provada na produção e versão no ar em 26/12/2026 |
+| 1.2 | 26/12/2026 | Bruno-LSO | Migrações 56 a 59, regra única do erro de restrição, 4 estados da tela num quadro só e acessibilidade com axe-core |
 
 ## Visão geral
 
@@ -38,7 +39,7 @@ flowchart LR
         API[API: só o schema exposto]
         subgraph pg["Postgres, schema multiplica"]
             FN[83 funções liberadas]
-            FI[128 funções internas]
+            FI[129 funções internas]
             TB[(42 tabelas fechadas)]
         end
         CO[Cofre: chave do CPF]
@@ -174,6 +175,15 @@ As migrações 51 a 55 estão prontas e aguardam aplicação. Elas não criam ta
 | 53 | `meus_acessos` diz se o perfil tem financeiro, se só vê a própria rede e se é preso à região |
 | 54 | 8 palavras reservadas a mais. A lista passa de 42 para 50 |
 | 55 | População de Boa Esperança do Norte (MT): de 0 para 5.877 pessoas, na estimativa do IBGE para 2025 |
+
+As migrações 56 a 59 também aguardam aplicação. Elas criam 1 função interna, `erro_de_gravacao`: são 212 funções, e a tela continua com 83.
+
+| Migração | O que muda |
+|---|---|
+| 56 | Regra única do erro de restrição. Nome de perfil fora de 3 a 40 caracteres devolve `perfil_nome_invalido` |
+| 57 | Nome, cor e nível de região fora da regra devolvem erro tratado |
+| 58 | Gasto, pagamento, link e organização passam pela mesma regra |
+| 59 | População de Sorriso e de Nova Ubiratã (MT) pela estimativa do IBGE para 2025 |
 
 Convenções:
 
@@ -833,12 +843,12 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 55 migrações, em ordem |
-| `banco/voltas` | 55 voltas, 1 por migração |
+| `banco/migracoes` | 59 migrações, em ordem |
+| `banco/voltas` | 59 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 9. O contrato na produção é a versão 8. A web deste ramo atende os 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 10. O contrato na produção é a versão 8. A web deste ramo atende as versões 8, 9 e 10.
 
 ## Funções do banco, por área
 
@@ -857,7 +867,7 @@ A tela só chama estas 83 funções. Uma função usada em mais de 1 área apare
 
 Soma: 31 leem, 7 leem e registram a chamada, e 45 gravam. São 83 funções.
 
-As outras 128 funções são internas: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
+As outras 129 funções são internas, com `erro_de_gravacao` da migração 56: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
 
 7 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar` e `sair`.
 
@@ -963,9 +973,9 @@ As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias lo
 | Item | Valor |
 |---|---|
 | Endereço | <https://multiplica.bruno-ls.workers.dev> |
-| Versão no ar em 26/12/2026 | `0149f157-b334-4327-b7ef-ada8b636e715`, pacote `9947c34fc236`, commit `6544e5e` |
-| Versão anterior | `10fb78b3-caaf-49d3-88fe-e75fa2b365d1` |
-| Pacote do ramo `fecho-b3` | 173 arquivos, 6.802,1 KB |
+| Versão no ar em 26/12/2026 | `4d8b3e91-9b07-45b5-ba45-829ebe619bfe`, pacote `f9be2138e40a`, commit `15347ee` |
+| Versão anterior | `0149f157-b334-4327-b7ef-ada8b636e715` |
+| Pacote do ramo `fecho-b4` | 173 arquivos, 6.807,8 KB |
 | Limite do servidor de rotas | 100.000 chamadas por dia. Arquivo estático não conta |
 | O que gasta chamada | 1 por convite aberto e 1 por entrada pelo endereço curto |
 | Ao passar do limite | O convite e os endereços curtos param até as 21h de Brasília. O app instalado continua. Não há cobrança |
@@ -986,12 +996,13 @@ A avaliação segue as características da ISO/IEC 25010. Cada linha traz uma me
 | Desempenho | Primeira carga do app, compactada | sem meta fixada | 151.216 bytes | `peso.py`, 24/12/2026 |
 | Compatibilidade | Larguras sem rolagem lateral, corte ou sobreposição | 0 problema | 0 em 2.016 telas | `larguras.py`, 24/12/2026 |
 | Usabilidade | Contraste do texto e das bordas nos 2 temas | 4,5:1 no texto | 0 de 504 pares abaixo do mínimo | `contraste.py`, 24/12/2026 |
+| Usabilidade | Problema de acessibilidade grave ou sério, pelo axe-core | 0 | 0 em 61 telas e janelas, 2 larguras, 2 temas | `navegador.py`, 26/12/2026 |
 | Usabilidade | Erros no relatório do PWABuilder | 0 | 0 erro e 0 aviso | Relatório de 24/12/2026 |
 | Confiabilidade | Registros depois de 2 envios da mesma gravação | 1 | 1 | Prova real, passo da queda |
 | Segurança | Vazamento na sonda de função por perfil | 0 | 0 em 1.769 chamadas | Prova real, 26/12/2026 |
-| Segurança | Violação da política de conteúdo da página | 0 | 0 em 1.301 casos | Navegador com a CSP, 26/12/2026 |
+| Segurança | Violação da política de conteúdo da página | 0 | 0 em 1.654 casos | Navegador com a CSP, 26/12/2026 |
 | Manutenibilidade | Funções liberadas com requisito ligado | 83 de 83 | 83 de 83 | Matriz do documento 02 |
-| Portabilidade | Migrações com volta | 55 de 55 | 55 de 55 | `banco/voltas` |
+| Portabilidade | Migrações com volta | 59 de 59 | 59 de 59 | `banco/voltas` |
 
 Sem medida até 26/12/2026: uso em Android e iPhone reais, Safari, Firefox e tempo da produção.
 
@@ -1009,5 +1020,7 @@ Mediana em milissegundos, em Postgres 17 local, com 30.000 pessoas fictícias e 
 | `planilha` de pessoas, inteira | 2.166,4 | 1.496,8 |
 
 Com as migrações 51 a 55, em medição própria de 26/12/2026 e sem pedido aberto, `inicio` leva 140,9 ms, contra 139,7 ms na migração 50. `meus_acessos` leva 3,0 ms, contra 2,7 ms. A conta nova, dos pedidos de acesso, leva de 1,14 a 2,20 ms.
+
+As 8 funções mudadas pelas migrações 56 a 58 levam de 0,8 a 1,2 ms, antes e depois. A maior diferença é de 0,138 ms.
 
 Com 100.000 pessoas, a planilha inteira leva 5.496,7 ms e passa do teto de 3 segundos. Por isso a tela baixa em páginas de 10.000 linhas. A 1ª página de pessoas leva 696,2 ms.

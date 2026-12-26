@@ -19,7 +19,7 @@ export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, co
     corpo.append(ok);
   };
   if (repetida) {
-    corpo.innerHTML = `<p>O acesso de <b>${esc(email)}</b> foi gravado, mas a conexão caiu antes de a senha chegar. Essa senha se perdeu.</p>
+    corpo.innerHTML = `<p>O acesso de <b>${esc(email)}</b> foi gravado, mas a internet caiu antes de a senha chegar. Essa senha se perdeu.</p>
       <p class="apoio">Gere uma senha nova para repassar. Se a pessoa já tinha login na Multiplica, ela entra com a senha que já tem: nesse caso, toque em Concluir.</p>
       <p class="retorno erro" role="alert"></p><div class="acoes"><button type="button" class="bt" data-gerar>Gerar senha nova</button></div>`;
     corpo.querySelector('[data-gerar]').addEventListener('click', async (e) => {
@@ -29,7 +29,7 @@ export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, co
       try {
         const r = await gerar();
         if (r.senha_inicial) { mostrar(r.senha_inicial); return; }
-        erro.textContent = 'A conexão caiu de novo antes de a senha chegar. Gere outra.';
+        erro.textContent = 'A internet caiu de novo antes de a senha chegar. Gere outra.';
       } catch (ex) { erro.textContent = ex.message; }
       b.disabled = false;
     });

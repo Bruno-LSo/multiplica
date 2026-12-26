@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9. A web atende as 2. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9; com `--banco 59`, as da versão 10. A web atende as 3. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8 e `55` é a versão 9. Com 2 números, `50,55`, roda os 2 e compara. |
+| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8, `55` é a versão 9 e `59` é a versão 10. Com 2 números, `50,55`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |

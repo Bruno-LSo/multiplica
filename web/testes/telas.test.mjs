@@ -35,7 +35,7 @@ test('mapa: todo município do banco tem forma na malha, com o mesmo nome e a me
   }
   assert.equal(doBanco.length, 5571);
   assert.deepEqual(daMalha.sort(), doBanco);
-  assert.deepEqual(semAno, [['5101837', 5877, 2025]]); // o único fora do Censo 2022: a tela diz a base dele
+  assert.deepEqual(semAno, [['5101837', 5877, 2025], ['5106240', 9760, 2025], ['5107925', 124665, 2025]]); // fora do Censo 2022: a tela diz a base deles
 });
 
 test('mapa: faixas de taxa vão de 0 ao maior valor', () => {

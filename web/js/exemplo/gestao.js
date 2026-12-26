@@ -4,7 +4,8 @@
    saída das funções do banco (contrato da versão 8). S traz a base e as regras de servidor.js.
    A senha inicial sai só na resposta de quem cria: nunca em lista, histórico nem planilha. */
 import { CARGOS, TIPOS_GASTO, PARTIDOS, FORMAS_PAGAMENTO } from '../referencias.js';
-import { normEmail, normNome, normSlug } from '../regras.js';
+import { NOME_PERFIL, normEmail, normNome, normSlug } from '../regras.js';
+import { fReais } from '../formato.js';
 
 const PALAVRAS = ['trigo', 'lagoa', 'serra', 'ponte', 'vento', 'folha', 'praia', 'pedra', 'campo', 'nuvem', 'farol', 'ribeira'];
 let seq = 0;
@@ -346,7 +347,7 @@ export function funcoesGestao(S) {
     perfil_criar({ p_acesso, p_dados = {} }, token) {
       const c = contexto(token, p_acesso); exigirArea(c, 'equipe', true);
       const nome = String(p_dados.nome || '').trim();
-      if (nome.length < 2 || nome.length > 60) erro('dados_invalidos', 'O nome do perfil tem de 2 a 60 caracteres.');
+      if (NOME_PERFIL.norm(nome).erro) erro('perfil_nome_invalido');
       exigirCabe(c, { tipo: 'personalizado', ...p_dados });
       exigirNomeLivre(c, nome);
       const id = novoId('pf');
@@ -363,6 +364,7 @@ export function funcoesGestao(S) {
       if (pf.fixo) erro('perfil_fixo', 'Os perfis fixos não mudam. Crie um perfil novo.');
       exigirCabe(c, pf);
       exigirCabe(c, { ...pf, ...p_dados });
+      if (p_dados.nome != null && NOME_PERFIL.norm(p_dados.nome).erro) erro('perfil_nome_invalido');
       if (p_dados.nome) exigirNomeLivre(c, p_dados.nome.trim(), pf.id);
       for (const k of ['nome', 'destinos', 'ver_dados_pessoais', 'editar', 'financeiro', 'so_propria_rede', 'preso_a_regiao']) if (k in p_dados) pf[k] = p_dados[k];
       auditar(c, 'perfil_mudar', 'perfil', pf.id, p_dados);
@@ -383,7 +385,7 @@ export function funcoesGestao(S) {
       const c = contexto(token, p_acesso); exigirFinanceiro(c);
       if (!TIPOS_GASTO.some((t) => t[0] === d.tipo_gasto)) erro('tipo_gasto_invalido');
       const v = d.tipo_gasto === 'apoio' && !d.valor_combinado ? 0 : d.valor_combinado;
-      if (!(v === 0 || valorOk(v))) erro('dados_invalidos', 'Informe o valor combinado em reais.');
+      if (!(v === 0 || valorOk(v))) erro('valor_invalido', 'Informe o valor combinado em reais, 0 ou mais.');
       if (d.pessoa) S.escopo(c, d.pessoa);
       const g = { id: novoId('g'), campanha_id: c.campanha_id, tipo_gasto: d.tipo_gasto, pessoa_id: d.pessoa || null, valor_combinado: v, contrato_arquivo: d.contrato_arquivo || null,
         lancado_spce: !!d.lancado_spce, registrado_por: c.conta.email, aprovado_por: null, aprovado_em: null, criado_em: agoraIso(), pagamentos: [] };
@@ -403,7 +405,7 @@ export function funcoesGestao(S) {
         v = d.valor_combinado;
         if (!(v === 0 || valorOk(v))) erro('valor_invalido', 'Informe o valor combinado em reais, 0 ou mais.');
         const pago = cent(g.pagamentos.reduce((s, p) => s + p.valor, 0));
-        if (v < pago) erro('combinado_abaixo_do_pago', `O valor combinado não fica abaixo do que já foi pago: R$ ${pago.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`);
+        if (v < pago) erro('combinado_abaixo_do_pago', `O valor combinado não fica abaixo do que já foi pago: ${fReais(pago)}.`);
       }
       if ('tipo_gasto' in d) { t = d.tipo_gasto; if (!TIPOS_GASTO.some((x) => x[0] === t)) erro('tipo_gasto_invalido', 'Escolha o tipo de gasto na lista.'); }
       const antes = { valor_combinado: g.valor_combinado, tipo_gasto: g.tipo_gasto };
@@ -737,7 +739,7 @@ export function funcoesGestao(S) {
         avulsas: B().campanhas.filter((ca) => !B().vinculos.some((v) => v.campanha_id === ca.id)).map((ca) => json(ca)),
         // cada candidatura 1 vez, e cada município 1 vez
         totais: { organizacoes: B().organizacoes.length, organizacoes_ativas: B().organizacoes.filter((o) => o.ativo !== false).length, candidaturas: B().campanhas.length,
-          numeros: S.numerosOrg(B().campanhas[0].id).map((n) => ({ ...n, valor: n.chave === 'cidades' ? new Set(B().campanhas.flatMap((ca) => S.pessoasDe(ca.id, null, null, {}, false).map((p) => p.municipio_cod))).size
+          numeros: S.numerosOrg(B().campanhas[0]?.id).map((n) => ({ ...n, valor: n.chave === 'cidades' ? new Set(B().campanhas.flatMap((ca) => S.pessoasDe(ca.id, null, null, {}, false).map((p) => p.municipio_cod))).size
             : B().campanhas.reduce((t, ca) => t + S.numerosOrg(ca.id).find((x) => x.chave === n.chave).valor, 0) })) },
       };
     },

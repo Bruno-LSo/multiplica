@@ -1,5 +1,7 @@
 /* web/js/componentes/estado.js
-   Os 4 estados, iguais em toda tela: carregando (esqueleto no formato da tela), vazio, erro e sem permissão. */
+   Os 4 estados, iguais em toda tela: carregando (esqueleto no formato da tela), vazio, erro e sem permissão.
+   Quem trata uma falha chama Estado.falha: ela separa o erro, com "Tentar de novo", da falta de permissão, que diz o que
+   o perfil não mostra e a quem pedir. oQue: o nome do que falta, com artigo ("as regiões"). */
 import { esc, html } from '../util.js';
 
 const FORMATOS = {
@@ -16,6 +18,11 @@ function botao(acao, classe = 'bt') {
   return b;
 }
 
+const SEM_PERMISSAO = new Set(['sem_permissao', 'fora_do_escopo']);
+export const faltaPermissao = (e) => SEM_PERMISSAO.has(e?.codigo);
+// no lugar da contagem do cabeçalho; o quadro da tela diz o que fazer
+export const semContagem = (e) => (faltaPermissao(e) ? 'Sem contagem no seu perfil' : 'A contagem não carregou.');
+
 export const Estado = {
   carregando(formato = 'lista', texto = 'Carregando os dados.') {
     return html(`<div class="esqueleto" data-estado="carregando" aria-busy="true"><p class="so-leitor" role="status">${esc(texto)}</p>${FORMATOS[formato] || FORMATOS.lista}</div>`);
@@ -26,13 +33,16 @@ export const Estado = {
     if (acao) el.append(botao(acao));
     return el;
   },
-  erro({ texto, tentar }) {
-    const el = html(`<section class="estado erro" data-estado="erro" role="alert"><span class="selo">Erro</span><h2>Não foi possível carregar</h2><p class="apoio">${esc(texto)} Confira a conexão e tente de novo.</p></section>`);
+  falha(e, tentar, oQue) {
+    return faltaPermissao(e) ? Estado.semPermissao({ oQue }) : Estado.erro({ texto: e.message, tentar, oQue });
+  },
+  erro({ texto, tentar, oQue = '' }) {
+    const el = html(`<section class="estado erro" data-estado="erro" role="alert"><span class="selo">Erro</span><h2>Não foi possível carregar${oQue ? ` ${esc(oQue)}` : ''}</h2><p class="apoio">${esc(texto)}</p></section>`);
     if (tentar) el.append(botao({ rotulo: 'Tentar de novo', aoClicar: tentar }));
     return el;
   },
-  semPermissao({ texto = 'O seu perfil não abre esta tela. Peça o acesso a quem coordena a campanha.', acao = null } = {}) {
-    const el = html(`<section class="estado sem-permissao" data-estado="sem-permissao"><span class="selo">Sem permissão</span><h2>Esta tela não está no seu perfil</h2><p class="apoio">${esc(texto)}</p></section>`);
+  semPermissao({ oQue = 'esta parte', texto = `Para ver ${oQue}, peça o acesso a quem coordena a campanha.`, acao = null } = {}) {
+    const el = html(`<section class="estado sem-permissao" data-estado="sem-permissao"><span class="selo">Sem permissão</span><h2>O seu perfil não mostra ${esc(oQue)}</h2><p class="apoio">${esc(texto)}</p></section>`);
     if (acao) el.append(botao(acao, 'bt sec'));
     return el;
   },

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 09. Registro de Testes de Integração | 1.1 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 09. Registro de Testes de Integração | 1.2 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Provas t33 a t36, bateria inteira e prova real de 26/12/2026, com 50 e com 55 migrações |
+| 1.2 | 26/12/2026 | Bruno-LSO | Provas t37 a t39, bateria inteira e prova real com 50, com 55 e com 59 migrações |
 
 ## Escopo
 
@@ -88,7 +89,10 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 56 |
 | CT-55 | t35 | Volta e nova ida de cada migração da versão 9 | R-02 | 20 |
 | CT-56 | t36 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | RNF-016 | 11 |
-| | **Total** | | | **2.696** |
+| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 83 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 227 |
+| CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
+| CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
+| | **Total** | | | **2.948** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -112,6 +116,22 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b4`, 26/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 39 provas | migração 59 | 2.947 de 2.948 na 1ª rodada. A t20 falhou em 1 caso de tempo |
+| Roteiro, banco com 50 migrações | `fecho-b4` | 602 de 602 |
+| Sonda, banco com 50 migrações | `fecho-b4` | 1.769 chamadas, 0 vazamento |
+| Roteiro, banco com 55 migrações | `fecho-b4` | 604 de 604 |
+| Sonda, banco com 55 migrações | `fecho-b4` | 1.769 chamadas, 0 vazamento |
+| Roteiro, banco com 59 migrações | `fecho-b4` | 604 de 604 |
+| Sonda, banco com 59 migrações | `fecho-b4` | 1.769 chamadas, 0 vazamento |
+
+A t20 mede tempo. O caso `inicio` da Liderança fica perto do limite de 20%, e a onda B4 não muda essa função. Repetida 2 vezes no ramo, deu 25,0% e 17,7%. Repetida 3 vezes na `main`, deu 16,6%, 21,0% e 18,5%. A oscilação é da prova: a diferença vem das versões 5 a 9, não deste ramo.
+
+### Ramo `fecho-b3`, 26/12/2026
 
 | Prova | Data | Código | Resultado | Fonte |
 |---|---|---|---|---|

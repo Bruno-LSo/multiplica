@@ -131,7 +131,7 @@ export async function telaSimular(alvo, ctx, params) {
       const cs = marcados.map((id) => cenarios.find((c) => c.id === id));
       const rs = await Promise.all(cs.map((c) => dados.cenario_calcular(ctx.acesso, { cenario: c.id })));
       if (meu === vez) lado.replaceChildren(...cs.map((c, i) => cartaoResultado(c, rs[i])));
-    } catch (ex) { if (meu === vez) lado.replaceChildren(Estado.erro({ texto: ex.message, tentar: comparar })); }
+    } catch (ex) { if (meu === vez) lado.replaceChildren(Estado.falha(ex, comparar, 'a comparação')); }
   };
   const painel = Painel({ ctx, params, nome: 'Cenários', ajuda: AJUDAS.cenarios, medida: ['cenário', 'cenários'], busca: 'Buscar pelo nome', classe: 'cenarios',
     linhas: cenarios, escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: TIPOS }],

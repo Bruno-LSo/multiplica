@@ -17,8 +17,8 @@ ORIGEM = RAIZ / "app" / "dados" / "geo"
 NOVA = pathlib.Path(__file__).resolve().parent / "malha_ibge"
 DESTINO = RAIZ / "web" / "dados" / "geo"
 IBGE = "https://servicodados.ibge.gov.br/api/v4/malhas/estados/{}?formato=application/vnd.geo%2Bjson&qualidade=minima&intrarregiao=municipio"
-# município sem Censo 2022: (população, ano da estimativa do IBGE). Igual a POPULACAO_ESTIMADA, em banco/cargas/gerar_cargas.py
-ESTIMADA = {"5101837": (5877, 2025)}
+# município sem Censo 2022, e os que cederam área a ele: (população, ano da estimativa do IBGE). Igual a POPULACAO_ESTIMADA, em banco/cargas/gerar_cargas.py
+ESTIMADA = {"5101837": (5877, 2025), "5106240": (9760, 2025), "5107925": (124665, 2025)}
 
 
 def baixar(uf):

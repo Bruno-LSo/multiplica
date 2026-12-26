@@ -154,7 +154,7 @@ export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extra
     return { total: r.total, total_sem_filtro: semFiltro ?? r.total, pagina: r.pagina, paginas: Math.max(1, Math.ceil(r.total / (r.por_pagina || 50))),
       linhas: r.linhas.map((l, i) => ({ ...l, id: `${l.quando}-${i}` })) };
   };
-  return Painel({ ctx, params, nome: 'Histórico', ajuda, medida: ['registro', 'registros'], fonte, antes: nota,
+  return Painel({ ctx, params, nome: 'Histórico', ajuda, medida: ['registro', 'registros'], fonte, antes: nota, oQue: 'o Histórico',
     escolhas: [{ campo: 'acao', nome: 'Ação', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
       { campo: 'alvo_tipo', nome: 'Tipo', opcoes: TIPOS }, { campo: 'periodo', nome: 'Período', opcoes: PERIODOS }, ...extras],
     baixar: (f) => baixar(paraBanco(f)),
