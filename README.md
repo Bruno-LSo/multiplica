@@ -30,7 +30,7 @@ Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador rec
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 55 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 59 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
@@ -40,9 +40,10 @@ Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador rec
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Versão 8, commit `6544e5e`, pacote `9947c34fc236` |
+| Aplicação no ar | Commit `15347ee`, pacote `f9be2138e40a` |
 | Banco de produção | Migrações 1 a 50 aplicadas |
-| Ramo `fecho-b3` | Migrações 51 a 55 e a web que as usa. Em conferência |
+| Migrações 51 a 55 | Na `main`. Esperam a liberação para entrar na produção |
+| Ramo `fecho-b4` | Migrações 56 a 59 e a web que as usa. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 
@@ -101,7 +102,7 @@ Voltar à versão anterior, na pasta `publicacao`:
 npx wrangler rollback -m "volta à versão anterior" -y
 ```
 
-A web não atende banco com menos de 50 migrações. Para as migrações 51 a 55, publique a web antes e aplique o banco depois.
+A web não atende banco com menos de 50 migrações. Para as migrações 51 a 59, publique a web antes e aplique o banco depois.
 
 ## Documentação
 
@@ -131,7 +132,7 @@ Para abrir no próprio computador, rode `python -m http.server` na raiz.
 
 ## Dados
 
-Estados, municípios, códigos, malhas e população vêm do IBGE. A população é a do Censo 2022. Boa Esperança do Norte (MT), instalado depois do Censo, usa a estimativa do IBGE para 2025. Os partidos vêm do TSE. Pessoas, telefones, contas, valores e candidaturas do protótipo e do modo exemplo são fictícios.
+Estados, municípios, códigos, malhas e população vêm do IBGE. A população é a do Censo 2022. Em Mato Grosso, 3 municípios usam a estimativa do IBGE para 2025: Boa Esperança do Norte, instalado depois do Censo, e Sorriso e Nova Ubiratã, que cederam área a ele. Os partidos vêm do TSE. Pessoas, telefones, contas, valores e candidaturas do protótipo e do modo exemplo são fictícios.
 
 ## Autor
 

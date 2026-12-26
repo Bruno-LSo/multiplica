@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.1 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.2 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Execução de 26/12/2026 nas telas que mudaram |
+| 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: os 4 estados em cada tela, axe-core e larguras com texto de exemplo e valor em reais |
 
 ## Escopo
 
@@ -68,6 +69,9 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-83 | `navegador.py`, grupos de Convites e Gestão | Cada ação de cada assunto, com gravação e recusa | RF-025 a RF-039 |
 | CT-84 | `navegador.py`, grupos de organização e plataforma | Candidaturas, Marca, acessos e histórico | RF-040 a RF-049 |
 | CT-85 | `navegador.py`, `teste_acessibilidade` | Teclado, foco, rótulo e alvo de toque | RNF-013 |
+| CT-95 | `navegador.py`, `teste_axe_*` | axe-core em 61 telas e janelas, em 390 e 1366 px, nos 2 temas | RNF-013 |
+| CT-96 | `navegador.py`, `teste_quatro_estados` | Carregando, vazio, erro e sem permissão com o mesmo quadro, em cada tela que os tem | RNF-013 |
+| CT-97 | `navegador.py`, `teste_erro_de_regiao` | Cada erro de região no campo certo | RF-022 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
 | CT-88 | `larguras.py` | 7 larguras, 2 temas | RNF-012 |
@@ -81,6 +85,22 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 26/12/2026, ramo `fecho-b4`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 1.654 casos, 0 falha |
+| Navegador com a CSP ligada | Todos os grupos | 1.654 casos, 0 falha, 0 violação |
+| axe-core 4.14.1 | 61 telas e janelas, 390 e 1366 px, 2 temas | 0 problema grave ou sério |
+| 4 estados | Cada tela que os tem | Erro em 22, sem permissão em 22, carregando em 22 e vazio em 8 telas |
+| Larguras | Todas as telas, 7 larguras, 2 temas | 2.198 medições. 14 com problema, corrigidas. Depois, 350 medições nas telas tocadas e 130 nas de estado: 0 problema |
+| Números por 2 caminhos | Todos | 509 conferências, 0 diferença |
+| Dependências (`npm audit`) | `publicacao` e `banco/testes` | 0 vulnerabilidade |
+
+O axe-core deixou 1 aviso moderado: a tela "convite que não existe" não tem título de nível 1. Ele também não conclui o contraste onde o fundo tem luz e desfoque, em 55 telas a 390 px e em 16 a 1366 px. O `contraste.py` mede esses pares pelo pior fundo.
+
+Aplicativo instalável, contraste, tempo e tamanho não foram repetidos neste ramo.
 
 ### 26/12/2026, ramo `fecho-b3`
 
