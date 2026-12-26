@@ -11,13 +11,15 @@ import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
+import { podeMensagem } from '../regras.js';
 
 const POR_PAGINA = 50;
 
 // janela curta com selects e um botão; devolve os valores escolhidos
-export function escolher({ titulo, campos, rotulo: rotuloBt, origem }) {
+export function escolher({ titulo, campos, rotulo: rotuloBt, origem, nota = '' }) {
   return new Promise((resolver) => {
     const form = html('<form class="secao" novalidate></form>');
+    if (nota) form.append(html(`<p class="apoio">${esc(nota)}</p>`));
     campos.forEach((c, i) => form.append(html(`<div class="campo"><label for="esc-${i}">${esc(c.nome)}</label><select id="esc-${i}" name="${esc(c.campo)}" required><option value="">Escolha</option>${c.opcoes.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`)));
     const erro = html('<p class="retorno erro" role="alert"></p>');
     form.append(erro, html(`<button type="submit" class="bt cheio">${esc(rotuloBt)}</button>`));
@@ -36,13 +38,21 @@ export function escolher({ titulo, campos, rotulo: rotuloBt, origem }) {
   });
 }
 
-export const CAMPOS_CONTATO = [{ campo: 'tipo', nome: 'Como foi o contato', opcoes: TIPOS_CONTATO }, { campo: 'resultado', nome: 'Resultado', opcoes: RESULTADOS_CONTATO }];
+// Registrar contato: com alguém que não autorizou mensagens na escolha, "Mensagem" sai da lista e a nota diz por quê.
+// O banco com 60 migrações ou mais recusa o que a tela esconde.
+export function escolherContato(pessoas, origem) {
+  const sem = pessoas.filter((p) => podeMensagem(p) === false).length;
+  const nota = !sem ? '' : pessoas.length === 1 ? 'Esta pessoa não autorizou mensagens.'
+    : `${plural(sem, 'pessoa escolhida não autorizou', 'pessoas escolhidas não autorizaram')} mensagens. Para registrar mensagem, tire ${sem === 1 ? 'essa pessoa' : 'essas pessoas'} da escolha.`;
+  return escolher({ titulo: 'Registrar contato feito', rotulo: 'Registrar contato', origem, nota,
+    campos: [{ campo: 'tipo', nome: 'Como foi o contato', opcoes: sem ? TIPOS_CONTATO.filter(([t]) => t !== 'mensagem') : TIPOS_CONTATO }, { campo: 'resultado', nome: 'Resultado', opcoes: RESULTADOS_CONTATO }] });
+}
 
 // ações em volume: só as que o perfil pode fazer (permissoes.js)
 function acoesDo(ctx, recarregar) {
   const nome = (n) => plural(n, 'pessoa', 'pessoas');
   const contato = { rotulo: 'Registrar contato feito', executar: async (linhas, limpar) => {
-    const v = await escolher({ titulo: 'Registrar contato feito', campos: CAMPOS_CONTATO, rotulo: 'Registrar contato' });
+    const v = await escolherContato(linhas);
     if (!v) return;
     const ids = linhas.map((l) => l.id);
     limpar();
@@ -78,7 +88,7 @@ export const avatar = (id, nome) => `<span class="avatar c${([...String(id)].red
 export const COLUNAS = {
   nome: { campo: 'nome', nome: 'Nome', principal: true, formato: (l) => `<span class="com-avatar">${avatar(l.id, l.nome)}<span>${esc(l.nome || 'Pessoa')}</span></span>` },
   cidade: { campo: 'municipio', nome: 'Cidade', formato: (l) => `${esc(l.municipio)} - ${esc(l.uf)}` },
-  celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(nomeDe(SITUACOES, l.situacao))}</span>` },
+  celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(nomeDe(SITUACOES, l.situacao))}</span>${podeMensagem(l) === false ? '<span class="sem-mensagem">Não autorizou mensagens</span>' : ''}` },
   papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(nomeDe(PAPEIS, l.papel)) },
   entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora(l.entrada_em)) },
   indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe' },

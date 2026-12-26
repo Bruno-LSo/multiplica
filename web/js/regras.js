@@ -239,6 +239,14 @@ export function conferirSenha(s, email = '') {
   return '';
 }
 
+/* ---------- autorização de mensagens ---------- */
+// A regra única da tela: só quem autorizou recebe oferta de mensagem. true, false, ou null quando o banco não disse.
+// Do banco com 60 migrações em diante, a resposta vem pronta (mensagens). Antes, sai das autorizações da ficha.
+export const podeMensagem = (p) => (typeof p?.mensagens === 'boolean' ? p.mensagens
+  : Array.isArray(p?.consentimentos) ? p.consentimentos.some((k) => k.tipo === 'mensagens' && !k.revogado_em) : null);
+// rede social que abre conversa: o link também é oferta de mensagem
+export const REDES_DE_CONVERSA = ['telegram'];
+
 /* ---------- meta da rede ---------- */
 // Parte da meta com 1 casa, por corte: 199 de 200 dá 99,5 e só dá 100 quando a rede chega à meta. Passou da meta: 100.
 export const parteDaMeta = (total, meta) => (!meta || meta <= 0 ? 0 : total >= meta ? 100 : Math.floor((Math.max(0, total) * 1000) / meta) / 10);
@@ -248,4 +256,12 @@ export function previsaoDaMeta({ total, meta, entradas7 }) {
   if (total >= meta) return { atingida: true };
   if (!entradas7 || entradas7 <= 0) return null;
   return { dias: Math.ceil(((meta - total) * 7) / entradas7) };
+}
+// O ritmo até o prazo, usado em Hoje e em Metas. dias: do dia de hoje ao prazo, como o banco manda; no próprio dia do
+// prazo, conta 1. precisa e entra são pessoas por dia. null: sem prazo, meta batida ou banco sem este dado.
+export function ritmoDaMeta({ total, meta, entradas7, dias }) {
+  if (!meta || total >= meta || !Number.isInteger(dias) || !Number.isInteger(entradas7)) return null;
+  if (dias < 0) return { passou: true };
+  const falta = meta - total, d = Math.max(1, dias);
+  return { precisa: falta / d, entra: entradas7 / 7, chega: entradas7 * d >= falta * 7 };
 }

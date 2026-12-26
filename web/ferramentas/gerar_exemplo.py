@@ -250,7 +250,7 @@ METRICAS = [
     ["liderancas", "Lideranças", "pessoas", "turquesa", "pessoas", ["acesso_total", "organizacao"]],
     ["liderancas_ativas", "Lideranças ativas", "pessoas", "turquesa", "pessoas", ["acesso_total", "organizacao"]],
     ["cidades", "Cidades com pessoas", "municípios", "neutra", "municipios", ["acesso_total", "lideranca", "organizacao"]],
-    ["sem_contato", "Falta chamar", "pessoas", "coral", "pessoas", ["acesso_total", "lideranca"]],
+    ["sem_contato", "Sem contato", "pessoas", "coral", "pessoas", ["acesso_total", "lideranca"]],
     ["pedidos_abertos", "Pedidos do titular a atender", "pedidos", "coral", "pedidos", ["acesso_total"]],
 ]
 

@@ -1,7 +1,8 @@
 /* web/js/telas/gastos.js
    Gastos da candidatura (gasto_listar), só para perfil com financeiro. No alto, combinado, pago e a pagar:
    cada total abre a lista que soma o total. 2 visões: cada gasto e por pessoa. Cada gasto abre na janela:
-   registrar pagamento, aprovar (quem registrou não aprova) e corrigir antes da aprovação. Reais no padrão brasileiro. */
+   registrar pagamento, aprovar (quem registrou não aprova), corrigir antes da aprovação e marcar o lançamento na
+   prestação de contas, também depois da aprovação. Reais no padrão brasileiro. */
 import dados from '../dados.js';
 import { fReais, centavos, hoje, fData, plural } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
@@ -48,7 +49,7 @@ export async function telaGastos(alvo, ctx, params) {
   const r = await dados.gasto_listar(ctx.acesso);
   const gastos = r.gastos.map(linhaGasto);
   const recarregar = recarregador(telaGastos, alvo, ctx);
-  const abrir = (l, b) => janelaGasto({ ctx, gasto: l, origem: b, depois: recarregar });
+  const abrir = (l, b) => janelaGasto({ ctx, gasto: l, mudaSpce: !!r.muda_spce, origem: b, depois: recarregar });
   const abrirLista = (titulo, linhas, origem, valor = null) => abrirJanela({ titulo, conteudo: listaGastos(linhas, { valor, aoAbrir: abrir }), origem });
   // os 3 totais vêm do banco (totais); cada um abre a lista das linhas que somam o mesmo valor
   const totais = [['Combinado', 'valor_combinado', 'combinado', 'Tudo o que a campanha combinou pagar.'], ['Pago', 'pago', 'pago', 'Soma dos pagamentos registrados.'], ['A pagar', 'a_pagar', 'saldo', 'Combinado menos pago.']];
@@ -136,12 +137,14 @@ function janelaIncluir({ ctx, origem, depois }) {
   form.querySelector('#gs-tipo').focus();
 }
 
-function janelaGasto({ ctx, gasto: g, origem, depois }) {
+// mudaSpce: o banco com 62 migrações ou mais aceita mudar a marca da prestação de contas
+function janelaGasto({ ctx, gasto: g, mudaSpce, origem, depois }) {
   const pagamentos = g.pagamentos || [];
   const corpo = html(`<div class="secao">
     <dl class="ficha-dados"><div><dt>Tipo</dt><dd>${esc(g.tipo_nome || nomeDe(TIPOS_GASTO, g.tipo_gasto))}</dd></div><div><dt>Combinado</dt><dd>${esc(fReais(g.valor_combinado))}</dd></div>
       <div><dt>Pago</dt><dd>${esc(fReais(g.pago))}</dd></div><div><dt>A pagar</dt><dd>${esc(fReais(g.a_pagar))}</dd></div>
-      <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fData(g.aprovado_em))}` : 'A aprovar'}</dd></div></dl>
+      <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fData(g.aprovado_em))}` : 'A aprovar'}</dd></div>
+      <div><dt>Prestação de contas</dt><dd data-spce>${g.lancado_spce ? 'Lançado' : 'Não lançado'}</dd></div></dl>
     <h3>Pagamentos</h3>${pagamentos.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
     <p class="retorno erro" role="alert"></p><div class="acoes"></div></div>`);
   const j = abrirJanela({ titulo: `Gasto: ${g.nome}`, conteudo: corpo, origem });
@@ -155,6 +158,14 @@ function janelaGasto({ ctx, gasto: g, origem, depois }) {
       try { await dados.gasto_aprovar(ctx.acesso, g.id); j.fechar(); avisar('Gasto aprovado.'); depois(); } catch (ex) { erro.textContent = ex.message; }
     });
     botao('Corrigir', 'bt sec', (e) => janelaCorrigir({ ctx, gasto: g, origem: e.currentTarget, depois: () => { j.fechar(); depois(); } }));
+  }
+  if (mudaSpce) {
+    botao(g.lancado_spce ? 'Desmarcar o lançamento' : 'Marcar como lançado', 'bt sec', async (e) => {
+      const b = e.currentTarget, lancado_spce = !g.lancado_spce;
+      erro.textContent = '';
+      b.disabled = true;
+      try { await dados.gasto_mudar(ctx.acesso, g.id, { lancado_spce }); j.fechar(); avisar(lancado_spce ? 'Gasto marcado como lançado na prestação de contas.' : 'Gasto desmarcado na prestação de contas.'); depois(); } catch (ex) { b.disabled = false; erro.textContent = ex.message; }
+    });
   }
 }
 

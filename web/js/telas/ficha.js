@@ -1,6 +1,6 @@
 /* web/js/telas/ficha.js
    Ficha da pessoa (pessoa_abrir) numa janela no centro: dados, trilha de quem trouxe, redes sociais (nova aba),
-   autorizações, contatos feitos, "Abrir no WhatsApp", "Registrar contato feito" e "Trocar quem indicou".
+   autorizações, contatos feitos, "Abrir no WhatsApp" (só para quem autorizou mensagens), "Registrar contato feito" e "Trocar quem indicou".
    Cada ação só aparece para quem pode (permissoes.js); o banco confere a permissão de novo. */
 import dados from '../dados.js';
 import { fData, fDataHora, plural } from '../formato.js';
@@ -9,8 +9,8 @@ import { abrirJanela } from '../componentes/janela.js';
 import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO } from './filtros.js';
 import { gravarComAviso } from '../componentes/gravar.js';
-import { escolher, CAMPOS_CONTATO } from './lista-pessoas.js';
-import { celularVisivel } from '../regras.js';
+import { escolherContato } from './lista-pessoas.js';
+import { celularVisivel, podeMensagem, REDES_DE_CONVERSA } from '../regras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { escolherPessoa } from './escolher-pessoa.js';
@@ -46,10 +46,12 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
     const end = p.endereco ? [p.endereco.logradouro, p.endereco.sem_numero ? 'sem número' : p.endereco.numero, p.endereco.complemento, p.endereco.bairro, p.endereco.cep].filter(Boolean).join(', ') : '';
     const topo = html(`<div class="ficha-topo"><span class="situacao ${esc(p.situacao)}">${esc(nomeDe(SITUACOES, p.situacao))}</span><span class="apoio">${esc(nomeDe(PAPEIS, p.papel))}. ${esc(p.municipio)} - ${esc(p.uf)}</span></div>`);
     const acoes = html('<div class="acoes"></div>');
-    if (celular) acoes.append(html(`<a class="bt" href="https://wa.me/${esc(celular)}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a>`));
+    const conversa = podeMensagem(p) === true;
+    if (celular && !conversa) acoes.append(html('<p class="sem-mensagem" data-sem-mensagem>Não autorizou mensagens</p>'));
+    if (celular && conversa) acoes.append(html(`<a class="bt" href="https://wa.me/${esc(celular)}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a>`));
     const contato = html('<button type="button" class="bt sec">Registrar contato feito</button>');
     contato.addEventListener('click', async () => {
-      const v = await escolher({ titulo: 'Registrar contato feito', campos: CAMPOS_CONTATO, rotulo: 'Registrar contato', origem: contato });
+      const v = await escolherContato([{ ...p, mensagens: conversa }], contato);
       if (!v) return;
       gravarComAviso('Contato registrado.', () => dados.pessoa_acao(ctx.acesso, [p.id], 'registrar_contato', v), { depois: () => { carregar(); aoMudar?.(); } });
     });
@@ -86,7 +88,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       partes.push(bloco('Quem trouxe', ol));
     }
     if (p.redes?.length) {
-      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(LISTAS.redes?.find((x) => x.chave === r.rede)?.nome || r.rede)}</span>${/^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a>` : `<span>${esc(r.exibir)}</span>`}</li>`).join('')}</ul>`)));
+      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(LISTAS.redes?.find((x) => x.chave === r.rede)?.nome || r.rede)}</span>${/^https:\/\//.test(r.link) && (conversa || !REDES_DE_CONVERSA.includes(r.rede)) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a>` : `<span>${esc(r.exibir)}</span>`}</li>`).join('')}</ul>`)));
     }
     if (p.consentimentos?.length) {
       partes.push(bloco('Autorizações', html(`<ul class="linhas-simples">${p.consentimentos.map((k) => `<li><span>${esc(AUTORIZACAO[k.tipo] || k.tipo)}</span><span class="t-legenda">${k.revogado_em ? `Retirada em ${esc(fDataHora(k.revogado_em))}` : `Dada em ${esc(fDataHora(k.aceito_em))}`}</span></li>`).join('')}</ul>`)));

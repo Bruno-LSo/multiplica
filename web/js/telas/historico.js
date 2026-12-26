@@ -89,6 +89,7 @@ function acaoComDetalhe(l) {
   switch (l.acao) {
     case 'gasto_incluir': return d.valor_combinado ? `${base} de ${fReais(d.valor_combinado)}` : base;
     case 'gasto_mudar': { // versão 4: o banco grava antes e depois
+      if (d.antes && d.depois && d.antes.lancado_spce !== d.depois.lancado_spce) return d.depois.lancado_spce ? 'marcou um gasto como lançado na prestação de contas' : 'desmarcou o lançamento de um gasto na prestação de contas';
       const v = d.depois ? d.depois.valor_combinado : d.valor_combinado;
       return typeof v === 'number' ? `${base}: valor combinado agora é ${fReais(v)}` : base;
     }

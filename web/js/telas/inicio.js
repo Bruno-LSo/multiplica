@@ -4,7 +4,7 @@
    mais cresceram. Todo número é botão e abre a lista que soma o número, com o mesmo total.
    Liderança: a mesma tela, com o link dela no alto e só a rede dela. */
 import dados from '../dados.js';
-import { fNum, fPercentual, fDia, fDataHora, plural } from '../formato.js';
+import { fNum, fPercentual, fData, fDia, fDataHora, plural } from '../formato.js';
 import { enderecoDoConvite } from '../config.js';
 import { esc, html, linkHtml, iniciais } from '../util.js';
 import { parteDaMeta, previsaoDaMeta } from '../regras.js';
@@ -18,6 +18,7 @@ import { linhaCandidatura } from '../apresentacao.js';
 import { AJUDAS } from './ajudas.js';
 import { secao } from '../componentes/secao.js';
 import { recarregador } from './recarregar.js';
+import { fraseDoRitmo } from './ritmo.js';
 
 // A lista do número e a ficha só servem depois de um toque: carregam 1 segundo depois da tela pronta, ou no próprio toque.
 const ADIANTAR_MS = 1000;
@@ -47,12 +48,15 @@ function anel(parte) {
   return a;
 }
 
-function textoDaMeta(total, meta, entradas7) {
+function textoDaMeta(total, m) {
+  const { pessoas: meta, ate, entradas_7d: entradas7, dias_restantes: dias } = m;
   const falta = meta - total;
   const p = previsaoDaMeta({ total, meta, entradas7 });
-  const partes = [`Meta: ${plural(meta, 'pessoa', 'pessoas')}.`];
+  const partes = [`Meta: ${plural(meta, 'pessoa', 'pessoas')}${ate ? ` até ${fData(ate)}` : ''}.`];
   if (p?.atingida) partes.push(falta < 0 ? `A rede passou da meta em ${plural(-falta, 'pessoa', 'pessoas')}.` : 'A rede chegou à meta.');
   else partes.push(`${falta === 1 ? 'Falta' : 'Faltam'} ${plural(falta, 'pessoa', 'pessoas')}.`);
+  const ritmo = fraseDoRitmo({ total, meta, ate, entradas7, dias });
+  if (ritmo) partes.push(ritmo);
   if (p?.dias) partes.push(`No ritmo dos últimos 7 dias, a rede chega à meta em ${plural(p.dias, 'dia', 'dias')}.`);
   return partes.join(' ');
 }
@@ -72,7 +76,7 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
     const a = anel(parte);
     contar(a.querySelector('b'), parte, { casas: 1, formatar: fPercentual });
     g.prepend(a);
-    g.append(html(`<p class="rede-texto">${esc(textoDaMeta(rede.valor, meta, d.numeros.find((n) => n.chave === 'novos_7d')?.valor))}</p>`));
+    g.append(html(`<p class="rede-texto">${esc(textoDaMeta(rede.valor, { entradas_7d: d.numeros.find((n) => n.chave === 'novos_7d')?.valor, ...d.meta }))}</p>`));
   }
   const acoes = html('<div class="acoes"></div>');
   const convida = ctx.casca.barra.includes('convites'), veRede = ctx.casca.barra.includes('rede');
@@ -96,6 +100,20 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
 
 // o que fazer agora: os pedidos abrem a fila deles (os de acesso à equipe, a janela de aprovar); o resto abre a lista da chave.
 // O banco manda 1 texto; a segunda frase (o prazo) vai para a linha de baixo.
+// Chamar e dar boas-vindas pedem mensagem: a ação conta só quem autorizou, e a lista abre com o mesmo filtro.
+// O banco com menos de 60 migrações conta todos e não manda o filtro: a tela conta de novo. Se a conta falha, a ação sai.
+const PEDEM_MENSAGEM = {
+  sem_contato: (n) => `Chame ${plural(n, 'pessoa', 'pessoas')} sem contato que ${n === 1 ? 'autorizou' : 'autorizaram'} mensagens.`,
+  novos_7d: (n) => `Dê boas-vindas a ${plural(n, 'pessoa que entrou', 'pessoas que entraram')} em 7 dias e ${n === 1 ? 'autorizou' : 'autorizaram'} mensagens.`,
+};
+async function comAutorizacao(acoes, ctx) {
+  const conferidas = await Promise.all(acoes.map(async (a) => {
+    if (a.filtro || !PEDEM_MENSAGEM[a.chave]) return a;
+    const filtro = { chave: a.chave, consentimento: 'mensagens' };
+    try { const { total } = await dados.pessoas_listar(ctx.acesso, filtro, 1); return total && { ...a, filtro, valor: total, texto: PEDEM_MENSAGEM[a.chave](total) }; } catch { return null; }
+  }));
+  return conferidas.filter(Boolean);
+}
 const FILA = { pedidos_abertos: '#/rede?visao=lista&pedidos=1', pedidos_acesso: '#/equipe?pedidos=1' };
 function fazerAgora(acoes, ctx) {
   const ul = html('<ul class="fazer"></ul>');
@@ -105,7 +123,7 @@ function fazerAgora(acoes, ctx) {
     const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? (um ? 'Ver o pedido' : `Ver os ${fNum(a.valor)} pedidos`) : a.chave === 'pedidos_acesso' ? (um ? 'Abrir o pedido' : 'Abrir os pedidos') : `Ver ${um ? 'a pessoa' : `as ${fNum(a.valor)} pessoas`}`}</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => {
       if (FILA[a.chave]) { location.hash = FILA[a.chave]; return; }
-      abrirListaPessoas({ ctx, filtro: { chave: a.chave }, titulo: a.texto, origem: e.currentTarget });
+      abrirListaPessoas({ ctx, filtro: a.filtro || { chave: a.chave }, titulo: a.texto, origem: e.currentTarget });
     });
     ul.append(li);
   }
@@ -184,6 +202,7 @@ function cartaoLink(slug) {
 export async function telaHoje(alvo, ctx) {
   const d = await dados.inicio(ctx.acesso);
   const lider = ctx.tipo === 'lideranca';
+  const acoes = await comAutorizacao(d.acoes || [], ctx);
   const recarregar = recarregador(telaHoje, alvo, ctx);
   const partes = [html('<h1 class="so-leitor">Hoje</h1>')];
   if (lider && d.meu_link) partes.push(secao('Seu link de convite', AJUDAS.link, cartaoLink(d.meu_link)));
@@ -191,7 +210,7 @@ export async function telaHoje(alvo, ctx) {
   const rede = d.numeros.find((n) => n.chave === 'rede_total');
   const topo = html('<div class="hoje-topo"></div>');
   if (rede) topo.append(cartaoDaRede(d, ctx, rede, recarregar));
-  if (d.acoes?.length) topo.append(cartao('Fazer agora', AJUDAS.fazer, fazerAgora(d.acoes, ctx)));
+  if (acoes.length) topo.append(cartao('Fazer agora', AJUDAS.fazer, fazerAgora(acoes, ctx)));
   if (topo.children.length) partes.push(topo);
   // no celular, os números secundários ficam em 1 faixa que desliza de lado, dentro do próprio quadro
   const outros = grade(d.numeros.filter((n) => n !== rede), ctx);

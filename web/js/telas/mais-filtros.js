@@ -1,15 +1,15 @@
 /* web/js/telas/mais-filtros.js
-   "Mais filtros" da Rede, em janela no centro: Celular, Papel, Rede social e Grupo, valendo nas 3 visões. Os grupos somam:
-   dá para marcar mais de 1. As opções de rede social e de grupo vêm do banco. Aplicar muda tudo de 1 vez. */
+   "Mais filtros" da Rede, em janela no centro: Celular, Papel, Rede social, Autorização de mensagens e Grupo, valendo nas 3 visões. Os grupos somam:
+   dá para marcar mais de 1. As opções de rede social, de autorização e de grupo vêm do banco. Aplicar muda tudo de 1 vez. */
 import dados from '../dados.js';
 import { esc, html } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { Estado } from '../componentes/estado.js';
-import { PAPEIS, SITUACOES } from './filtros.js';
+import { PAPEIS, SITUACOES, AUTORIZACOES } from './filtros.js';
 import { nomeDoCampo, normalizar } from './rede-estado.js';
 import { metricas } from './rede-dados.js';
 
-const CAMPOS = ['situacao', 'papel', 'rede'];
+const CAMPOS = ['situacao', 'papel', 'rede', 'consentimento'];
 // a rede inteira não é filtro; a situação do celular tem o próprio campo
 const FORA = ['rede_total', 'pendentes', 'confirmados'];
 
@@ -23,7 +23,8 @@ export function abrirMaisFiltros({ st, nomes, aplicar, origem }) {
       const grupos = Object.values(numeros).filter((m) => m.lista === 'pessoas' && !FORA.includes(m.chave)).map((m) => [m.chave, m.rotulo]);
       const redes = (listas.redes || []).map((r) => [r.chave, r.nome]);
       Object.assign(nomes.rede, Object.fromEntries(redes));
-      desenhar({ situacao: SITUACOES, papel: PAPEIS, rede: redes }, grupos);
+      const autorizacoes = listas.autorizacoes?.map((a) => [a.chave, a.nome]) || AUTORIZACOES.slice(0, 1);
+      desenhar({ situacao: SITUACOES, papel: PAPEIS, rede: redes, consentimento: autorizacoes }, grupos);
     } catch (e) { caixa.replaceChildren(Estado.falha(e, carregar, 'os filtros')); }
   };
   function desenhar(opcoes, grupos) {
