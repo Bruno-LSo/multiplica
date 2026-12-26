@@ -488,7 +488,7 @@ def teste_inicio_total(b):
     caso("cartão esconde a medida igual ao rótulo", pg.evaluate("[...document.querySelectorAll('.numero')].every((n) => !n.querySelector('.medida') || n.querySelector('.medida').textContent.trim().toLowerCase() !== n.querySelector('.nome').textContent.trim().toLowerCase())"))
     conferir_numeros(pg, "Acesso total")
     certos, itens = 0, 0
-    for li in acoes.all()[1:]:
+    for li in [x for x in acoes.all()[1:] if "acesso à equipe" not in x.inner_text()]:  # essa abre a Equipe: teste_pedidos_em_hoje
         esperado = numero_do_texto(li.get_by_role("button").inner_text())
         li.get_by_role("button").click()
         certos += total_da_janela(pg)[0] == esperado
@@ -4366,6 +4366,9 @@ def teste_pedidos_acesso(b):
     caso("Aprovar: Copiar leva a senha", pg.evaluate("window.copiado") == senha)
     concluir_senha(pg)
     pg.wait_for_function("!document.querySelector('[data-pedido]')")
+    ir(pg, "hoje")
+    caso("Hoje: sem pedido de acesso, a tarefa sai", "acesso à equipe" not in pg.locator(".conteudo").inner_text())
+    ir(pg, "equipe")
     caso("Aprovado: o pedido sai, o acesso entra e a senha some da tela", contagem(pg)[0] == base + 1 and senha not in pg.content())
     ir(pg, "gestao")
     caso("Gestão: sem pedido, o cartão não fala dele", "pedido de acesso" not in pg.locator("[data-cartao=equipe]").inner_text())
@@ -4381,6 +4384,89 @@ def teste_pedidos_acesso(b):
     caso("Recusar: o pedido sai, nenhum acesso entra e o Histórico diz", "recusou um pedido de acesso" in pg.locator(".conteudo").inner_text())
     ir(pg, "equipe")
     caso("Recusado: a Equipe continua igual", contagem(pg)[0] == base and pg.locator("[data-pedido]").count() == 0)
+    ctx.close()
+
+
+def teste_pedidos_em_hoje(b):
+    # 1 pedido: o toque em Hoje abre a janela de aprovar. O endereço não guarda o pedido
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    li = pg.locator(".fazer li", has_text="acesso à equipe")
+    caso("Hoje: o pedido de acesso é 1 tarefa, com o número 1 vez e botão próprio", li.count() == 1 and li.inner_text().split("\n") == ["1 pedido de acesso à equipe espera resposta.", "Abrir o pedido"], li.inner_text())
+    caso("Hoje: nenhum botão de Fazer agora se repete", len(set(pg.locator(".fazer button").all_inner_texts())) == pg.locator(".fazer button").count(), str(pg.locator(".fazer button").all_inner_texts()))
+    li.get_by_role("button").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("#pa-perfil").wait_for()
+    caso("Hoje: o toque abre 1 janela, a de aprovar o acesso, na Equipe", "Aprovar o acesso de Nelson" in d.locator("h2").inner_text() and pg.locator("dialog").count() == 1 and pg.url.endswith("#/equipe"), pg.url)
+    d.locator("[data-fechar]").click()
+    pg.reload()
+    esperar_tela(pg)
+    caso("Recarregar a Equipe não abre a janela de novo", pg.locator("dialog").count() == 0 and pg.locator("[data-pedido]").count() == 1)
+    caso("Pedido em Hoje sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+    # 2 pedidos: a pessoa escolhe na lista do alto da Equipe
+    ctx, pg = nova_pagina(b, 390, 844)
+    g = json.loads((RAIZ / "exemplo" / "gestao.json").read_text(encoding="utf-8"))
+    g["pedidos_acesso"].append({**g["pedidos_acesso"][0], "id": "pa-2", "pessoa_id": "c-renata-10"})
+    ctx.route("**/exemplo/gestao.json", lambda r: r.fulfill(status=200, body=json.dumps(g), content_type="application/json"))
+    entrar(pg, "Acesso total")
+    li = pg.locator(".fazer li", has_text="acesso à equipe")
+    caso("Hoje: 2 pedidos no plural", li.inner_text().split("\n") == ["2 pedidos de acesso à equipe esperam resposta.", "Abrir os pedidos"], li.inner_text())
+    li.get_by_role("button").click()
+    pg.locator("[data-pedido]").first.wait_for()
+    caso("2 pedidos: a lista aparece à vista, sem janela", pg.locator("dialog").count() == 0 and pg.locator("[data-pedido]").count() == 2 and pg.locator("[data-acao=aprovar-pedido]").first.bounding_box()["y"] < 844)
+    ctx.close()
+
+
+def teste_perfil_repetido(b):
+    for largura, altura in ((390, 844), (1366, 900)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Acesso total")
+        ir(pg, "perfis")
+        antes = contagem(pg)[0]
+        pg.get_by_role("button", name="Criar perfil").click()
+        d = pg.locator("dialog.janela[open]")
+        d.get_by_label("Nome do perfil").fill("Financeiro")
+        d.get_by_label("Convites", exact=True).check()
+        continuar(pg)
+        d.get_by_role("button", name="Criar perfil").click()
+        campo = d.get_by_label("Nome do perfil")
+        campo.wait_for()
+        caso(f"{largura}: nome repetido volta ao passo do nome, com a mensagem no campo e o foco nele", d.locator("#pf-nome-e").inner_text() == "Já existe um perfil com este nome. Escolha outro nome." and "Passo 1 de 2" in d.inner_text()
+             and campo.get_attribute("aria-invalid") == "true" and campo.evaluate("(e) => e === document.activeElement") and d.locator("[role=alert]").inner_text() == "")
+        campo.fill("Financeiro 2")
+        caso(f"{largura}: digitar limpa o erro, e a tela marcada continua", d.locator("#pf-nome-e").inner_text() == "" and campo.get_attribute("aria-invalid") is None and d.get_by_label("Convites", exact=True).is_checked())
+        continuar(pg)
+        d.get_by_role("button", name="Criar perfil").click()
+        pg.locator(".perfil-cartao", has_text="Financeiro 2").wait_for()
+        caso(f"{largura}: o nome novo entra na lista", contagem(pg)[0] == antes + 1)
+        pg.locator(".perfil-cartao", has_text="Financeiro 2").get_by_role("button", name="Mudar perfil").click()
+        d.get_by_label("Nome do perfil").fill("Financeiro")
+        d.get_by_role("button", name="Gravar o perfil").click()
+        pg.wait_for_function("document.querySelector('#pf-nome-e')?.textContent")
+        caso(f"{largura}: mudar para um nome que existe também avisa no campo", "Já existe um perfil" in d.locator("#pf-nome-e").inner_text())
+        caso(f"{largura}: perfil repetido sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+
+
+def teste_mapa_municipio_novo(b):
+    # município criado depois do Censo 2022: tem forma, e a tela diz a base da população dele
+    ctx, pg = nova_pagina(b, 1366, 900)
+    base = json.loads((RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))
+    for p in [p for p in base["pessoas"] if p["campanha_id"] == "c-renata"][5:25]:
+        p.update(municipio_cod="5101837", uf="MT")
+    ctx.route("**/exemplo/base.json", lambda r: r.fulfill(status=200, body=json.dumps(base), content_type="application/json"))
+    entrar(pg, "Acesso total")
+    ir(pg, "rede?visao=mapa&cidade=5101837&medida=por_mil")
+    pg.locator(".mapa-info .foco-nome").wait_for()
+    info = pg.locator(".mapa-info").inner_text()
+    caso("Boa Esperança do Norte: população com a base certa", "Boa Esperança do Norte - MT" in info and "População: 5.877, da estimativa do IBGE para 2025." in info and "Censo" not in info, info)
+    forma = pg.locator("path[data-cod='5101837']").bounding_box()
+    caso("Boa Esperança do Norte: tem forma no mapa", forma["width"] > 2 and forma["height"] > 2, str(forma))
+    pg.get_by_role("button", name="Pessoas por 1.000 habitantes").click()
+    leg = pg.locator(".legenda p").first.inner_text()
+    caso("Legenda da taxa: Censo 2022 e a exceção", leg == "Pessoas por 1.000 habitantes, população do Censo 2022. Boa Esperança do Norte: estimativa do IBGE para 2025", leg)
+    caso("Mapa do município novo sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 
 
@@ -4584,6 +4670,49 @@ def teste_mapa_de_uma_pessoa(b):
     ctx.close()
 
 
+def teste_janela_atrasada(b):
+    # o servidor lento segura o arquivo da janela; a pessoa troca de tela antes de ele chegar
+    def segurar(ctx, arquivo):
+        presos, solto = [], []
+        ctx.route(f"**/js/telas/{arquivo}", lambda r: apoio.servir(r) if solto else presos.append(r))
+
+        def soltar(pg):
+            solto.append(True)
+            for r in presos:
+                apoio.servir(r)
+            pg.evaluate("(a) => import(`/js/telas/${a}`).then(() => new Promise((ok) => setTimeout(ok, 300)))", arquivo)
+        return soltar
+
+    tocar_busca = lambda pg: (abrir_busca(pg, "maria"), pg.locator(".busca-achados [role=option]:has(.avatar)").first.click(), pg.locator("dialog.janela [data-fechar]").last.click())
+    casos = (("a ficha de quem entrou agora", "inicio", "ficha.js", lambda pg: pg.locator(".recentes .linha-abrir").first.click()),
+             ("a lista de um número", "inicio", "abrir-lista.js", lambda pg: pg.locator(".faixa-numeros button").first.click()),
+             ("a lista das entradas em 30 dias", "inicio", "abrir-lista.js", lambda pg: pg.locator("[data-soma-dias]").click()),
+             ("os filtros da Rede", "rede", "mais-filtros.js", lambda pg: pg.locator("[data-mais]").click()),
+             ("as regiões do Mapa", "rede?visao=mapa", "regioes.js", lambda pg: pg.locator("[data-acao=regioes]").click()),
+             ("a ficha achada na busca", "inicio", "ficha.js", tocar_busca))
+    for nome, rota, arquivo, tocar in casos:
+        ctx, pg = nova_pagina(b, 1366, 900)
+        soltar = segurar(ctx, arquivo)
+        entrar(pg, "Acesso total")
+        ir(pg, rota)
+        tocar(pg)
+        ir(pg, "gastos")
+        soltar(pg)
+        caso(f"Servidor lento: {nome} não abre sobre a tela seguinte", pg.locator("dialog").count() == 0 and "gastos" in pg.url)
+        caso(f"Servidor lento: {nome}, sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+    # quem espera na tela recebe a janela, e 2 toques abrem 1 só
+    ctx, pg = nova_pagina(b, 1366, 900)
+    soltar = segurar(ctx, "ficha.js")
+    entrar(pg, "Acesso total")
+    for _ in range(2):
+        pg.locator(".recentes .linha-abrir").first.click()
+    soltar(pg)
+    pg.locator("dialog.janela .ficha-topo").wait_for()
+    caso("Servidor lento: 2 toques na mesma pessoa abrem 1 ficha", pg.locator("dialog .janela-pagina").count() == 1, str(pg.locator("dialog .janela-pagina").count()))
+    ctx.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as p:
         navegador = apoio.abrir(p)
@@ -4594,7 +4723,7 @@ if __name__ == "__main__":
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
-                  teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa)
+                  teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

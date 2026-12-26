@@ -6,6 +6,7 @@
 import { paraBusca } from './regras.js';
 
 // tela: nome, ícone e os destinos do banco que abrem (basta 1). texto: a linha do cartão em Gestão.
+// pode: a permissão (permissoes.js) que o banco pede além do destino.
 // total: só o perfil Acesso total abre, mesmo com o destino marcado em outro perfil (entrar numa organização).
 export const TELAS = {
   hoje: { nome: 'Hoje', precisa: ['inicio'] },
@@ -19,7 +20,7 @@ export const TELAS = {
   metas: { nome: 'Metas', precisa: ['ajustes'], texto: 'Quantas pessoas a rede precisa ter, e até quando.' },
   simular: { nome: 'Cenários', palavras: 'simular votos', precisa: ['simular'], texto: 'Contas de votos, para comparar de 2 em 2.' },
   aliados: { nome: 'Aliados', precisa: ['simular'], texto: 'Quem traz votos para a candidatura.' },
-  gastos: { nome: 'Gastos', precisa: ['gastos'], texto: 'Combinado, pago e a pagar, em reais.' },
+  gastos: { nome: 'Gastos', precisa: ['gastos'], pode: 'gastos', texto: 'Combinado, pago e a pagar, em reais.' },
   planilhas: { nome: 'Planilhas', precisa: ['planilhas'], texto: 'As listas do seu perfil, para abrir no Excel.' },
   ajustes: { nome: 'Ajustes', precisa: ['ajustes'], texto: 'Nome, texto do convite, campos a mais e situação.' },
   frente: { nome: 'Frente', icone: 'marca', precisa: ['ajustes'], total: true, texto: 'Liga a candidatura a uma Frente ou a um Partido.' },
@@ -60,7 +61,7 @@ const daRede = (itens, tipo, destinos, pode) => (tipo === 'total' || tipo === 'l
 // negadas: o perfil tem o destino, mas só o Acesso total abre a tela (Frente). Não vira cartão; a tela diz o motivo.
 export function cascaDe(tipo, destinos, pode) {
   const c = CASCA[tipo];
-  const temDestino = (k) => tem(TELAS[k].precisa, destinos);
+  const temDestino = (k) => tem(TELAS[k].precisa, destinos) && (!TELAS[k].pode || pode[TELAS[k].pode]);
   const recusa = (k) => TELAS[k].total && !pode.total;
   const gestao = c.gestao.filter((k) => temDestino(k) && !recusa(k));
   const negadas = c.gestao.filter((k) => temDestino(k) && recusa(k));

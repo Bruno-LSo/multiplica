@@ -114,6 +114,7 @@ export const MENSAGENS = {
   dono_de_outra_campanha: 'A pessoa que recebe as indicações é de outra candidatura.',
   // equipe, perfis, gastos, organização (telas da onda D; o texto já fica pronto)
   ja_na_equipe: 'Este login já está na equipe.',
+  perfil_repetido: 'Já existe um perfil com este nome. Escolha outro nome.',
   perfil_fixo: 'Este perfil é fixo e não muda.',
   perfil_acima_do_seu: 'Este perfil abre mais do que o seu. Peça a quem tem Acesso total.',
   perfil_de_outro_lugar: 'Este perfil é de outra candidatura ou organização.',

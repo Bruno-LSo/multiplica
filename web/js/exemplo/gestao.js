@@ -238,6 +238,8 @@ export function funcoesGestao(S) {
     return { antes: Object.fromEntries(mudou.map((k) => [k, antes[k]])), depois: Object.fromEntries(mudou.map((k) => [k, novo[k]])) };
   }
 
+  // perfil_nome_campanha e perfil_nome_organizacao: 1 nome por lugar
+  const exigirNomeLivre = (c, nome, menos = null) => { if (B().perfis.some((p) => noEscopo(p, c) && p.nome === nome && p.id !== menos)) erro('perfil_repetido', 'Já existe um perfil com este nome. Escolha outro nome.'); };
   const pedidosAbertos = (c) => B().pedidos_acesso.filter((x) => x.campanha_id === c.campanha_id && x.situacao === 'aberto' && !S.B.porId.get(x.pessoa_id).removido_em);
   function pedidoDe(c, id) {
     exigir(c, 'campanha'); exigirArea(c, 'equipe', true);
@@ -346,6 +348,7 @@ export function funcoesGestao(S) {
       const nome = String(p_dados.nome || '').trim();
       if (nome.length < 2 || nome.length > 60) erro('dados_invalidos', 'O nome do perfil tem de 2 a 60 caracteres.');
       exigirCabe(c, { tipo: 'personalizado', ...p_dados });
+      exigirNomeLivre(c, nome);
       const id = novoId('pf');
       B().perfis.push({ id, campanha_id: c.campanha_id || null, organizacao_id: c.organizacao_id || null, nome, tipo: 'personalizado', fixo: false,
         destinos: p_dados.destinos || [], ver_dados_pessoais: !!p_dados.ver_dados_pessoais, editar: !!p_dados.editar, financeiro: !!p_dados.financeiro,
@@ -360,6 +363,7 @@ export function funcoesGestao(S) {
       if (pf.fixo) erro('perfil_fixo', 'Os perfis fixos não mudam. Crie um perfil novo.');
       exigirCabe(c, pf);
       exigirCabe(c, { ...pf, ...p_dados });
+      if (p_dados.nome) exigirNomeLivre(c, p_dados.nome.trim(), pf.id);
       for (const k of ['nome', 'destinos', 'ver_dados_pessoais', 'editar', 'financeiro', 'so_propria_rede', 'preso_a_regiao']) if (k in p_dados) pf[k] = p_dados[k];
       auditar(c, 'perfil_mudar', 'perfil', pf.id, p_dados);
       return null;

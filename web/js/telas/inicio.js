@@ -12,6 +12,7 @@ import { contar, desenharAnel, encherFaixa, crescerBarras, pulsar } from '../efe
 import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { avisar } from '../componentes/aviso.js';
+import { lugarDoToque } from '../componentes/janela.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { AJUDAS } from './ajudas.js';
@@ -20,7 +21,10 @@ import { recarregador } from './recarregar.js';
 
 // A lista do número e a ficha só servem depois de um toque: carregam 1 segundo depois da tela pronta, ou no próprio toque.
 const ADIANTAR_MS = 1000;
-const aoTocar = (carregar, nome) => (pedido) => carregar().then((m) => m[nome](pedido)).catch((e) => avisar(`Não foi possível abrir. ${e.message}`));
+const aoTocar = (carregar, nome) => (pedido) => {
+  const naTela = lugarDoToque(pedido.origem);
+  return carregar().then((m) => { if (naTela()) m[nome](pedido); }).catch((e) => { if (naTela()) avisar(`Não foi possível abrir. ${e.message}`); });
+};
 const modLista = () => import('./abrir-lista.js');
 const modFicha = () => import('./ficha.js');
 const abrirListaPessoas = aoTocar(modLista, 'abrirListaPessoas'), abrirNumero = aoTocar(modLista, 'abrirNumero'), abrirFicha = aoTocar(modFicha, 'abrirFicha');
@@ -78,10 +82,11 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
   if (d.meta && !meta && ctx.casca.gestao.includes('metas') && ctx.pode.ajustes) {
     const b = html('<button type="button" class="bt sec">Gravar a meta</button>');
     b.addEventListener('click', async () => {
+      const naTela = lugarDoToque(b);
       try {
         const [{ janelaMeta }, campanha] = await Promise.all([import('./metas.js'), dados.campanha_abrir(ctx.acesso)]);
-        janelaMeta({ ctx, campanha, alvo: 'campanha', origem: b, depois: recarregar });
-      } catch (e) { avisar(`Não foi possível abrir a meta. ${e.message}`); }
+        if (naTela()) janelaMeta({ ctx, campanha, alvo: 'campanha', origem: b, depois: recarregar });
+      } catch (e) { if (naTela()) avisar(`Não foi possível abrir a meta. ${e.message}`); }
     });
     acoes.append(b);
   }
@@ -89,16 +94,17 @@ function cartaoDaRede(d, ctx, rede, recarregar) {
   return s;
 }
 
-// o que fazer agora: o pedido de exclusão abre a visão Pedidos; o resto abre a lista da chave.
+// o que fazer agora: os pedidos abrem a fila deles (os de acesso à equipe, a janela de aprovar); o resto abre a lista da chave.
 // O banco manda 1 texto; a segunda frase (o prazo) vai para a linha de baixo.
+const FILA = { pedidos_abertos: '#/rede?visao=lista&pedidos=1', pedidos_acesso: '#/equipe?pedidos=1' };
 function fazerAgora(acoes, ctx) {
   const ul = html('<ul class="fazer"></ul>');
   for (const a of acoes.slice(0, 3)) {
-    const pedido = a.chave === 'pedidos_abertos';
+    const pedido = a.chave === 'pedidos_abertos', um = a.valor === 1;
     const [, frase, resto] = a.texto.match(/^(.*?\.)\s+(.+)$/) || [null, a.texto, ''];
-    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? (a.valor === 1 ? 'Ver o pedido' : `Ver os ${fNum(a.valor)} pedidos`) : `Ver ${a.valor === 1 ? 'a pessoa' : `as ${fNum(a.valor)} pessoas`}`}</button></li>`);
+    const li = html(`<li${pedido ? ' class="urgente"' : ''}><span class="ponto" aria-hidden="true"></span><span class="txt"><b>${esc(frase)}</b>${resto ? `<span class="apoio">${esc(resto)}</span>` : ''}</span><button type="button" class="bt sec">${pedido ? (um ? 'Ver o pedido' : `Ver os ${fNum(a.valor)} pedidos`) : a.chave === 'pedidos_acesso' ? (um ? 'Abrir o pedido' : 'Abrir os pedidos') : `Ver ${um ? 'a pessoa' : `as ${fNum(a.valor)} pessoas`}`}</button></li>`);
     li.querySelector('button').addEventListener('click', (e) => {
-      if (pedido) { location.hash = '#/rede?visao=lista&pedidos=1'; return; }
+      if (FILA[a.chave]) { location.hash = FILA[a.chave]; return; }
       abrirListaPessoas({ ctx, filtro: { chave: a.chave }, titulo: a.texto, origem: e.currentTarget });
     });
     ul.append(li);

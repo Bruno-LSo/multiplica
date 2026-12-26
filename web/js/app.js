@@ -16,6 +16,7 @@ import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rot
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { voltarFechaJanela } from './componentes/instalar.js';
+import { lugarDoToque } from './componentes/janela.js';
 import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM } from './config.js';
 
 // cada tela carrega o próprio arquivo na primeira vez; formato: o esqueleto enquanto chega
@@ -238,7 +239,7 @@ async function iniciar() {
         const r = await dados.pessoas_listar(ctx.acesso, { texto: q }, 1);
         return { total: r.total, linhas: r.linhas.slice(0, 8).map((p) => ({ id: p.id, nome: p.nome || 'Pessoa', detalhe: `${p.municipio} - ${p.uf}` })) };
       } : null,
-      aoAbrirPessoa: async (p) => (await import('./telas/ficha.js')).abrirFicha({ ctx, id: p.id, voltar: 'Voltar à busca' }),
+      aoAbrirPessoa: async (p) => { const naBusca = lugarDoToque(), { abrirFicha } = await import('./telas/ficha.js'); if (naBusca()) abrirFicha({ ctx, id: p.id, voltar: 'Voltar à busca' }); },
       aoVerTodas: (q) => irPelaBusca({ tela: 'rede', visao: 'lista' }, { busca: q }),
       cidades: casca.visoes.length ? async () => (await import('./telas/rede-dados.js')).cidadesDaRede(ctx) : null,
       aoAbrirCidade: (cod) => irPelaBusca({ tela: 'rede', visao: casca.visoes[0].chave }, { cidade: cod }),

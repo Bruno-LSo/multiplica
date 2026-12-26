@@ -10,6 +10,7 @@ import { icone } from '../componentes/icones.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { seguirTopo } from '../componentes/cabecalho.js';
 import { Estado } from '../componentes/estado.js';
+import { lugarDoToque } from '../componentes/janela.js';
 import { escolherNaLista } from '../componentes/escolha-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { rotulo } from './filtros.js';
@@ -233,8 +234,8 @@ export async function telaRede(alvo, ctx, params) {
       return;
     }
     if ('mais' in b.dataset) {
-      const { abrirMaisFiltros } = await import('./mais-filtros.js');
-      abrirMaisFiltros({ st, nomes, origem: b, aplicar: (filtro) => mudar({ ...st, pedidos: false, filtro }) });
+      const naTela = lugarDoToque(b), { abrirMaisFiltros } = await import('./mais-filtros.js');
+      if (naTela()) abrirMaisFiltros({ st, nomes, origem: b, aplicar: (filtro) => mudar({ ...st, pedidos: false, filtro }) });
       return;
     }
     if ('limpar' in b.dataset) { mudar({ ...st, filtro: {}, pedidos: false }); $('[data-mais]').focus(); return; }
@@ -255,8 +256,8 @@ export async function telaRede(alvo, ctx, params) {
 
   // Regiões abre por cima do Mapa; o pedido sai do endereço depois de atendido
   async function abrirRegioes(como, origem = null) {
-    const { janelaRegioes } = await import('./regioes.js');
-    janelaRegioes({ ctx, origem, criar: como === 'criar', aoMudar: () => { nomes.regiao = {}; mudou(); buscarNomes(); } });
+    const naTela = lugarDoToque(origem || area), { janelaRegioes } = await import('./regioes.js');
+    if (naTela()) janelaRegioes({ ctx, origem, criar: como === 'criar', aoMudar: () => { nomes.regiao = {}; mudou(); buscarNomes(); } });
   }
   acoes.abrirRegioes = (origem) => abrirRegioes('1', origem);
 

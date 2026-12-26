@@ -381,13 +381,15 @@ const comSessao = {
     const diretos = B.membros.filter((m) => m.conta === c.email && m.ativo && (!m.campanha_id || camp(m.campanha_id).situacao !== 'encerrada') && (!m.organizacao_id || org(m.organizacao_id).ativo !== false)).map((m) => {
       const ca = camp(m.campanha_id), o = org(m.organizacao_id), pf = perfilDe(m);
       return { acesso: m.id, tipo: ca ? 'campanha' : 'organizacao', campanha_id: m.campanha_id, organizacao_id: m.organizacao_id, via_organizacao: null,
-        nome: ca ? ca.nome_urna : o.nome, cargo: ca?.cargo ?? null, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: pf.destinos, dado_pessoal: pf.ver_dados_pessoais, editar: pf.editar };
+        nome: ca ? ca.nome_urna : o.nome, cargo: ca?.cargo ?? null, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: pf.destinos, dado_pessoal: pf.ver_dados_pessoais, editar: pf.editar,
+        financeiro: !!pf.financeiro, so_propria_rede: !!pf.so_propria_rede, preso_a_regiao: !!pf.preso_a_regiao };
     });
     // as candidaturas que a organização abre: o acesso é o id da campanha
     const vias = [...new Set(B.vinculos.map((v) => v.campanha_id))].filter((id) => camp(id).situacao !== 'encerrada').map((id) => [id, viaOrganizacao(c.email, id)]).filter(([, m]) => m)
       .map(([id, m]) => { const ca = camp(id), pf = perfilDe(m);
         return { acesso: id, tipo: 'campanha', campanha_id: id, organizacao_id: null, via_organizacao: m.organizacao_id, organizacao: org(m.organizacao_id).nome,
-          nome: ca.nome_urna, cargo: ca.cargo, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: destinosPelaOrganizacao(pf, id), dado_pessoal: pf.ver_dados_pessoais, editar: pf.editar }; });
+          nome: ca.nome_urna, cargo: ca.cargo, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: destinosPelaOrganizacao(pf, id), dado_pessoal: pf.ver_dados_pessoais, editar: pf.editar,
+          financeiro: !!pf.financeiro, so_propria_rede: false, preso_a_regiao: false }; });
     return [...diretos, ...vias];
   },
   metricas: () => B.metricas.map((m) => ({ ...m, filtro: { chave: m.chave } })),
@@ -412,6 +414,8 @@ const comSessao = {
       const prazo = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(p.prazo_em)).replace(', ', ' às ');
       acoes.push({ texto: `Atenda o pedido de exclusão de um titular. Prazo até ${prazo}.`, chave: 'pedidos_abertos', valor: v('pedidos_abertos'), pedido: p.id, prazo_em: p.prazo_em });
     }
+    const acesso = podeArea(c, 'equipe') ? B.pedidos_acesso.filter((x) => x.campanha_id === c.campanha_id && x.situacao === 'aberto' && !B.porId.get(x.pessoa_id).removido_em).length : 0;
+    if (acesso) acoes.push({ texto: `${acesso} ${pl(acesso, 'pedido', 'pedidos')} de acesso à equipe ${pl(acesso, 'espera', 'esperam')} resposta.`, chave: 'pedidos_acesso', valor: acesso, destino: 'equipe' });
     if (v('sem_contato') > 0) acoes.push({ texto: `Chame ${v('sem_contato')} ${pl(v('sem_contato'), 'pessoa', 'pessoas')} sem contato registrado.`, chave: 'sem_contato', valor: v('sem_contato') });
     if (v('pendentes') > 0) acoes.push({ texto: `Confirme o celular de ${v('pendentes')} ${pl(v('pendentes'), 'pessoa', 'pessoas')}.`, chave: 'pendentes', valor: v('pendentes') });
     if (v('novos_7d') > 0) acoes.push({ texto: `Dê boas-vindas a ${v('novos_7d')} ${pl(v('novos_7d'), 'pessoa', 'pessoas')} que ${pl(v('novos_7d'), 'entrou', 'entraram')} em 7 dias.`, chave: 'novos_7d', valor: v('novos_7d') });
