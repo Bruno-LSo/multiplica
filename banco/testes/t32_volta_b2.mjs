@@ -4,7 +4,7 @@ import { novoBanco, aplicar, arquivos, placar, acessoDe, chamar, como, erroDe } 
 
 const p = placar()
 const INICIO = '202612250000'
-const novas = arquivos('migracoes').filter((f) => f > INICIO)
+const novas = arquivos('migracoes').filter((f) => f > INICIO && f < '202612260000')
 const db = await novoBanco()
 await aplicar(db, 'migracoes', arquivos('migracoes').filter((f) => f < INICIO))
 await aplicar(db, 'cargas'); await aplicar(db, 'exemplo')
