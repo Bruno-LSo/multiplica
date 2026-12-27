@@ -41,8 +41,8 @@ def sem_lateral(pg):
     return pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-def nova_pagina(b, largura=390, altura=844, viacep="ok", **kw):
-    ctx = apoio.novo_contexto(b, largura, altura)
+def nova_pagina(b, largura=390, altura=844, viacep="ok", tema="claro", **kw):
+    ctx = apoio.novo_contexto(b, largura, altura, tema)
     apoio.preparar(ctx, viacep=viacep, **kw)
     pg = ctx.new_page()
     pg.erros = []
@@ -4346,6 +4346,19 @@ def teste_redes_da_ficha(b):
         caso(f"Ficha, redes de {pid}: só as que têm conta", lido == esperado and bloco.count() == int(bool(esperado)), str(lido))
         fechar_janela(pg)
     ctx.close()
+    # em 280 px, nada da ficha passa da margem da janela
+    ctx, pg = nova_pagina(b, 280, 800)
+    entrar(pg, "Liderança")
+    abrir_rede(pg, "visao=lista")
+    passam = []
+    for i in range(6):
+        pg.locator(".conteudo tbody .linha-abrir").nth(i).click()
+        pg.locator("dialog.janela[open] .ficha-dados").wait_for()
+        passam += pg.evaluate("""() => { const c = document.querySelector('dialog.janela[open] .janela-corpo'), l = c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight) + 1;
+          return [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > l).map((e) => `${e.tagName}.${e.className} ${e.textContent.slice(0, 30)}`); }""")
+        fechar_janela(pg)
+    caso("Ficha em 280 px: 6 fichas dentro da margem da janela", passam == [], str(passam[:4]))
+    ctx.close()
     # modo exemplo: cada pessoa com rede social mostra todas, com nome, conta e link
     ctx, pg = nova_pagina(b, 1366, 900)
     entrar(pg, "Acesso total")
@@ -4369,12 +4382,12 @@ def frases_da_meta():
 
 def teste_frase_da_meta(b):
     """a frase inteira cabe em 280 px, nos 2 temas, em Hoje e em Metas, com o mesmo texto"""
-    for tema in ("light", "dark"):
+    for tema in ("claro", "escuro"):
         for nome, total, meta, d7, dias in frases_da_meta():
-            ctx, pg = nova_pagina(b, 280, 800)
+            ctx, pg = nova_pagina(b, 280, 800, tema=tema)
             meta_de_teste(ctx, total, meta, d7, dias)
-            pg.emulate_media(color_scheme=tema)
             entrar(pg, "Acesso total")
+            caso(f"Frase da meta, {nome}: tema {tema} na tela", pg.locator("html").get_attribute("data-tema") == tema, str(pg.locator("html").get_attribute("data-tema")))
             lidos = []
             for rota, onde in (("hoje", ".rede-texto"), ("metas", "[data-ritmo]")):
                 ir(pg, rota)
