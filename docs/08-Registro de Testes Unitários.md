@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 08. Registro de Testes Unitários | 1.4 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 08. Registro de Testes Unitários | 1.5 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.2 | 26/12/2026 | Bruno-LSO | Execução com a onda B4: 327 casos |
 | 1.3 | 26/12/2026 | Bruno-LSO | Execução com a onda B5: 337 casos |
 | 1.4 | 27/12/2026 | Bruno-LSO | Execução com a onda B6: 344 casos |
+| 1.5 | 27/12/2026 | Bruno-LSO | Execução com a onda B7: 356 casos |
 
 ## Escopo
 
@@ -54,7 +55,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-13 | `web/testes/regra-unica.test.mjs` | 1 regra só de nome igual à do banco, 1 quadro só para os 4 estados, valor em reais sem quebra | RF-022, RF-031, RNF-019 | 7 |
 | CT-14 | `web/testes/onda-b5.test.mjs` | Autorização de mensagens num lugar só, ritmo da meta até o prazo, marca do gasto e fontes de Cenários | RF-015, RF-017, RF-023, RF-032, RF-033, RF-035 | 10 |
 | CT-15 | `web/testes/onda-b6.test.mjs` | Frase da meta em cada borda, período legível, cada dado de exemplo dentro da regra do cadastro, ficha sem rótulo vazio e Liderança só com a rede dela | RF-014, RF-017, RF-019, RF-023, RF-032 | 7 |
-| | **Total** | | | **344** |
+| CT-16 | `web/testes/onda-b7.test.mjs` | Modo exemplo com o perfil preso à região em todas as leituras, Histórico sem quem está fora da área e planilha de cenários | RF-018, RF-033, RF-036, RF-037 | 12 |
+| | **Total** | | | **356** |
 
 O CT-01 soma 103 casos de formato e 1 caso que confere a contagem.
 
@@ -74,9 +76,9 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 27/12/2026 |
-| Código | ramo `fecho-b6` |
+| Código | ramo `fecho-b7` |
 | Node | 20.20.2 |
-| Resultado | 344 de 344, 0 falha |
+| Resultado | 356 de 356, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores

@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
 
-LARGURAS = {280: 800, 320: 800, 390: 844, 768: 1024, 1366: 768, 1920: 1080, 2560: 1440}
+LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 768: 1024, 1366: 768, 1920: 1080, 2560: 1440}
 CAPTURAR = {280, 390, 768, 1366, 1920}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
@@ -447,6 +447,7 @@ def main():
                 tela_app("gastos", ".conteudo .numeros button.numero", "gastos")
                 janela(pg.locator(".conteudo .numeros button.numero").first, "gastos-total", campo="[data-soma]")
                 janela(pg.locator(".conteudo .linha-abrir").first, "gastos-gasto")
+                janela(pg.locator(".conteudo tr", has_text="Paula Souza").locator(".linha-abrir").first, "gastos-pagamentos", campo=".pagamentos")
                 janela("Incluir gasto", "gastos-incluir", campo="#gs-tipo")
                 pg.locator("[data-ver=pessoa]").click()
                 pg.locator("[data-sem-pessoa]").wait_for()

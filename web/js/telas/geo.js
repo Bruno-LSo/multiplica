@@ -19,6 +19,13 @@ export function carregarUf(uf) {
   return cache.get(uf);
 }
 
+// código IBGE → "Campinas - SP". Sem a malha, o código fica sem nome
+export async function nomesDosMunicipios(cods) {
+  const ufs = [...new Set(cods.map(ufDoCodigo).filter(Boolean))];
+  const malhas = await Promise.all(ufs.map((uf) => carregarUf(uf).catch(() => ({ features: [] }))));
+  return new Map(malhas.flatMap((g) => g.features.map((f) => [f.id, `${f.properties.nome} - ${ufDoCodigo(f.id)}`])));
+}
+
 const merc = ([lon, lat]) => [lon, -Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * (180 / Math.PI)];
 const aneis = (g) => (g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : []);
 

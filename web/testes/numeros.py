@@ -78,11 +78,15 @@ def lider(p):
 
 
 class Rede:
-    """As pessoas que um acesso vê: a candidatura inteira, sem o candidato, ou só a rede abaixo de 1 pessoa."""
+    """As pessoas que um acesso vê: a candidatura inteira, sem o candidato, só a rede abaixo de 1 pessoa, ou só as cidades de 1 região."""
 
-    def __init__(self, campanha, raiz=None):
-        self.campanha, self.raiz = campanha, raiz
-        self.todas = [p for p in B["pessoas"] if p["campanha_id"] == campanha and p["papel"] != "candidato" and not p.get("removido_em") and (not raiz or raiz in p["acima"])]
+    def __init__(self, campanha, raiz=None, regiao=None, eu=None):
+        self.campanha, self.raiz, self.eu = campanha, raiz, eu
+        self.cidades = {m for r in B["regioes"] if r["id"] == regiao for m in r["municipios"]} if regiao else None
+        self.todas = [p for p in B["pessoas"] if p["campanha_id"] == campanha and p["papel"] != "candidato" and not p.get("removido_em") and (not raiz or raiz in p["acima"]) and self.dentro(p)]
+
+    def dentro(self, p):
+        return self.cidades is None or p["municipio_cod"] in self.cidades
 
     def grupo(self, chave, de=None):
         ps = self.todas if de is None else de
@@ -95,12 +99,15 @@ class Rede:
 
     def valor(self, chave):
         if chave == "pedidos_abertos":
-            return sum(1 for x in B["pedidos"] if x["campanha_id"] == self.campanha and not x["atendido_em"])
+            return sum(1 for x in B["pedidos"] if x["campanha_id"] == self.campanha and not x["atendido_em"] and self.dentro(PESSOA[x["pessoa_id"]]))
         ps = self.grupo(chave)
         return len({p["municipio_cod"] for p in ps}) if chave == "cidades" else len(ps)
 
+    def diretas(self, pid):
+        return sum(p["indicado_por"] == pid and self.dentro(p) for p in B["pessoas"])
+
     def abaixo(self, pid):
-        return [p for p in B["pessoas"] if pid in p["acima"]]
+        return [p for p in B["pessoas"] if pid in p["acima"] and self.dentro(p)]
 
 
 def ritmo(perfil, codigo, texto, total, meta, d7, prazo):
@@ -267,7 +274,7 @@ def hoje(pg, perfil, rede, meta=None, fundo=True):
         for p in rede.grupo("novos_14d"):
             if p["acima"]:
                 fonte = p["acima"][-2] if len(p["acima"]) > 1 else p["id"]
-                if fonte != p["id"]:
+                if fonte != p["id"] and (fonte == rede.eu or rede.dentro(PESSOA[fonte])):  # a fonte de fora da área não aparece; a própria pessoa do acesso, sim
                     cont[fonte] += 1
         esperado = sorted(cont.values(), reverse=True)[:5]
         for i, b in enumerate(fontes.all()):
@@ -315,13 +322,13 @@ def rede_tela(pg, perfil, rede):
     if pessoa["indicado_por"] == rede.raiz or not rede.raiz:
         no = pg.locator(".no", has=pg.locator(".descer", has_text=re.compile("^" + re.escape(apelido(pessoa)) + "$"))).first
         no.wait_for()
-        conferir("rede.arvore.no.diretas", perfil, "N diretas, no ramo", num(no.locator("[data-diretas]").inner_text()), DIRETAS[pid], abrir_total(pg, no.locator("[data-diretas]"))[0])
+        conferir("rede.arvore.no.diretas", perfil, "N diretas, no ramo", num(no.locator("[data-diretas]").inner_text()), rede.diretas(pid), abrir_total(pg, no.locator("[data-diretas]"))[0])
         conferir("rede.arvore.no.rede", perfil, "N na rede, no ramo", num(no.locator("[data-na-rede]").inner_text()), len(sub), abrir_total(pg, no.locator("[data-na-rede]"))[0])
     nav.abrir_rede(pg, f"visao=rede&rede_de={pid}")
     nav.contagem(pg)
     cartao = pg.locator(".no-aberto")
     cartao.wait_for()
-    esperados = {"diretas": DIRETAS[pid], "rede": len(sub), "7": sum(p["dia"] >= d7 for p in sub), "cidades": len({p["municipio_cod"] for p in sub})}
+    esperados = {"diretas": rede.diretas(pid), "rede": len(sub), "7": sum(p["dia"] >= d7 for p in sub), "cidades": len({p["municipio_cod"] for p in sub})}
     linhas_cartao = cartao.locator("dl > div").evaluate_all("(l) => l.map((e) => [e.querySelector('dt').textContent, e.querySelector('dd').textContent])")
     for dt, dd in linhas_cartao:
         k = "7" if "7 dias" in dt else "cidades" if "Munic" in dt else "diretas" if "diretas" in dt else "rede"
@@ -340,7 +347,7 @@ def ficha(pg, perfil, rede, pid):
     pg.locator(f"tr[data-k='{pid}'] .linha-abrir").click()
     d = pg.locator(CLIQUE_LISTA).last
     d.locator("dl.ficha-dados").wait_for()
-    for rotulo, conta in (("Rede desta pessoa", len(rede.abaixo(pid))), ("Convidadas por ela", DIRETAS[pid])):
+    for rotulo, conta in (("Rede desta pessoa", len(rede.abaixo(pid))), ("Convidadas por ela", rede.diretas(pid))):
         dd = d.locator("dl.ficha-dados > div", has=pg.locator("dt", has_text=re.compile(f"^{rotulo}$"))).locator("dd")
         lista = None
         if dd.locator("button").count():
@@ -421,8 +428,8 @@ def convites(pg, perfil, rede):
         d = pg.locator(CLIQUE_LISTA)
         d.locator("[data-dias] p").wait_for()
         return d, d.locator("tbody tr").evaluate_all("(l) => l.map((t) => [...t.children].map((c) => c.textContent))")
-    entrou = Counter(p.get("link_slug") for p in B["pessoas"] if p["id"] in ids or not rede.raiz)
-    por_dia = Counter((p.get("link_slug"), p["dia"]) for p in B["pessoas"] if p["id"] in ids or not rede.raiz)
+    entrou = Counter(p.get("link_slug") for p in B["pessoas"] if p["id"] in ids or not (rede.raiz or rede.cidades))
+    por_dia = Counter((p.get("link_slug"), p["dia"]) for p in B["pessoas"] if p["id"] in ids or not (rede.raiz or rede.cidades))
     for slug, v, c in lidos:
         reg = [d for d in B["link_dia"] if d["slug"] == slug]
         vis[slug] = (num(v), sum(d["visitas"] for d in reg))
@@ -740,13 +747,15 @@ def bloco_criados(b):
     """perfis criados: Financeiro e Coordenação regional"""
     for email, nome in (("financeiro@exemplo.com.br", "Financeiro"), ("regiao@exemplo.com.br", "Coordenação regional")):
         ctx, pg = nav.nova_pagina(b, 1366, 900)
-        rede = Rede("c-renata")
+        presa = nome == "Coordenação regional"  # vê só a região dela, sem a meta da candidatura
+        rede = Rede("c-renata", **({"regiao": "r-campinas", "eu": "c-renata-2"} if presa else {}))
         entrar_com(pg, email)
-        hoje(pg, nome, rede, CAMPANHAS["c-renata"]["meta_pessoas"], fundo=False)
+        hoje(pg, nome, rede, None if presa else CAMPANHAS["c-renata"]["meta_pessoas"], fundo=False)
         if nome == "Financeiro":
             cartoes_gestao(pg, nome, {"gastos": reais(sum(g["falta"] for g in dos_gastos("c-renata"))), "planilhas": PLANILHAS_FINANCEIRO})
             gastos(pg, nome, "c-renata")
         else:
+            rede_tela(pg, nome, rede)
             mapa(pg, nome, rede)
             convites(pg, nome, rede)
         ctx.close()

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 09. Registro de Testes de Integração | 1.4 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 09. Registro de Testes de Integração | 1.5 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.2 | 26/12/2026 | Bruno-LSO | Provas t37 a t39, bateria inteira e prova real com 50, com 55 e com 59 migrações |
 | 1.3 | 26/12/2026 | Bruno-LSO | Provas t40 a t42, bateria inteira e prova real com 50, com 59 e com 63 migrações |
 | 1.4 | 27/12/2026 | Bruno-LSO | Provas t43 a t45, varredura da área na sonda e prova real com 50, com 63 e com 64 migrações |
+| 1.5 | 27/12/2026 | Bruno-LSO | Provas t46 a t48, Histórico na varredura da área e prova real com 50, com 64 e com 65 migrações. As provas t40 a t42 passam de CT-60, CT-61 e CT-62, códigos repetidos, para CT-75, CT-76 e CT-77 |
 
 ## Escopo
 
@@ -68,7 +69,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-30 | t11 | Login, sessão, espera e senha inicial | RF-009 a RF-011 | 68 |
 | CT-31 | t12 | Permissão com o login próprio, organização e plataforma | RF-012, RF-041, RF-046 a RF-049 | 87 |
 | CT-32 | t13 | Ida e volta da versão 3 sobre o estado da produção | R-02 | 18 |
-| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 215 |
+| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 216 |
 | CT-34 | t15 | Permissão das funções de gestão | RF-032 a RF-038 | 82 |
 | CT-35 | t16 | Ida e volta da versão 4 sobre o estado da produção | R-02 | 21 |
 | CT-36 | t17 | Nome que aparece | RF-013 | 90 |
@@ -94,13 +95,16 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 83 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 227 |
 | CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
 | CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
-| CT-60 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
-| CT-61 | t41 | Volta e nova ida de cada migração da versão 11 | R-02 | 17 |
-| CT-62 | t42 | Tempo das leituras tocadas, antes e depois da versão 11 | RNF-016 | 10 |
-| CT-72 | t43 | Só a própria área: resposta inteira de cada leitura, em 7 perfis | RF-019, RF-023, RNF-009 | 1.023 |
+| CT-75 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
+| CT-76 | t41 | Volta e nova ida de cada migração da versão 11 | R-02 | 17 |
+| CT-77 | t42 | Tempo das leituras tocadas, antes e depois da versão 11 | RNF-016 | 10 |
+| CT-72 | t43 | Só a própria área: resposta inteira de cada leitura, em 7 perfis | RF-019, RF-023, RNF-009 | 1.026 |
 | CT-73 | t44 | Volta e nova ida da migração 64 | R-02 | 9 |
 | CT-74 | t45 | Tempo das leituras tocadas, antes e depois da versão 12 | RNF-016 | 20 |
-| | **Total** | | | **4.148** |
+| CT-78 | t46 | O Histórico e a planilha dele param na área de quem pede, em cada tipo de ação | RF-036, RF-037, RNF-009 | 93 |
+| CT-79 | t47 | Volta e nova ida da migração 65 | R-02 | 9 |
+| CT-80 | t48 | Tempo do Histórico, das contagens e do resumo, antes e depois da versão 13 | RNF-016 | 13 |
+| | **Total** | | | **4.267** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -124,6 +128,20 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b7`, 27/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 48 provas | `fecho-b7` | 4.263 de 4.267 |
+| Roteiro, banco com 50 migrações | `fecho-b7` | 686 de 686 |
+| Sonda, banco com 50 migrações | `fecho-b7` | 1.769 chamadas, 0 vazamento entre candidaturas; 219 respostas varridas, 12 pares de função e perfil com o defeito que a 64 e a 65 corrigem |
+| Roteiro, banco com 64 migrações | `fecho-b7` | 700 de 700 |
+| Sonda, banco com 64 migrações | `fecho-b7` | 1.769 chamadas, 0 vazamento entre candidaturas; 219 respostas varridas, 2 pares com o defeito que a 65 corrige: o Histórico e a planilha dele, no perfil preso à região |
+| Roteiro, banco com 65 migrações | `fecho-b7` | 700 de 700 |
+| Sonda, banco com 65 migrações | `fecho-b7` | 1.769 chamadas, 0 vazamento entre candidaturas; 219 respostas varridas, 0 com pessoa de fora da área |
+
+As 4 falhas da bateria do banco são de tempo, na t20, na t26 e na t45, com diferença de 1,2 a 2,2 ms. A migração 65 não toca as funções medidas. As 3 provas foram repetidas 3 vezes na `main` e 3 vezes neste ramo, alternadas. Na `main`, 4 das 9 execuções falharam. Neste ramo, 3 das 9. A função que passa do limite muda de uma execução para outra.
 
 ### Ramo `fecho-b6`, 27/12/2026
 

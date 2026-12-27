@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 05. Arquitetura da Solução | 1.4 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 05. Arquitetura da Solução | 1.5 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.2 | 26/12/2026 | Bruno-LSO | Migrações 56 a 59, regra única do erro de restrição, 4 estados da tela num quadro só e acessibilidade com axe-core |
 | 1.3 | 26/12/2026 | Bruno-LSO | Migrações 60 a 63 e autorização de mensagens como regra única |
 | 1.4 | 27/12/2026 | Bruno-LSO | Migração 64: a resposta para na área de quem pede |
+| 1.5 | 27/12/2026 | Bruno-LSO | Migração 65: o Histórico para na área de quem pede |
 
 ## Visão geral
 
@@ -201,6 +202,12 @@ A migração 64 também aguarda aplicação. Ela cria 3 funções internas: são
 | Migração | O que muda |
 |---|---|
 | 64 | A resposta para na área de quem pede. `na_area` é a regra única, e 9 funções passam por ela |
+
+A migração 65 também aguarda aplicação. Ela cria 1 função interna, `historico_fora`: são 217 funções, e a tela continua com 83.
+
+| Migração | O que muda |
+|---|---|
+| 65 | O Histórico e a planilha dele passam pela mesma `na_area`. A linha continua, e no lugar de quem está fora vai "pessoa fora da sua área" |
 
 Convenções:
 
@@ -860,12 +867,12 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 64 migrações, em ordem |
+| `banco/migracoes` | 65 migrações, em ordem |
 | `banco/voltas` | 63 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 12. O contrato na produção é a versão 8. A web deste ramo atende as versões 8, 9, 10, 11 e 12.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 13. O contrato na produção é a versão 8. A web deste ramo atende as versões 8 a 13.
 
 ## Funções do banco, por área
 
@@ -884,7 +891,7 @@ A tela só chama estas 83 funções. Uma função usada em mais de 1 área apare
 
 Soma: 31 leem, 7 leem e registram a chamada, e 45 gravam. São 83 funções.
 
-As outras 133 funções são internas, com `erro_de_gravacao` da migração 56, `autorizam_mensagens` da 60 e as 3 da 64: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
+As outras 134 funções são internas, com `erro_de_gravacao` da migração 56, `autorizam_mensagens` da 60, as 3 da 64 e `historico_fora` da 65: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
 
 7 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar` e `sair`.
 
@@ -990,9 +997,9 @@ As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias lo
 | Item | Valor |
 |---|---|
 | Endereço | <https://multiplica.bruno-ls.workers.dev> |
-| Versão no ar em 27/12/2026 | `3e20fd6c-5b36-4c5a-8b85-071afc4ad8d4`, commit `3574a1b` |
+| Versão no ar em 27/12/2026 | `f4fd7b01-f564-44eb-af7d-0fc248129302`, commit `4a0acef` |
 | Versão anterior | `4d8b3e91-9b07-45b5-ba45-829ebe619bfe` |
-| Pacote do ramo `fecho-b6` | 174 arquivos, 6.826,4 KB |
+| Pacote do ramo `fecho-b7` | 174 arquivos, 6.835 KB |
 | Limite do servidor de rotas | 100.000 chamadas por dia. Arquivo estático não conta |
 | O que gasta chamada | 1 por convite aberto e 1 por entrada pelo endereço curto |
 | Ao passar do limite | O convite e os endereços curtos param até as 21h de Brasília. O app instalado continua. Não há cobrança |
@@ -1017,7 +1024,7 @@ A avaliação segue as características da ISO/IEC 25010. Cada linha traz uma me
 | Usabilidade | Erros no relatório do PWABuilder | 0 | 0 erro e 0 aviso | Relatório de 24/12/2026 |
 | Confiabilidade | Registros depois de 2 envios da mesma gravação | 1 | 1 | Prova real, passo da queda |
 | Segurança | Vazamento na sonda de função por perfil | 0 | 0 em 1.769 chamadas | Prova real, 26/12/2026 |
-| Segurança | Violação da política de conteúdo da página | 0 | 0 em 1.859 casos | Navegador com a CSP, 27/12/2026 |
+| Segurança | Violação da política de conteúdo da página | 0 | 0 em 1.955 casos | Navegador com a CSP, 27/12/2026 |
 | Manutenibilidade | Funções liberadas com requisito ligado | 83 de 83 | 83 de 83 | Matriz do documento 02 |
 | Portabilidade | Migrações com volta | 63 de 63 | 63 de 63 | `banco/voltas` |
 

@@ -22,11 +22,33 @@ import { recarregador } from './recarregar.js';
 export const TIPOS = [['quociente', 'Quociente eleitoral'], ['aliancas', 'Alianças'], ['dobradinha', 'Dobradinha'], ['meta', 'Meta de votos']];
 export const FORCAS = [['forte', 'Forte'], ['media', 'Média'], ['fraca', 'Fraca']];
 export const RELACOES = [['mesmo_partido', 'Mesmo partido'], ['federacao', 'Federação'], ['outro_partido', 'Outro partido'], ['sem_partido', 'Sem partido']];
-// as colunas das 2 planilhas do assunto
-export const COLUNAS_CENARIO = [{ campo: 'nome', nome: 'Cenário' }, { nome: 'Tipo', valor: (c) => nomeDe(TIPOS, c.tipo) }, { campo: 'criado_em', nome: 'Criado em', tipo: 'data' }, { campo: 'mudado_em', nome: 'Mudado em', tipo: 'data' }];
+// o valor que a conta usa quando a pessoa não informa outro
+const PARTIDA = { forte: 25, media: 15, fraca: 5, transferencia: 20, votos_por_contato: 3, contatos_por_lideranca: 40 };
+const FONTE_VAZIA = 'não informada';
+// as colunas das 2 planilhas do assunto. A de cenários tem 1 linha por número informado
+export const COLUNAS_CENARIO = [{ campo: 'cenario', nome: 'Cenário' }, { campo: 'tipo', nome: 'Tipo' }, { campo: 'informado', nome: 'O que foi informado' }, { campo: 'onde', nome: 'Lista, candidatura ou cidade' }, { campo: 'cod', nome: 'Código IBGE da cidade', tipo: 'id' },
+  { campo: 'valor', nome: 'Número', tipo: 'numero' }, { campo: 'medida', nome: 'Medida' }, { campo: 'fonte', nome: 'Fonte' }, { campo: 'criado_em', nome: 'Criado em', tipo: 'data' }, { campo: 'mudado_em', nome: 'Mudado em', tipo: 'data' }];
 export const COLUNAS_ALIADO = [{ campo: 'nome', nome: 'Aliado' }, { campo: 'cargo', nome: 'Cargo' }, { campo: 'municipio', nome: 'Cidade' }, { campo: 'uf', nome: 'UF' }, { campo: 'base', nome: 'Votos na última eleição', tipo: 'numero' },
   { nome: 'Força do apoio', valor: (a) => nomeDe(FORCAS, a.forca) }, { nome: 'Relação', valor: (a) => nomeDe(RELACOES, a.relacao) }];
 const vazio = (v) => v === null || v === undefined || Number.isNaN(v);
+
+// [o que foi informado, número, medida, de quem, código da cidade]
+function numerosInformados({ tipo, parametros: p }) {
+  const ou = (v, k, nome, medida, onde) => [vazio(v) ? `${nome} (valor de partida)` : nome, v ?? PARTIDA[k], medida, onde];
+  if (tipo === 'quociente') return [['Vagas em disputa', p.vagas, 'vagas'], ...(p.listas || []).map((l, i) => [i === (p.nossa ?? 0) ? 'Votos da sua lista' : 'Votos da lista', l.votos, 'votos', l.nome])];
+  if (tipo === 'aliancas') return [['forte', 'Taxa do apoio forte'], ['media', 'Taxa do apoio médio'], ['fraca', 'Taxa do apoio fraco']].map(([k, nome]) => ou(p.taxas?.[k], k, nome, '% dos votos do aliado'));
+  if (tipo === 'dobradinha') return [ou(p.transferencia, 'transferencia', 'Transferência', '% dos votos do parceiro', p.parceiro),
+    ...(p.municipios || []).flatMap((m) => [['Nossos votos', m.nossos, 'votos'], ['Votos do parceiro', m.parceiro, 'votos'], ['Eleitores', m.eleitores, 'eleitores']].filter(([, v]) => !vazio(v)).map((x) => [...x, null, m.cod]))];
+  return [['Meta de votos', p.votos, 'votos'], ou(p.votos_por_contato, 'votos_por_contato', 'Votos por contato', 'votos por contato'), ou(p.contatos_por_lideranca, 'contatos_por_lideranca', 'Contatos por liderança', 'contatos por liderança'),
+    ...(p.referencia || []).map((m) => ['Votação de referência', m.votos, 'votos', null, m.cod])];
+}
+// as linhas da planilha de cenários
+export async function linhasCenario(cenarios) {
+  const cods = cenarios.flatMap((c) => [...(c.parametros?.municipios || []), ...(c.parametros?.referencia || [])].map((m) => String(m.cod)));
+  const nomes = cods.length ? await (await import('./geo.js')).nomesDosMunicipios(cods) : new Map();
+  return cenarios.flatMap((c) => numerosInformados({ ...c, parametros: c.parametros || {} }).map(([informado, valor, medida, onde, cod]) => ({ cenario: c.nome, tipo: nomeDe(TIPOS, c.tipo), informado, onde: onde || nomes.get(String(cod)), cod, valor, medida,
+    fonte: c.parametros?.fonte || FONTE_VAZIA, criado_em: c.criado_em, mudado_em: c.mudado_em })));
+}
 const n = (v) => (vazio(v) ? '-' : fNum(v));
 const pct = (v) => (vazio(v) ? '-' : fPercentual(v));
 
@@ -111,7 +133,7 @@ function cartaoResultado(c, r) {
     if (rotulo === 'Corte das sobras') linha.querySelector('dt').append(Ajuda('Corte das sobras', AJUDAS.sobras));
     el.querySelector('dl').append(linha);
   }
-  if (r.tipo === 'quociente') el.append(html(`<p class="apoio" data-fonte>${c.parametros?.fonte ? `Fonte das vagas e dos votos: ${esc(c.parametros.fonte)}` : 'Fonte das vagas e dos votos: não informada'}</p>`));
+  if (r.tipo === 'quociente') el.append(html(`<p class="apoio" data-fonte>Fonte das vagas e dos votos: ${esc(c.parametros?.fonte || FONTE_VAZIA)}</p>`));
   el.append(...detalhes(r).filter(Boolean));
   return el;
 }
@@ -140,7 +162,7 @@ export async function telaSimular(alvo, ctx, params) {
   const painel = Painel({ ctx, params, nome: 'Cenários', ajuda: AJUDAS.cenarios, medida: ['cenário', 'cenários'], busca: 'Buscar pelo nome', classe: 'cenarios',
     linhas: cenarios, escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: TIPOS }],
     botoes: muda ? [botaoAcao('Novo cenário', 'novo-cenario', (b) => janelaCenario({ ctx, origem: b, depois: recarregar }))] : [],
-    baixar: baixadorLocal({ nome: 'cenarios', titulo: 'Cenários', colunas: COLUNAS_CENARIO, ler: () => dados.planilha(ctx.acesso, 'cenarios') }),
+    baixar: baixadorLocal({ nome: 'cenarios', titulo: 'Cenários', colunas: COLUNAS_CENARIO, arrumar: linhasCenario, ler: () => dados.planilha(ctx.acesso, 'cenarios') }),
     cartao: (c) => {
       const el = html(`<article class="cartao cenario-item"><label class="caixa"><input type="checkbox" data-comparar value="${esc(c.id)}" ${marcados.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.nome)}</b><span class="apoio">${esc(nomeDe(TIPOS, c.tipo))}</span></span></label><div class="acoes"></div></article>`);
       el.querySelector('input').addEventListener('change', (e) => {
@@ -241,8 +263,8 @@ const PARAMETROS = {
   },
   aliancas(p) {
     const t = p.taxas || {};
-    const campos = [['forte', 'Taxa do apoio forte', 25], ['media', 'Taxa do apoio médio', 15], ['fraca', 'Taxa do apoio fraco', 5]]
-      .map(([k, rotulo, padrao]) => [k, campoNumero(`cn-tx-${k}`, `${rotulo}, em %`, t[k] ?? padrao, { decimal: true, ajuda: AJUDAS.taxaApoio })]);
+    const campos = [['forte', 'Taxa do apoio forte'], ['media', 'Taxa do apoio médio'], ['fraca', 'Taxa do apoio fraco']]
+      .map(([k, rotulo]) => [k, campoNumero(`cn-tx-${k}`, `${rotulo}, em %`, t[k] ?? PARTIDA[k], { decimal: true, ajuda: AJUDAS.taxaApoio })]);
     return {
       els: [html('<p class="apoio">A conta usa a lista de Gestão, Aliados. A taxa diz quanto da base de cada aliado vira voto.</p>'), ...campos.map(([, c]) => c.el)],
       ler() {
@@ -254,7 +276,7 @@ const PARAMETROS = {
   },
   dobradinha(p) {
     const parceiro = html(`<div class="campo"><label for="cn-parceiro">Candidatura parceira <span class="opc">(opcional)</span></label><input id="cn-parceiro" maxlength="80" autocomplete="off" value="${esc(p.parceiro || '')}"></div>`);
-    const tx = campoNumero('cn-tx', 'Transferência, em %', p.transferencia ?? 20, { decimal: true, ajuda: AJUDAS.transferencia, dica: 'Parte dos votos do parceiro que vem para a candidatura onde ele é mais forte.' });
+    const tx = campoNumero('cn-tx', 'Transferência, em %', p.transferencia ?? PARTIDA.transferencia, { decimal: true, ajuda: AJUDAS.transferencia, dica: 'Parte dos votos do parceiro que vem para a candidatura onde ele é mais forte.' });
     const CAMPOS = [['nossos', 'os nossos votos'], ['parceiro', 'os votos do parceiro'], ['eleitores', 'os eleitores', true]];
     const mun = campoLinhas('cn-municipios', 'Votos por cidade', '1 linha por cidade: código IBGE; nossos votos; votos do parceiro; eleitores (opcional). Pode colar da planilha.', p.municipios, CAMPOS, false);
     return {
@@ -274,8 +296,8 @@ const PARAMETROS = {
   },
   meta(p) {
     const votos = campoNumero('cn-votos', 'Meta de votos', p.votos);
-    const vpc = campoNumero('cn-vpc', 'Votos por contato', p.votos_por_contato ?? 3, { decimal: true, ajuda: AJUDAS.votosPorContato, dica: 'Quantos votos cada contato traz, em média. De 0,5 a 1.000.' });
-    const cpl = campoNumero('cn-cpl', 'Contatos por liderança', p.contatos_por_lideranca ?? 40, { decimal: true, ajuda: AJUDAS.contatosPorLideranca, dica: 'Quantos contatos cada liderança cuida.' });
+    const vpc = campoNumero('cn-vpc', 'Votos por contato', p.votos_por_contato ?? PARTIDA.votos_por_contato, { decimal: true, ajuda: AJUDAS.votosPorContato, dica: 'Quantos votos cada contato traz, em média. De 0,5 a 1.000.' });
+    const cpl = campoNumero('cn-cpl', 'Contatos por liderança', p.contatos_por_lideranca ?? PARTIDA.contatos_por_lideranca, { decimal: true, ajuda: AJUDAS.contatosPorLideranca, dica: 'Quantos contatos cada liderança cuida.' });
     const ref = campoLinhas('cn-referencia', 'Votação de referência por cidade', '1 linha por cidade: código IBGE; votos. Serve para dividir a meta por região.', p.referencia || [], [['votos', 'os votos']], true);
     return {
       els: [votos.el, vpc.el, cpl.el, ref.el],
