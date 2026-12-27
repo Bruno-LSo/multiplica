@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 02. Especificação do Projeto | 1.3 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 02. Especificação do Projeto | 1.4 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -12,6 +12,7 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Origem dos 15 requisitos do protótipo conferida contra o protótipo, o plano de 06/12/2026 e a tela. Provas t33 a t36 na matriz |
 | 1.2 | 26/12/2026 | Bruno-LSO | Prova t37 na matriz, em RF-022 e RF-031 |
 | 1.3 | 26/12/2026 | Bruno-LSO | Contato só com quem autorizou mensagens, em RF-015 e RF-023; prazo da meta em RF-032; provas t40 a t42 |
+| 1.4 | 27/12/2026 | Bruno-LSO | Provas t43 a t45 e grupos novos do navegador na matriz |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -355,7 +356,7 @@ A soma dos pagamentos nunca passa do combinado. O banco recusa.
 
 ## Matriz de rastreabilidade
 
-As provas `t1` a `t42` estão em [09. Registro de Testes de Integração](09-Registro%20de%20Testes%20de%20Integração.md). Os grupos do navegador têm o prefixo `teste_`, em `web/testes/navegador.py`. Cada linha traz até 5 provas do banco que chamam as funções do requisito.
+As provas `t1` a `t45` estão em [09. Registro de Testes de Integração](09-Registro%20de%20Testes%20de%20Integração.md). Os grupos do navegador têm o prefixo `teste_`, em `web/testes/navegador.py`. Cada linha traz até 5 provas do banco que chamam as funções do requisito.
 
 | Requisito | Tela | Função do banco | Provas do banco | Grupos do navegador |
 |---|---|---|---|---|
@@ -372,16 +373,16 @@ As provas `t1` a `t42` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-011 | Entrar | `entrar` | t8, t11, t12, t17, t28 | `espera_entrada` |
 | RF-012 | Escolha do acesso | `meus_acessos` | t4, t5, t11, t12, t33 | `entrada`, `casca_equipe` |
 | RF-013 | Minha conta | `conta_nome_mudar`, `senha_trocar` | t11, t17, t18, t19, t23 | `nome_exibicao` |
-| RF-014 | Hoje | `inicio` | t4, t5, t6, t7, t8 | `inicio_total`, `hoje_meta`, `hoje_celular` |
+| RF-014 | Hoje | `inicio` | t4, t5, t6, t7, t8 | `inicio_total`, `hoje_meta`, `hoje_celular`, `frase_da_meta` |
 | RF-015 | Hoje | `inicio` | t4, t6, t7, t33, t40 | `inicio_total`, `pedidos_em_hoje`, `mensagens` |
 | RF-016 | Hoje | `inicio`, `pessoas_listar`, `metricas` | t4, t6, t14, t18, t21 | `inicio_total`, `numeros_e_rotulos`, `janela_atrasada` |
-| RF-017 | Rede, Lista | `pessoas_listar` | t4, t5, t6, t8, t9 | `pessoas`, `rede_grande` |
+| RF-017 | Rede, Lista | `pessoas_listar` | t4, t5, t6, t8, t43 | `pessoas`, `rede_grande`, `selecao_a_vista` |
 | RF-018 | Rede | `pessoas_listar`, `rede_abrir`, `mapa_dados` | t4, t5, t8, t18, t22 | `rede_filtros`, `rede_contas_toques`, `rede_contas_lugar`, `rede_contas_mais` |
-| RF-019 | Rede, Quem trouxe quem | `rede_abrir` | t4, t5, t7, t8, t22 | `pessoas`, `rede_filtros` |
+| RF-019 | Rede, Quem trouxe quem | `rede_abrir` | t4, t5, t7, t22, t43 | `pessoas`, `rede_filtros` |
 | RF-020 | Rede, Mapa | `mapa_dados` | t4, t5, t6, t8, t18 | `mapa`, `mapa_de_uma_pessoa`, `mapa_municipio_novo` |
 | RF-021 | Rede, Lista, filtro Lideranças | `liderancas_listar`, `pessoas_listar` | t4, t22, t23, t25, t28 | `rede_lideres` |
 | RF-022 | Rede, Mapa, janela Regiões | `regiao_listar`, `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | t5, t8, t14, t18, t34, t37 | `mapa`, `rede_janelas`, `erro_de_regiao` |
-| RF-023 | Ficha | `pessoa_abrir`, `pessoa_acao`, `pessoa_trocar_indicador` | t4, t9, t12, t17, t23 | `pessoas`, `trocar_celular`, `rede_janelas` |
+| RF-023 | Ficha | `pessoa_abrir`, `pessoa_acao`, `pessoa_trocar_indicador` | t4, t9, t12, t23, t43 | `pessoas`, `trocar_celular`, `rede_janelas`, `redes_da_ficha` |
 | RF-024 | Rede, Lista, Pedidos de exclusão | `titular_listar`, `titular_atender` | t5, t6, t9, t17, t23 | `pessoas`, `rede_perfis` |
 | RF-025 | Convites | `link_criar`, `slug_livre`, `link_listar` | t5, t21, t23, t24, t33 | `convites`, `acoes_convites` |
 | RF-026 | Convites | `link_mudar`, `link_desativar`, `link_reativar` | t15, t23, t24, t28 | `acoes_convites` |
@@ -390,7 +391,7 @@ As provas `t1` a `t42` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-029 | Equipe | `equipe_listar`, `equipe_incluir`, `equipe_mudar`, `equipe_senha_nova` | t4, t12, t17, t23, t24 | `equipe`, `acoes_equipe`, `senha_perdida` |
 | RF-030 | Equipe, Pedidos de acesso | `equipe_pedido_listar`, `equipe_pedido_aprovar`, `equipe_pedido_recusar` | t23, t31 | `pedidos_acesso`, `convite_equipe` |
 | RF-031 | Perfis | `perfil_listar`, `perfil_criar`, `perfil_mudar` | t4, t5, t12, t24, t33, t37 | `equipe`, `perfil_repetido`, `perfil_recusado`, `perfil_sem_nomes`, `permissao_do_banco` |
-| RF-032 | Metas | `meta_listar`, `meta_gravar`, `meta_tirar` | t14, t15, t16, t23, t40 | `ajustes`, `ritmo_e_fontes` |
+| RF-032 | Metas | `meta_listar`, `meta_gravar`, `meta_tirar` | t14, t15, t16, t23, t40 | `ajustes`, `ritmo_e_fontes`, `frase_da_meta` |
 | RF-033 | Cenários | `cenario_listar`, `cenario_gravar`, `cenario_tirar`, `cenario_calcular` | t5, t14, t15, t16, t23 | `simular`, `simular_celular`, `acoes_cenarios` |
 | RF-034 | Aliados | `aliado_listar`, `aliado_gravar`, `aliado_tirar` | t5, t14, t15, t16, t23 | `simular`, `acoes_cenarios` |
 | RF-035 | Gastos | `gasto_listar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir` | t4, t14, t23, t29, t40 | `gastos`, `acoes_gastos`, `ritmo_e_fontes` |

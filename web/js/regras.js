@@ -257,11 +257,23 @@ export function previsaoDaMeta({ total, meta, entradas7 }) {
   if (!entradas7 || entradas7 <= 0) return null;
   return { dias: Math.ceil(((meta - total) * 7) / entradas7) };
 }
+// Taxa em pessoas por dia dita no 1º período em que ela chega a 1: dia, semana (7 dias) ou mês (30 dias). 1 casa.
+// Sem arredondar outro, sobe: quem precisa de 0,13 por dia ouve "1 por semana". null: menos de 1 por mês.
+const PERIODOS = [['dia', 1], ['semana', 7], ['mês', 30]];
+export function porPeriodo(porDia, arredondar = Math.ceil) {
+  for (const [periodo, dias] of PERIODOS) {
+    const quantas = arredondar(Math.round(porDia * dias * 1e7) / 1e6) / 10; // sem a sobra binária: 7 x 1/7 é 1
+    if (quantas >= 1) return { quantas, periodo };
+  }
+  return null;
+}
 // O ritmo até o prazo, usado em Hoje e em Metas. dias: do dia de hoje ao prazo, como o banco manda; no próprio dia do
-// prazo, conta 1. precisa e entra são pessoas por dia. null: sem prazo, meta batida ou banco sem este dado.
+// prazo, conta 1. precisa, entra e falta são pessoas por dia. chegaEm: dias até a meta neste ritmo (null sem entrada em
+// 7 dias). depois: dias entre o prazo e a chegada. null: sem prazo, meta batida ou banco sem este dado.
 export function ritmoDaMeta({ total, meta, entradas7, dias }) {
   if (!meta || total >= meta || !Number.isInteger(dias) || !Number.isInteger(entradas7)) return null;
-  if (dias < 0) return { passou: true };
-  const falta = meta - total, d = Math.max(1, dias);
-  return { precisa: falta / d, entra: entradas7 / 7, chega: entradas7 * d >= falta * 7 };
+  const chegaEm = previsaoDaMeta({ total, meta, entradas7 })?.dias ?? null;
+  if (dias < 0) return { passou: true, chegaEm };
+  const d = Math.max(1, dias), precisa = (meta - total) / d, entra = entradas7 / 7, chega = entradas7 * d >= (meta - total) * 7;
+  return { precisa, entra, chega, chegaEm, falta: chega ? 0 : precisa - entra, depois: chega || !chegaEm ? 0 : chegaEm - dias };
 }

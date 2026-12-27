@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9; com `--banco 59`, as da versão 10; com `--banco 63`, as da versão 11. A web atende as 4. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9; com `--banco 59`, as da versão 10; com `--banco 63`, as da versão 11; com `--banco 64`, as da versão 12. A web atende as 5. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8, `55` é a versão 9, `59` é a versão 10 e `63` é a versão 11. Com 2 números, `50,55`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
+| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8, `55` é a versão 9, `59` é a versão 10, `63` é a versão 11 e `64` é a versão 12. Com 2 números, `50,55`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -63,7 +63,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `porta.mjs` | Entrada das chamadas, com registro e queda simulada. |
 | `roteiro.py` | Os passos, pela tela. Aceita o começo do nome de 1 bloco, para desenvolver. |
 | `comum.py` e `conferir.py` | Apoio do roteiro e a conferência: número da tela = lista que abre = consulta direta. |
-| `sonda.mjs` | Cada função x cada perfil, na própria candidatura e em candidatura alheia. |
+| `sonda.mjs` | Cada função x cada perfil, na própria candidatura e em candidatura alheia. Depois, varre a resposta inteira de cada leitura em 5 perfis: nenhum id, link, celular, e-mail ou nome de pessoa fora da área. |
 | `gerar.sql` | Pessoas fictícias para medir o tempo. |
 | `comparar.mjs` | Tabela de diferenças, quando `--banco` recebe 2 números. |
 | `testes/` | `node --test integracao/testes/`: o endereço local não entra no pacote. |
@@ -80,11 +80,11 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 
 ## Defeitos conhecidos do banco
 
-Nenhum. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50. Se um deles voltar, é `FALHA` e reprova a rodada.
+Com 64 migrações, nenhum. Até a 63, a Liderança e o perfil preso à região recebem identificador de pessoa de fora da área. O roteiro e a sonda contam isso à parte, à vista, como `DEFEITO`. Com a 64, o mesmo caso é `FALHA` e reprova a rodada. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50.
 
 ## O que sai
 
-Em `saida/<banco>-<rodada>/`, na pasta de trabalho: `casos.json`, `telas.json`, `planilhas.json`, `enderecos.json` (cada endereço que o navegador chamou), `chamadas.jsonl` (cada chamada, com senha e token mascarados), `sonda.json`, `permissoes.md`, `capturas/` e `tempo/`. Com 2 bancos, `diferencas.md` fica na pasta do segundo.
+Em `saida/<banco>-<rodada>/`, na pasta de trabalho: `casos.json`, `telas.json`, `planilhas.json`, `enderecos.json` (cada endereço que o navegador chamou), `chamadas.jsonl` (cada chamada, com senha e token mascarados), `sonda.json`, `permissoes.md`, `area.md` (o que a varredura achou, por função e perfil), `capturas/` e `tempo/`. Com 2 bancos, `diferencas.md` fica na pasta do segundo.
 
 ## Por que o endereço local não vai para o ar
 

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.3 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 07. Programação de Funcionalidades | 1.4 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -12,6 +12,7 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Versão 8 no ar, defeitos 4 a 8 e limite 13 da versão 1.0 resolvidos, e lista nova de pendências |
 | 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: defeitos 12 e 13 e limite 17 resolvidos; pendências em dia |
 | 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato só com quem autorizou mensagens, prazo da meta, marca do gasto e fontes em Cenários |
+| 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: só a própria área, seleção da Lista, frase da meta e redes sociais da ficha |
 
 ## Como ler este documento
 
@@ -148,11 +149,22 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b5`
+## O que muda com o ramo `fecho-b6`
 
-Publique a web antes de aplicar as migrações 51 a 63. A web nova atende o banco com 50, com 55, com 59 e com 63 migrações.
+Publique a web antes de aplicar as migrações 51 a 64. A web nova atende o banco com 50, com 55, com 59, com 63 e com 64 migrações.
 
-| Requisito | No ar hoje | Com o ramo `fecho-b5` e as migrações 60 a 63 |
+| Requisito | No ar hoje | Com o ramo `fecho-b6` e a migração 64 |
+|---|---|---|
+| RF-014 e RF-032 | "0,13 pessoas por dia" e "chega à meta no prazo", sem dizer quando | Dia, semana ou mês, em quantos dias a rede chega e, se passa do prazo, quantos dias depois e quantas pessoas faltam |
+| RF-017 | A seleção continua depois de trocar o filtro, e a ação vale para quem não está à vista | A seleção acompanha a lista à vista |
+| RF-019 e RF-023 | A Liderança recebe identificador de pessoa de fora da área. O perfil preso à região recebe identificador e nome | Nenhuma resposta traz pessoa de fora. O caminho começa no topo da área |
+| RF-023 | Rede social sem conta mostra o rótulo sozinho | A linha não aparece |
+
+## O que muda com as migrações 60 a 63
+
+A web que as usa já está no ar. A tabela compara o banco de hoje com o banco depois delas.
+
+| Requisito | Antes | Com as migrações 60 a 63 |
 |---|---|---|
 | RF-015 | "Chame N pessoas sem contato registrado" soma também quem não autorizou mensagens | Chamar e dar boas-vindas contam só quem autorizou, e a lista abre com as mesmas pessoas |
 | RF-017 | A Lista não diz quem autorizou mensagens e não filtra | Aviso na linha, filtro "Autorização de mensagens" nas 3 visões e coluna na planilha |
@@ -197,9 +209,9 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-006 | Atendido | Provas t9 e t28 |
 | RNF-007 | Atendido | Prova t23: 387 casos |
 | RNF-008 | Atendido | Provas t2 e t3 |
-| RNF-009 | Atendido | Prova t4 e sonda |
+| RNF-009 | Atendido | Provas t4 e t43 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 509 conferências, 0 diferença |
-| RNF-011 | Atendido | Navegador com a CSP: 1.790 casos, 0 violação |
+| RNF-011 | Atendido | Navegador com a CSP: 1.859 casos, 0 violação |
 | RNF-012 | Atendido | `larguras.py`: 2.016 telas, 0 problema |
 | RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
@@ -218,7 +230,7 @@ Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | Nº | Pendência | Quem libera |
 |---|---|---|
 | 1 | Integrar o PR e publicar a web | Coordenação |
-| 2 | Aplicar as migrações 51 a 63 na produção, juntas, depois da web | Dono do produto |
+| 2 | Aplicar as migrações 51 a 64 na produção, juntas, depois da web | Dono do produto |
 
 ### Espera o dono do produto
 

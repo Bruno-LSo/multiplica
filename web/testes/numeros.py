@@ -104,15 +104,9 @@ class Rede:
 
 
 def ritmo(perfil, codigo, texto, total, meta, d7, prazo):
-    """a frase do prazo, com os 2 números por dia refeitos aqui"""
-    m = re.search(r"precisam entrar ([\d.,]+) pessoas por dia\. Entram ([\d.,]+) por dia\. Neste ritmo, a rede (não )?chega", texto)
-    if not prazo or total >= meta:
-        conferir(codigo, perfil, "sem prazo ou batida: sem ritmo", m, None)
-        return
-    dias = max(1, (date.fromisoformat(prazo) - AGORA.astimezone(FUSO).date()).days)
-    conferir(codigo, perfil, "pessoas por dia que faltam até o prazo", m.group(1), taxa((meta - total) / dias))
-    conferir(codigo, perfil, "pessoas por dia que entram", m.group(2), taxa(d7 / 7))
-    conferir(codigo, perfil, "chega à meta no prazo", not m.group(3), d7 / 7 >= (meta - total) / dias)
+    """a frase do prazo inteira, refeita em apoio.py com fração exata"""
+    dias = (date.fromisoformat(prazo) - AGORA.astimezone(FUSO).date()).days if prazo else None
+    conferir(codigo, perfil, "a frase do ritmo até o prazo", apoio.ler_ritmo(texto), apoio.frase_ritmo(total, meta, d7, dias))
 
 
 def parte(total, meta):
@@ -224,8 +218,8 @@ def hoje(pg, perfil, rede, meta=None, fundo=True):
         conferir("hoje.meta_falta", perfil, "Faltam N pessoas", num(falta.group()) or 0, abs(meta - total))
         prazo = next((c.get("meta_ate") or G["metas_campanha"].get(c["id"]) for c in B["campanhas"] if c["id"] == rede.campanha), None)
         ritmo(perfil, "hoje.ritmo", t, total, meta, d7, prazo)
-        dias = re.search(r"em ([\d.]+) dias?\.$", t)
-        conferir("hoje.meta_previsao", perfil, "Dias até a meta no ritmo de 7 dias", num(dias.group()) if dias else None, math.ceil((meta - total) * 7 / d7) if d7 and total < meta else None)
+        dias = re.search(r"chega à meta em ([\d.]+) dias?", t)
+        conferir("hoje.meta_previsao", perfil, "Dias até a meta no ritmo de 7 dias", num(dias.group(1)) if dias else None, math.ceil((meta - total) * 7 / d7) if d7 and total < meta else None)
     for li in pg.locator(".fazer li").all():
         texto, botao = li.locator("b").inner_text(), li.locator("button")
         chave = "pedidos_abertos" if "exclusão" in texto else "pedidos_acesso" if "acesso à equipe" in texto else "sem_contato" if "Chame" in texto else "pendentes" if "Confirme" in texto else "novos_7d"
