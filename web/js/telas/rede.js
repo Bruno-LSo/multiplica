@@ -45,15 +45,16 @@ export async function telaRede(alvo, ctx, params) {
       <label class="rede-busca">${icone('busca')}<span class="so-leitor">Buscar por nome ou celular</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="Nome ou celular"></label>
       <div class="visoes" role="group" aria-label="Visão">${visoes.map((v) => `<button type="button" class="visao" data-visao="${v.chave}" aria-pressed="false">${esc(v.nome)}</button>`).join('')}</div>
       <div class="rede-fim">${veLista ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
-    <div class="rede-filtros" role="group" aria-label="Filtros">${veLista ? toque('minha', 'Minha rede') : ''}${TOQUES.map((t) => toque(t.id, nomes.chaves[t.chave])).join('')}${vePedidos ? toque('pedidos', nomes.chaves.pedidos_abertos) : ''}
+    <div class="rede-filtros" role="group" aria-label="Filtros"><div class="ligados"></div><div class="faixa">${veLista ? toque('minha', 'Minha rede') : ''}${TOQUES.map((t) => toque(t.id, nomes.chaves[t.chave])).join('')}${vePedidos ? toque('pedidos', nomes.chaves.pedidos_abertos) : ''}
       <span class="toque-duplo" data-escolha="municipio"></span>${lider ? '' : '<span class="toque-duplo" data-escolha="regiao"></span>'}<button type="button" class="toque" data-mais aria-haspopup="dialog">Mais filtros</button>
-      <span class="chips" role="group" aria-label="Outros filtros ativos"></span><button type="button" class="bt link" data-limpar hidden>Limpar filtros</button></div></header>`);
+      <span class="chips" role="group" aria-label="Outros filtros ativos"></span><button type="button" class="bt link" data-limpar hidden>Limpar filtros</button></div></div></header>`);
   const area = html('<div></div>');
   const rede = html('<div class="rede"></div>');
   rede.append(topo, area);
   alvo.replaceChildren(rede);
   const $ = (s) => topo.querySelector(s);
-  const campoBusca = $('.rede-busca input'), faixa = $('.rede-filtros');
+  const campoBusca = $('.rede-busca input'), faixa = $('.faixa'), ligados = $('.ligados');
+  const pecas = [...faixa.children]; // a ordem dos filtros, que não muda
   $('[data-toque="minha"]')?.toggleAttribute('hidden', !lider);
   // quem não vê nomes também não busca por nome: o total de 0 ou 1 diria se a pessoa está na rede
   $('.rede-busca').hidden = !ctx.pode.verDados;
@@ -70,6 +71,19 @@ export async function telaRede(alvo, ctx, params) {
     b.setAttribute('aria-pressed', String(!!on));
     b.innerHTML = `${esc(nome)}${on && x ? '<span class="x" aria-hidden="true">×</span>' : ''}`;
   }
+
+  // celular: o que está ligado e o Limpar filtros ficam numa caixa que quebra linha; o resto rola de lado
+  const estreita = matchMedia('(max-width: 699px)');
+  const estaLigada = (p) => (p.matches('.toque') ? p.getAttribute('aria-pressed') === 'true' && p.getAttribute('aria-disabled') !== 'true' : p.matches('.toque-duplo') ? p.classList.contains('ligado') : !p.matches('[data-mais]') && !p.hidden);
+  function repartir() {
+    const foco = document.activeElement;
+    for (const [caixa, dela] of [[ligados, true], [faixa, false]]) {
+      const suas = pecas.filter((p) => (estreita.matches && estaLigada(p)) === dela);
+      if (suas.length !== caixa.children.length || suas.some((p, i) => caixa.children[i] !== p)) caixa.append(...suas);
+    }
+    if (foco !== document.activeElement && topo.contains(foco)) foco.focus({ preventScroll: true }); // mudar de caixa tira o foco
+  }
+  estreita.addEventListener('change', function mudouLargura() { if (topo.isConnected) repartir(); else estreita.removeEventListener('change', mudouLargura); });
 
   function desenharTopo() {
     const { visao, filtro, pedidos } = st;
@@ -101,6 +115,7 @@ export async function telaRede(alvo, ctx, params) {
     const baixar = $('[data-baixar]');
     if (baixar) { baixar.disabled = pedidos; baixar.querySelector('.txt').textContent = pedidos ? 'Pedidos não têm planilha' : 'Baixar planilha'; }
     ajuda();
+    repartir();
     faixa.scrollLeft = 0; // os ligados ficam no começo da faixa
     if (antes) $('[data-mais]').focus();
   }
