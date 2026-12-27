@@ -80,25 +80,20 @@ test('planilhas: a coluna da autorização, também quando o banco não diz', ()
 });
 
 test('ritmo da meta: pessoas por dia que faltam e que entram, até o prazo', () => {
-  assert.deepEqual(ritmoDaMeta({ total: 40, meta: 100, entradas7: 21, dias: 30 }), { precisa: 2, entra: 3, chega: true });
+  assert.deepEqual(ritmoDaMeta({ total: 40, meta: 100, entradas7: 21, dias: 30 }), { precisa: 2, entra: 3, chega: true, chegaEm: 20, falta: 0, depois: 0 });
   assert.equal(ritmoDaMeta({ total: 40, meta: 100, entradas7: 13, dias: 30 }).chega, false);
   assert.equal(ritmoDaMeta({ total: 40, meta: 100, entradas7: 14, dias: 30 }).chega, true); // exato no prazo
-  assert.deepEqual(ritmoDaMeta({ total: 99, meta: 100, entradas7: 7, dias: 0 }), { precisa: 1, entra: 1, chega: true }); // o próprio dia conta 1
-  assert.deepEqual(ritmoDaMeta({ total: 1, meta: 100, entradas7: 7, dias: -1 }), { passou: true });
+  assert.deepEqual(ritmoDaMeta({ total: 99, meta: 100, entradas7: 7, dias: 0 }), { precisa: 1, entra: 1, chega: true, chegaEm: 1, falta: 0, depois: 0 }); // o próprio dia conta 1
+  assert.deepEqual(ritmoDaMeta({ total: 1, meta: 100, entradas7: 7, dias: -1 }), { passou: true, chegaEm: 99 });
   // sem prazo, batida, sem meta, ou banco que não manda o dado: a tela fica como antes
   for (const x of [{ total: 1, meta: 9, entradas7: 7, dias: null }, { total: 9, meta: 9, entradas7: 7, dias: 3 }, { total: 1, meta: null, entradas7: 7, dias: 3 }, { total: 1, meta: 9, dias: 3 }, { total: 1, meta: 9, entradas7: 7 }]) {
     assert.equal(ritmoDaMeta(x), null);
     assert.equal(fraseDoRitmo(x), '');
   }
-  assert.equal(fraseDoRitmo({ total: 40, meta: 100, entradas7: 21, dias: 30 }), 'Até o prazo, precisam entrar 2,0 pessoas por dia. Entram 3,0 por dia. Neste ritmo, a rede chega à meta no prazo.');
-  assert.equal(fraseDoRitmo({ total: 0, meta: 1000, entradas7: 0, dias: 10 }), 'Até o prazo, precisam entrar 100,0 pessoas por dia. Entram 0,0 por dia. Neste ritmo, a rede não chega à meta no prazo.');
-  assert.equal(fraseDoRitmo({ total: 1, meta: 2, ate: '2026-12-01', entradas7: 1, dias: -25 }), 'O prazo passou em 01/12/2026.');
-  // "não chega" nunca vem com 2 números iguais; "chega" nunca vem com o que falta maior que o que entra
-  const ler = (t) => Number(t.replace('.', '').replace(',', '.'));
-  for (let meta = 101; meta < 400; meta += 7) for (let dias = 1; dias < 60; dias += 3) for (let entradas7 = 0; entradas7 < 80; entradas7 += 3) {
-    const f = fraseDoRitmo({ total: 100, meta, entradas7, dias }), [, a, b] = f.match(/entrar ([\d.,]+) .*Entram ([\d.,]+) /);
-    if (/não chega/.test(f)) assert.ok(ler(a) > ler(b), f); else assert.ok(ler(a) <= ler(b), f);
-  }
+  assert.equal(fraseDoRitmo({ total: 40, meta: 100, entradas7: 21, dias: 30 }), 'Até o prazo, precisam entrar 2 pessoas por dia. Entram 3 por dia. Neste ritmo, a rede chega à meta em 20 dias, antes do prazo.');
+  assert.equal(fraseDoRitmo({ total: 0, meta: 1000, entradas7: 0, dias: 10 }), 'Até o prazo, precisam entrar 100 pessoas por dia. Ninguém entrou nos últimos 7 dias. Neste ritmo, a rede não chega à meta.');
+  assert.equal(fraseDoRitmo({ total: 1, meta: 2, entradas7: 1, dias: -25 }), 'O prazo passou. No ritmo dos últimos 7 dias, a rede chega à meta em 7 dias.');
+  // a faixa inteira de valores está em onda-b6.test.mjs
 });
 
 test('metas e Hoje: o mesmo número, e as entradas batem com a lista da meta', async () => {

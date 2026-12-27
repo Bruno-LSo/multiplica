@@ -3,7 +3,7 @@
 # A consulta anda na rede por indicado_por (recursiva) e não usa nenhuma função do schema: é um caminho separado do banco.
 import re
 
-from comum import nv
+from comum import apoio, nv
 
 DIA_SP = "(({}) at time zone 'America/Sao_Paulo')::date"
 
@@ -106,14 +106,9 @@ def mensagens(p, pg, perfil, campanha, raiz=None):
 
 
 def ritmo(p, texto, campanha):
-    """os 2 números por dia da frase do prazo, refeitos do banco"""
-    falta, dias = p.um(f"select meta_pessoas from campanha where id = '{campanha}'") - pelo_banco(p, campanha, "rede_total"), p.um(f"select meta_ate - {DIA_SP.format('now()')} from campanha where id = '{campanha}'")
-    entra = pelo_banco(p, campanha, "novos_7d") / 7
-
-    def fmt(v):
-        return (f"{v:.2g}" if 0 < v < 1 else f"{int(v * 10 + 0.5) / 10:.1f}").replace(".", ",")
-    m = re.search(r"precisam entrar ([\d.,]+) pessoas por dia\. Entram ([\d.,]+) por dia\. Neste ritmo, a rede (não )?chega", texto)
-    return (m.group(1), m.group(2), not m.group(3)) if m else None, (fmt(falta / dias), fmt(entra), entra >= falta / dias)
+    """a frase do prazo na tela e a mesma frase refeita com os números do banco"""
+    meta, dias = p.um(f"select meta_pessoas from campanha where id = '{campanha}'"), p.um(f"select meta_ate - {DIA_SP.format('now()')} from campanha where id = '{campanha}'")
+    return apoio.ler_ritmo(texto), apoio.frase_ritmo(pelo_banco(p, campanha, "rede_total"), meta, pelo_banco(p, campanha, "novos_7d"), dias)
 
 
 FILTROS_REDE = [("", "rede_total", ""), ("grupo=liderancas", "liderancas", ""), ("grupo=novos_7d", "novos_7d", ""), ("celular=pendente", "pendentes", ""), ("grupo=sem_contato", "sem_contato", ""),

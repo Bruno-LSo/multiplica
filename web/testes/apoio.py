@@ -1,9 +1,12 @@
 # web/testes/apoio.py
 # Serve a pasta web/ por interceptação de rota do Playwright (sem servidor), no endereço http://teste.local/.
 # /<slug> entrega convite.html, como o Worker da Cloudflare vai fazer. O ViaCEP é simulado por padrão.
+import math
 import mimetypes
 import os
 import pathlib
+import re
+from fractions import Fraction
 from urllib.parse import urlparse, unquote
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
@@ -16,6 +19,52 @@ CEPS = {  # respostas de exemplo do ViaCEP
     "13010111": {"cep": "13010-111", "logradouro": "Rua Barão de Jaguara", "bairro": "Centro", "localidade": "Campinas", "uf": "SP", "ibge": "3509502"},
     "13465000": {"cep": "13465-000", "logradouro": "", "bairro": "", "localidade": "Americana", "uf": "SP", "ibge": "3501608"},
 }
+
+
+def frase_ritmo(total, meta, entradas7, dias):
+    """A frase do ritmo da meta escrita de novo, com fração exata: numeros.py e a prova real comparam a tela com esta.
+    dias: do dia de hoje ao prazo. None: sem prazo ou meta batida."""
+    if dias is None or not meta or total >= meta:
+        return None
+
+    def periodo(v, arredonda):
+        for nome, n in (("dia", 1), ("semana", 7), ("mês", 30)):
+            x = Fraction(arredonda(v * n * 10), 10)
+            if x >= 1:
+                return x, nome
+        return None
+
+    def num(x):
+        return f"{float(x):,.1f}".replace(",", "@").replace(".", ",").replace("@", ".").removesuffix(",0")
+
+    def pessoas(x):
+        return f"{num(x[0])} {'pessoa' if x[0] < 2 else 'pessoas'} por {x[1]}" if x else "menos de 1 pessoa por mês"
+
+    def em_dias(n):
+        return f"{num(n)} {'dia' if n == 1 else 'dias'}"
+    falta, entra = meta - total, Fraction(entradas7, 7)
+    chegada = math.ceil(falta / entra) if entra else None
+    if dias < 0:
+        return "O prazo passou. " + (f"No ritmo dos últimos 7 dias, a rede chega à meta em {em_dias(chegada)}." if entra else "Ninguém entrou nos últimos 7 dias.")
+    precisa = Fraction(falta, max(1, dias))
+    a, b = periodo(precisa, math.ceil), periodo(entra, math.floor)
+    if entra >= precisa and a and a[1] == b[1] and a[0] > b[0]:
+        a, b = (periodo(v, lambda x: math.floor(x + Fraction(1, 2))) for v in (precisa, entra))
+    inicio = "O prazo é hoje." if dias == 0 else f"Até o prazo, {'precisam' if a and a[0] >= 2 else 'precisa'} entrar {pessoas(a)}."
+    if not entra:
+        return f"{inicio} Ninguém entrou nos últimos 7 dias. Neste ritmo, a rede não chega à meta."
+    texto = f"{inicio} {'Entram' if b[0] >= 2 else 'Entra'} {num(b[0])} por {b[1]}. Neste ritmo, a rede chega à meta "
+    if entra >= precisa:
+        return texto + ("hoje." if dias == 0 else f"em {em_dias(chegada)}, {'antes do prazo' if chegada < dias else 'no dia do prazo'}.")
+    texto += (f"em {em_dias(chegada)}, " if dias else "") + f"{em_dias(chegada - dias)} depois do prazo."
+    f = periodo(precisa - entra, math.ceil)
+    return texto + (f" Para chegar no prazo, {'faltam' if f and f[0] >= 2 else 'falta'} mais {pessoas(f)}." if dias else "")
+
+
+def ler_ritmo(texto):
+    """A frase do ritmo que está na tela, ou None."""
+    m = re.search(r"(?:Até o prazo, precisa|O prazo é hoje\.|O prazo passou\.).*", texto)
+    return m.group().strip() if m else None
 
 
 def abrir(p):

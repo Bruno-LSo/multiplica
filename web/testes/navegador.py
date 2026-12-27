@@ -3189,8 +3189,8 @@ def com_meta(ctx, meta):
 def teste_hoje_meta(b):
     # a rede do exemplo tem 160 pessoas, sem a candidatura
     esperados = {
-        200: ("80,0%", ["Faltam 40 pessoas.", "No ritmo dos últimos 7 dias, a rede chega à meta em 3 dias."]),
-        161: ("99,3%", ["Falta 1 pessoa.", "em 1 dia."]),
+        200: ("80,0%", ["Faltam 40 pessoas.", "Neste ritmo, a rede chega à meta em 3 dias, antes do prazo."]),
+        161: ("99,3%", ["Falta 1 pessoa.", "em 1 dia, antes do prazo."]),
         160: ("100,0%", ["A rede chegou à meta."]),
         100: ("100,0%", ["A rede passou da meta em 60 pessoas."]),
         160000: ("0,1%", ["Faltam 159.840 pessoas."]),
@@ -3202,7 +3202,7 @@ def teste_hoje_meta(b):
         texto = pg.locator(".rede-texto").inner_text()
         caso(f"Hoje com meta {meta}: {parte} da meta", pg.locator(".anel-meio b").inner_text() == parte and all(f in texto for f in frases), f"{pg.locator('.anel-meio b').inner_text()} | {texto}")
         if meta <= 160:
-            caso(f"Hoje com meta {meta}: sem previsão", "No ritmo" not in texto)
+            caso(f"Hoje com meta {meta}: sem previsão", "ritmo" not in texto and "prazo" not in texto)
         ctx.close()
     ctx, pg = nova_pagina(b, 1366, 900)
     com_meta(ctx, None)
@@ -4190,7 +4190,7 @@ def teste_mensagens_banco_antigo(b):
     n = sum(autorizou(p) for p in pessoas_do_exemplo(grupo="sem_contato"))
     li = pg.locator(".fazer li", has_text="Chame")
     caso("Banco antigo, Hoje: a ação conta só quem autorizou", li.locator("b").inner_text() == f"Chame {n} pessoas sem contato que autorizaram mensagens.", li.inner_text())
-    caso("Banco antigo, Hoje: a meta fica sem o ritmo do prazo", "precisam entrar" not in pg.locator(".rede-texto").inner_text())
+    caso("Banco antigo, Hoje: a meta fica sem o ritmo do prazo", "Até o prazo" not in pg.locator(".rede-texto").inner_text())
     li.locator("button").click()
     caso("Banco antigo, Hoje: a lista dá o mesmo número", total_da_janela(pg)[0] == n)
     fechar_janela(pg)
@@ -4215,6 +4215,193 @@ def teste_mensagens_banco_antigo(b):
     ctx.close()
 
 
+def teste_selecao_a_vista(b):
+    """a seleção da Lista acompanha o que está à vista: nenhuma ação alcança pessoa fora da lista"""
+    ctx, pg, _ = pagina_espiada(b)
+    entrar(pg, "Acesso total")
+    abrir_rede(pg, "visao=lista")
+    na_tela = lambda: pg.locator(".conteudo tbody tr").evaluate_all("(l) => l.map((x) => x.dataset.k)")
+    marcadas = lambda: pg.locator(".conteudo tbody input:checked").evaluate_all("(l) => l.map((x) => x.dataset.k)")
+    barra = pg.locator(".conteudo .lista .barra-acao")
+
+    def marcar(n=2):
+        for i in range(n):
+            pg.locator(".conteudo tbody input[type=checkbox]").nth(i).check()
+        assert barra.is_visible() and len(marcadas()) == n
+        return marcadas()
+
+    def limpa(o_que):
+        esperar_rede(pg)
+        pg.locator(".conteudo .lista").first.wait_for()
+        caso(f"Seleção: {o_que} limpa", not barra.is_visible() and marcadas() == [], str(marcadas()))
+
+    def pagina(botao, n):
+        pg.locator(".conteudo .paginas").get_by_role("button", name=botao).click()
+        pg.wait_for_function("(n) => document.querySelector('.conteudo .paginas span').textContent.startsWith(`Página ${n}`)", arg=n)
+
+    antes = marcar()
+    pagina("Próxima", 2)
+    limpa("outra página de dados")
+    pagina("Anterior", 1)
+    caso("Seleção: voltar à página não traz a seleção antiga", na_tela()[:2] == antes and marcadas() == [] and not barra.is_visible())
+    marcar()
+    toque(pg, "confirmar")
+    limpa("ligar um filtro")
+    marcar()
+    toque(pg, "confirmar")
+    limpa("desligar o filtro")
+    marcar()
+    escolher_na_lista(pg, "municipio", "campinas")
+    limpa("escolher a cidade")
+    marcar()
+    pg.go_back()
+    pg.wait_for_function("!location.hash.includes('cidade=')")
+    limpa("o Voltar do navegador")
+    marcar()
+    pg.locator(".rede-busca input").fill("ana")
+    pg.wait_for_function("location.hash.includes('busca=ana')")
+    limpa("a busca")
+    pg.locator(".rede-busca input").fill("")
+    pg.wait_for_function("!location.hash.includes('busca=')")
+    esperar_rede(pg)
+    for v in ("rede", "mapa"):
+        marcar()
+        pg.locator(f"[data-visao={v}]").click()
+        pg.wait_for_function("(v) => location.hash.includes('visao=' + v)", arg=v)
+        esperar_rede(pg)
+        pg.locator("[data-visao=lista]").click()
+        pg.wait_for_function("location.hash.includes('visao=lista')")
+        pg.locator(".conteudo tbody tr").first.wait_for()
+        limpa(f"ir à visão {v} e voltar")
+    # enquanto a lista nova não chega, a barra não está lá para tocar
+    marcar()
+    pg.evaluate("sessionStorage.setItem('multiplica.exemplo.falhar', JSON.stringify({ pessoas_listar: 'segurar' }))")
+    pg.locator("[data-toque=confirmar]").click()
+    pg.locator(".conteudo [data-estado=carregando]").first.wait_for()
+    caso("Seleção: com a lista carregando, sem barra de ação", not barra.is_visible())
+    pg.evaluate("sessionStorage.removeItem('multiplica.exemplo.falhar')")
+    ctx.close()
+
+    # a janela da ação aberta e a lista trocada por trás dela: nada é gravado
+    for acao, escolhas, botao in (("Registrar contato feito", ((0, "ligacao"), (1, "respondeu")), "Registrar contato"), ("Mudar papel", ((0, "coordenacao"),), "Mudar papel")):
+        ctx, pg, _ = pagina_espiada(b)
+        entrar(pg, "Acesso total")
+        abrir_rede(pg, "visao=lista")
+        barra = pg.locator(".conteudo .lista .barra-acao")
+        marcar()
+        barra.get_by_role("button", name=acao).click()
+        d = pg.locator("dialog.janela[open]")
+        for i, v in escolhas:
+            d.locator(f"#esc-{i}").select_option(v)
+        # o mesmo que a busca digitada, que muda a lista 250 ms depois
+        pg.evaluate("(() => { const i = document.querySelector('.rede-busca input'); i.value = 'ana'; i.dispatchEvent(new Event('input')); })()")
+        pg.wait_for_function("location.hash.includes('busca=ana')")
+        esperar_rede(pg)
+        if d.count():
+            d.get_by_role("button", name=botao).last.click()
+            aviso(pg, "A lista mudou e nada foi gravado.")
+        pg.wait_for_timeout(300)
+        caso(f"Seleção, {acao}: a lista mudou com a janela aberta e nada foi gravado", pedido(pg, "pessoa_acao") is None and marcadas() == [], str(pedido(pg, "pessoa_acao")))
+        ctx.close()
+
+    # o que a ação manda é o que estava marcado e à vista, em cada ação e depois de trocar o filtro
+    ctx, pg, _ = pagina_espiada(b)
+    entrar(pg, "Acesso total")
+    abrir_rede(pg, "visao=lista")
+    barra = pg.locator(".conteudo .lista .barra-acao")
+    antes = marcar(3)
+    toque(pg, "confirmar")
+    agora = marcar(2)
+    vista = na_tela()
+    with pg.expect_download():
+        barra.get_by_role("button", name="Baixar planilha").click()
+    ids = pedido(pg, "pessoa_acao")["p_ids"]
+    caso("Seleção: a planilha leva só quem está marcado na lista à vista", ids == agora and set(ids) <= set(vista), f"{antes} | {agora} | {ids}")
+    agora = marcar(2)
+    barra.get_by_role("button", name="Marcar celular confirmado").click()
+    pg.wait_for_function("window.pedidos.filter((p) => p[0] === 'pessoa_acao').length === 2", timeout=20000)
+    ids = pedido(pg, "pessoa_acao")["p_ids"]
+    pg.wait_for_function("(i) => !document.querySelector(`.conteudo tr[data-k='${i}']`)", arg=agora[0])
+    caso("Seleção: quem saiu do filtro depois da ação não fica marcado", ids == agora and marcadas() == [] and not barra.is_visible(), str(ids))
+    caso("Seleção sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_redes_da_ficha(b):
+    """rótulo de rede social só com a conta ao lado, com o dado como o banco manda"""
+    ctx, pg = nova_pagina(b, 390, 844)
+    js = (RAIZ / "js" / "exemplo" / "servidor.js").read_text(encoding="utf-8")
+    alvo = "redes: c.ver && p.redes.length ?"
+    assert alvo in js
+    casos = {"c-renata-1": [{"rede": "facebook"}, {"rede": "instagram", "identificador": "maria.ficticia", "exibir": "@maria.ficticia", "link": "https://www.instagram.com/maria.ficticia/"}, {"rede": "x", "exibir": "  ", "link": "https://x.com/"}],
+             "c-renata-2": [{"rede": "facebook", "exibir": None, "link": None}], "c-renata-3": [{"rede": "facebook", "exibir": "id:100001234567", "link": "https://www.facebook.com/profile.php?id=100001234567"}]}
+    ctx.route(apoio.BASE + "js/exemplo/servidor.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body=js.replace(alvo, f"redes: ({json.dumps(casos)})[p.id] ? ({json.dumps(casos)})[p.id] : {alvo[7:]}")))
+    entrar(pg, "Acesso total")
+    for pid, esperado in (("c-renata-1", [["Instagram", "@maria.ficticia"]]), ("c-renata-2", []), ("c-renata-3", [["Facebook", "id:100001234567"]])):
+        nome = next(p["nome"] for p in BASE_EX["pessoas"] if p["id"] == pid)
+        abrir_rede(pg, "visao=lista&busca=" + nome.replace(" ", "+"))
+        d = ficha_de(pg, pid)
+        bloco = d.locator(".ficha-bloco", has=pg.locator("h3", has_text="Redes sociais"))
+        lido = bloco.locator("li").evaluate_all("(l) => l.map((x) => [...x.children].map((y) => y.textContent.trim()))")
+        caso(f"Ficha, redes de {pid}: só as que têm conta", lido == esperado and bloco.count() == int(bool(esperado)), str(lido))
+        fechar_janela(pg)
+    ctx.close()
+    # modo exemplo: cada pessoa com rede social mostra todas, com nome, conta e link
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    com_face = [p for p in BASE_EX["pessoas"] if p["campanha_id"] == "c-renata" and any(r["rede"] == "facebook" for r in p["redes"])][:6]
+    certas = []
+    for p in com_face:
+        abrir_rede(pg, "visao=lista&busca=" + p["nome"].replace(" ", "+"))
+        d = ficha_de(pg, p["id"])
+        li = d.locator(".ficha-bloco", has=pg.locator("h3", has_text="Redes sociais")).locator("li")
+        certas.append(li.count() == len(p["redes"]) == li.locator("a[href^='https://']").count() and all(len(t.strip()) > 3 for t in li.locator("a").all_inner_texts()))
+        fechar_janela(pg)
+    caso(f"Modo exemplo: {len(com_face)} fichas com Facebook, todas com a conta e o link", len(certas) == 6 and all(certas), str(certas))
+    caso("Redes da ficha sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def frases_da_meta():
+    """(nome, rede do exemplo, meta, entradas em 7 dias, dias até o prazo): cada caso da frase"""
+    return (("antes do prazo", 160, 200, 99, 298), ("depois do prazo", 160, 220, 13, 30), ("muito depois", 160, 16000, 3, 1000), ("0 entrada", 160, 1000, 0, 10), ("prazo hoje", 160, 200, 70, 0), ("prazo vencido", 160, 200, 13, -25))
+
+
+def teste_frase_da_meta(b):
+    """a frase inteira cabe em 280 px, nos 2 temas, em Hoje e em Metas, com o mesmo texto"""
+    for tema in ("light", "dark"):
+        for nome, total, meta, d7, dias in frases_da_meta():
+            ctx, pg = nova_pagina(b, 280, 800)
+            meta_de_teste(ctx, total, meta, d7, dias)
+            pg.emulate_media(color_scheme=tema)
+            entrar(pg, "Acesso total")
+            lidos = []
+            for rota, onde in (("hoje", ".rede-texto"), ("metas", "[data-ritmo]")):
+                ir(pg, rota)
+                el = pg.locator(onde).first
+                el.wait_for()
+                lidos.append(apoio.ler_ritmo(el.inner_text()))
+                cabe = el.evaluate("""(e) => { const r = document.createRange(); r.selectNodeContents(e); const l = innerWidth; let a = e, corta = false;
+                  for (; a; a = a.parentElement) { const s = getComputedStyle(a); if (s.textOverflow === 'ellipsis' || (s.overflowY === 'hidden' && a.scrollHeight > a.clientHeight + 1)) corta = true; }
+                  return !corta && [...r.getClientRects()].every((x) => x.left >= 0 && x.right <= l + 0.5) && document.documentElement.scrollWidth <= l; }""")
+                caso(f"Frase da meta, {nome}, {rota}, 280 px, {tema}: cabe inteira", cabe, el.inner_text())
+            esperada = apoio.frase_ritmo(total, meta, d7, dias)
+            caso(f"Frase da meta, {nome}, {tema}: Hoje e Metas com o mesmo texto", lidos == [esperada, esperada], f"{lidos} | {esperada}")
+            ctx.close()
+
+
+def meta_de_teste(ctx, total, meta, d7, dias):
+    """troca, na resposta do servidor de exemplo, só os números da meta da candidatura"""
+    js = (RAIZ / "js" / "exemplo" / "servidor.js").read_text(encoding="utf-8")
+    alvo = "  return r === undefined ? null : structuredClone(r);"
+    assert alvo in js
+    n = json.dumps({"pessoas": meta, "entradas_7d": d7, "dias_restantes": dias})
+    troca = f"""  if (nome === 'inicio' && r?.meta) Object.assign(r.meta, {n}, {{ valor: {total} }});
+  if (nome === 'meta_listar') r.filter((m) => m.alvo_tipo === 'campanha').forEach((m) => Object.assign(m, {n}, {{ atual: {total} }}));
+{alvo}"""
+    ctx.route(apoio.BASE + "js/exemplo/servidor.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body=js.replace(alvo, troca)))
+
+
 def teste_ritmo_e_fontes(b):
     """o prazo da meta, a marca da prestação de contas, as ajudas de cenário e a fonte"""
     ctx, pg, _ = pagina_espiada(b)
@@ -4223,7 +4410,7 @@ def teste_ritmo_e_fontes(b):
     no_hoje = pg.locator(".rede-texto").inner_text()
     ir(pg, "metas")
     na_meta = pg.locator(".meta-item").first.locator("[data-ritmo]").inner_text()
-    caso("Ritmo: Hoje e Metas dizem a mesma frase", na_meta in no_hoje and "precisam entrar" in na_meta, f"{no_hoje} | {na_meta}")
+    caso("Ritmo: Hoje e Metas dizem a mesma frase", na_meta in no_hoje and na_meta == apoio.frase_ritmo(160, 200, 99, 298), f"{no_hoje} | {na_meta}")
     pg.locator(".rede-topo .bt-ajuda").click()
     d = pg.locator("dialog.janela[open]")
     caso("Ritmo: o ? traz a conta", "divididas pelos dias até o prazo" in d.inner_text() and "divididas por 7" in d.inner_text())
@@ -5161,7 +5348,7 @@ if __name__ == "__main__":
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
-                  teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes,
+                  teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
                   teste_erro_de_regiao, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_axe_escuro_mesa)
         so = sys.argv[1:]
