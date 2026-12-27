@@ -25,6 +25,7 @@ import apoio  # noqa: E402
 RAIZ = Path(__file__).resolve().parents[1]
 BASE_EX = json.loads((RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))
 G_EX = json.loads((RAIZ / "exemplo" / "gestao.json").read_text(encoding="utf-8"))
+CAMPINAS = set(next(r for r in BASE_EX["regioes"] if r["id"] == "r-campinas")["municipios"])  # a região do perfil Coordenação regional
 resultados = []
 PARTIDO_OU_NUMERO = re.compile(r"\b(PEX|PNX|99123|99456|Partido|partido)\b")
 
@@ -1373,7 +1374,8 @@ def teste_simular(b):
     escolher_filtro(pg, "tipo", "Quociente eleitoral")
     caso("Cenários: filtro de tipo com 'x de y'", contagem(pg) == (pg.locator(".cenario-item").count(), base + 1) and contagem(pg)[0] < base + 1)
     _, csv = baixar_do_topo(pg)
-    caso("Cenários: Baixar planilha leva o filtro", len(linhas_csv(csv)) - 1 == contagem(pg)[0])
+    nomes = {l[0] for l in list(leitor_csv(csv))[1:]}  # a planilha traz 1 linha por número informado
+    caso("Cenários: Baixar planilha leva o filtro", len(nomes) == contagem(pg)[0] and nomes == set(pg.locator(".cenario-item label b").all_inner_texts()), str(nomes))
     pg.locator("[data-limpar]").click()
     alvo = pg.locator(".cenario-item", has_text="Sem meta")
     alvo.get_by_role("button", name="Mudar cenário").click()
@@ -1446,7 +1448,9 @@ def teste_planilhas(b):
             continue
         csv = baixar_planilha(pg, qual)
         corpo = [l for l in csv.lstrip("\ufeff").split("\r\n") if l]
-        caso(f"Planilha {qual}: BOM, ';' e linhas iguais ao número da tela", csv.startswith("\ufeff") and ";" in corpo[0] and len(corpo) - 1 == int(linhas), f"{len(corpo) - 1} x {linhas}")
+        # cenários: 1 linha por número informado, e a tela conta cenários
+        tem = len({l[0] for l in list(leitor_csv(csv))[1:]}) if qual == "cenarios" else len(corpo) - 1
+        caso(f"Planilha {qual}: BOM, ';' e linhas iguais ao número da tela", csv.startswith("\ufeff") and ";" in corpo[0] and tem == int(linhas), f"{tem} x {linhas}")
         if qual == "historico":
             caso("Planilha historico: a frase e as colunas da tela Histórico", corpo[0].split(";") == ["Quando", "Quem", "O que aconteceu", "Tipo"] and not re.search(r"\b[a-z]+_[a-z]+\b", csv), corpo[0])
         caso(f"Planilha {qual}: sem senha nem token", not re.search(r"senha|token|hash", csv.split("\r\n")[0], re.I))
@@ -2798,7 +2802,7 @@ def teste_rede_filtros(b):
     total, _ = contagem(pg)
     pg.evaluate("window.marca = 1")
     caso("Rede: 3 visões no alto", pg.locator(".rede-topo .visao").all_inner_texts() == ["Lista", "Quem trouxe quem", "Mapa"])
-    toques = [t.strip() for t in pg.locator(".rede-filtros > button:visible, .rede-filtros > .toque-duplo > button:visible").all_inner_texts()]
+    toques = [t.strip() for t in pg.locator(".rede-filtros .faixa > button:visible, .rede-filtros .faixa > .toque-duplo > button:visible").all_inner_texts()]
     caso("Rede: filtros de 1 toque, Cidade, Região e Mais filtros", toques == ["Lideranças", "Entraram em 7 dias", "Celular a confirmar", "Sem contato", "Pedidos de exclusão", "Cidade", "Região", "Mais filtros"], str(toques))
     caso("Rede sem filtro: não há 'Limpar filtros' nem 'x de y'", not pg.locator("[data-limpar]").is_visible() and pg.locator(".rede-topo h1").inner_text().replace("\n", " ").endswith(f"{total} pessoas"), pg.locator(".rede-topo h1").inner_text())
     passos = [pg.url]
@@ -2902,12 +2906,17 @@ def teste_rede_perfis(b):
     pg.locator("[data-toque=minha]").wait_for()
     caso("Perfil com pessoa ligada: Minha rede aparece desligada", pg.locator("[data-toque=minha]").get_attribute("aria-pressed") == "false")
     toque(pg, "minha")
-    caso("Minha rede: a rede da pessoa do login", contagem(pg)[0] == len(pessoas_do_exemplo(rede_de="c-renata-2")) and pg.locator(".rede-filtros .chip").count() == 0, str(contagem(pg)))
+    # este perfil vê só a região dele: a conta aplica as cidades da região
+    da_area = lambda **f: [p for p in pessoas_do_exemplo(**f) if p["municipio_cod"] in CAMPINAS]
+    caso("Minha rede: a rede da pessoa do login", 0 < contagem(pg)[0] == len(da_area(rede_de="c-renata-2")) < len(pessoas_do_exemplo(rede_de="c-renata-2")) and pg.locator(".rede-filtros .chip").count() == 0, str(contagem(pg)))
     toque(pg, "minha")
-    caso("Minha rede: desliga", contagem(pg)[0] == len(pessoas_do_exemplo()))
+    caso("Minha rede: desliga", contagem(pg)[0] == len(da_area()) < len(pessoas_do_exemplo()), str(contagem(pg)))
     caso("Perfil criado com o destino Pessoas: a fila de pedidos aparece", pg.locator("[data-toque=pedidos]").count() == 1)
     abrir_rede(pg, "visao=lista&pedidos=1")
-    caso("Perfil criado: a fila de pedidos abre", "pedido aberto" in pg.locator(".rede-topo h1").inner_text() and pg.locator(".fazer li").count() == 1)
+    ids = {p["id"] for p in da_area()}
+    abertos = [x for x in BASE_EX["pedidos"] if x["campanha_id"] == "c-renata" and not x["atendido_em"]]
+    meus = [x for x in abertos if x["pessoa_id"] in ids]
+    caso("Perfil criado: a fila de pedidos abre, sem o pedido de quem está fora da região", len(abertos) == 1 and len(meus) == 0 and pg.locator(".rede-topo h1 [data-total]").get_attribute("data-total") == "0" and pg.locator(".fazer li").count() == 0 and "Nenhum pedido aberto" in pg.locator(".conteudo").inner_text(), pg.locator(".conteudo").inner_text()[:200])
     abrir_rede(pg, "visao=rede")
     caso("Árvore com pessoa ligada: mostra a rede inteira, da fonte inicial", pg.locator(".arvore > li").first.locator(".descer").first.inner_text() == "Renata Lobo" and int(pg.locator(".visao-area [data-soma]").get_attribute("data-soma")) == contagem(pg)[0])
     ctx.close()
@@ -2917,6 +2926,8 @@ def teste_rede_perfis(b):
     abrir_rede(pg)
     pg.wait_for_timeout(400)
     caso("Acesso total sem pessoa ligada: sem Minha rede", not pg.locator("[data-toque=minha]").is_visible())
+    abrir_rede(pg, "visao=lista&pedidos=1")
+    caso("Acesso total: a fila de pedidos abre com o pedido aberto", "pedido aberto" in pg.locator(".rede-topo h1").inner_text() and pg.locator(".fazer li").count() == 1)
     ctx.close()
     # Liderança
     ctx, pg = nova_pagina(b, 390, 844)
