@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 09. Registro de Testes de Integração | 1.5 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 09. Registro de Testes de Integração | 1.6 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -14,6 +14,7 @@
 | 1.3 | 26/12/2026 | Bruno-LSO | Provas t40 a t42, bateria inteira e prova real com 50, com 59 e com 63 migrações |
 | 1.4 | 27/12/2026 | Bruno-LSO | Provas t43 a t45, varredura da área na sonda e prova real com 50, com 63 e com 64 migrações |
 | 1.5 | 27/12/2026 | Bruno-LSO | Provas t46 a t48, Histórico na varredura da área e prova real com 50, com 64 e com 65 migrações. As provas t40 a t42 passam de CT-60, CT-61 e CT-62, códigos repetidos, para CT-75, CT-76 e CT-77 |
+| 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50, árvore do perfil preso à região na prova real, com 50, com 65 e com 66 migrações |
 
 ## Escopo
 
@@ -78,7 +79,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-39 | t20 | Tempo antes e depois da versão 5 | RNF-016 | 11 |
 | CT-40 | t21 | Sessão em leitura e regra das 12 horas | RNF-004 | 68 |
 | CT-41 | t22 | O mesmo filtro em 4 saídas, com o mesmo total | RF-018, RF-021 | 150 |
-| CT-42 | t23 | Dado pessoal: toda função liberada, com 6 perfis sem a permissão | RNF-007 | 387 |
+| CT-42 | t23 | Dado pessoal: toda função liberada, com 6 perfis sem a permissão | RNF-007 | 399 |
 | CT-43 | t24 | Perfis criados, teto, planilhas e convites | RF-026, RF-031, RF-036 | 115 |
 | CT-44 | t25 | Da produção para a versão 7, migração por migração | R-02 | 106 |
 | CT-45 | t26 | Tempo antes e depois da versão 7 | RNF-016 | 26 |
@@ -92,7 +93,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 56 |
 | CT-55 | t35 | Volta e nova ida de cada migração da versão 9 | R-02 | 20 |
 | CT-56 | t36 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | RNF-016 | 11 |
-| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 83 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 227 |
+| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 84 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 229 |
 | CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
 | CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
 | CT-75 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
@@ -104,7 +105,9 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-78 | t46 | O Histórico e a planilha dele param na área de quem pede, em cada tipo de ação | RF-036, RF-037, RNF-009 | 93 |
 | CT-79 | t47 | Volta e nova ida da migração 65 | R-02 | 9 |
 | CT-80 | t48 | Tempo do Histórico, das contagens e do resumo, antes e depois da versão 13 | RNF-016 | 13 |
-| | **Total** | | | **4.267** |
+| CT-109 | t49 | A árvore inteira: alto, soma dos ramos e Lista com o mesmo total, em cada perfil, sem nome nem identificador de quem está fora | RF-018, RNF-009 | 103 |
+| CT-110 | t50 | Volta e nova ida da migração 66 | R-02 | 9 |
+| | **Total** | | | **4.393** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -123,11 +126,31 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 | CT-68 | 13 a 14 | Sessão, espera na entrada e sessão aberta por mais de 15 minutos | RF-011, RNF-004 |
 | CT-69 | 15 a 17 | Varredura das telas, mudança de dia e capturas | RNF-010 |
 | CT-70 | sonda | Cada função com cada perfil, na própria candidatura e em outra. A resposta inteira de cada leitura, em 5 perfis, sem pessoa de fora da área | RNF-002, RNF-009 |
+| CT-111 | arvore | Perfil preso à região, na tela: árvore ramo a ramo, Lista e "Quem trouxe", contra o banco | RF-018, RF-019 |
 | CT-71 | tempo | Telas e planilha com 3.000 e 30.000 pessoas | RNF-016 |
 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b8`, 27/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 50 provas | `fecho-b8` | 4.391 de 4.393 |
+| Roteiro, banco com 50 migrações | `fecho-b8` | 686 de 686 |
+| Árvore, banco com 50 migrações | `fecho-b8` | 7 de 7 |
+| Sonda, banco com 50 migrações | `fecho-b8` | 1.769 chamadas, 0 vazamento entre candidaturas; 219 respostas varridas, 12 pares de função e perfil com o defeito que a 64 e a 65 corrigem |
+| Roteiro, banco com 65 migrações | `fecho-b8` | 700 de 700 |
+| Árvore, banco com 65 migrações | `fecho-b8` | 8 de 8 |
+| Sonda, banco com 65 migrações | `fecho-b8` | 1.769 chamadas, 0 vazamento entre candidaturas; 219 respostas varridas, 0 com pessoa de fora da área |
+| Roteiro, banco com 66 migrações | `fecho-b8` | 700 de 700 |
+| Árvore, banco com 66 migrações | `fecho-b8` | 8 de 8 |
+| Sonda, banco com 66 migrações | `fecho-b8` | 1.800 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área |
+
+As 2 falhas da bateria do banco são de tempo, no `inicio` da Liderança: na t20, 8,7 ms antes e 10,7 ms depois; na t26, 7,3 e 9,0 ms. O limite é de 20%. A migração 66 cria 1 função e não muda nenhuma das medidas. As 2 provas já oscilavam na `main`.
+
+Com 50 e com 65 migrações, a árvore diz quantas pessoas não aparecem e aponta a Lista. Com 66, essas pessoas aparecem no grupo "Trazidas por pessoas de fora da sua área".
 
 ### Ramo `fecho-b7`, 27/12/2026
 

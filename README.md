@@ -30,7 +30,7 @@ Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador rec
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 65 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 66 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
@@ -40,10 +40,10 @@ Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador rec
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `4a0acef` |
+| Aplicação no ar | Commit `7782952` |
 | Banco de produção | Migrações 1 a 50 aplicadas |
-| Migrações 51 a 64 | Na `main`. Esperam a liberação para entrar na produção |
-| Ramo `fecho-b7` | Migração 65 e ajustes da web. Em conferência |
+| Migrações 51 a 65 | Na `main`. Esperam a liberação para entrar na produção |
+| Ramo `fecho-b8` | Migração 66 e ajustes da web. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 
@@ -102,7 +102,7 @@ Voltar à versão anterior, na pasta `publicacao`:
 npx wrangler rollback -m "volta à versão anterior" -y
 ```
 
-A web não atende banco com menos de 50 migrações. Para as migrações 51 a 65, publique a web antes e aplique o banco depois.
+A web não atende banco com menos de 50 migrações. Para as migrações 51 a 66, publique a web antes e aplique o banco depois.
 
 ## Documentação
 

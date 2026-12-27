@@ -73,7 +73,7 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 - **Grupos**: Lideranças, Entraram em 7 dias, Sem contato e os de Mais filtros somam. A pessoa precisa estar em todos os ligados.
 - **Pedidos de exclusão**: fila só da Lista, sem outro filtro. Trocar de visão ou ligar um filtro sai dela.
 - **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, a tabela vem de `liderancas_listar`, com a rede de cada uma (`liderancas.js`).
-- **Quem trouxe quem** (`arvore.js`): `rede_abrir` com o filtro, 1 chamada por ramo aberto, de 30 em 30 pessoas, com "Carregar mais".
+- **Quem trouxe quem** (`arvore.js`): `rede_abrir` com o filtro, 1 chamada por ramo aberto, mais 1 de `rede_de_fora` no ramo com gente trazida por quem não está à vista, de 30 em 30 pessoas, com "Carregar mais".
 - **Mapa** (`mapa.js`): `mapa_dados` com o filtro inteiro, também na rede de 1 pessoa ("Ver no Mapa"). As medidas "Entraram em 7 dias" e "Lideranças" ligam o filtro do mesmo nome. Tocar no município liga o filtro Cidade. Regiões abre em janela (`regioes.js`).
 - **Busca por nome** (`rede-dados.js`): o perfil que não vê nomes não tem a busca de pessoa. O banco também recusa.
 - **Contagens guardadas** (`rede-dados.js`): a mesma conta não vai 2 vezes ao banco. Uma gravação ou uma visita nova à tela limpa tudo.
@@ -102,13 +102,20 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 13 do banco, com 65 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8 a 12, com 50, com 55, com 59, com 63 e com 64 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 65. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 14 do banco, com 66 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8 a 13, com 50, com 55, com 59, com 63, com 64 e com 65 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 66. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 14 na tela:
+
+- **Quem trouxe quem**: o ramo com gente trazida por quem não está à vista abre com um grupo no alto. O nome diz o caso: "Trazidas por pessoas de fora da sua área", "Trazidas por quem saiu da rede" ou os 2 juntos. O alto, a soma dos ramos e a Lista dão o mesmo total. Com banco de 50 a 65 migrações, no lugar do grupo vai uma frase com a contagem.
+- **Quem trouxe**: `quemTrouxe`, em `js/regras.js`, é a regra única da Lista, da ficha e das planilhas. Quem está fora sai como "Pessoa de fora da sua área". Quem está no topo da rede não tem quem trouxe, e o rótulo não aparece.
+- **Rótulo sem valor**: em tela estreita, a célula vazia de qualquer tabela some com o rótulo. A regra está em `css/app.css`, num lugar só.
+- **Faixa de filtros** (`js/componentes/faixa-filtros.js`): 1 componente para a Rede e para toda tela com `Painel`. O corte de 1240 px está em 2 lugares, `css/app.css` e o componente: mude os 2 juntos.
 
 Versão 13 na tela:
 
 - **Histórico**: o perfil restrito vê as ações dele. Se a linha cita pessoa fora da área, a frase termina com "pessoa fora da sua área", ou com "N pessoas fora da sua área". O banco manda a quantidade em `fora_da_area`.
 - **Planilha de cenários**: 1 linha por número informado. As colunas são Cenário, Tipo, O que foi informado, Lista, candidatura ou cidade, Código IBGE da cidade, Número, Medida, Fonte, Criado em e Mudado em. "(valor de partida)" marca o que ninguém informou. A fonte que falta sai como "não informada". O cartão e o Histórico contam cenários; o aviso do download conta linhas do arquivo.
-- **Filtros da Rede**: até 1240 px, os filtros ligados e "Limpar filtros" ficam numa caixa que quebra linha (`.ligados`), e só os desligados rolam de lado (`.faixa`). A largura está em 2 lugares, `css/app.css` e `js/telas/rede.js`: mude os 2 juntos. No celular, com 2 filtros ou mais, o cabeçalho rola com a página, para não cobrir a lista.
+- **Filtros da Rede**: até 1240 px, os filtros ligados e "Limpar filtros" ficam numa caixa que quebra linha (`.ligados`), e só os desligados rolam de lado (`.faixa`). Na versão 14, vale em toda tela com filtro. No celular, com 2 filtros ou mais, o cabeçalho rola com a página, para não cobrir a lista.
 - **Pagamentos do gasto**: na janela, em tela estreita, cada pagamento é um item de lista.
 - **Modo exemplo**: o perfil preso à região vê só a região em todas as leituras, com a mesma regra de `na_area`. `testes/onda-b7.test.mjs` refaz cada contagem por outro caminho.
 

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.5 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 07. Programação de Funcionalidades | 1.6 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -14,6 +14,7 @@
 | 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato só com quem autorizou mensagens, prazo da meta, marca do gasto e fontes em Cenários |
 | 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: só a própria área, seleção da Lista, frase da meta e redes sociais da ficha |
 | 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: Histórico só da área, planilha de cenários, modo exemplo por região, pagamentos e filtros no celular |
+| 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore que fecha com a Lista, Quem trouxe com valor e filtros iguais em toda tela |
 
 ## Como ler este documento
 
@@ -150,11 +151,23 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b7`
+## O que muda com o ramo `fecho-b8`
 
-Publique a web antes de aplicar as migrações 51 a 65. A web nova atende o banco com 50, com 55, com 59, com 63, com 64 e com 65 migrações.
+Publique a web antes de aplicar as migrações 51 a 66. A web nova atende o banco com 50, com 55, com 59, com 63, com 64, com 65 e com 66 migrações.
 
-| Requisito | No ar hoje | Com o ramo `fecho-b7` e a migração 65 |
+| Requisito | No ar hoje | Com o ramo `fecho-b8` e a migração 66 |
+|---|---|---|
+| RF-018 | No perfil preso à região, quem foi trazido por pessoa de fora conta no alto e não aparece na árvore | Aparece no grupo "Trazidas por pessoas de fora da sua área", com a contagem. Alto, soma dos ramos e Lista dão o mesmo total |
+| RF-018 e RF-019 | "Quem trouxe:" sai sozinho quando quem trouxe está fora da área | "Pessoa de fora da sua área", na Lista, na ficha e nas planilhas de pessoas e de lideranças |
+| RF-025 a RF-041 | Fora da Rede, os filtros ligados saem da tela estreita | Mesmo componente da Rede: ligados e "Limpar filtros" sempre à vista |
+
+Com 50 a 65 migrações, a árvore não tem o grupo. Ela diz quantas pessoas não aparecem e aponta a Lista.
+
+## O que muda com a migração 65
+
+A web que a acompanha já está no ar.
+
+| Requisito | Antes | Com a web da onda B7 e a migração 65 |
 |---|---|---|
 | RF-037 e RF-036 | O perfil restrito recebe, no Histórico e na planilha dele, o identificador de pessoa que saiu da área | A linha continua e diz "pessoa fora da sua área", sem nome e sem identificador |
 | RF-033 e RF-036 | A planilha de cenários traz nome, tipo e datas, sem os números | 1 linha por número informado, com a medida, a cidade e a fonte |
@@ -220,12 +233,12 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-004 | Atendido | Provas t11 e t21 |
 | RNF-005 | Atendido | Provas t3 e t28. Origem inventada recusada na produção em 26/12/2026 |
 | RNF-006 | Atendido | Provas t9 e t28 |
-| RNF-007 | Atendido | Prova t23: 387 casos |
+| RNF-007 | Atendido | Prova t23: 399 casos |
 | RNF-008 | Atendido | Provas t2 e t3 |
-| RNF-009 | Atendido | Provas t4, t43 e t46 e sonda |
-| RNF-010 | Atendido | `numeros.py`: 509 conferências, 0 diferença |
-| RNF-011 | Atendido | Navegador com a CSP: 1.955 casos, 0 violação |
-| RNF-012 | Atendido | `larguras.py`: 2.016 telas, 0 problema |
+| RNF-009 | Atendido | Provas t4, t43, t46 e t49 e sonda |
+| RNF-010 | Atendido | `numeros.py`: 538 conferências, 0 diferença |
+| RNF-011 | Atendido | Navegador com a CSP: 2.338 casos, 0 violação |
+| RNF-012 | Atendido | `larguras.py`: 2.704 telas, 0 problema |
 | RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |
@@ -238,12 +251,12 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 
 Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b5`
+### Para publicar o ramo `fecho-b8`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
 | 1 | Integrar o PR e publicar a web | Coordenação |
-| 2 | Aplicar as migrações 51 a 65 na produção, juntas, depois da web | Dono do produto |
+| 2 | Aplicar as migrações 51 a 66 na produção, juntas, depois da web | Dono do produto |
 
 ### Espera o dono do produto
 
