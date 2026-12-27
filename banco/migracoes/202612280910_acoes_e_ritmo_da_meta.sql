@@ -150,7 +150,9 @@ begin
             from (select y.id, y.seq, y.situacao, y.entrada_em, y.indicado_por, y.municipio_cod,
                          q_lider and (y.papel = 'lideranca' or y.id in (select l from lideranca_por_indicacao(p_campanha) l)) as lider,
                          q_contato and y.id not in (select k from com_contato(p_campanha) k) as falta,
-                         q_contato and exists (select 1 from autorizam_mensagens() a (id) where a.id = y.id) as pode,
+                         -- Rede inteira: o conjunto lido 1 vez. Parte da rede: 1 busca no índice por pessoa.
+                         q_contato and case when p_raiz is null and p_regiao is null then y.id in (select a from autorizam_mensagens() a)
+                                            else exists (select 1 from autorizam_mensagens() a (id) where a.id = y.id) end as pode,
                          pessoa_no_grupo('novos_7d', y.situacao, y.entrada_em, y.indicado_por, p_eu, d7) as nova
                     from conta_pessoas(p_campanha, p_raiz, p_regiao, p_eu, '{}') y offset 0) x
            group by x.municipio_cod) m;
