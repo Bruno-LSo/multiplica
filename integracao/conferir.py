@@ -1,6 +1,7 @@
 # integracao/conferir.py
 # Cada número por 3 caminhos: o que a tela mostra, o total da lista que abre e uma consulta direta nas tabelas.
 # A consulta anda na rede por indicado_por (recursiva) e não usa nenhuma função do schema: é um caminho separado do banco.
+import json
 import re
 
 from comum import apoio, nv
@@ -188,10 +189,27 @@ def planilhas(p, pg, perfil, campanha):
             continue
         _, csv = p.baixar(pg, lambda: item.locator("button", has_text="Baixar").click())
         linhas = len(nv.linhas_csv(csv)) - 1
-        if q in LINHAS:
+        if q == "cenarios":  # 1 linha por número informado: o cartão conta os cenários
+            cenarios(p, perfil, campanha, csv, dita)
+        elif q in LINHAS:
             p.igual(f"{perfil}, Planilhas, {q}: linhas ditas = arquivo = banco", dita, linhas, p.um(LINHAS[q].replace("%s", campanha)))
         else:  # o download entra no histórico depois da contagem
             p.caso(f"{perfil}, Planilhas, {q}: linhas ditas = arquivo", dita <= linhas <= dita + 8, f"{dita} x {linhas}")
+
+
+def cenarios(p, perfil, campanha, csv, dita):
+    """a planilha de cenários contra os parâmetros gravados: cada número, a lista ou a cidade e a fonte"""
+    linhas = list(nv.leitor_csv(csv))[1:]
+    gravados = json.loads(p.sql(f"select coalesce(json_agg(json_build_object('nome', nome, 'tipo', tipo, 'p', parametros)), '[]') from cenario where campanha_id = '{campanha}' and removido_em is null"))
+    p.igual(f"{perfil}, Planilhas, cenarios: cenários ditos = arquivo = banco", dita, len({l[0] for l in linhas}), len(gravados))
+    for c in gravados:
+        dela = [(l[3], l[5], l[7]) for l in linhas if l[0] == c["nome"]]
+        if c["tipo"] == "quociente":
+            fonte = c["p"].get("fonte") or "não informada"
+            certo = [("", str(c["p"]["vagas"]), fonte)] + [(x["nome"], str(x["votos"]), fonte) for x in c["p"]["listas"]]
+            p.igual(f"{perfil}, Planilhas, cenário {c['nome']}: números e fonte = banco", dela, certo)
+        else:
+            p.caso(f"{perfil}, Planilhas, cenário {c['nome']}: tem linhas", bool(dela), str(dela)[:80])
 
 
 def historico(p, pg, perfil, campanha):

@@ -5,7 +5,7 @@
    área dele (a rede da Liderança, a região de quem é preso a ela, a candidatura dos outros).
    Uso: node integracao/sonda.mjs --banco 50 --saida <pasta>. Grava sonda.json, permissoes.md e area.md.
    Falha se uma função não tiver prova aqui, se um perfil ler ou mudar candidatura alheia, se uma resposta trouxer pessoa de
-   fora da área (antes da migração 64, isso conta como defeito conhecido, à vista) ou se houver resposta 5xx. */
+   fora da área (antes da migração 64, e da 65 no Histórico, isso conta como defeito conhecido, à vista) ou se houver resposta 5xx. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BANCO, psql } from './pilha.mjs';
@@ -162,6 +162,16 @@ const abrirPresa = async (senha) => (await chamar('entrar', { p_email: 'sonda.re
 const trocou = await chamar('senha_trocar', { p_atual: contaPresa.senha_inicial, p_nova: 'regiao-da-sonda-2026' }, await abrirPresa(contaPresa.senha_inicial), false);
 if (trocou.status >= 300) throw new Error(`área, senha: ${JSON.stringify(trocou.corpo)}`);
 tokens.preso = await abrirPresa('regiao-da-sonda-2026');
+// ação antiga que cita pessoa de fora: a cidade dela entra na região, o preso à região age, e a cidade sai
+const vizinha = JSON.parse(sql(`select json_build_object('id', p.id, 'm', p.municipio_cod, 'slug', l.slug) from pessoa p join link l on l.dono_pessoa = p.id and l.tipo = 'pessoal' where p.campanha_id = '${A.campanha}' and p.removido_em is null and p.papel <> 'candidato'
+  and p.municipio_cod not in (select municipio_cod from regiao_municipio where regiao_id = '${A.regiao}') order by p.seq limit 1`));
+await gravar('regiao_municipio_incluir', { p_acesso: A.membro, p_regiao: A.regiao, p_municipios: [vizinha.m] });
+for (const [f, corpo] of [['pessoa_acao', { p_ids: [vizinha.id], p_acao: 'registrar_contato', p_valor: { tipo: 'ligacao', resultado: 'respondeu' } }], ['planilha', { p_qual: 'pessoas', p_filtro: { link: vizinha.slug } }]]) {
+  const r = await chamar(f, { p_acesso: contaPresa.acesso, ...corpo }, tokens.preso, false);
+  if (r.status >= 300) throw new Error(`área, histórico, ${f}: ${JSON.stringify(r.corpo)}`);
+}
+await gravar('regiao_municipio_tirar', { p_acesso: A.membro, p_regiao: A.regiao, p_municipios: [vizinha.m] });
+if (Number(sql(`select count(*) from auditoria where membro = '${contaPresa.acesso}' and (detalhe::text like '%${vizinha.id}%' or detalhe::text like '%${vizinha.slug}%')`)) !== 2) throw new Error('área, histórico: as 2 ações sobre a pessoa de fora não ficaram na trilha');
 
 const gente = JSON.parse(sql(`select coalesce(json_agg(json_build_object('id', p.id, 'pai', p.indicado_por, 'c', p.campanha_id, 'm', p.municipio_cod, 'nome', p.nome, 'cel', p.celular_e164, 'email', p.email, 'papel', p.papel, 'fora', p.removido_em is not null, 'slug', l.slug)), '[]') from pessoa p left join link l on l.dono_pessoa = p.id and l.tipo = 'pessoal'`));
 const porId = new Map(gente.map((x) => [x.id, x]));
@@ -180,15 +190,16 @@ for (const [perfil, token, ac, campanha, dentroDaArea] of AREAS) {
   const concorre = new Set(gente.filter((x) => x.papel === 'candidato').map((x) => x.nome));
   const marcas = new Set(gente.filter((x) => !ids.has(x.id)).flatMap(textos).filter((t) => !repetidos.has(t) && !concorre.has(t)));
   const valores = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(valores) : []);
-  const olhar = async (funcao, corpo) => {
+  const olhar = async (funcao, corpo, rotulo = funcao) => {
     if (!funcoes.includes(funcao)) return;
-    const r = await chamar(funcao, { p_acesso: ac, ...corpo }, token), l = area.find((x) => x.perfil === perfil && x.funcao === funcao) || (area.push({ perfil, funcao, lidas: 0, recusas: 0, fora: [], outros: [] }), area.at(-1));
+    const r = await chamar(funcao, { p_acesso: ac, ...corpo }, token), l = area.find((x) => x.perfil === perfil && x.funcao === rotulo) || (area.push({ perfil, funcao: rotulo, lidas: 0, recusas: 0, fora: [], outros: [] }), area.at(-1));
     if (r.status >= 300) { if (r.corpo?.message === 'sem_permissao') l.recusas++; else l.outros.push(codigo(r)); return; }
     l.lidas++;
     for (const v of valores(r.corpo)) if (marcas.has(v) || (v.match(UUID) || []).some((i) => porId.has(i) && !ids.has(i))) l.fora.push(v);
   };
   for (const f of LEITURAS) await olhar(f, f === 'pessoas_listar' || f === 'liderancas_listar' || f === 'historico_listar' ? { p_filtro: {}, p_pagina: 1 } : {});
   for (const p_qual of ['pessoas', 'liderancas', 'links', 'equipe']) await olhar('planilha', { p_qual, p_filtro: {} });
+  await olhar('planilha', { p_qual: 'historico', p_filtro: {} }, 'planilha do histórico');
   for (const p_qual of ['pessoas', 'liderancas']) await olhar('planilha_pagina', { p_qual, p_filtro: {}, p_depois: null });
   await olhar('rede_abrir', {});
   await olhar('rede_abrir', { p_pessoa: null, p_filtro: {}, p_raizes: true });
@@ -200,9 +211,11 @@ for (const [perfil, token, ac, campanha, dentroDaArea] of AREAS) {
 }
 const beira = gente.filter((x) => x.c === A.campanha && !x.fora && daRegiao.has(x.m) && porId.has(x.pai) && !daRegiao.has(porId.get(x.pai).m)).length;
 if (!beira) semAlcance.push('Preso à região: ninguém da região foi trazido por pessoa de fora');
+for (const f of ['historico_listar', 'planilha do histórico']) if (!area.some((x) => x.perfil === 'Preso à região' && x.funcao === f && x.lidas)) semAlcance.push(`Preso à região: ${f} não foi lida`);
 const vazou = area.filter((x) => x.fora.length), errou = area.filter((x) => x.outros.length);
-// antes da migração 64, só estes 2 perfis recebem pessoa de fora: é o defeito que ela corrige
-const conhecido = (x) => banco < 64 && ['Liderança', 'Preso à região'].includes(x.perfil);
+// antes da migração 64, só estes 2 perfis recebem pessoa de fora. O Histórico é corrigido na 65
+const doHistorico = (x) => ['historico_listar', 'planilha do histórico'].includes(x.funcao);
+const conhecido = (x) => banco < (doHistorico(x) ? 65 : 64) && ['Liderança', 'Preso à região'].includes(x.perfil);
 writeFileSync(join(saida, 'area.md'), `| Função | ${AREAS.map(([p]) => p).join(' | ')} |\n|${'---|'.repeat(AREAS.length + 1)}\n` + [...new Set(area.map((x) => x.funcao))].sort().map((f) => `| \`${f}\` | ${AREAS.map(([p]) => { const x = area.find((y) => y.perfil === p && y.funcao === f); return !x ? 'não existe' : x.fora.length ? `${x.fora.length} valores de fora` : x.lidas ? 'nada de fora' : 'recusa'; }).join(' | ')} |`).join('\n') + '\n');
 
 const nomes = ['Sem sessão', ...PERFIS.map(([, n]) => n)];
@@ -221,5 +234,5 @@ for (const l of cinco) console.log(`  FALHA ${l.perfil}, ${l.funcao}: resposta $
 console.log(`Área de cada perfil: ${area.reduce((n, x) => n + x.lidas, 0)} respostas varridas em ${AREAS.length} perfis, ${vazou.length} pares de função e perfil com pessoa de fora.`);
 for (const x of semAlcance) console.log(`  FALHA a varredura não prova nada: ${x}`);
 for (const x of errou) console.log(`  FALHA ${x.perfil}, ${x.funcao}: ${[...new Set(x.outros)].join(', ')}`);
-for (const x of vazou) console.log(`  ${conhecido(x) ? 'DEFEITO CONHECIDO, corrigido na migração 64:' : 'FALHA'} ${x.perfil}, ${x.funcao}: ${x.fora.length} valores de pessoa fora da área`);
+for (const x of vazou) console.log(`  ${conhecido(x) ? `DEFEITO CONHECIDO, corrigido na migração ${doHistorico(x) ? 65 : 64}:` : 'FALHA'} ${x.perfil}, ${x.funcao}: ${x.fora.length} valores de pessoa fora da área`);
 process.exit(semProva.length || nunca.length || lidas.length || cinco.length || gravou.length || semAlcance.length || errou.length || vazou.some((x) => !conhecido(x)) ? 1 : 0);
