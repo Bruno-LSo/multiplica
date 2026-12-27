@@ -48,31 +48,43 @@ export function escolherContato(pessoas, origem) {
     campos: [{ campo: 'tipo', nome: 'Como foi o contato', opcoes: sem ? TIPOS_CONTATO.filter(([t]) => t !== 'mensagem') : TIPOS_CONTATO }, { campo: 'resultado', nome: 'Resultado', opcoes: RESULTADOS_CONTATO }] });
 }
 
+// A janela da ação fica aberta enquanto a lista pode mudar por trás dela (a busca digitada, o Voltar do navegador).
+// A ação só vale se a seleção ainda é a mesma; se não é, a pessoa escolhe de novo.
+function aindaMarcadas(antes, marcadas) {
+  const ids = antes.map((l) => l.id), agora = new Set(marcadas().map((l) => l.id));
+  if (ids.length === agora.size && ids.every((id) => agora.has(id))) return ids;
+  avisar('A lista mudou e nada foi gravado. Marque as pessoas de novo.');
+  return null;
+}
+
 // ações em volume: só as que o perfil pode fazer (permissoes.js)
 function acoesDo(ctx, recarregar) {
   const nome = (n) => plural(n, 'pessoa', 'pessoas');
-  const contato = { rotulo: 'Registrar contato feito', executar: async (linhas, limpar) => {
-    const v = await escolherContato(linhas);
+  const contato = { rotulo: 'Registrar contato feito', executar: async (marcadas, limpar) => {
+    const antes = marcadas(), v = await escolherContato(antes);
     if (!v) return;
-    const ids = linhas.map((l) => l.id);
+    const ids = aindaMarcadas(antes, marcadas);
+    if (!ids) return;
     limpar();
     gravarComAviso(`Contato registrado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'registrar_contato', v), { depois: recarregar });
   } };
-  const confirmar = { rotulo: 'Marcar celular confirmado', executar: (linhas, limpar) => {
-    const ids = linhas.map((l) => l.id);
+  const confirmar = { rotulo: 'Marcar celular confirmado', executar: (marcadas, limpar) => {
+    const ids = marcadas().map((l) => l.id);
     limpar();
     gravarComAviso(`Celular confirmado para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'marcar_confirmado'), { depois: recarregar });
   } };
-  const papel = { rotulo: 'Mudar papel', executar: async (linhas, limpar) => {
+  const papel = { rotulo: 'Mudar papel', executar: async (marcadas, limpar) => {
+    const antes = marcadas();
     const v = await escolher({ titulo: 'Mudar papel', campos: [{ campo: 'papel', nome: 'Papel novo', opcoes: PAPEIS_MUDAR }], rotulo: 'Mudar papel' });
     if (!v) return;
-    const ids = linhas.map((l) => l.id);
+    const ids = aindaMarcadas(antes, marcadas);
+    if (!ids) return;
     limpar();
     gravarComAviso(`Papel ${nomeDe(PAPEIS, v.papel)} para ${nome(ids.length)}.`, () => dados.pessoa_acao(ctx.acesso, ids, 'mudar_papel', v), { depois: recarregar });
   } };
-  const planilha = { rotulo: 'Baixar planilha', executar: async (linhas, limpar) => {
+  const planilha = { rotulo: 'Baixar planilha', executar: async (marcadas, limpar) => {
     try {
-      const r = await dados.pessoa_acao(ctx.acesso, linhas.map((l) => l.id), 'baixar_planilha');
+      const r = await dados.pessoa_acao(ctx.acesso, marcadas().map((l) => l.id), 'baixar_planilha');
       const { baixarSelecionadas } = await import('./planilha-pessoas.js');
       baixarSelecionadas(r.linhas || []);
       limpar();

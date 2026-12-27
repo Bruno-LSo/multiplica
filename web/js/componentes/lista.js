@@ -5,7 +5,8 @@
    colunas: [{ campo, nome, num?, principal?, formato?(linha), abrir?(linha) }]. O botão que abre a linha fica na coluna
    principal; abrir(linha) escolhe, linha a linha, outra coluna para ele (o gasto sem pessoa abre pelo tipo).
    filtros: [{ campo, nome, opcoes: [[valor, texto]] }] mais a busca por nome (busca: false tira a busca).
-   acoes: [{ rotulo, executar(linhasMarcadas) }]. Sem acoes, a lista não tem seleção.
+   acoes: [{ rotulo, executar(marcadas, limpar) }]. Sem acoes, a lista não tem seleção. marcadas() dá as linhas marcadas agora.
+   A seleção vale só para o que está à vista: trocar filtro, busca ou página limpa; recarregar guarda só quem continua na lista.
    medida: [singular, plural]. conta: 'linhas' ou 'soma' (lista de cidades com a soma de pessoas).
    somaTexto(n): texto da soma em outra unidade (reais).
    inicial: filtros que já chegam ligados (do endereço). aoMudar(filtros): avisa a tela para guardar no endereço.
@@ -76,12 +77,12 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
 
   for (const a of acoes) {
     const b = html(`<button type="button" class="bt">${esc(a.rotulo)}</button>`);
-    b.addEventListener('click', () => { const linhas = [...st.marcadas.values()]; a.executar(linhas, () => { st.marcadas.clear(); desenharTabela(); }); });
+    b.addEventListener('click', () => a.executar(() => [...st.marcadas.values()], limparSelecao));
     barra.append(b);
   }
   if (acoes.length) {
     const limpar = html('<button type="button" class="bt">Limpar seleção</button>');
-    limpar.addEventListener('click', () => { st.marcadas.clear(); desenharTabela(); });
+    limpar.addEventListener('click', limparSelecao);
     barra.append(limpar);
   }
 
@@ -94,6 +95,11 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   caixaFiltros.addEventListener('change', (e) => { if (e.target.dataset.campo) mudarFiltro(e.target.dataset.campo, e.target.value); });
   paginas.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { st.pagina += +b.dataset.p; carregar(); } });
 
+  // sem linhas à vista (carregando, vazia ou com erro), não há tabela para redesenhar
+  function limparSelecao() {
+    st.marcadas.clear();
+    if (corpo.querySelector('table')) desenharTabela(); else barra.hidden = true;
+  }
   function mudarFiltro(campo, valor) {
     if (valor) st.extra[campo] = valor; else delete st.extra[campo];
     st.pagina = 1;
@@ -172,14 +178,17 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   });
 
   let pedido = 0;
-  async function carregar() {
+  async function carregar(manter = false) {
     const meu = ++pedido;
+    if (manter !== true) st.marcadas.clear();
+    barra.hidden = true;
     corpo.replaceChildren(Estado.carregando('lista'));
     paginas.hidden = true;
     try {
       const r = await fonte({ ...st.extra }, st.pagina);
       if (meu !== pedido) return; // chegou depois de outro filtro
       st.resposta = r;
+      st.marcadas = new Map(r.linhas.filter((l) => st.marcadas.has(l[chaveLinha])).map((l) => [l[chaveLinha], l]));
       st.pagina = r.pagina;
       aoCarregar?.(r, st.extra);
       desenharResumo(r);
@@ -202,7 +211,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     }
   }
   carregar();
-  raiz.recarregar = carregar;
+  raiz.recarregar = () => carregar(true);
   raiz.filtrar = (extra, novas = colunas) => { st.extra = extra; colunas = novas; st.pagina = 1; carregar(); };
   return raiz;
 }
