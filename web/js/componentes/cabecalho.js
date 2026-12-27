@@ -12,6 +12,7 @@ import { fNum } from '../formato.js';
 import { icone } from './icones.js';
 import { Ajuda } from './ajuda.js';
 import { Estado, semContagem } from './estado.js';
+import { FaixaFiltros } from './faixa-filtros.js';
 import { Lista, fonteLocal } from './lista.js';
 import { escolherNaLista } from './escolha-lista.js';
 import { avisar } from './aviso.js';
@@ -38,19 +39,18 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
   const topo = html(`<header class="rede-topo" aria-label="${esc(nome)}: contagem e filtros"><div class="rede-linha-1 sem-visoes"><h1><span class="nome-tela">${esc(nome)}</span><span class="so-leitor">: </span><span class="contagem" aria-live="polite"></span></h1>
       ${busca ? `<label class="rede-busca">${icone('busca')}<span class="so-leitor">${esc(busca)}</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="${esc(exemploBusca)}"></label>` : ''}
       <div class="rede-fim">${baixar ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
-    ${visoes ? `<div class="visoes" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}
-    <div class="rede-filtros" role="group" aria-label="Filtros"></div></header>`);
+    ${visoes ? `<div class="visoes" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}</header>`);
   const $ = (s) => topo.querySelector(s);
-  const faixa = $('.rede-filtros'), campo = $('.rede-busca input'), fim = $('.rede-fim');
+  const filtros = FaixaFiltros(), campo = $('.rede-busca input'), fim = $('.rede-fim');
   if (ajuda) fim.append(Ajuda(nome, ajuda));
   // a ação principal fica ao lado da busca, com o nome inteiro também no celular
   if (botoes.length) { const g = html('<div class="rede-acoes"></div>'); g.append(...botoes); fim.after(g); }
   topo.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.ver !== visoes.atual) visoes.aoEscolher(b.dataset.ver); }));
-  if (!toques.length && !escolhas.length) faixa.remove();
+  if (toques.length || escolhas.length) topo.append(filtros);
   if (campo) campo.value = f.texto || '';
 
   function desenharFiltros() {
-    const foco = faixa.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+    const foco = filtros.contains(document.activeElement) ? document.activeElement.dataset.f : null;
     const pecas = toques.map((t, i) => {
       const ligado = f[t.campo] === t.valor;
       return html(`<button type="button" class="toque" data-f="t${i}" data-toque="${esc(t.valor)}" aria-pressed="${ligado}">${esc(t.nome)}${ligado ? '<span class="x" aria-hidden="true">×</span>' : ''}</button>`);
@@ -60,9 +60,8 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
       pecas.push(html(`<span class="toque-duplo${v ? ' ligado' : ''}"><button type="button" class="toque" data-f="e-${e.campo}" data-escolha="${e.campo}" aria-pressed="${!!v}" aria-haspopup="dialog">${esc(texto)}</button>${v ? `<button type="button" class="tirar" data-f="x-${e.campo}" data-tirar="${e.campo}" aria-label="Tirar o filtro ${esc(texto)}"><span aria-hidden="true">×</span></button>` : ''}</span>`));
     }
     if (Object.keys(f).length) pecas.push(html('<button type="button" class="bt link" data-f="limpar" data-limpar>Limpar filtros</button>'));
-    faixa.replaceChildren(...pecas);
-    faixa.scrollLeft = 0;
-    if (foco) (faixa.querySelector(`[data-f="${foco}"]`) || faixa.querySelector(`[data-f="${foco.replace(/^x-/, 'e-')}"]`) || faixa.firstChild)?.focus();
+    filtros.arrumar(pecas);
+    if (foco) (filtros.querySelector(`[data-f="${foco}"]`) || filtros.querySelector(`[data-f="${foco.replace(/^x-/, 'e-')}"]`) || filtros.querySelector('button'))?.focus();
   }
   function contar(r) {
     const comFiltro = Object.keys(f).length > 0;
@@ -80,7 +79,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
     miolo.filtrar(f);
   }
   const limpar = () => { if (campo) campo.value = ''; mudar({}); };
-  faixa.addEventListener('click', async (ev) => {
+  filtros.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
     if ('limpar' in b.dataset) { limpar(); return; }
