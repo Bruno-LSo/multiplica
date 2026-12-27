@@ -43,8 +43,9 @@ begin
      where a.n > prof + 1 and not exists (select 1 from area b where b.id = a.indicado_por)),
   topo as materialized (
     select s.* from soltas s
-     where not exists (select 1 from unnest(string_to_array(ltree2text(subpath(s.caminho, prof, -1)), '.')) z
-                         join area b on b.seq = z::bigint)),
+     where s.id not in (select k.id from soltas k
+                         cross join lateral unnest(string_to_array(ltree2text(subpath(k.caminho, prof, -1)), '.')) z
+                          join area b on b.seq = z::bigint)),
   -- Quem está no filtro e não tem à vista o 1º degrau abaixo do ponto aberto: o mesmo conjunto que rede_abrir conta em fora.
   gente as materialized (
     select y.id, y.entrada_em, y.caminho
