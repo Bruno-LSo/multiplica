@@ -2,7 +2,9 @@
 -- 1. inicio: "Chame" e "Dê boas-vindas" trazem o filtro que a lista abre. O número e a lista dão o mesmo total.
 -- 2. inicio e meta_listar trazem as entradas dos últimos 7 dias e os dias até o prazo. A conta do ritmo é 1 só, na tela.
 -- 3. numeros diz, em sem_contato e novos_7d, quantas autorizaram mensagens, na mesma leitura da rede.
--- 4. acima_de_entrada_14d dá o mesmo conjunto com menos linhas abertas: paga o tempo da contagem nova.
+-- 4. acima_de_entrada_14d dá o mesmo conjunto com menos linhas abertas, e numeros não o prepara para quem não vê
+--    lideranças. Para quem vê parte da rede, inicio lê a área 1 vez para o gráfico e para quem entrou por último.
+--    Isso paga o tempo da contagem nova.
 -- 5. redes_de ganha as entradas em 7 dias. A troca da saída pede drop; ninguém de fora tem grant nela.
 
 drop function multiplica.redes_de(uuid, uuid[], uuid);
@@ -138,17 +140,18 @@ begin
                  count(*) filter (where pessoa_no_grupo('diretas', x.situacao, x.entrada_em, x.indicado_por, p_eu)) as diretas,
                  count(*) filter (where pessoa_no_grupo('confirmados', x.situacao, x.entrada_em, x.indicado_por, p_eu)) as confirmados,
                  count(*) filter (where pessoa_no_grupo('pendentes', x.situacao, x.entrada_em, x.indicado_por, p_eu)) as pendentes,
-                 count(*) filter (where pessoa_no_grupo('novos_7d', x.situacao, x.entrada_em, x.indicado_por, p_eu, d7)) as novos_7d,
+                 count(*) filter (where x.nova) as novos_7d,
                  count(*) filter (where pessoa_no_grupo('novos_14d', x.situacao, x.entrada_em, x.indicado_por, p_eu, d14)) as novos_14d,
                  count(*) filter (where x.lider) as liderancas,
-                 count(*) filter (where x.lider and x.seq in (select a from acima_de_entrada_14d(p_campanha) a)) as liderancas_ativas,
+                 count(*) filter (where q_lider and x.lider and x.seq in (select a from acima_de_entrada_14d(p_campanha) a)) as liderancas_ativas,
                  count(*) filter (where x.falta) as sem_contato,
                  count(*) filter (where x.falta and x.pode) as sem_contato_pode,
-                 count(*) filter (where x.pode and pessoa_no_grupo('novos_7d', x.situacao, x.entrada_em, x.indicado_por, p_eu, d7)) as novos_7d_pode
+                 count(*) filter (where x.pode and x.nova) as novos_7d_pode
             from (select y.id, y.seq, y.situacao, y.entrada_em, y.indicado_por, y.municipio_cod,
                          q_lider and (y.papel = 'lideranca' or y.id in (select l from lideranca_por_indicacao(p_campanha) l)) as lider,
                          q_contato and y.id not in (select k from com_contato(p_campanha) k) as falta,
-                         q_contato and y.id in (select a from autorizam_mensagens() a) as pode
+                         q_contato and exists (select 1 from autorizam_mensagens() a (id) where a.id = y.id) as pode,
+                         pessoa_no_grupo('novos_7d', y.situacao, y.entrada_em, y.indicado_por, p_eu, d7) as nova
                     from conta_pessoas(p_campanha, p_raiz, p_regiao, p_eu, '{}') y offset 0) x
            group by x.municipio_cod) m;
   if 'pedidos_abertos' = any (quer) then
@@ -178,6 +181,7 @@ declare
   v bigint;
   fontes jsonb;
   dias jsonb;
+  ultimos uuid[];
   autorizou jsonb := '{"consentimento": "mensagens"}';
   chamar bigint := 0;
   saudar bigint := 0;
@@ -245,13 +249,17 @@ begin
                             from conta_pessoas(c.campanha_id, c.raiz, reg, c.pessoa_id, '{}') x
                            where x.entrada_em >= (g.dia::date)::timestamp at time zone 'America/Sao_Paulo'
                              and x.entrada_em < (g.dia::date + 1)::timestamp at time zone 'America/Sao_Paulo') e;
+    ultimos := array(select x.id from conta_pessoas(c.campanha_id, c.raiz, reg, c.pessoa_id, '{}') x
+                      order by x.entrada_em desc, x.id limit 5);
   else
-    -- Parte da rede: 1 leitura da área, agrupada por dia.
-    select jsonb_agg(jsonb_build_object('dia', g.dia::date, 'entradas', coalesce(e.n, 0)) order by g.dia) into dias
-      from generate_series(dia_br(now()) - 29, dia_br(now()), interval '1 day') as g (dia)
-      left join (select dia_br(x.entrada_em) as dia, count(*) as n
-                   from conta_pessoas(c.campanha_id, c.raiz, reg, c.pessoa_id, '{}') x
-                  where x.entrada_em >= desde_dias(30) group by 1) e on e.dia = g.dia::date;
+    -- Parte da rede: 1 leitura da área serve ao gráfico por dia e a quem entrou por último.
+    with r as materialized (select x.id, x.entrada_em from conta_pessoas(c.campanha_id, c.raiz, reg, c.pessoa_id, '{}') x)
+    select (select jsonb_agg(jsonb_build_object('dia', g.dia::date, 'entradas', coalesce(e.n, 0)) order by g.dia)
+              from generate_series(dia_br(now()) - 29, dia_br(now()), interval '1 day') as g (dia)
+              left join (select dia_br(r.entrada_em) as dia, count(*) as n from r
+                          where r.entrada_em >= desde_dias(30) group by 1) e on e.dia = g.dia::date),
+           array(select r.id from r order by r.entrada_em desc, r.id limit 5)
+      into dias, ultimos;
   end if;
   if ctx = 'acesso_total' then
     select coalesce(jsonb_agg(jsonb_build_object('pessoa_id', f.fonte_inicial,
@@ -281,7 +289,6 @@ begin
                                             where x ->> 'chave' = 'rede_total')) end,
     'crescimento', dias,
     'ultimas', (select coalesce(jsonb_agg(l.linha order by l.ordem), '[]')
-                  from pessoas_linhas(array(select x.id from conta_pessoas(c.campanha_id, c.raiz, reg, c.pessoa_id, '{}') x
-                                             order by x.entrada_em desc, x.id limit 5), c.ver_dados, reg) l),
+                  from pessoas_linhas(ultimos, c.ver_dados, reg) l),
     'fontes', fontes);
 end $function$;
