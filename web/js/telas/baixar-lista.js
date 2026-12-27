@@ -75,7 +75,7 @@ async function baixarEmPaginas({ ctx, qual, filtro, colunas, titulo, nome, orige
 }
 
 // planilha: um item de PLANILHAS (planilhas.js). filtro: o da tela.
-export async function baixarDoBanco({ ctx, planilha: { qual, nome: titulo, colunas }, filtro = {}, nome = qual, origem = null }) {
+export async function baixarDoBanco({ ctx, planilha: { qual, nome: titulo, colunas, arrumar }, filtro = {}, nome = qual, origem = null }) {
   if (['pessoas', 'liderancas'].includes(qual)) {
     const { PESSOAS, LIDERANCAS } = await import('./planilha-pessoas.js');
     await baixarEmPaginas({ ctx, qual, filtro, titulo, nome, origem, colunas: qual === 'pessoas' ? PESSOAS : LIDERANCAS });
@@ -83,19 +83,20 @@ export async function baixarDoBanco({ ctx, planilha: { qual, nome: titulo, colun
   }
   try {
     const [r, cols] = await Promise.all([dados.planilha(ctx.acesso, qual, filtro), typeof colunas === 'function' ? colunas() : colunas]);
-    gravarArquivo({ nome, titulo, colunas: cols, linhas: r.linhas, total: r.total });
+    gravarArquivo({ nome, titulo, colunas: cols, linhas: arrumar ? await arrumar(r.linhas) : r.linhas, total: r.total });
   } catch (e) { falhou(e); }
 }
 
 // lista de Gestão: as linhas da tela dizem quais linhas do banco entram no arquivo.
+// arrumar(linhas): 1 linha do banco vira várias no arquivo (cenários).
 // ler(): traz as linhas de uma função que registra o download. Sem ela, o arquivo sai da soma que só a tela faz.
-export const baixadorLocal = ({ nome, titulo, colunas, ler = null, chave = 'id' }) => async (_, linhas) => {
+export const baixadorLocal = ({ nome, titulo, colunas, ler = null, arrumar = null, chave = 'id' }) => async (_, linhas) => {
   let saem = linhas;
   if (ler) {
     const daTela = new Set(linhas.map((l) => String(l[chave])));
     saem = (await ler()).linhas.filter((l) => daTela.has(String(l[chave])));
   }
-  gravarArquivo({ nome, titulo, colunas: typeof colunas === 'function' ? await colunas() : colunas, linhas: saem });
+  gravarArquivo({ nome, titulo, colunas: typeof colunas === 'function' ? await colunas() : colunas, linhas: arrumar ? await arrumar(saem) : saem });
 };
 
 // período escolhido pela pessoa, para o Histórico que passa do limite. baixar({ desde, ate })

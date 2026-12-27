@@ -13,6 +13,7 @@ import { AJUDAS } from './ajudas.js';
 const DE_META = [['campanha', 'Candidatura'], ['regiao', 'Região'], ['municipio', 'Cidade'], ['pessoa', 'Rede de uma pessoa']];
 
 // cada planilha: o que traz e as colunas. colunas em função: lidas só na hora de baixar.
+// arrumar(linhas): as linhas do banco viram as do arquivo, quando não é 1 para 1; medida: o que o banco conta nela.
 // cartao: a chave de gestao_resumo que diz se o perfil abre o assunto. Sem ela, basta abrir a tela Planilhas.
 export const PLANILHAS = [
   { qual: 'pessoas', daRede: true, nome: 'Pessoas', traz: 'Cada pessoa da rede que o seu perfil vê, com cidade, papel e quem trouxe.' },
@@ -30,8 +31,8 @@ export const PLANILHAS = [
     colunas: [{ nome: 'Meta de', valor: (m) => (m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede') }, { nome: 'Tipo', valor: (m) => nomeDe(DE_META, m.alvo_tipo) },
       { campo: 'atual', nome: 'Pessoas hoje', tipo: 'numero' }, { campo: 'pessoas', nome: 'Meta em pessoas', tipo: 'numero' },
       { nome: 'Parte da meta', valor: (m) => fPercentual(m.pessoas ? parteDaMeta(m.atual, m.pessoas) : 0) }, { campo: 'ate', nome: 'Até', tipo: 'data' }] },
-  { qual: 'cenarios', cartao: 'simular', nome: 'Cenários', traz: 'Cada cenário de votos com o tipo e os números informados.',
-    colunas: async () => (await import('./simular.js')).COLUNAS_CENARIO },
+  { qual: 'cenarios', cartao: 'simular', nome: 'Cenários', traz: 'Cada número informado em cada cenário, com a medida e a fonte.', medida: ['cenário', 'cenários'],
+    colunas: async () => (await import('./simular.js')).COLUNAS_CENARIO, arrumar: async (ls) => (await import('./simular.js')).linhasCenario(ls) },
   { qual: 'aliados', cartao: 'aliados', nome: 'Aliados', traz: 'Quem apoia a candidatura, com os votos da última eleição e a força do apoio.',
     colunas: async () => (await import('./simular.js')).COLUNAS_ALIADO },
   { qual: 'equipe', cartao: 'equipe', nome: 'Equipe', traz: 'Cada acesso da equipe com o perfil e a situação. Sem senha.',
@@ -55,7 +56,7 @@ export async function telaPlanilhas(alvo, ctx, params) {
     cartao: (p) => {
       const n = linhas[p.qual];
       const li = html(`<article class="cartao planilha-item" data-planilha="${p.qual}"><span class="txt"><b>${esc(p.nome)}</b><span class="apoio">${esc(p.traz)}</span>
-        <span class="t-legenda" data-linhas="${n}">${esc(plural(n, 'linha', 'linhas'))}</span>${p.qual === 'historico' && n > LIMITE_HISTORICO ? notaDoCorte(n) : ''}</span></article>`);
+        <span class="t-legenda" data-linhas="${n}">${esc(plural(n, ...(p.medida || ['linha', 'linhas'])))}</span>${p.qual === 'historico' && n > LIMITE_HISTORICO ? notaDoCorte(n) : ''}</span></article>`);
       const b = botaoAcao('Baixar', '', async () => {
         b.disabled = true;
         await baixarDoBanco({ ctx, planilha: p, origem: b });

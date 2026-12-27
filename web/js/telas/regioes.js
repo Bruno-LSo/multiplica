@@ -13,13 +13,7 @@ import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
-import { carregarUf, ufDoCodigo } from './geo.js';
-
-async function nomesDosMunicipios(cods) {
-  const ufs = [...new Set(cods.map(ufDoCodigo).filter(Boolean))];
-  const malhas = await Promise.all(ufs.map((uf) => carregarUf(uf).catch(() => ({ features: [] }))));
-  return new Map(malhas.flatMap((g) => g.features.map((f) => [f.id, `${f.properties.nome} - ${ufDoCodigo(f.id)}`])));
-}
+import { nomesDosMunicipios } from './geo.js';
 
 export function janelaRegioes({ ctx, origem = null, criar: abrirCriar = false, aoMudar }) {
   const area = html('<div class="secao" data-regioes></div>');
