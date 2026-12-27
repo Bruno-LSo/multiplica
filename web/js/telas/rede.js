@@ -72,8 +72,8 @@ export async function telaRede(alvo, ctx, params) {
     b.innerHTML = `${esc(nome)}${on && x ? '<span class="x" aria-hidden="true">×</span>' : ''}`;
   }
 
-  // celular: o que está ligado e o Limpar filtros ficam numa caixa que quebra linha; o resto rola de lado
-  const estreita = matchMedia('(max-width: 699px)');
+  // enquanto a faixa rola de lado (css/app.css): o que está ligado e o Limpar filtros ficam numa caixa que quebra linha; o resto rola de lado
+  const estreita = matchMedia('(max-width: 1240px)');
   const estaLigada = (p) => (p.matches('.toque') ? p.getAttribute('aria-pressed') === 'true' && p.getAttribute('aria-disabled') !== 'true' : p.matches('.toque-duplo') ? p.classList.contains('ligado') : !p.matches('[data-mais]') && !p.hidden);
   function repartir() {
     const foco = document.activeElement;

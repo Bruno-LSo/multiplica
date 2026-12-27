@@ -5379,8 +5379,8 @@ FILTROS_B7 = {1: "celular=pendente", 2: "cidade=3509502&celular=pendente", 4: "r
 
 
 def teste_filtros_a_vista(b):
-    """no celular, os filtros ligados e o Limpar filtros ficam à vista, inteiros, com 1, 2 e 4 filtros, nas 3 visões"""
-    for largura in (280, 320, 360, 390):
+    """do celular à largura em que os filtros cabem, os ligados e o Limpar filtros ficam à vista, inteiros, com 1, 2 e 4 filtros, nas 3 visões"""
+    for largura in (280, 320, 360, 390, 768, 1024, 1240):
         ctx, pg = nova_pagina(b, largura, 800)
         entrar(pg, "Acesso total")
         for visao in ("lista", "rede", "mapa"):
@@ -5403,7 +5403,7 @@ def teste_filtros_a_vista(b):
         caso(f"{largura} px: Limpar filtros tira todos, e a caixa some", pg.locator(".ligados").is_hidden() and pg.locator("[data-limpar]").is_hidden() and "celular" not in pg.url)
         caso(f"{largura} px: sem erro de console", not pg.erros, "; ".join(pg.erros))
         ctx.close()
-    # a caixa só existe no celular: na mesa, a ordem dos filtros é a de sempre
+    # a caixa só existe enquanto a faixa rola de lado: na mesa, a ordem dos filtros é a de sempre
     ctx, pg = nova_pagina(b, 390, 800)
     entrar(pg, "Acesso total")
     ir(pg, "rede?visao=lista&celular=pendente")

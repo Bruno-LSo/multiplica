@@ -256,6 +256,15 @@ dialog .avisos { --fundo-livre: 0px; }
   .rede-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin: 0 calc(-1 * var(--espaco-4)); padding: 3px var(--espaco-4); overscroll-behavior-x: contain; }
   .rede-filtros > *, .faixa > * { flex: none; }
   :is(.rede-filtros, .faixa) > :is([aria-pressed="true"], .ligado, .chips, [data-limpar]) { order: -1; }
+  /* Rede: os filtros ligados quebram linha, sempre à vista; só os outros rolam de lado */
+  .rede-filtros:has(> .faixa) { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; overflow: visible; }
+  .ligados { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) 6px; min-width: 0; }
+  .ligados:empty { display: none; }
+  .ligados > * { max-width: 100%; }
+  .ligados .chips { display: contents; }
+  .ligados :is(.toque, .chip) { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+  .ligados .toque-duplo .toque { flex: 1; min-width: 0; }
+  .faixa { display: flex; gap: 6px; margin: 0 calc(-1 * var(--borda, var(--espaco-4))); padding: 3px var(--borda, var(--espaco-4)); overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
 }
 @media (min-width: 700px) and (max-width: 1240px) {
   .rede-linha-1 { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -275,17 +284,9 @@ dialog .avisos { --fundo-livre: 0px; }
   .rede-fim { order: 0; } .rede-linha-1 .visoes { grid-column: 1 / -1; }
   .rede-fim .bt { width: var(--alvo); padding: 0; } .rede-fim .bt .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .rede-filtros { margin: 0 calc(-1 * var(--espaco-3)); padding: 3px var(--espaco-3); }
-  /* Rede: os filtros ligados quebram linha, sempre à vista; só os outros rolam de lado */
-  .rede-filtros:has(> .faixa) { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; overflow: visible; }
-  .ligados { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) 6px; min-width: 0; }
-  .ligados:empty { display: none; }
   /* com 2 filtros ou mais, o cabeçalho ocupa meia tela: rola junto, para a lista não ficar sem espaço */
   .rede-topo:has(.ligados > :nth-child(3)) { position: static; }
-  .ligados > * { max-width: 100%; }
-  .ligados .chips { display: contents; }
-  .ligados :is(.toque, .chip) { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
-  .ligados .toque-duplo .toque { flex: 1; min-width: 0; }
-  .faixa { display: flex; gap: 6px; margin: 0 calc(-1 * var(--espaco-3)); padding: 3px var(--espaco-3); overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .faixa { --borda: var(--espaco-3); }
 }
 @media (max-width: 339px) { .rede-topo:has(.ligados > *) { position: static; } }
 /* tela baixa: o cabeçalho rola junto, para a lista não ficar sem espaço */
