@@ -349,13 +349,13 @@ def passo6_lideranca(p):
         d = p.ver(pg, "Liderança", rota)
         p.caso(f"Liderança: {rota} não abre", "não abre" in d["texto"] or "sem permissão" in d["texto"].lower() or "acesso" in d["texto"].lower(), d["texto"][:200])
     fora = ids_de_pessoa(p, "lideranca") - ids_da_rede(p, joana) - {joana}
-    # rede_abrir diz quem convidou a própria liderança: 1 pessoa acima, que ela já conhece pelo convite
+    # antes da migração 64, rede_abrir dizia quem convidou a própria liderança, e pessoa_abrir o id da fonte inicial, sem nome
     acima = p.sql(f"select indicado_por from pessoa where id = '{joana}'")
-    p.igual("Liderança: de fora da rede dela, só quem a convidou, e só em rede_abrir", sorted(fora), [acima])
+    p.igual("Liderança: de fora da rede dela, só quem a convidou, e só em rede_abrir" if p.banco < 64 else "Liderança: nenhuma pessoa de fora da rede dela, em nenhuma resposta", sorted(fora), [acima] if p.banco < 64 else [])
     onde = {x["funcao"] for x in p.chamadas(rotulo="lideranca") if acima in json.dumps(x["resposta"])}
-    p.igual("Liderança: quem a convidou só aparece em rede_abrir", sorted(onde - {"pessoa_abrir"}), ["rede_abrir"])
-    # o id vem no campo fonte_inicial de pessoa_abrir, sem nome; a tela não mostra. Relatado na onda B5
-    p.defeito("fonte_inicial", "Liderança: a ficha não traz o id da fonte inicial acima da rede dela", "pessoa_abrir" not in onde)
+    p.igual("Liderança: quem a convidou só aparece em rede_abrir", sorted(onde - {"pessoa_abrir"}), ["rede_abrir"] if p.banco < 64 else [])
+    conferencia = p.caso if p.banco >= 64 else lambda *x: p.defeito("fonte_inicial", *x)
+    conferencia("Liderança: a ficha não traz o id da fonte inicial acima da rede dela", "pessoa_abrir" not in onde)
     pg.context.close()
 
 

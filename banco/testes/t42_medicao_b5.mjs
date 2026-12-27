@@ -8,6 +8,8 @@ const RODADAS = Number(process.argv[2] || 6), VEZES = 5
 const p = placar(), t0 = performance.now()
 const novas = arquivos('migracoes').filter((f) => f > '202612280000' && f < '202612290000')
 const db = await bancoCompleto({ exemplo: true })
+// a medida é da 59 para a 63: as migrações seguintes saem antes, da mais nova para a mais antiga
+await aplicar(db, 'voltas', arquivos('migracoes').filter((f) => f > '202612290000').reverse())
 const coord = await acessoDe(db, 'coordenacao.c1@example.com'), lider = await acessoDe(db, 'lideranca1.c1@example.com')
 const n = Number((await db.query('select count(*) n from multiplica.pessoa where removido_em is null')).rows[0].n)
 p.ok('massa', novas.length === 4 && n >= 1000, `${novas.length} migrações, ${n} pessoas`)

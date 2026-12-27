@@ -3938,7 +3938,7 @@ def teste_numeros_e_rotulos(b):
     caso("Metas: sem a lista de regiões, a janela diz que ela não carregou", "não carregaram" in d.locator("[data-escolha]").inner_text())
     ctx.close()
     # a ficha diz o nome de toda rede social da lista do banco
-    corpo = (apoio.RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8").replace('"rede":"facebook"', '"rede":"telegram"')
+    corpo = re.sub(r'"rede":"facebook","identificador":"([^"]+)"', lambda m: '"rede":"telegram","identificador":"%s"' % m[1].replace(".", "_"), (apoio.RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))
     ctx, pg = nova_pagina(b, 1366, 900)
     ctx.route(re.compile(r"/exemplo/base\.json"), lambda r: r.fulfill(status=200, body=corpo, content_type="application/json; charset=utf-8"))
     entrar(pg, "Acesso total")

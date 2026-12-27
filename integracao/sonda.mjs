@@ -1,8 +1,11 @@
 /* integracao/sonda.mjs
    Tabela de permissão: cada função que o público pode chamar x cada perfil, por HTTP, na candidatura do perfil e numa alheia.
    Usa as pessoas e os ids que o roteiro criou. Toda chamada leva Prefer: tx=rollback: nada fica gravado.
-   Uso: node integracao/sonda.mjs --banco 50 --saida <pasta>. Grava sonda.json e permissoes.md.
-   Falha se uma função não tiver prova aqui, se um perfil ler ou mudar candidatura alheia, ou se houver resposta 5xx. */
+   Depois varre a resposta inteira de cada leitura, por perfil: nenhum id, link, celular, e-mail ou nome de pessoa fora da
+   área dele (a rede da Liderança, a região de quem é preso a ela, a candidatura dos outros).
+   Uso: node integracao/sonda.mjs --banco 50 --saida <pasta>. Grava sonda.json, permissoes.md e area.md.
+   Falha se uma função não tiver prova aqui, se um perfil ler ou mudar candidatura alheia, se uma resposta trouxer pessoa de
+   fora da área (antes da migração 64, isso conta como defeito conhecido, à vista) ou se houver resposta 5xx. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BANCO, psql } from './pilha.mjs';
@@ -148,6 +151,60 @@ const gravou = linhas.filter((l) => ['Só leitura', 'Sem dados pessoais'].includ
 const nunca = funcoes.filter((f) => f in ARGS && f !== 'entrar' && !linhas.some((l) => l.funcao === f && l.codigo === 'devolveu'));
 const cinco = linhas.filter((l) => l.status >= 500 || l.status === 0);
 writeFileSync(join(saida, 'sonda.json'), JSON.stringify(linhas, null, 1));
+
+/* ---------- só a própria área ---------- */
+// A área é calculada aqui, sobre as linhas cruas de pessoa. O perfil preso à região nasce aqui: o roteiro não cria nenhum.
+const daRegiao = new Set(sql(`select municipio_cod from regiao_municipio where regiao_id = '${A.regiao}'`).split('\n').map((x) => x.trim()));
+const gravar = async (f, corpo) => { const r = await chamar(f, corpo, tokens.a, false); if (r.status >= 300) throw new Error(`área, ${f}: ${JSON.stringify(r.corpo)}`); return r.corpo; };
+const perfilPreso = await gravar('perfil_criar', { p_acesso: A.membro, p_dados: { nome: 'Região da Sonda', destinos: ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'planilhas', 'historico', 'ajustes', 'simular'], ver_dados_pessoais: true, preso_a_regiao: true } });
+const contaPresa = await gravar('equipe_incluir', { p_acesso: A.membro, p_nome: 'Regional da Sonda', p_email: 'sonda.regiao@exemplo.com.br', p_perfil: perfilPreso, p_regiao: A.regiao });
+const abrirPresa = async (senha) => (await chamar('entrar', { p_email: 'sonda.regiao@exemplo.com.br', p_senha: senha }, null, false)).corpo.token;
+const trocou = await chamar('senha_trocar', { p_atual: contaPresa.senha_inicial, p_nova: 'regiao-da-sonda-2026' }, await abrirPresa(contaPresa.senha_inicial), false);
+if (trocou.status >= 300) throw new Error(`área, senha: ${JSON.stringify(trocou.corpo)}`);
+tokens.preso = await abrirPresa('regiao-da-sonda-2026');
+
+const gente = JSON.parse(sql(`select coalesce(json_agg(json_build_object('id', p.id, 'pai', p.indicado_por, 'c', p.campanha_id, 'm', p.municipio_cod, 'nome', p.nome, 'cel', p.celular_e164, 'email', p.email, 'papel', p.papel, 'fora', p.removido_em is not null, 'slug', l.slug)), '[]') from pessoa p left join link l on l.dono_pessoa = p.id and l.tipo = 'pessoal'`));
+const porId = new Map(gente.map((x) => [x.id, x]));
+const ligada = um(`select pessoa_id from membro where id = '${acessos('lideranca')}'`);
+const naRedeDela = (x) => { for (let y = x; y; y = porId.get(y.pai)) if (y.id === ligada) return true; return false; };
+// perfil, sessão, acesso, candidatura, quem está na área
+const AREAS = [['Liderança', tokens.lideranca, acessos('lideranca'), A.campanha, naRedeDela], ['Preso à região', tokens.preso, contaPresa.acesso, A.campanha, (x) => daRegiao.has(x.m)],
+  ['Sem dados pessoais', tokens.semnomes, acessos('semnomes'), A.campanha, () => true], ['Consulta', tokens.consulta, acessos('consulta'), A.campanha, () => true], ['Partido na candidatura', tokens.partido, C.campanha, C.campanha, () => true]];
+const LEITURAS = ['inicio', 'pessoas_listar', 'liderancas_listar', 'link_listar', 'mapa_dados', 'regiao_listar', 'meta_listar', 'equipe_listar', 'equipe_pedido_listar', 'titular_listar', 'gestao_resumo', 'planilhas_contar', 'campanha_abrir', 'aliado_listar', 'cenario_listar', 'historico_listar'];
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+const area = [], semAlcance = [];
+for (const [perfil, token, ac, campanha, dentroDaArea] of AREAS) {
+  const dentro = gente.filter((x) => x.c === campanha && dentroDaArea(x)), ids = new Set(dentro.map((x) => x.id));
+  const textos = (x) => [x.slug, x.cel, x.email, x.nome].filter(Boolean), repetidos = new Set(dentro.flatMap(textos));
+  // o nome de quem concorre é o da candidatura, que todo perfil lê
+  const concorre = new Set(gente.filter((x) => x.papel === 'candidato').map((x) => x.nome));
+  const marcas = new Set(gente.filter((x) => !ids.has(x.id)).flatMap(textos).filter((t) => !repetidos.has(t) && !concorre.has(t)));
+  const valores = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(valores) : []);
+  const olhar = async (funcao, corpo) => {
+    if (!funcoes.includes(funcao)) return;
+    const r = await chamar(funcao, { p_acesso: ac, ...corpo }, token), l = area.find((x) => x.perfil === perfil && x.funcao === funcao) || (area.push({ perfil, funcao, lidas: 0, recusas: 0, fora: [], outros: [] }), area.at(-1));
+    if (r.status >= 300) { if (r.corpo?.message === 'sem_permissao') l.recusas++; else l.outros.push(codigo(r)); return; }
+    l.lidas++;
+    for (const v of valores(r.corpo)) if (marcas.has(v) || (v.match(UUID) || []).some((i) => porId.has(i) && !ids.has(i))) l.fora.push(v);
+  };
+  for (const f of LEITURAS) await olhar(f, f === 'pessoas_listar' || f === 'liderancas_listar' || f === 'historico_listar' ? { p_filtro: {}, p_pagina: 1 } : {});
+  for (const p_qual of ['pessoas', 'liderancas', 'links', 'equipe']) await olhar('planilha', { p_qual, p_filtro: {} });
+  for (const p_qual of ['pessoas', 'liderancas']) await olhar('planilha_pagina', { p_qual, p_filtro: {}, p_depois: null });
+  await olhar('rede_abrir', {});
+  await olhar('rede_abrir', { p_pessoa: null, p_filtro: {}, p_raizes: true });
+  const vivas = dentro.filter((x) => !x.fora);
+  for (const x of vivas) { await olhar('pessoa_abrir', { p_pessoa: x.id }); await olhar('rede_abrir', { p_pessoa: x.id }); }
+  await olhar('pessoa_acao', { p_ids: vivas.filter((x) => x.id !== ligada).map((x) => x.id), p_acao: 'baixar_planilha' });
+  // sem pessoa dos 2 lados, a varredura não provaria nada
+  if (vivas.length < 2 || marcas.size < 2 || !area.some((x) => x.perfil === perfil && x.funcao === 'pessoa_abrir' && x.lidas)) semAlcance.push(`${perfil}: ${vivas.length} pessoas na área, ${marcas.size} marcas de fora`);
+}
+const beira = gente.filter((x) => x.c === A.campanha && !x.fora && daRegiao.has(x.m) && porId.has(x.pai) && !daRegiao.has(porId.get(x.pai).m)).length;
+if (!beira) semAlcance.push('Preso à região: ninguém da região foi trazido por pessoa de fora');
+const vazou = area.filter((x) => x.fora.length), errou = area.filter((x) => x.outros.length);
+// antes da migração 64, só estes 2 perfis recebem pessoa de fora: é o defeito que ela corrige
+const conhecido = (x) => banco < 64 && ['Liderança', 'Preso à região'].includes(x.perfil);
+writeFileSync(join(saida, 'area.md'), `| Função | ${AREAS.map(([p]) => p).join(' | ')} |\n|${'---|'.repeat(AREAS.length + 1)}\n` + [...new Set(area.map((x) => x.funcao))].sort().map((f) => `| \`${f}\` | ${AREAS.map(([p]) => { const x = area.find((y) => y.perfil === p && y.funcao === f); return !x ? 'não existe' : x.fora.length ? `${x.fora.length} valores de fora` : x.lidas ? 'nada de fora' : 'recusa'; }).join(' | ')} |`).join('\n') + '\n');
+
 const nomes = ['Sem sessão', ...PERFIS.map(([, n]) => n)];
 const cel = (f, n) => { const l = linhas.find((x) => x.funcao === f && x.perfil === n && x.alvo === 'própria'); return !l ? 'igual a sem sessão' : l.codigo === 'devolveu' ? 'devolveu' : `\`${l.codigo}\``; };
 writeFileSync(join(saida, 'permissoes.md'), `| Função | ${nomes.join(' | ')} | Candidatura alheia |\n|${'---|'.repeat(nomes.length + 2)}\n` + funcoes.filter((f) => f in ARGS).map((f) => {
@@ -161,4 +218,8 @@ for (const f of nunca) console.log(`  FALHA ninguém conseguiu chamar: ${f}`);
 for (const l of lidas) console.log(`  FALHA ${l.perfil}, ${l.funcao}, ${l.alvo}: ${l.codigo}`);
 for (const l of gravou) console.log(`  FALHA ${l.perfil} gravou sem a permissão de editar: ${l.funcao}`);
 for (const l of cinco) console.log(`  FALHA ${l.perfil}, ${l.funcao}: resposta ${l.status} ${l.codigo}`);
-process.exit(semProva.length || nunca.length || lidas.length || cinco.length || gravou.length ? 1 : 0);
+console.log(`Área de cada perfil: ${area.reduce((n, x) => n + x.lidas, 0)} respostas varridas em ${AREAS.length} perfis, ${vazou.length} pares de função e perfil com pessoa de fora.`);
+for (const x of semAlcance) console.log(`  FALHA a varredura não prova nada: ${x}`);
+for (const x of errou) console.log(`  FALHA ${x.perfil}, ${x.funcao}: ${[...new Set(x.outros)].join(', ')}`);
+for (const x of vazou) console.log(`  ${conhecido(x) ? 'DEFEITO CONHECIDO, corrigido na migração 64:' : 'FALHA'} ${x.perfil}, ${x.funcao}: ${x.fora.length} valores de pessoa fora da área`);
+process.exit(semProva.length || nunca.length || lidas.length || cinco.length || gravou.length || semAlcance.length || errou.length || vazou.some((x) => !conhecido(x)) ? 1 : 0);

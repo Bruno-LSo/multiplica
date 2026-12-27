@@ -32,10 +32,14 @@ const velhas = await colher()
 await aplicar(db, 'migracoes', daqui)
 // a 60 acrescenta 1 coluna, mensagens: tirando ela, a linha é a mesma de antes
 const semNova = (ls) => ls.map(({ mensagens, ...l }) => l)
+// a 64 tira da linha quem trouxe de fora da área: na versão antiga, a mesma linha sem esses 2 campos, e só no perfil preso à região
+const daRegiao = new Set((await q('select p.id from multiplica.pessoa p where p.campanha_id = $1 and p.municipio_cod in (select multiplica.regiao_municipios($2))', [c1, regiao])).map((x) => x.id))
+let tirados = 0
+const naArea = (nome, ls) => (nome !== 'só a região' || typeof ls === 'string' ? ls : ls.map((l) => { if (!l.indicado_por || daRegiao.has(l.indicado_por)) return l; const { indicado_por, indicado_por_nome, ...resto } = l; tirados++; return resto }))
 for (const [nome, a] of PERFIS) for (const qual of ['pessoas', 'liderancas']) {
   const dif = []; let linhas = 0
   for (const f of FILTROS) {
-    const k = `${nome}, ${qual}|${JSON.stringify(f)}`, nova = novas[k], velha = velhas[k]
+    const k = `${nome}, ${qual}|${JSON.stringify(f)}`, nova = novas[k], velha = naArea(nome, velhas[k])
     if (typeof nova === 'string' ? nova !== velha : ordena(semNova(nova)) !== ordena(velha) || nova.some((l) => typeof l.mensagens !== 'boolean')) dif.push(JSON.stringify(f))
     else if (typeof nova !== 'string') linhas += nova.length
     const pag = await fn(a, 'planilha_pagina($1, $2, $3)', [qual, f]).catch((e) => e.message)
@@ -43,6 +47,7 @@ for (const [nome, a] of PERFIS) for (const qual of ['pessoas', 'liderancas']) {
   }
   p.ok('planilha igual à anterior', dif.length === 0 && linhas > 0, `${nome}, ${qual}: ${linhas} linhas iguais (diferença: ${dif.join(', ')})`)
 }
+p.ok('a prova alcança a mudança da 64', tirados > 0, `${tirados} linhas antigas com quem trouxe de fora da região`)
 
 // ---------- 2. páginas de verdade: 10.000 linhas por página ----------
 await q(`alter table multiplica.pessoa disable trigger user`)
