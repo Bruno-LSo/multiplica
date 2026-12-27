@@ -2,13 +2,13 @@
 
 Banco da aplicação real, para o Supabase Arquivologia. O desenho está em `PROJETO.md`, seções 3.1 a 3.8 e 8.2 a 8.6, mantido pelo cérebro da operação. Este documento diz como aplicar, como voltar e o que cada função recebe e devolve.
 
-Autor: Bruno-LSO. Versão 10, de 26/12/2026.
+Autor: Bruno-LSO. Versão 11, de 26/12/2026.
 
 ## 1. Pastas
 
 | Pasta | Conteúdo |
 |---|---|
-| `migracoes/` | 59 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 50 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026 e 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026. As 5 da versão 9 (`20261226*`) e as 4 da versão 10 (`20261227*`) esperam aplicação |
+| `migracoes/` | 63 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 50 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026 e 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026. As 5 da versão 9 (`20261226*`) , as 4 da versão 10 (`20261227*`) e as 4 da versão 11 (`20261228*`) esperam aplicação |
 | `voltas/` | A volta de cada migração, com o mesmo nome |
 | `cargas/` | Dados de referência: `gerar_cargas.py` gera `0100_uf_municipio.sql` e `0200_referencia.sql`; `partido_tse.py` gera `0300_partido.sql` a partir do arquivo de candidaturas do TSE; `gerar_palavras.py` gera `0400_palavra_senha.sql` a partir de `palavras_senha.txt` e `bloqueio_palavras.txt` |
 | `exemplo/` | `gerar_exemplo.py` gera `0100_exemplo.sql`: dados e contas fictícios só para teste local. Nunca aplicar no Supabase |
@@ -18,13 +18,13 @@ Autor: Bruno-LSO. Versão 10, de 26/12/2026.
 
 Banco novo, do zero:
 
-1. Aplicar as 59 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
+1. Aplicar as 63 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
 2. Aplicar as 4 cargas de `cargas/`, na ordem do nome (seções 4 e 8.4).
 3. Criar a chave do CPF no Vault (seção 3).
 4. No painel do Supabase, expor o schema na API (seção 6).
 5. Criar o primeiro administrador da plataforma (seção 8.5).
 
-Banco de produção, com as 50 primeiras e as 4 cargas já aplicadas. As 5 da versão 9 (onda B3) e as 4 da versão 10 (onda B4) entram juntas, numa transação só, na ordem do nome:
+Banco de produção, com as 50 primeiras e as 4 cargas já aplicadas. As 5 da versão 9 (onda B3), as 4 da versão 10 (onda B4) e as 4 da versão 11 (onda B5) entram juntas, numa transação só, na ordem do nome:
 
 | Passo | Arquivo | O que faz |
 |---|---|---|
@@ -37,8 +37,12 @@ Banco de produção, com as 50 primeiras e as 4 cargas já aplicadas. As 5 da ve
 | 7 | `202612270910_erro_de_regiao.sql` | `regiao_criar` e `regiao_mudar` passam pela mesma regra |
 | 8 | `202612270920_erro_de_restricao.sql` | `gasto_incluir`, `pagamento_incluir`, `link_criar` e `organizacao_ajustar` passam pela mesma regra |
 | 9 | `202612270930_populacao_sorriso_nova_ubirata.sql` | população de Sorriso, de 110.635 para 124.665, e de Nova Ubiratã, de 11.530 para 9.760 (seção 8.16) |
+| 10 | `202612280900_autorizacao_de_mensagens.sql` | cria `autorizam_mensagens` e o índice `consentimento_mensagens`; filtro `sem_mensagens`; campo `mensagens` nas linhas de pessoa e nas planilhas; `pessoa_acao` recusa contato por mensagem com quem não autorizou; `listas_cadastro` com as opções do filtro; o número `sem_contato` passa a se chamar "Sem contato" (seção 8.18) |
+| 11 | `202612280910_acoes_e_ritmo_da_meta.sql` | `inicio` conta só quem autorizou em "Chame" e "Dê boas-vindas"; `inicio` e `meta_listar` trazem o que a conta do prazo usa (seção 8.19) |
+| 12 | `202612280920_gasto_na_prestacao_de_contas.sql` | `gasto_mudar` aceita `lancado_spce`, também depois da aprovação |
+| 13 | `202612280930_fonte_do_cenario.sql` | `cenario_gravar` confere `parametros.fonte` |
 
-Nenhuma tabela, assinatura ou `grant` novo. A única função nova é `erro_de_gravacao`, interna: `anon` e `authenticated` não a executam. As cargas `0100` e `0200` já saem com os valores novos, para banco do zero; não rode as cargas de novo na produção. Publique primeiro a web desta versão: ela atende o banco com 50, com 55 e com 59 migrações (seção 13.0). As provas 35 e 38 voltam e aplicam de novo cada uma das 9.
+Nenhuma tabela ou `grant` novo. A saída de `redes_de`, interna, ganha 1 coluna: a função sai e volta na mesma transação. As funções novas são `erro_de_gravacao` e `autorizam_mensagens`, internas: `anon` e `authenticated` não as executam. As cargas `0100` e `0200` já saem com os valores novos, para banco do zero; não rode as cargas de novo na produção. Publique primeiro a web desta versão: ela atende o banco com 50, com 55, com 59 e com 63 migrações (seção 13.0). As provas 35, 38 e 41 voltam e aplicam de novo cada uma das 9.
 
 As 20 das versões 7 e 8, sobre as 30 primeiras, entraram numa transação só em 25/12/2026. As 9 da versão 8 (onda B2):
 
@@ -121,7 +125,7 @@ Banco de produção da versão 3, com as 13 primeiras já aplicadas (aplicado em
 
 Não aplicar `exemplo/0100_exemplo.sql` no Supabase. O arquivo para sozinho quando encontra o papel `supabase_admin`.
 
-Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 4 da versão 10: `202612270930` até `202612270900`, nessa ordem. Essa volta devolve o texto anterior das 8 funções, apaga `erro_de_gravacao` e devolve a população do Censo 2022 aos 2 municípios. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
+Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 4 da versão 11: `202612280930` até `202612280900`, nessa ordem. Essa volta devolve o texto anterior das 14 funções, apaga `autorizam_mensagens` e o índice dela e devolve o nome "Falta chamar". Para voltar só as 4 da versão 10: `202612270930` até `202612270900`, nessa ordem. Essa volta devolve o texto anterior das 8 funções, apaga `erro_de_gravacao` e devolve a população do Censo 2022 aos 2 municípios. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
 
 Migração futura que criar tabela ou função repete o padrão da 13ª e da 18ª: RLS ligado, `revoke` geral (inclusive de `public`: função criada nasce executável por `public`) e `grant execute` só no que a tela chama. Função com login é `VOLATILE`, mesmo quando só lê (seção 8.8).
 
@@ -193,7 +197,7 @@ O script lê só as 3 colunas do partido, confere os 2 caminhos e para se houver
 | `sair()` | o cabeçalho da sessão | `ok`. Encerra a sessão do cabeçalho. Sem sessão, responde `ok` igual | sem limite |
 | `convite_abrir(p_slug text)` | slug do link | `ok`, `slug`, `tipo` (pessoal, nomeado, equipe, candidatura). No link de equipe, `espera_aprovacao` = verdadeiro e `email` em `campos`, `rotulo` (nomeado), `quem_chamou` (primeiro nome; nome de urna quando é o candidato), `trazidas` (link pessoal: indicações diretas), `apresentacao` (seção 10), `campos` (opcionais ligados), `termos` [`tipo`, `versao`, `texto`, `obrigatorio`] (sem o termo `organizacao`), `texto` (texto curto do convite que a campanha gravou em `campanha_ajustar`, ou nulo; versão 4), `quem_ve` (quem vê o cadastro: a candidatura e, se houver, a organização; na Frente, sem partido), `exclusao` ("Para parar as mensagens ou apagar o seu cadastro, use o seu link e escolha Meus dados."). Soma 1 visita em `link_dia` | 120 em 10 min |
 | `convite_cadastrar(p_slug text, p_dados jsonb)` | `nome`, `pais` (ISO2, padrão BR), `celular`, `municipio` (código IBGE), `canal` (`link` ou `qr`), `consentimentos` {`cadastro`, `mensagens`} (`organizacao` é ignorado); e, se a campanha ligou: `email`, `cpf`, `nascimento` (AAAA-MM-DD), `segmento`, `cep`, `logradouro`, `numero`, `sem_numero`, `complemento`, `bairro`, `titulo_eleitor`, `zona`, `secao`, `redes` [{`rede`, `conta`}] | `ok`, `slug` (link pessoal novo), `nome` (como ficou gravado), `nivel` (posição na rede), `situacao`. No link de equipe, `espera_aprovacao` = verdadeiro. Celular repetido: `erro` = `celular_ja_na_rede`; `link` só quando o primeiro nome também bate (seção 7.1) | 20 em 10 min |
-| `listas_cadastro()` | | `ok`, `paises` [`iso2`, `nome`, `ddi`], `ddds` [`ddd`, `uf`], `ufs`, `redes` [`chave`, `nome`, `prefixo`, `dica`, `exemplo`, `regra`], `segmentos` | 60 em 10 min |
+| `listas_cadastro()` | | `ok`, `paises` [`iso2`, `nome`, `ddi`], `ddds` [`ddd`, `uf`], `ufs`, `redes` [`chave`, `nome`, `prefixo`, `dica`, `exemplo`, `regra`], `segmentos`, `autorizacoes` [`chave`, `nome`] (versão 11) | 60 em 10 min |
 | `municipios_buscar(p_texto text, p_uf text default null)` | texto (2 letras ou mais, sem acento ou com) e UF opcional | `ok`, `municipios` [`cod`, `nome`, `uf`], até 20, quem começa com o texto primeiro, depois pela população | 300 em 10 min |
 | `titular_pedir(p_slug text, p_pais text, p_celular text, p_tipo text)` | o link pessoal da própria pessoa, o país e o celular dela, e o tipo: `excluir` ou `parar_mensagens` | `ok`, `tipo`, `mensagem`. A mesma resposta para pedido aceito e para dados que não batem (seção 7.3). `revogar_organizacao` devolve `tipo_indisponivel` | 10 em 10 min |
 
@@ -261,15 +265,15 @@ A resposta tem os mesmos campos do cadastro novo. A equipe vê o caso no Histór
 | `equipe_pedido_recusar(p_acesso, p_pedido)` | Equipe com edição, até o teto do perfil | Versão 8. `pedido`, `situacao` |
 | `metricas()` | todo login (antes, sem login) | registro dos números: [`chave`, `rotulo`, `medida`, `cor`, `lista`, `contextos`, `descricao`, `filtro`] |
 | `inicio(p_acesso)` | campanha e organização | campanha: `perfil`, `candidatura`, `meu_link`, `acoes` (até 3: `texto`, `chave`, `valor`), `numeros` [`chave`, `rotulo`, `medida`, `cor`, `lista`, `valor`], `meta` {`pessoas`, `valor`} (Acesso total e perfil criado que veem a rede inteira), `crescimento` [`dia`, `entradas`] (30 dias do calendário), `ultimas` (5), `fontes` (`pessoa_id`, `nome`, `novos_14d`, `filtro`). `pedidos_abertos` sai para quem abre a fila (seção 8.9). Organização: o mesmo de `organizacao_resumo` |
-| `pessoas_listar(p_acesso, p_filtro jsonb, p_pagina int)` | campanha; organização com `campanha` no filtro | `total`, `pagina`, `por_pagina` (50), `filtro`, `linhas`. Filtro: `chave`, `regiao`, `municipio`, `uf`, `papel`, `situacao`, `fonte`, `indicado_por`, `link`, `rede`, `texto`, `consentimento`, `campanha`, `entrada_de` e `entrada_ate` (AAAA-MM-DD, dia no fuso de São Paulo, os 2 inclusos), `chaves` (versão 7: lista de grupos; a pessoa está em todos), `sub_rede_de` (id de pessoa: a rede abaixo dela, sem ela). `total` é o da lista filtrada. `fonte` conta quem veio pela rede da fonte, sem a própria fonte (a mesma conta de `fontes` no Início). Data ou id inválido: `filtro_invalido`. Sem "ver dados pessoais", `texto` e `link` de alguém dão `sem_permissao` (seção 8.10). Organização com perfil que vê dado pessoal recebe todas as pessoas, sem depender de consentimento, na mesma linha da campanha; "Organização (só números)" recebe `sem_permissao` |
+| `pessoas_listar(p_acesso, p_filtro jsonb, p_pagina int)` | campanha; organização com `campanha` no filtro | `total`, `pagina`, `por_pagina` (50), `filtro`, `linhas`. Filtro: `chave`, `regiao`, `municipio`, `uf`, `papel`, `situacao`, `fonte`, `indicado_por`, `link`, `rede`, `texto`, `consentimento` (seção 8.18), `campanha`, `entrada_de` e `entrada_ate` (AAAA-MM-DD, dia no fuso de São Paulo, os 2 inclusos), `chaves` (versão 7: lista de grupos; a pessoa está em todos), `sub_rede_de` (id de pessoa: a rede abaixo dela, sem ela). `total` é o da lista filtrada. `fonte` conta quem veio pela rede da fonte, sem a própria fonte (a mesma conta de `fontes` no Início). Data ou id inválido: `filtro_invalido`. Sem "ver dados pessoais", `texto` e `link` de alguém dão `sem_permissao` (seção 8.10). Organização com perfil que vê dado pessoal recebe todas as pessoas, sem depender de consentimento, na mesma linha da campanha; "Organização (só números)" recebe `sem_permissao` |
 | `liderancas_listar(p_acesso, p_filtro jsonb default '{}', p_pagina int default 1)` | como `pessoas_listar` | Versão 7. `total`, `pagina`, `por_pagina` (50), `filtro`, `linhas`: a linha de `pessoas_listar` com `rede` e `novos_14d`. Ordem: mais entradas em 14 dias; no empate, quem entrou por último. O grupo `liderancas` entra sozinho no filtro |
 | `pessoa_abrir(p_acesso, p_pessoa)` | campanha | sem `ver_dados`, `meu_link` só na própria ficha e `entrou_pelo_link` só com link da candidatura (seção 8.10). Ficha: dados da linha, `nome_completo` e `nome_exibicao` (só com `ver_dados`), `cpf_informado` (nunca o CPF), `nascimento`, `segmento`, `endereco`, `titulo`, `canal`, `entrou_pelo_link`, `meu_link`, `fonte_inicial`, `trilha`, `redes`, `consentimentos`, `contatos`, `rede` |
-| `pessoa_acao(p_acesso, p_ids uuid[], p_acao, p_valor jsonb)` | campanha | `acao`, `afetadas`, `linhas` (planilha). Ações: `registrar_contato` {`tipo`, `resultado`} (versão 8: com edição, ou Liderança), `marcar_confirmado`, `marcar_pendente`, `mudar_papel` {`papel`}, `nome_exibicao` {`nome_exibicao`} (com edição; vazio volta ao nome completo; sem a chave: `nome_exibicao_invalido`), `remover`, `baixar_planilha` |
+| `pessoa_acao(p_acesso, p_ids uuid[], p_acao, p_valor jsonb)` | campanha | `acao`, `afetadas`, `linhas` (planilha). Ações: `registrar_contato` {`tipo`, `resultado`} (versão 8: com edição, ou Liderança; versão 11: `mensagem` só para quem autorizou), `marcar_confirmado`, `marcar_pendente`, `mudar_papel` {`papel`}, `nome_exibicao` {`nome_exibicao`} (com edição; vazio volta ao nome completo; sem a chave: `nome_exibicao_invalido`), `remover`, `baixar_planilha` |
 | `pessoa_trocar_indicador(p_acesso, p_pessoa, p_novo)` | Acesso total com edição | `pessoa`, `indicado_por`, `afetadas`. Recalcula caminho, nível e fonte da sub-rede e grava no histórico |
 | `rede_abrir(p_acesso, p_pessoa default null, p_filtro jsonb default null, p_raizes boolean default false)` | campanha | `pessoa`, `meu_link`, `numeros` {`rede`, `diretas`, `novos_7d`, `novos_14d`, `cidades`} (sempre sem o filtro), `diretas` (cada uma com `rede` e `novos_14d`), `trilha`. Sem pessoa e sem nó do login: as raízes, cada uma com `rede` e `novos_14d`. A candidatura vem como raiz e não conta. Versão 7: com `p_filtro` ou `p_raizes`, a saída ganha `filtro`, `total`, `fora` e, em cada ramo, `combina` (seção 9.1). `p_raizes` abre as fontes iniciais mesmo com pessoa ligada ao acesso; quem só vê a própria rede abre nela. Liderança ativa = `novos_14d` maior que 0 |
 | `mapa_dados(p_acesso, p_indicador default 'rede_total', p_campanha default null, p_filtro jsonb default '{}')` | campanha; organização informa a campanha | `indicador`, `total`, `municipios` [`cod`, `nome`, `uf`, `valor`]. Versão 7: aceita o filtro de `pessoas_listar` e soma o grupo do indicador aos do filtro; com filtro, a saída traz `filtro`. Municípios da rede de uma pessoa: `{"sub_rede_de": id}` |
 | `regiao_listar(p_acesso)` | campanha | regiões com `municipios`, `pessoas` e `atual` (o mesmo número: pessoas na rede da região, no escopo de quem pede), `meta` {`id`, `pessoas`, `ate`} ou nulo, `filtro` (`{"regiao": id}`) |
-| `meta_listar(p_acesso)` | Ajustes; a Liderança não (versão 8) | [`id`, `alvo_tipo` (`campanha`, `regiao`, `municipio`, `pessoa`), `alvo_id`, `alvo_nome`, `pessoas`, `ate`, `atual`, `filtro`]. A meta da campanha é `campanha.meta_pessoas` (a mesma do Início) e tem `id` = id da campanha. `atual` = total de `pessoas_listar` com `filtro`. Perfil criado preso a uma região vê só as metas de pessoa da área dele |
+| `meta_listar(p_acesso)` | Ajustes; a Liderança não (versão 8) | [`id`, `alvo_tipo` (`campanha`, `regiao`, `municipio`, `pessoa`), `alvo_id`, `alvo_nome`, `pessoas`, `ate`, `atual`, `filtro`, `entradas_7d` e `dias_restantes` (versão 11, seção 8.19)]. A meta da campanha é `campanha.meta_pessoas` (a mesma do Início) e tem `id` = id da campanha. `atual` = total de `pessoas_listar` com `filtro`. Perfil criado preso a uma região vê só as metas de pessoa da área dele |
 | `meta_gravar(p_acesso, p_dados {alvo_tipo, alvo_id, pessoas, ate})` | Ajustes com edição (seção 8.9) | `meta`, `alvo_tipo`, `alvo_id`, `pessoas`, `ate`. 1 meta vigente por alvo: gravar de novo troca a vigente. `alvo_id` vazio para `campanha`; id de região, código IBGE ou id de pessoa da campanha nos outros. Grava no histórico com o antes |
 | `meta_tirar(p_acesso, p_meta)` | Ajustes com edição | `meta`, `removida`. Nada se apaga: a meta ganha `removido_em`. Com o id da campanha, limpa a meta da campanha |
 | `campanha_abrir(p_acesso)` | Ajustes | `campanha_id`, `candidatura` (de `apresentacao`: na Frente, sem partido e sem número), `slug`, `eleicao_ano`, `nome_urna`, `situacao`, `situacoes` (`ativa`, `suspensa`), `campos_cadastro`, `campos_opcionais` [`chave`, `nome`, `ligado`], `convite_texto`, `convite_texto_max` (140), `meta` {`pessoas`, `ate`}, `organizacoes` {`ligada`, `lista` [`desde`, `nome`]} (versão 7; `nome` é o que a organização escolheu mostrar, ou nulo; pela Frente, o Partido fica fora da `lista`), `editaveis` |
@@ -292,8 +296,8 @@ A resposta tem os mesmos campos do cadastro novo. A equipe vê o caso no Histór
 | `organizacao_candidatura_ajustar(p_acesso, p_campanha, p_dados)` | Acesso total da organização com edição, numa candidatura ativa dela | `campanha_id`, `candidatura` (de `apresentacao`), `dados` {`cargo`, `ufs`, `municipio`, `numero`, `partido_sigla`}, `editaveis`. Muda `partido_sigla`, `cargo`, `ufs`, `municipio` e `numero` com as validações da criação. Na Frente, `partido_sigla` e `numero` dão `campo_nao_editavel` e a saída não traz os 2: a Frente pede a mudança à plataforma. No Partido, o partido continua o dele (`partido_diferente`). Grava no histórico da candidatura o antes e o depois, só o que mudou |
 | `equipe_mudar(p_acesso, p_membro, p_dados {perfil, regiao, pessoa, ativo})` | Equipe com edição, até o teto do perfil | nada. Ninguém muda o próprio acesso |
 | `perfil_listar(p_acesso)`, `perfil_criar(p_acesso, p_dados)`, `perfil_mudar(p_acesso, p_perfil, p_dados)` | Equipe (criar e mudar: com edição, até o teto do perfil) | perfis; os fixos não mudam |
-| `gasto_listar(p_acesso)` | perfil com financeiro | `pessoa` (o nome) só com `ver_dados`. Mudou na versão 4: `gastos` (cada um com `valor_combinado`, `pago`, `saldo` e `pagamentos`) e `totais` {`gastos`, `combinado`, `pago`, `saldo`, `aprovados`, `combinado_aprovado`, `a_aprovar`, `combinado_a_aprovar`}. Antes, a saída era só a lista. Os totais saem das mesmas linhas |
-| `gasto_mudar(p_acesso, p_gasto, p_dados {valor_combinado, tipo_gasto})` | financeiro | `gasto`, `valor_combinado`, `tipo_gasto`. Só antes da aprovação (`gasto_ja_aprovado`); o combinado nunca fica abaixo do pago (`combinado_abaixo_do_pago`). Outra chave: `campo_nao_editavel`. Grava no histórico o antes e o depois |
+| `gasto_listar(p_acesso)` | perfil com financeiro | `pessoa` (o nome) só com `ver_dados`. Mudou na versão 4: `gastos` (cada um com `valor_combinado`, `pago`, `saldo` e `pagamentos`) e `totais` {`gastos`, `combinado`, `pago`, `saldo`, `aprovados`, `combinado_aprovado`, `a_aprovar`, `combinado_a_aprovar`}. Antes, a saída era só a lista. Os totais saem das mesmas linhas. Versão 11: `muda_spce` diz que `gasto_mudar` aceita a marca |
+| `gasto_mudar(p_acesso, p_gasto, p_dados {valor_combinado, tipo_gasto, lancado_spce})` | financeiro | `gasto`, `valor_combinado`, `tipo_gasto`, `lancado_spce`. Valor e tipo, só antes da aprovação (`gasto_ja_aprovado`); `lancado_spce`, sempre (versão 11); o combinado nunca fica abaixo do pago (`combinado_abaixo_do_pago`). Outra chave: `campo_nao_editavel`. Grava no histórico o antes e o depois |
 | `gasto_incluir(p_acesso, p_dados {pessoa, tipo_gasto, valor_combinado, contrato_arquivo, lancado_spce})` | financeiro | id do gasto |
 | `pagamento_incluir(p_acesso, p_gasto, p_dados {data, valor, forma, comprovante_arquivo})` | financeiro | id. A soma nunca passa do combinado |
 | `gasto_aprovar(p_acesso, p_gasto)` | financeiro; quem registrou não aprova | nada |
@@ -305,7 +309,7 @@ A resposta tem os mesmos campos do cadastro novo. A equipe vê o caso no Histór
 | `aliado_gravar(p_acesso, p_dados {id, nome, cargo, municipio, base, forca, relacao})` | `simular` com edição | `id`. Sem `id`, inclui; com `id`, muda. `forca`: `forte`, `media` (ou "média"), `fraca`. `relacao`: `mesmo_partido`, `federacao`, `outro_partido`, `sem_partido`. `base`: votos do aliado na última eleição, digitados por quem usa. Município fora das UFs da candidatura: `municipio_fora_da_campanha` |
 | `aliado_tirar(p_acesso, p_aliado)` | `simular` com edição | `id`, `removido`. Nada se apaga: o aliado ganha `removido_em` |
 | `cenario_listar(p_acesso)` | `simular` | [`id`, `tipo`, `nome`, `parametros`, `criado_em`, `mudado_em`] |
-| `cenario_gravar(p_acesso, p_dados {id, tipo, nome, parametros})` | `simular` com edição | `id`. As entradas passam pela conta antes de gravar: cenário fora da regra não grava (`cenario_invalido`) |
+| `cenario_gravar(p_acesso, p_dados {id, tipo, nome, parametros})` | `simular` com edição | `id`. As entradas passam pela conta antes de gravar: cenário fora da regra não grava (`cenario_invalido`). `parametros.fonte` é opcional, de 1 a 160 caracteres, e não muda a conta (versão 11) |
 | `cenario_tirar(p_acesso, p_cenario)` | `simular` com edição | `id`, `removido` |
 | `cenario_calcular(p_acesso, p_dados)` | `simular` | a conta do cenário (seção 8.6), sem gravar. Entrada: `{tipo, parametros}` ou `{cenario: id}` de um cenário gravado (a saída ganha `cenario` e `nome`) |
 | `historico_listar(p_acesso, p_filtro {acao, alvo_tipo, desde, ate}, p_pagina)` | Histórico | `desde` e `ate` são dias de São Paulo (versão 7). Sem `ver_dados`, a linha vem com `completo` = falso, sem `quem`, `nome`, `alvo_id` e `detalhe`. `total`, `pagina`, `por_pagina`, `linhas`. Cada linha ganhou `nome`: o nome que aparece de quem fez. Para conta da Frente, `detalhe` sai sem `partido_sigla`, `partido` e `numero` |
@@ -568,6 +572,30 @@ A lista das funções saiu de uma varredura. A prova 37 chama as 83 funções co
 
 Restrição nova em tabela que a tela grava: acrescente o caso em `erro_de_gravacao`, na mesma migração. Função nova que grava: repita o bloco. A prova 37 falha se uma delas deixar sair erro de restrição.
 
+### 8.18 Autorização de mensagens (versão 11)
+
+Quem não autorizou mensagens não recebe oferta de mensagem. Autorizou quem marcou a autorização `mensagens` no convite e não a retirou.
+
+| Peça | O que faz |
+|---|---|
+| `autorizam_mensagens()` | A regra única, interna: as pessoas com a autorização vigente. O índice parcial `consentimento_mensagens` responde sem ler a tabela |
+| Filtro `consentimento` | Aceita `mensagens` (autorizou), `sem_mensagens` (não autorizou, ou retirou), `cadastro` e `organizacao`. Outro valor: `filtro_invalido` |
+| `listas_cadastro` | `autorizacoes` [`chave`, `nome`]: as opções do filtro. A tela usa a lista para saber se o banco conhece `sem_mensagens` |
+| Linha de pessoa | `mensagens` (sim ou não) em `pessoas_listar`, `liderancas_listar`, `pessoa_abrir`, `rede_abrir`, `inicio.ultimas`, `baixar_planilha` e nas 2 planilhas de pessoas |
+| `inicio.acoes` | "Chame" e "Dê boas-vindas" contam só quem autorizou e trazem `filtro`, o que a lista abre |
+| `inicio.numeros` | `sem_contato` e `novos_7d` trazem `autorizaram`, fora da organização |
+| `pessoa_acao`, `registrar_contato` | `tipo` = `mensagem` com 1 pessoa ou mais sem autorização: `mensagem_sem_autorizacao`, e nada é gravado. Ligação, visita e evento valem para todos |
+
+O banco recusa, em vez de marcar, porque a tela já tira a opção: uma chamada assim é erro ou desvio. Parar as mensagens em Meus dados grava `revogado_em` e tira a pessoa de tudo isso na chamada seguinte. O resultado `pediu_para_sair`, gravado pela equipe, não retira a autorização.
+
+O número `sem_contato` continua a somar todos: quem não autorizou pode receber ligação ou visita. Por isso o nome deixou de ser "Falta chamar".
+
+### 8.19 Ritmo da meta (versão 11)
+
+`meta_listar` traz `entradas_7d` e `dias_restantes` em cada meta. `inicio.meta` traz os 2 e `ate`. `dias_restantes` é o prazo menos o dia de hoje em São Paulo: 0 no dia do prazo, negativo depois dele, nulo sem prazo. `entradas_7d` é igual ao total de `pessoas_listar` com o filtro da meta e a chave `novos_7d`.
+
+O banco manda os números e não faz a conta. A conta fica num lugar só, `ritmoDaMeta`, em `web/js/regras.js`.
+
 ## 9. Números (registro em `metrica`)
 
 | Chave | Rótulo | Medida | Contextos |
@@ -581,7 +609,7 @@ Restrição nova em tabela que a tela grava: acrescente o caso em `erro_de_grava
 | `liderancas` | Lideranças | pessoas | Acesso total, organização |
 | `liderancas_ativas` | Lideranças com entrada em 14 dias | pessoas | Acesso total, organização |
 | `cidades` | Municípios com pessoas | municípios | Acesso total, liderança, organização |
-| `sem_contato` | Falta chamar | pessoas | Acesso total, liderança |
+| `sem_contato` | Sem contato (até a versão 10: Falta chamar) | pessoas | Acesso total, liderança |
 | `pedidos_abertos` | Pedidos de exclusão | pedidos | Acesso total |
 
 `pedidos_abertos` tem `lista` = `pedidos`: o filtro `{"chave": "pedidos_abertos"}` abre `titular_listar`. A conta é a dos pedidos sem atendimento da campanha, a mesma da lista. `pessoas_listar` e `mapa_dados` recusam essa chave com `chave_de_outra_lista`.
@@ -662,6 +690,9 @@ node rodar.mjs
 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | `t36_medicao_b3.mjs` | 11 |
 | Volta e nova ida de cada uma das 4 da versão 10 | `t38_volta_b4.mjs` | 17 |
 | Tempo das 8 funções tocadas, antes e depois da versão 10 | `t39_medicao_b4.mjs` | 8 |
+| Autorização de mensagens em 5 perfis (filtro, linha, planilha, ações de Hoje, contato, Meus dados), ritmo da meta, marca da prestação de contas e fonte do cenário | `t40_mensagens_metas.mjs` | 120 |
+| Volta e nova ida de cada uma das 4 da versão 11 | `t41_volta_b5.mjs` | 17 |
+| Tempo das leituras tocadas, antes e depois da versão 11 | `t42_medicao_b5.mjs` | 10 |
 | Antes e depois da versão 5 com 3.000 pessoas (61 pares de chamadas alternadas) e plano da busca | `t20_medicao_a5.mjs` | tempos e 11 casos |
 | Função com login no modo de transação do PostgREST: defeito nas 29 primeiras, POST e só leitura nas 22 funções, regra permanente, 12 horas sem uso, ida e volta da versão 6 | `t21_sessao_leitura.mjs` | 68 |
 | Conta da rede e filtro único: candidatura fora, dias do calendário, 39 filtros em 3 acessos iguais em 4 saídas e em JavaScript, árvore inteira, lideranças, diretas na região | `t22_conta_filtro.mjs` | 150 |
@@ -670,7 +701,7 @@ node rodar.mjs
 | Tempo antes (30 migrações) e depois (versão 7), 27 chamadas em pares alternados. Critério: até 20% ou 1 ms | `t26_medicao_b1.mjs` | 26 |
 | Da produção para a versão 7: sonda, volta e nova ida de cada uma das 11; as 11 juntas; 56 chamadas antigas comparadas | `t25_producao_b1.mjs` | 106 |
 
-Total: 39 provas, 2.948 casos (versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026 e 215 em 23/12/2026, na `main` e na versão 6.
+Total: 42 provas, 3.092 casos em 26/12/2026 (versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026 e 215 em 23/12/2026, na `main` e na versão 6.
 
 Fora da bateria, `api_b2.mjs` prova pela API local (PostgREST em `127.0.0.1:8793`, pasta `integracao`) o que 1 conexão não mostra: chamadas ao mesmo tempo com a mesma chave e origem forjada. São 10 casos com as 50 migrações. `node api_b2.mjs antes` mostra o defeito da origem com 41.
 
@@ -794,7 +825,41 @@ Mediana em milissegundos de 480 chamadas por lado, em ordem alternada, com 30.00
 
 A maior diferença é de 0,138 ms.
 
+### 11.5 Tempo da versão 11 (Postgres 17 local)
+
+Mediana em milissegundos de 36 chamadas por lado, em sessões alternadas, em 2 bancos com os mesmos dados. São 30.000 pessoas fictícias na candidatura, e 21.318 pessoas autorizaram mensagens.
+
+| Função | 59 migrações | 63 migrações |
+|---|---:|---:|
+| inicio | 109,18 | 121,53 |
+| meta_listar | 22,97 | 26,38 |
+| pessoas_listar | 9,57 | 10,10 |
+| pessoas_listar, autorizou | 51,65 | 41,69 |
+| pessoas_listar, sem contato | 30,70 | 30,40 |
+| liderancas_listar | 148,07 | 149,53 |
+| mapa_dados | 24,07 | 22,85 |
+| rede_abrir | 120,02 | 124,86 |
+| pessoa_abrir | 10,24 | 10,13 |
+| pessoa_acao, 50 pessoas | 5,43 | 5,26 |
+| planilha_pagina, 10.000 | 446,77 | 458,86 |
+| listas_cadastro | 1,24 | 1,17 |
+| gasto_listar | 2,35 | 2,51 |
+| gasto_incluir + gasto_mudar | 2,03 | 2,04 |
+| cenario_gravar | 1,19 | 1,26 |
+
+`inicio` do Acesso total sobe porque passa a contar também quem autorizou. A diferença fica dentro do critério das provas de tempo, de até 20%. Para pagar parte dela, a leitura de quem está acima de uma entrada recente abre menos linhas. Para quem vê parte da rede, 1 leitura só serve ao gráfico por dia e a quem entrou por último.
+
 ## 12. Códigos de erro
+
+### 12.0g Novos na versão 11
+
+| Código | Onde | Quando |
+|---|---|---|
+| `mensagem_sem_autorizacao` | `pessoa_acao` (`registrar_contato`) | contato do tipo mensagem com quem não autorizou. O texto diz quantas pessoas |
+| `filtro_invalido` (amplia) | toda função com filtro de pessoas | valor desconhecido em `consentimento` |
+| `gasto_ja_aprovado` (muda) | `gasto_mudar` | gasto aprovado e mudança em valor ou tipo. A marca da prestação de contas muda |
+| `dados_invalidos` (amplia) | `gasto_mudar` | `lancado_spce` que não é verdadeiro nem falso |
+| `cenario_invalido` (amplia) | `cenario_gravar` | `parametros.fonte` fora de 1 a 160 caracteres |
 
 ### 12.0f Novos na versão 10
 
@@ -913,6 +978,21 @@ A maior diferença é de 0,138 ms.
 | `chave_de_outra_lista` | `pessoas_listar`, `mapa_dados`, `planilha` | a chave do número abre outra lista (`pedidos_abertos`) |
 
 ## 13. O que a web muda
+
+### 13.0b Versão 11
+
+Ordem: publique a web desta versão e depois aplique as migrações 51 a 63, juntas. Se o banco for antes, a web anterior mostra em "Fazer agora" o número de quem autorizou, e a lista abre com todos: os 2 não batem.
+
+| Tela | Com 50 ou 59 migrações | Com 63 |
+|---|---|---|
+| Hoje, Fazer agora | a tela conta de novo, com o filtro `consentimento`, e escreve o texto | usa o texto, o número e o `filtro` do banco |
+| Hoje e Metas | a meta fica sem o ritmo até o prazo | mostra quantas pessoas por dia precisam entrar e quantas entram |
+| Ficha | confere pelas autorizações da ficha | igual, pelo campo `mensagens` |
+| Rede, Lista | sem o aviso na linha. Mais filtros traz só "Autorizou" | aviso "Não autorizou mensagens" na linha e as 2 opções no filtro |
+| Contato em volume | a tela não sabe quem autorizou, e o banco aceita | a tela tira "Mensagem", e o banco recusa |
+| Planilha de pessoas | coluna com "Não informado" | "Sim" ou "Não" |
+| Gastos | a janela mostra a marca, sem o botão | mostra a marca e muda (`muda_spce` em `gasto_listar`) |
+| Cenários | a fonte já é gravada, sem conferir o tamanho no banco | o banco confere o tamanho |
 
 ### 13.0a Versão 10
 
@@ -1038,3 +1118,4 @@ Desde a versão 8, o link de equipe cria pedido de acesso (seção 8.14).
 | 8 | 24/12/2026 | Bruno-LSO | Onda B2: chave única por gravação; Frente sem partido na própria candidatura; origem que o cliente não escolhe; espera por origem e e-mail; leitura por destino; convite sem aviso de dado repetido; exclusão do titular na trilha e no segmento; `dado_pessoal` e `editar` em `meus_acessos`; `planilhas_contar`, `gestao_resumo` e `planilha_pagina`; pedido de acesso pelo link de equipe. Migrações 42 a 50 só de acréscimo, com volta. Provas 27 a 32; provas 3, 4, 5, 11, 15, 23 e 26 com a regra nova |
 | 9 | 26/12/2026 | Bruno-LSO | Onda B3: `perfil_repetido`; pedidos de acesso em `inicio.acoes`; `financeiro`, `so_propria_rede` e `preso_a_regiao` em `meus_acessos`; lista única de 50 palavras reservadas; população de Boa Esperança do Norte (MT). Migrações 51 a 55 só de acréscimo, com volta. Provas 33 a 36. Migrações 31 a 50 marcadas como em produção |
 | 10 | 26/12/2026 | Bruno-LSO | Onda B4: 1 regra só para o erro de restrição (`erro_de_gravacao`), em 8 funções: perfil, região, gasto, pagamento, link e organização; população de Sorriso e de Nova Ubiratã (MT) pela estimativa de 2025. Migrações 56 a 59 só de acréscimo, com volta. Provas 37 a 39; prova 34 com os códigos novos |
+| 11 | 26/12/2026 | Bruno-LSO | Onda B5: autorização de mensagens como regra única (`autorizam_mensagens`), no filtro, nas linhas, nas planilhas, em Hoje e no registro de contato; dados do ritmo da meta; marca da prestação de contas depois da aprovação; fonte do cenário. Migrações 60 a 63 só de acréscimo, com volta. Provas 40 a 42 |

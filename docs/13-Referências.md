@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 13. Referências | 1.2 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 13. Referências | 1.3 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Estimativa da população de 2025 e malha de Mato Grosso com 142 municípios |
 | 1.2 | 26/12/2026 | Bruno-LSO | Contrato do banco na versão 10 |
+| 1.3 | 26/12/2026 | Bruno-LSO | Código Eleitoral e decisão do STF sobre as sobras; contrato do banco na versão 11 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -19,6 +20,8 @@ Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde
 | Referência | Onde |
 |---|---|
 | BRASIL. **Lei nº 13.709, de 14 de agosto de 2018**. Lei Geral de Proteção de Dados Pessoais (LGPD). Brasília, DF: Presidência da República, 2018. Disponível em: <https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm>. | 01, 02, 05 |
+| BRASIL. **Lei nº 4.737, de 15 de julho de 1965**. Código Eleitoral, art. 106 a 109, com a redação da Lei nº 14.211, de 2021. Brasília, DF: Presidência da República, 1965. Disponível em: <https://www.planalto.gov.br/ccivil_03/leis/l4737compilado.htm>. Acesso em: 26 dez. 2026. | Cenários, quociente e sobras |
+| BRASIL. Supremo Tribunal Federal. **Supremo invalida regra sobre distribuição de sobras eleitorais em eleições proporcionais**: ADIs 7228, 7263 e 7325. Brasília, DF: STF, 28 fev. 2024. Disponível em: <https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=528283&ori=1>. Acesso em: 26 dez. 2026. | Cenários, última fase das sobras |
 | BRASIL. Tribunal Superior Eleitoral. **Resolução nº 23.610, de 18 de dezembro de 2019**. Dispõe sobre propaganda eleitoral. Brasília, DF: TSE, 2019. | 01, 02, `banco/LEIA-ME.md` |
 | AUTORIDADE NACIONAL DE PROTEÇÃO DE DADOS; TRIBUNAL SUPERIOR ELEITORAL. **Guia orientativo**: aplicação da Lei Geral de Proteção de Dados Pessoais (LGPD) por agentes de tratamento no contexto eleitoral. Brasília, DF: ANPD; TSE. | Desenho das autorizações |
 | INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO/IEC 25010**: systems and software engineering: systems and software quality requirements and evaluation (SQuaRE): product quality model. Geneva: ISO. | 05 |
@@ -68,6 +71,6 @@ PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação d
 | Documento | Conteúdo |
 |---|---|
 | `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
-| `banco/LEIA-ME.md` | Contrato do banco, versão 10 |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 11 |
 | `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
 | `integracao/LEIA-ME.md` | Prova real local |

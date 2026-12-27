@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.2 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.3 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Execução de 26/12/2026 nas telas que mudaram |
 | 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: os 4 estados em cada tela, axe-core e larguras com texto de exemplo e valor em reais |
+| 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato por perfil, banco sem as migrações novas, ritmo, gastos e fontes |
 
 ## Escopo
 
@@ -72,6 +73,10 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-95 | `navegador.py`, `teste_axe_*` | axe-core em 61 telas e janelas, em 390 e 1366 px, nos 2 temas | RNF-013 |
 | CT-96 | `navegador.py`, `teste_quatro_estados` | Carregando, vazio, erro e sem permissão com o mesmo quadro, em cada tela que os tem | RNF-013 |
 | CT-97 | `navegador.py`, `teste_erro_de_regiao` | Cada erro de região no campo certo | RF-022 |
+| CT-98 | `navegador.py`, `teste_mensagens` | Quem não autorizou mensagens fora de todo ponto de contato, em 4 perfis | RF-015, RF-017, RF-023 |
+| CT-99 | `navegador.py`, `teste_mensagens_filtros` | O filtro nas 3 visões, em Mais filtros, no endereço e na planilha | RF-017, RF-036 |
+| CT-100 | `navegador.py`, `teste_mensagens_banco_antigo` | As telas com o banco sem as migrações 60 a 63 | RF-015, RF-023 |
+| CT-101 | `navegador.py`, `teste_ritmo_e_fontes` | Ritmo da meta, marca do gasto com Histórico, ajudas e fonte de Cenários | RF-032, RF-033, RF-035 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
 | CT-88 | `larguras.py` | 7 larguras, 2 temas | RNF-012 |
@@ -85,6 +90,18 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 26/12/2026, ramo `fecho-b5`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 1.790 casos, 0 falha |
+| Navegador com a CSP ligada | Todos os grupos | 1.790 casos, 0 falha, 0 violação |
+| axe-core 4.14.1 | 67 telas e janelas, 390 e 1366 px, 2 temas | 0 problema grave ou sério |
+| Larguras | 22 telas e janelas tocadas, 7 larguras, 2 temas | 308 medições, 2 com problema, corrigidas. Depois, 42 medições nas 3 telas mudadas: 0 problema |
+| Números por 2 caminhos | Todos | 539 conferências, 0 diferença |
+
+As 22 folhas de captura, em 280, 390, 768, 1366 e 1920 px, foram abertas e olhadas. Aplicativo instalável, contraste, tempo da tela e tamanho não foram repetidos neste ramo.
 
 ### 26/12/2026, ramo `fecho-b4`
 

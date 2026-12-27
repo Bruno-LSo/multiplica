@@ -70,7 +70,7 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 `js/telas/rede.js` tem o cabeçalho: contagem, visão, busca, filtros e Baixar planilha. O estado inteiro mora em `js/telas/rede-estado.js` e vai no endereço. Cada mudança é 1 passo do Voltar do navegador.
 
 - **Filtros**: as 3 visões aceitam o mesmo filtro inteiro: grupos, Celular, Cidade, Região, Papel, Rede social, busca, Minha rede, Rede de, Fonte, Link, Indicada por e datas.
-- **Grupos**: Lideranças, Entraram em 7 dias, Falta chamar e os de Mais filtros somam. A pessoa precisa estar em todos os ligados.
+- **Grupos**: Lideranças, Entraram em 7 dias, Sem contato e os de Mais filtros somam. A pessoa precisa estar em todos os ligados.
 - **Pedidos de exclusão**: fila só da Lista, sem outro filtro. Trocar de visão ou ligar um filtro sai dela.
 - **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, a tabela vem de `liderancas_listar`, com a rede de cada uma (`liderancas.js`).
 - **Quem trouxe quem** (`arvore.js`): `rede_abrir` com o filtro, 1 chamada por ramo aberto, de 30 em 30 pessoas, com "Carregar mais".
@@ -102,7 +102,26 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 10 do banco, com 59 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8 e 9, com 50 e com 55 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 59. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 11 do banco, com 63 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8, 9 e 10, com 50, com 55 e com 59 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 63. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 11 na tela:
+
+- **Autorização de mensagens**: `podeMensagem`, em `js/regras.js`, é a regra única. Usa o campo `mensagens` do banco; sem ele, as autorizações da ficha; sem nenhum dos 2, não se sabe, e a ficha não oferece mensagem.
+
+| Ponto de contato | O que oferece | Regra |
+|---|---|---|
+| Ficha, "Abrir no WhatsApp" | conversa com a pessoa | só para quem autorizou. Para os outros, "Não autorizou mensagens" |
+| Ficha, link do Telegram em Redes sociais | conversa com a pessoa | só para quem autorizou. Para os outros, o nome de usuário sem link |
+| Ficha e Lista, "Registrar contato feito" | o tipo Mensagem | some se 1 pessoa da escolha não autorizou, e a janela diz quantas |
+| Hoje, "Chame" e "Dê boas-vindas" | a lista de quem chamar | conta e lista só quem autorizou |
+| Lista e Lideranças | a linha da pessoa | aviso "Não autorizou mensagens" |
+| Planilhas de pessoas e de lideranças | o celular | coluna "Autorizou mensagens" |
+| Convites, "Mandar no WhatsApp" | o link de convite | não se aplica: a pessoa escolhe no WhatsApp para quem manda |
+
+- **Filtro**: "Autorização de mensagens", em Mais filtros, vale nas 3 visões e na planilha. No endereço, `mensagens=mensagens` ou `mensagens=sem_mensagens`.
+- **Ritmo da meta**: `js/telas/ritmo.js` escreve a frase de Hoje e de Metas a partir de `ritmoDaMeta`. Precisam entrar por dia: pessoas que faltam, divididas pelos dias até o prazo. Entram por dia: entradas de 7 dias, divididas por 7.
+- **Gastos**: a janela do gasto mostra e muda a marca da prestação de contas.
+- **Cenários**: cada valor de partida tem um "?", que diz que ele não é dado oficial. O corte das sobras cita a lei e a decisão do STF. O cenário de quociente guarda a fonte.
 
 Versão 10 na tela:
 
@@ -141,7 +160,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/gravacao.js` | O que cada função faz: lê, registra ou grava. A leitura tenta de novo sozinha em falha de rede. A gravação vai 1 vez só, com 1 chave por ação (`x-multiplica-chave`). Sem resposta, "Tentar de novo" manda a mesma chave, e o banco não grava 2 vezes. |
 | `js/permissoes.js` | O que o acesso pode fazer, num lugar só, pela resposta de `meus_acessos`: dado pessoal, editar, financeiro e limite à rede ou à região. Nenhuma tela decide pelo nome do perfil. |
 | `js/formato.js` | O único lugar que escreve número, percentual, reais, data e hora, no fuso de Brasília, e que lê número digitado. Tem as máscaras de reais e de inteiro. O valor em reais sai com espaço que não quebra entre "R$" e o número (`colarReais`). `testes/formato.test.mjs` falha se outro arquivo formatar por conta própria. |
-| `js/regras.js` | Normalização dos campos, regra da senha nova e palavras reservadas, iguais às do banco. Parte da meta (1 casa, por corte) e previsão da meta. |
+| `js/regras.js` | Normalização dos campos, regra da senha nova e palavras reservadas, iguais às do banco. Parte da meta (1 casa, por corte), previsão e ritmo da meta até o prazo. Quem pode receber mensagem (`podeMensagem`). |
 | `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. |
@@ -179,7 +198,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 
 `paralelo.py` divide a bateria em partes e usa 1 Chrome só. `navegador.py` e `larguras.py` também rodam sozinhos: `py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]`. Com `--servidor 127.0.0.1:8787`, `paralelo.py navegador` roda contra o `wrangler dev`, com a CSP ligada. Não rode `node --test publicacao/testes/` com o `wrangler dev` aberto: o teste monta o pacote de novo e o servidor passa a responder erro 500.
 
-- `teste_axe_*`, do `navegador.py`, roda o axe-core em 61 telas e janelas, em 390 e 1366 px, nos 2 temas. Falha com problema grave ou sério. A biblioteca é a 4.14.1, só de desenvolvimento: rode `npm ci` em `publicacao/` antes. Ela não entra no pacote.
+- `teste_axe_*`, do `navegador.py`, roda o axe-core em 67 telas e janelas, em 390 e 1366 px, nos 2 temas. Falha com problema grave ou sério. A biblioteca é a 4.14.1, só de desenvolvimento: rode `npm ci` em `publicacao/` antes. Ela não entra no pacote.
 - `teste_quatro_estados` confere os 4 estados em cada tela que os tem.
 - `crypto.randomUUID()` só existe em página segura. `apoio.py` marca `http://teste.local` como segura na opção `SEGURO`.
 - `paralelo.py numeros [bloco ...]` divide `numeros.py` em partes, num Chrome só.
