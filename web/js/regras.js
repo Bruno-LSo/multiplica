@@ -262,7 +262,7 @@ export function previsaoDaMeta({ total, meta, entradas7 }) {
 const PERIODOS = [['dia', 1], ['semana', 7], ['mês', 30]];
 export function porPeriodo(porDia, arredondar = Math.ceil) {
   for (const [periodo, dias] of PERIODOS) {
-    const quantas = arredondar(Number((porDia * dias * 10).toFixed(6))) / 10;
+    const quantas = arredondar(Math.round(porDia * dias * 1e7) / 1e6) / 10; // sem a sobra binária: 7 x 1/7 é 1
     if (quantas >= 1) return { quantas, periodo };
   }
   return null;

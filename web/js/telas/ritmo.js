@@ -21,7 +21,7 @@ export function fraseDoRitmo({ total, meta, entradas7, dias }) {
   partes.push(`${muitas(entra) ? 'Entram' : 'Entra'} ${fNum(entra.quantas)} por ${entra.periodo}.`);
   if (r.chega) partes.push(`Neste ritmo, a rede chega à meta ${dias === 0 ? 'hoje' : `em ${emDias(r.chegaEm)}, ${r.chegaEm < dias ? 'antes do prazo' : 'no dia do prazo'}`}.`);
   else {
-    partes.push(`Neste ritmo, a rede chega à meta em ${emDias(r.chegaEm)}, ${emDias(r.depois)} depois do prazo.`);
+    partes.push(`Neste ritmo, a rede chega à meta ${dias === 0 ? '' : `em ${emDias(r.chegaEm)}, `}${emDias(r.depois)} depois do prazo.`);
     const falta = porPeriodo(r.falta);
     if (dias > 0) partes.push(`Para chegar no prazo, ${muitas(falta) ? 'faltam' : 'falta'} mais ${pessoas(falta)}.`);
   }
