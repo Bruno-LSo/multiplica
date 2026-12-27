@@ -24,6 +24,7 @@ import apoio  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 BASE_EX = json.loads((RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))
+G_EX = json.loads((RAIZ / "exemplo" / "gestao.json").read_text(encoding="utf-8"))
 resultados = []
 PARTIDO_OU_NUMERO = re.compile(r"\b(PEX|PNX|99123|99456|Partido|partido)\b")
 
@@ -5351,6 +5352,155 @@ def teste_janela_atrasada(b):
     ctx.close()
 
 
+# ---------- onda B7 ----------
+# cada etiqueta ligada: caixa inteira dentro do cabeçalho, com respiro, alvo de 44 px e sem palavra partida
+LIGADOS = """() => { const topo = document.querySelector('.rede-topo').getBoundingClientRect(), cx = document.querySelector('.ligados'), fora = [];
+  const pecas = [...cx.querySelectorAll(':scope > .toque, .toque-duplo, .chip, [data-limpar]')].filter((e) => e.checkVisibility());
+  for (const e of pecas) { const r = e.getBoundingClientRect(), nome = e.textContent;
+    if (r.left < topo.left + 6 || r.right > topo.right - 6 || r.top < 0 || r.bottom > innerHeight) fora.push('fora: ' + nome);
+    for (const b of e.matches('button') ? [e] : e.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (Math.min(q.width, q.height) < 43.9) fora.push('alvo menor que 44: ' + nome); }
+    const t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = t.nextNode());) for (const m of n.data.matchAll(/\\S+/g)) { const k = document.createRange(); k.setStart(n, m.index); k.setEnd(n, m.index + m[0].length);
+      const l = [...k.getClientRects()].filter((x) => x.width > 0); if (new Set(l.map((x) => Math.round(x.top))).size > 1) fora.push('palavra partida: ' + m[0]);
+      if (l.some((x) => x.left < r.left - 0.5 || x.right > r.right + 0.5)) fora.push('texto fora da etiqueta: ' + m[0]); } }
+  pecas.forEach((a, i) => pecas.slice(i + 1).forEach((b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); if (x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5) fora.push('sobreposto: ' + a.textContent + ' e ' + b.textContent); }));
+  return { n: pecas.length, limpar: pecas.at(-1)?.matches('[data-limpar]') || false, fora, topo: Math.round(topo.height) }; }"""
+FILTROS_B7 = {1: "celular=pendente", 2: "cidade=3509502&celular=pendente", 4: "regiao=r-campinas&cidade=3509502&celular=pendente&mensagens=sem_mensagens"}
+
+
+def teste_filtros_a_vista(b):
+    """no celular, os filtros ligados e o Limpar filtros ficam à vista, inteiros, com 1, 2 e 4 filtros, nas 3 visões"""
+    for largura in (280, 320, 360, 390):
+        ctx, pg = nova_pagina(b, largura, 800)
+        entrar(pg, "Acesso total")
+        for visao in ("lista", "rede", "mapa"):
+            for n, f in FILTROS_B7.items():
+                ir(pg, f"rede?visao={visao}&{f}")
+                esperar_rede(pg)
+                pg.wait_for_function("!/(3509502|r-campinas)/.test(document.querySelector('.ligados').textContent)")
+                r = pg.evaluate(LIGADOS)
+                caso(f"{largura} px, {visao}, {n} filtros: etiquetas e Limpar filtros à vista, inteiros", r["n"] == n + 1 and r["limpar"] and not r["fora"] and sem_lateral(pg), str(r))
+        pg.locator(".ligados [data-tirar]").first.focus()
+        pg.keyboard.press("Enter")
+        esperar_rede(pg)
+        caso(f"{largura} px: tirar 1 filtro pelo teclado não perde o foco", pg.evaluate("document.activeElement !== document.body && !!document.activeElement.closest('.rede-topo')"))
+        pg.locator("[data-toque=liderancas]").focus()
+        pg.keyboard.press("Enter")
+        esperar_rede(pg)
+        caso(f"{largura} px: ligar um filtro leva a etiqueta para cima, com o foco nela", pg.evaluate("document.activeElement.matches('.ligados [data-toque=liderancas]')"))
+        pg.locator("[data-limpar]").click()
+        esperar_rede(pg)
+        caso(f"{largura} px: Limpar filtros tira todos, e a caixa some", pg.locator(".ligados").is_hidden() and pg.locator("[data-limpar]").is_hidden() and "celular" not in pg.url)
+        caso(f"{largura} px: sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+    # a caixa só existe no celular: na mesa, a ordem dos filtros é a de sempre
+    ctx, pg = nova_pagina(b, 390, 800)
+    entrar(pg, "Acesso total")
+    ir(pg, "rede?visao=lista&celular=pendente")
+    esperar_rede(pg)
+    pg.set_viewport_size({"width": 1366, "height": 800})
+    pg.wait_for_function("!document.querySelector('.ligados').children.length")
+    caso("Girar para a tela larga devolve a etiqueta à faixa", pg.locator(".faixa > [data-toque=confirmar][aria-pressed=true]").count() == 1)
+    ctx.close()
+
+
+# a janela inteira, sem nada passando da borda dela
+FORA_DA_JANELA = """() => { const d = document.querySelector('dialog.janela[open]'), r = d.getBoundingClientRect(); return [...d.querySelectorAll('*')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && q.height && !e.closest('thead') && (q.right > r.right + 0.5 || q.left < r.left - 0.5); }).map((e) => e.tagName + ' ' + e.textContent.trim().slice(0, 30)); }"""
+
+
+def teste_pagamentos_no_celular(b):
+    """a janela do gasto: em tela estreita, os pagamentos viram lista; na mesa, tabela"""
+    gasto = next(g for g in G_EX["gastos"] if len(g["pagamentos"]) > 1)
+    for largura in (280, 320, 360, 390, 768, 1366, 2560):
+        ctx, pg = nova_pagina(b, largura, 800)
+        entrar(pg, "Acesso total")
+        ir(pg, "gastos")
+        pg.locator(".conteudo .linha-abrir").nth(0).wait_for()
+        for i in range(pg.locator(".conteudo .linha-abrir").count()):
+            pg.locator(".conteudo .linha-abrir").nth(i).click()
+            pg.locator("dialog.janela[open] .ficha-dados").wait_for()
+            if pg.locator("dialog.janela[open] .pagamentos tbody tr").count() == len(gasto["pagamentos"]):
+                break
+            fechar_janela(pg)
+        linhas = pg.locator("dialog.janela[open] .pagamentos tbody tr")
+        fora = pg.evaluate(FORA_DA_JANELA)
+        dentro = pg.evaluate("(() => { const d = document.querySelector('dialog.janela[open]'); return [d, ...d.querySelectorAll('*')].filter((e) => !e.closest('thead')).every((e) => getComputedStyle(e).overflowX === 'visible' || e.scrollWidth <= e.clientWidth + 1); })()")
+        caso(f"Gasto em {largura} px: nada passa da janela nem rola de lado", linhas.count() == 2 and not fora and dentro, str(fora[:4]))
+        lista = linhas.first.evaluate("(e) => getComputedStyle(e).display === 'grid'")
+        caso(f"Gasto em {largura} px: {'lista' if largura < 768 else 'tabela'} de pagamentos", lista == (largura < 768))
+        texto = linhas.first.inner_text().replace("\u00a0", " ")
+        caso(f"Gasto em {largura} px: data, forma e valor inteiros", "10/11/2026" in texto and "Pix" in texto and "1.500,00" in texto, texto)
+        ctx.close()
+
+
+def informados(pg, nome, tipo):
+    """os números que a tela mostra ao mudar o cenário: a janela é a fonte, lida campo a campo"""
+    pg.locator(".cenario-item", has_text=nome).get_by_role("button", name="Mudar cenário").click()
+    d = pg.locator("dialog.janela[open]")
+    pg.locator("dialog[open] [data-passo='1']").click()
+    v = lambda x: d.locator(x).input_value()
+    cidades = lambda x: [[p.strip() for p in l.split(";")] for l in v(x).split("\n") if l.strip()]
+    if tipo == "quociente":
+        sua = d.locator("#cn-nossa option:checked").inner_text()
+        linhas = [("Vagas em disputa", "", v("#cn-vagas"))] + [("Votos da sua lista" if n == sua else "Votos da lista", n, q) for n, q in
+                 zip(d.locator("[data-nome]").evaluate_all("(l) => l.map((e) => e.value)"), d.locator("[data-votos]").evaluate_all("(l) => l.map((e) => e.value)"))]
+        fonte = v("#cn-fonte") or "não informada"
+    else:
+        fonte = "não informada"
+        if tipo == "aliancas":
+            linhas = [(f"Taxa do apoio {t}", "", v(f"#cn-tx-{k}")) for k, t in (("forte", "forte"), ("media", "médio"), ("fraca", "fraco"))]
+        elif tipo == "dobradinha":
+            linhas = [("Transferência", v("#cn-parceiro"), v("#cn-tx"))] + [(n, c[0], q) for c in cidades("#cn-municipios") for n, q in zip(("Nossos votos", "Votos do parceiro", "Eleitores"), c[1:])]
+        else:
+            linhas = [("Meta de votos", "", v("#cn-votos")), ("Votos por contato", "", v("#cn-vpc")), ("Contatos por liderança", "", v("#cn-cpl"))] + [("Votação de referência", c[0], c[1]) for c in cidades("#cn-referencia")]
+    fechar_janela(pg)
+    return [(o, onde, q.replace(".", ""), fonte) for o, onde, q in linhas]
+
+
+def teste_planilha_cenarios(b):
+    """a planilha de cenários aberta e conferida contra a tela, cenário a cenário, pelos 2 caminhos de baixar"""
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "simular")
+    # 1 cenário com fonte, e com o nome que pede aspas no CSV
+    pg.locator(".cenario-item", has_text="Quociente: cenário base").get_by_role("button", name="Mudar cenário").click()
+    d = pg.locator("dialog.janela[open]")
+    pg.locator("dialog[open] [data-passo='1']").click()
+    d.locator("#cn-fonte").fill("TSE; resultado de 2022")
+    d.get_by_role("button", name="Gravar o cenário").click()
+    pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
+    esperar_tela(pg)
+    cs = [c for c in G_EX["cenarios"] if c["campanha_id"] == "c-renata"]
+    _, topo = baixar_do_topo(pg)
+    ir(pg, "planilhas")
+    cartao = pg.locator("[data-planilha=cenarios]")
+    caso("Planilha de cenários: o cartão diz quantos cenários, não linhas", cartao.locator("[data-linhas]").inner_text() == f"{len(cs)} cenários", cartao.inner_text())
+    csv = baixar_planilha(pg, "cenarios")
+    aviso = pg.locator(".avisos .aviso").last.inner_text()
+    linhas = list(leitor_csv(csv))
+    caso("Planilha de cenários: igual por Gestão, Cenários e por Planilhas", csv == topo)
+    caso("Planilha de cenários: cabeçalho em linguagem da tela", linhas[0] == ["Cenário", "Tipo", "O que foi informado", "Lista, candidatura ou cidade", "Código IBGE da cidade", "Número", "Medida", "Fonte", "Criado em", "Mudado em"], str(linhas[0]))
+    caso("Planilha de cenários: o aviso diz as linhas do arquivo", f"com {len(linhas) - 1} linhas" in aviso, aviso)
+    nomes = {f["id"]: f["properties"]["nome"] for f in json.loads((RAIZ / "dados" / "geo" / "SP.json").read_text(encoding="utf-8"))["features"]}
+    ir(pg, "simular")
+    for c in cs:
+        tela = informados(pg, c["nome"], c["tipo"])
+        dela = [l for l in linhas[1:] if l[0] == c["nome"]]
+        limpo = [(l[2].removesuffix(" (valor de partida)"), l[4].strip('="') or l[3], l[5].replace(".", ""), l[7]) for l in dela]
+        caso(f"Planilha de cenários, {c['nome']}: {len(tela)} números iguais aos da tela, com a fonte", limpo == tela, str([x for x in zip(limpo, tela) if x[0] != x[1]][:3]))
+        caso(f"Planilha de cenários, {c['nome']}: cidade com nome e código, medida em toda linha", all(l[6] and (not l[4] or l[3] == f"{nomes[l[4].strip(chr(34) + '=')]} - SP") for l in dela))
+        partida = [l for l in dela if "valor de partida" in l[2]]
+        caso(f"Planilha de cenários, {c['nome']}: diz o valor de partida só no que ninguém informou", len(partida) == (3 if c["parametros"] == {} else 0), str(len(partida)))
+    ir(pg, "historico")
+    caso("Histórico: o download diz quantos cenários", f"baixou a planilha de cenários, com {len(cs)} cenários." in pg.locator(".conteudo").inner_text())
+    caso("Planilha de cenários sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def leitor_csv(texto):
+    import csv
+    return csv.reader(texto.lstrip("\ufeff").splitlines(), delimiter=";")
+
+
 if __name__ == "__main__":
     with sync_playwright() as p:
         navegador = apoio.abrir(p)
@@ -5363,7 +5513,7 @@ if __name__ == "__main__":
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
-                  teste_erro_de_regiao, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_axe_escuro_mesa)
+                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_axe_escuro_mesa)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

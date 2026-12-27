@@ -447,6 +447,7 @@ def main():
                 tela_app("gastos", ".conteudo .numeros button.numero", "gastos")
                 janela(pg.locator(".conteudo .numeros button.numero").first, "gastos-total", campo="[data-soma]")
                 janela(pg.locator(".conteudo .linha-abrir").first, "gastos-gasto")
+                janela(pg.locator(".conteudo tr", has_text="Paula Souza").locator(".linha-abrir").first, "gastos-pagamentos", campo=".pagamentos")
                 janela("Incluir gasto", "gastos-incluir", campo="#gs-tipo")
                 pg.locator("[data-ver=pessoa]").click()
                 pg.locator("[data-sem-pessoa]").wait_for()
