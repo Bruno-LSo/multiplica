@@ -5372,7 +5372,8 @@ LIGADOS = """() => { const topo = document.querySelector('.rede-topo').getBoundi
     for (const b of e.matches('button') ? [e] : e.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (Math.min(q.width, q.height) < 43.9) fora.push('alvo menor que 44: ' + nome); }
     const t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = t.nextNode());) for (const m of n.data.matchAll(/\\S+/g)) { const k = document.createRange(); k.setStart(n, m.index); k.setEnd(n, m.index + m[0].length);
       const l = [...k.getClientRects()].filter((x) => x.width > 0); if (new Set(l.map((x) => Math.round(x.top))).size > 1) fora.push('palavra partida: ' + m[0]);
-      if (l.some((x) => x.left < r.left - 0.5 || x.right > r.right + 0.5)) fora.push('texto fora da etiqueta: ' + m[0]); } }
+      if (l.some((x) => x.left < r.left - 0.5 || x.right > r.right + 0.5)) fora.push('texto fora da etiqueta: ' + m[0]);
+      if (l.some((x) => x.top < r.top + 4 || x.bottom > r.bottom - 4)) fora.push('texto encosta na borda: ' + m[0]); } }
   pecas.forEach((a, i) => pecas.slice(i + 1).forEach((b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); if (x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5) fora.push('sobreposto: ' + a.textContent + ' e ' + b.textContent); }));
   return { n: pecas.length, limpar: pecas.at(-1)?.matches('[data-limpar]') || false, fora, topo: Math.round(topo.height) }; }"""
 FILTROS_B7 = {1: "celular=pendente", 2: "cidade=3509502&celular=pendente", 4: "regiao=r-campinas&cidade=3509502&celular=pendente&mensagens=sem_mensagens"}
@@ -5506,6 +5507,237 @@ def teste_planilha_cenarios(b):
     caso("Planilha de cenários sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 
+# ---------- onda B8 ----------
+APELIDOS = G_EX["nomes_exibicao"]["pessoas"]
+
+
+def base_com_saida():
+    """BASE_EX com 2 pessoas que saíram da rede e deixaram gente abaixo: 1 na rede da Liderança e 1 na região de Campinas"""
+    base = json.loads(json.dumps(BASE_EX))
+    gente = {p["id"]: p for p in base["pessoas"] if p["campanha_id"] == "c-renata"}
+
+    def acima(p):
+        return [] if not p["indicado_por"] else [p["indicado_por"], *acima(gente[p["indicado_por"]])]
+    abaixo = {k: sum(k in acima(p) for p in gente.values()) for k in gente}
+    lider = next(m["pessoa_id"] for m in BASE_EX["membros"] if m["conta"] == "lideranca@exemplo.com.br" and m["campanha_id"] == "c-renata")
+    um = max((p for p in gente.values() if lider in acima(p)), key=lambda p: abaixo[p["id"]])
+    outra = max((p for p in gente.values() if len(acima(p)) > 1 and lider not in acima(p) and p["id"] != lider and p["municipio_cod"] in CAMPINAS), key=lambda p: abaixo[p["id"]])
+    assert abaixo[um["id"]] and abaixo[outra["id"]]
+    for p in (um, outra):
+        p["removido_em"] = "2026-12-01T10:00:00-03:00"
+    return base, lider
+
+
+def abrir_arvore(pg):
+    """abre todos os ramos, grupos e Carregar mais, até não sobrar nenhum"""
+    for _ in range(400):
+        pg.wait_for_function("!document.querySelector('.arvore .esqueleto')")
+        b = pg.locator(".arvore .abrir-ramo[aria-expanded=false], .arvore [data-mais]")
+        if not b.count():
+            return
+        b.first.click()
+
+
+LER_ARVORE = """() => { const n = (e) => parseInt((e?.textContent || '0').replace(/\\D/g, ''), 10) || 0, ruins = [], nos = [];
+  const soma = (ul) => [...ul.querySelectorAll(':scope > li:not(.arvore-mais)')].reduce((s, li) => { const no = li.querySelector(':scope > .no'), dentro = li.querySelector(':scope > .arvore');
+    if (no.matches('.grupo')) { const t = +no.querySelector('[data-grupo]').dataset.grupo; if (soma(dentro) !== t) ruins.push(no.textContent.trim() + ': ' + t); return s + t; }
+    const conta = no.querySelector('.no-quem .t-legenda').textContent, eu = /^Candidatura/.test(conta) || /fora do filtro/.test(conta) ? 0 : 1, rede = n(no.querySelector('[data-na-rede] b'));
+    if ((dentro ? soma(dentro) : 0) !== rede) ruins.push(no.querySelector('.descer').textContent + ': ' + rede);
+    if (eu) nos.push(no.querySelector('.descer').textContent); return s + eu + rede; }, 0);
+  const total = soma(document.querySelector('.arvore'));
+  return { total, nos, ruins, grupos: [...document.querySelectorAll('.no.grupo')].map((g) => g.innerText.replace(/\\s+/g, ' ').trim()), nota: +document.querySelector('.arvore-nota [data-soma]').dataset.soma }; }"""
+
+
+def teste_arvore_inteira(b):
+    """topo, soma dos ramos, pessoas na árvore e Lista: o mesmo total, com quem veio por pessoa de fora num grupo no alto"""
+    saiu, lider = base_com_saida()
+    for nome, base in (("exemplo", BASE_EX), ("com 2 pessoas que saíram", saiu)):
+        gente = {p["id"]: p for p in base["pessoas"] if p["campanha_id"] == "c-renata"}
+
+        def na_rede(p):
+            return p["indicado_por"] == lider or (p["indicado_por"] and na_rede(gente[p["indicado_por"]]))
+        for perfil, dentro in (("Coordenação regional", lambda p: p["municipio_cod"] in CAMPINAS), ("Liderança", na_rede), ("Acesso total", lambda p: True)):
+            for largura in (390, 1366):
+                for filtro, vale in (("", lambda p: True), ("&celular=pendente", lambda p: p["situacao"] == "pendente")):
+                    if perfil == "Acesso total" and largura == 390:
+                        continue
+                    certas = sorted((p.get("nome_exibicao") or APELIDOS.get(p["id"]) or p["nome"]) for p in gente.values() if not p.get("removido_em") and p["papel"] != "candidato" and dentro(p) and vale(p))
+                    ctx, pg = nova_pagina(b, largura, 900)
+                    if base is not BASE_EX:
+                        ctx.route(apoio.BASE + "exemplo/base.json", lambda r: r.fulfill(status=200, body=json.dumps(saiu), content_type="application/json"))
+                    if perfil == "Coordenação regional":
+                        entrar_por(pg, "regiao@exemplo.com.br")
+                        esperar_tela(pg)
+                    else:
+                        entrar(pg, perfil)
+                    abrir_rede(pg, "visao=rede" + filtro)
+                    topo = contagem(pg)[0]
+                    pg.locator(".arvore").first.wait_for()
+                    abrir_arvore(pg)
+                    r = pg.evaluate(LER_ARVORE)
+                    rotulo = f"{perfil}, {largura} px, {nome}{', só a confirmar' if filtro else ''}"
+                    caso(f"{rotulo}: topo = nota = soma dos ramos = pessoas na árvore", topo == r["nota"] == r["total"] == len(certas) and sorted(r["nos"]) == certas and not r["ruins"], f"{topo}, {r['nota']}, {r['total']}, {len(r['nos'])}, {len(certas)} {r['ruins'][:3]}")
+                    grupos = " | ".join(r["grupos"])
+                    espera = "de fora da sua área" if perfil == "Coordenação regional" else "saiu da rede" if base is saiu else ""
+                    caso(f"{rotulo}: o grupo diz de onde vieram", (espera in grupos if espera else not grupos) and ("de fora" not in grupos or perfil == "Coordenação regional"), grupos[:200])
+                    caso(f"{rotulo}: nada passa da borda", sem_lateral(pg))
+                    abrir_rede(pg, "visao=lista" + filtro)
+                    caso(f"{rotulo}: a Lista tem o mesmo total", contagem(pg)[0] == topo)
+                    caso(f"{rotulo}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+                    ctx.close()
+
+
+def teste_arvore_banco_antigo(b):
+    """banco com menos de 66 migrações: a árvore abre e diz quantas pessoas não aparecem; falha de conexão vira quadro com Tentar de novo"""
+    ctx, pg = nova_pagina(b, 390, 900)
+    entrar_por(pg, "regiao@exemplo.com.br")
+    esperar_tela(pg)
+    apoio.falhar(pg, rede_de_fora="funcao_ausente")
+    abrir_rede(pg, "visao=rede")
+    pg.locator(".arvore .arvore").wait_for()
+    aviso_ = pg.locator(".arvore .arvore > li.apoio")
+    caso("Banco antigo: o ramo diz quantas pessoas não aparecem e onde estão", aviso_.count() == 1 and re.search(r"Outras \d+ pessoas não aparecem aqui: vieram por alguém de fora da sua área\. A Lista mostra todas\.", aviso_.inner_text()), aviso_.inner_text() if aviso_.count() else "")
+    caso("Banco antigo: sem grupo e sem erro na tela", pg.locator(".no.grupo").count() == 0 and pg.locator(".conteudo .estado").count() == 0)
+    apoio.falhar(pg, rede_de_fora="rede")
+    abrir_rede(pg, "visao=lista")
+    abrir_rede(pg, "visao=rede")
+    pg.locator(".conteudo .estado").wait_for()
+    caso("Sem conexão no grupo: quadro com Tentar de novo", pg.locator(".conteudo .estado button").count() == 1)
+    apoio.falhar(pg)
+    pg.locator(".conteudo .estado button").click()
+    pg.locator(".no.grupo").first.wait_for()
+    caso("Tentar de novo traz o grupo", pg.locator(".no.grupo").count() == 1)
+    pg.locator(".no.grupo .abrir-ramo").focus()
+    pg.keyboard.press("Enter")
+    caso("O grupo abre pelo teclado", pg.locator(".no.grupo .abrir-ramo").get_attribute("aria-expanded") == "true" and pg.locator("li:has(> .grupo) > .arvore > li").count() > 0)
+    pg.keyboard.press("Enter")
+    caso("O grupo fecha pelo teclado", pg.locator("li:has(> .grupo) > .arvore").count() == 0)
+    ctx.close()
+
+
+FORA = "Pessoa de fora da sua área"
+
+
+def teste_quem_trouxe_de_fora(b):
+    """sem quem trouxe à vista, a Lista, a ficha e as planilhas dizem que é pessoa de fora da área"""
+    gente = {p["id"]: p for p in BASE_EX["pessoas"] if p["campanha_id"] == "c-renata"}
+    dela = [p for p in gente.values() if p["municipio_cod"] in CAMPINAS and p["papel"] != "candidato"]
+    # o cadastro do próprio acesso (c-renata-2) mora fora da região e fica à vista: quem veio por ele tem o nome dele
+    de_fora = [p for p in dela if gente[p["indicado_por"]]["municipio_cod"] not in CAMPINAS and p["indicado_por"] != "c-renata-2"]
+    for largura in (280, 390, 1366):
+        ctx, pg = nova_pagina(b, largura, 900)
+        entrar_por(pg, "regiao@exemplo.com.br")
+        esperar_tela(pg)
+        abrir_rede(pg, "visao=lista")
+        n = 0
+        while True:
+            esperar_rede(pg)
+            cel = pg.locator("td[data-rotulo='Quem trouxe']").all_inner_texts()
+            n += sum(FORA in t for t in cel)
+            caso(f"{largura} px: toda linha diz quem trouxe", all(t.strip() for t in cel), str(cel[:3]))
+            prox = pg.locator(".paginas [data-p='1']")
+            if not prox.is_visible() or prox.is_disabled():
+                break
+            prox.click()
+        caso(f"{largura} px: a Lista diz pessoa de fora só em quem veio por ela", n == len(de_fora) > 0, f"{n} de {len(de_fora)}")
+        pg.locator("tr", has_text=FORA).first.locator(".linha-abrir").click()
+        pg.locator("dialog .ficha-bloco").first.wait_for()
+        bloco = pg.locator("dialog .ficha-bloco", has=pg.locator("h3", has_text="Quem trouxe"))
+        caso(f"{largura} px: a ficha diz o mesmo", bloco.count() == 1 and FORA in bloco.inner_text(), pg.locator("dialog").last.inner_text()[:300])
+        fechar_janela(pg)
+        if largura == 1366:
+            for params, grupo in (("visao=lista", dela), ("visao=lista&grupo=liderancas", None)):
+                abrir_rede(pg, params)
+                linhas = list(leitor_csv(baixar_do_topo(pg)[1]))
+                i = linhas[0].index("Quem trouxe")
+                certo = len(de_fora) if grupo else None
+                achou = sum(x[i] == FORA for x in linhas[1:])
+                caso(f"Planilha, {params}: Quem trouxe preenchido em toda linha", all(x[i] for x in linhas[1:]) and (achou == certo if grupo else achou > 0), f"{achou} de {len(linhas) - 1}")
+            abrir_rede(pg, "visao=lista")
+            pg.locator("tr", has_text=FORA).first.locator("input").check()
+            with pg.expect_download() as d:
+                pg.locator(".barra-acao button", has_text="Baixar planilha").click()
+            caso("Planilha das marcadas: diz pessoa de fora", FORA in baixado(d.value))
+        ctx.close()
+    ctx, pg = nova_pagina(b, 390, 900)
+    entrar(pg, "Acesso total")
+    abrir_rede(pg, "visao=lista")
+    caso("Acesso total: ninguém é de fora da área", FORA not in pg.locator(".conteudo").inner_text())
+    ctx.close()
+
+
+# rótulo que o CSS põe antes do valor, sem valor à vista
+ROTULO_SOZINHO = """() => [...document.querySelectorAll('td[data-rotulo]')].filter((t) => t.checkVisibility() && getComputedStyle(t, '::before').content !== 'none' && !t.innerText.trim()).map((t) => t.dataset.rotulo)
+  .concat([...document.querySelectorAll('dl dt')].filter((d) => d.checkVisibility() && !(d.nextElementSibling?.innerText || '').trim()).map((d) => d.textContent))"""
+
+
+def teste_rotulo_com_valor(b):
+    """no celular, nenhuma lista mostra rótulo sem valor, em nenhum perfil"""
+    telas = {"Acesso total": ["rede?visao=lista", "rede?visao=lista&grupo=liderancas", "equipe", "gastos", "gastos?por=pessoa", "aliados", "historico", "convites", "simular", "metas", "perfis"], "Partido": ["candidaturas", "convites", "acessos", "perfis", "historico"],
+             "Plataforma": ["organizacoes", "plataforma_admins", "plataforma_acessos", "plataforma_historico"], "Liderança": ["rede?visao=lista", "rede?visao=lista&grupo=liderancas", "convites"], "Coordenação regional": ["rede?visao=lista", "rede?visao=lista&grupo=liderancas"]}
+    for perfil, rotas in telas.items():
+        ctx, pg = nova_pagina(b, 390, 900)
+        if perfil == "Coordenação regional":
+            entrar_por(pg, "regiao@exemplo.com.br")
+            esperar_tela(pg)
+        else:
+            entrar(pg, perfil, int(perfil == "Plataforma"))
+        for rota in rotas:
+            ir(pg, rota)
+            r = pg.evaluate(ROTULO_SOZINHO)
+            caso(f"{perfil}, {rota}: nenhum rótulo sem valor", not r, str(r[:4]))
+        ctx.close()
+    # a regra é da tabela, e não de cada tela: uma célula sem valor em qualquer coluna some no celular e fica na mesa
+    ctx, pg = nova_pagina(b, 390, 900)
+    entrar(pg, "Acesso total")
+    ir(pg, "equipe")
+    pg.evaluate("document.querySelector('td[data-rotulo=Perfil]').replaceChildren()")
+    caso("Célula sem valor some no celular", not pg.evaluate(ROTULO_SOZINHO) and not pg.locator("td[data-rotulo=Perfil]").first.is_visible())
+    pg.set_viewport_size({"width": 1366, "height": 900})
+    caso("Na mesa, a célula vazia guarda a coluna", pg.locator("td[data-rotulo=Perfil]").first.evaluate("(t) => getComputedStyle(t).display") == "table-cell")
+    ctx.close()
+
+
+# as telas com faixa de filtro, todas do mesmo componente: rota, filtros ligados e quantos são
+FAIXAS = {
+    "Acesso total": [("convites", "situacao=ativo", 1), ("convites", "situacao=ativo&tipo=nomeado", 2), ("gastos", "situacao=a_aprovar&tipo=coordenacao", 2), ("aliados", "forca=forte&relacao=outro_partido", 2), ("equipe", "situacao=ativo&perfil_id=pf-renata-reg", 2),
+                     ("perfis", "origem=criado", 1), ("metas", "situacao=aberta&alvo_tipo=municipio", 2), ("simular", "tipo=quociente", 1), ("historico", "acao=pessoa_registrar_contato&alvo_tipo=pessoa&periodo=7", 3)],
+    "Partido": [("convites", "situacao=ativo", 1), ("acessos", "situacao=ativo&perfil_id=pf-partido-num", 2), ("perfis", "origem=fixo", 1), ("historico", "alvo_tipo=pessoa&periodo=30", 2)],
+    "Plataforma": [("organizacoes", "tipo=frente&situacao=desativada", 2), ("plataforma_acessos", "que=organizacao", 1), ("plataforma_historico", "alvo_tipo=pessoa&periodo=30", 2)],
+}
+
+
+def teste_filtros_iguais(b):
+    """toda faixa de filtro usa o componente da Rede: ligados e Limpar filtros à vista e inteiros, de 280 a 1240 px"""
+    for perfil, telas in FAIXAS.items():
+        for largura in (280, 390, 768, 1240):
+            ctx, pg = nova_pagina(b, largura, 800)
+            entrar(pg, perfil, int(perfil == "Plataforma"))
+            for rota, f, n in telas:
+                ir(pg, f"{rota}?{f}")
+                r = pg.evaluate(LIGADOS)
+                caso(f"{largura} px, {perfil}, {rota}, {n}: etiquetas e Limpar filtros à vista, inteiros", r["n"] == n + 1 and r["limpar"] and not r["fora"] and sem_lateral(pg), str(r))
+                caso(f"{largura} px, {perfil}, {rota}: só os desligados rolam de lado", pg.evaluate("document.querySelectorAll('.rede-filtros').length === 1 && !document.querySelector('.faixa [aria-pressed=true]') && getComputedStyle(document.querySelector('.rede-filtros')).overflowX === 'visible'"))
+                pg.locator("[data-limpar]").focus()
+                pg.keyboard.press("Enter")
+                pg.wait_for_function("!document.querySelector('.ligados').children.length")
+                caso(f"{largura} px, {perfil}, {rota}: Limpar filtros tira todos, e o foco fica nos filtros", pg.locator("[data-limpar]").count() == 0 and "?" not in pg.url.split("#")[1] and pg.evaluate("!!document.activeElement.closest('.rede-filtros')"), pg.url)
+            ctx.close()
+    ctx, pg = nova_pagina(b, 390, 800)
+    entrar(pg, "Acesso total")
+    ir(pg, "convites")
+    pg.locator("[data-toque=pausado]").focus()
+    pg.keyboard.press("Enter")
+    caso("Convites: ligar um filtro leva a etiqueta para cima, com o foco nela", pg.evaluate("document.activeElement.matches('.ligados [data-toque=pausado]')"))
+    pg.keyboard.press("Enter")
+    caso("Convites: tirar o filtro devolve a etiqueta à faixa, com o foco nela", pg.evaluate("document.activeElement.matches('.faixa [data-toque=pausado]')"))
+    pg.keyboard.press("Enter")
+    pg.set_viewport_size({"width": 1366, "height": 800})
+    pg.wait_for_function("!document.querySelector('.ligados').children.length")
+    caso("Convites: girar para a tela larga devolve a etiqueta à faixa", pg.locator(".faixa > [data-toque=pausado][aria-pressed=true]").count() == 1)
+    ctx.close()
+
+
 
 def leitor_csv(texto):
     import csv
@@ -5524,7 +5756,7 @@ if __name__ == "__main__":
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
-                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_axe_escuro_mesa)
+                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_arvore_inteira, teste_arvore_banco_antigo, teste_quem_trouxe_de_fora, teste_rotulo_com_valor, teste_filtros_iguais, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_axe_escuro_mesa)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

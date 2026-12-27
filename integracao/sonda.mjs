@@ -75,7 +75,7 @@ const ARGS = {
   sair: () => ({}), conta_minha: () => ({}), senha_trocar: (ac, m, k) => ({ p_atual: e.contas[k]?.senha || 'senha-errada-1', p_nova: 'senha-qualquer-22' }), meus_acessos: () => ({}), metricas: () => ({}), conta_nome_mudar: () => ({ p_nome_exibicao: 'Sonda' }),
   inicio: (ac) => ({ p_acesso: ac }), organizacao_resumo: (ac) => ({ p_acesso: ac }), pessoas_listar: (ac) => ({ p_acesso: ac, p_filtro: {}, p_pagina: 1 }), liderancas_listar: (ac) => ({ p_acesso: ac, p_filtro: {}, p_pagina: 1 }),
   pessoa_abrir: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), pessoa_acao: (ac, m) => ({ p_acesso: ac, p_ids: [m.pessoa], p_acao: 'registrar_contato', p_valor: { tipo: 'mensagem', resultado: 'respondeu' } }),
-  pessoa_trocar_indicador: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa, p_novo: m.outra }), rede_abrir: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), mapa_dados: (ac) => ({ p_acesso: ac, p_indicador: 'rede_total' }),
+  pessoa_trocar_indicador: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa, p_novo: m.outra }), rede_abrir: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), rede_de_fora: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), mapa_dados: (ac) => ({ p_acesso: ac, p_indicador: 'rede_total' }),
   regiao_listar: (ac) => ({ p_acesso: ac }), regiao_criar: (ac) => ({ p_acesso: ac, p_nome: 'Sonda', p_nivel: 0 }), regiao_mudar: (ac, m) => ({ p_acesso: ac, p_regiao: m.regiao, p_dados: { nome: 'Sonda' } }),
   regiao_municipio_incluir: (ac, m) => ({ p_acesso: ac, p_regiao: m.regiao, p_municipios: ['3548500'] }), regiao_municipio_tirar: (ac, m) => ({ p_acesso: ac, p_regiao: m.regiao, p_municipios: ['3509502'] }),
   link_listar: (ac) => ({ p_acesso: ac }), link_criar: (ac) => ({ p_acesso: ac, p_slug: novoSlug, p_tipo: 'nomeado', p_rotulo: 'Sonda' }), link_desativar: (ac, m) => ({ p_acesso: ac, p_slug: m.slug }), link_reativar: (ac, m) => ({ p_acesso: ac, p_slug: m.slug }),
@@ -203,8 +203,9 @@ for (const [perfil, token, ac, campanha, dentroDaArea] of AREAS) {
   for (const p_qual of ['pessoas', 'liderancas']) await olhar('planilha_pagina', { p_qual, p_filtro: {}, p_depois: null });
   await olhar('rede_abrir', {});
   await olhar('rede_abrir', { p_pessoa: null, p_filtro: {}, p_raizes: true });
+  await olhar('rede_de_fora', {});
   const vivas = dentro.filter((x) => !x.fora);
-  for (const x of vivas) { await olhar('pessoa_abrir', { p_pessoa: x.id }); await olhar('rede_abrir', { p_pessoa: x.id }); }
+  for (const x of vivas) { await olhar('pessoa_abrir', { p_pessoa: x.id }); await olhar('rede_abrir', { p_pessoa: x.id }); await olhar('rede_de_fora', { p_pessoa: x.id }); }
   await olhar('pessoa_acao', { p_ids: vivas.filter((x) => x.id !== ligada).map((x) => x.id), p_acao: 'baixar_planilha' });
   // sem pessoa dos 2 lados, a varredura não provaria nada
   if (vivas.length < 2 || marcas.size < 2 || !area.some((x) => x.perfil === perfil && x.funcao === 'pessoa_abrir' && x.lidas)) semAlcance.push(`${perfil}: ${vivas.length} pessoas na área, ${marcas.size} marcas de fora`);

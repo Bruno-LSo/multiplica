@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 05. Arquitetura da Solução | 1.5 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 05. Arquitetura da Solução | 1.6 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -14,6 +14,7 @@
 | 1.3 | 26/12/2026 | Bruno-LSO | Migrações 60 a 63 e autorização de mensagens como regra única |
 | 1.4 | 27/12/2026 | Bruno-LSO | Migração 64: a resposta para na área de quem pede |
 | 1.5 | 27/12/2026 | Bruno-LSO | Migração 65: o Histórico para na área de quem pede |
+| 1.6 | 27/12/2026 | Bruno-LSO | Migração 66: `rede_de_fora`, a 84ª função da tela |
 
 ## Visão geral
 
@@ -41,7 +42,7 @@ flowchart LR
     subgraph supabase["Supabase"]
         API[API: só o schema exposto]
         subgraph pg["Postgres, schema multiplica"]
-            FN[83 funções liberadas]
+            FN[84 funções liberadas]
             FI[130 funções internas]
             TB[(42 tabelas fechadas)]
         end
@@ -208,6 +209,12 @@ A migração 65 também aguarda aplicação. Ela cria 1 função interna, `histo
 | Migração | O que muda |
 |---|---|
 | 65 | O Histórico e a planilha dele passam pela mesma `na_area`. A linha continua, e no lugar de quem está fora vai "pessoa fora da sua área" |
+
+A migração 66 também aguarda aplicação. Ela cria 1 função da tela, `rede_de_fora`: são 218 funções, e a tela passa a ter 84.
+
+| Migração | O que muda |
+|---|---|
+| 66 | Quem trouxe quem mostra toda pessoa da área. Quem veio por pessoa de fora, ou por quem saiu da rede, vem num grupo no alto do ramo, sem dizer quem trouxe |
 
 Convenções:
 
@@ -867,29 +874,29 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 65 migrações, em ordem |
+| `banco/migracoes` | 66 migrações, em ordem |
 | `banco/voltas` | 63 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 13. O contrato na produção é a versão 8. A web deste ramo atende as versões 8 a 13.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 14. O contrato na produção é a versão 8. A web deste ramo atende as versões 8 a 14.
 
 ## Funções do banco, por área
 
-A tela só chama estas 83 funções. Uma função usada em mais de 1 área aparece na primeira.
+A tela só chama estas 84 funções. Uma função usada em mais de 1 área aparece na primeira.
 
 | Área | Lê | Registra | Grava |
 |---|---|---|---|
 | Convite público | `listas_cadastro`, `municipios_buscar` | `convite_abrir` | `convite_cadastrar`, `titular_pedir` |
 | Entrada e conta | `conta_minha`, `meus_acessos` | `entrar`, `sair` | `senha_trocar`, `conta_nome_mudar` |
 | Hoje | `inicio`, `pessoas_listar`, `metricas` | nenhuma | nenhuma |
-| Rede | `rede_abrir`, `mapa_dados`, `liderancas_listar`, `regiao_listar`, `pessoa_abrir` | `titular_listar` | `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar`, `pessoa_acao`, `pessoa_trocar_indicador`, `titular_atender` |
+| Rede | `rede_abrir`, `rede_de_fora`, `mapa_dados`, `liderancas_listar`, `regiao_listar`, `pessoa_abrir` | `titular_listar` | `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar`, `pessoa_acao`, `pessoa_trocar_indicador`, `titular_atender` |
 | Convites | `slug_livre`, `link_listar`, `link_dias` | nenhuma | `link_criar`, `link_mudar`, `link_desativar`, `link_reativar` |
 | Gestão da candidatura | `gestao_resumo`, `equipe_listar`, `equipe_pedido_listar`, `perfil_listar`, `meta_listar`, `cenario_listar`, `cenario_calcular`, `aliado_listar`, `gasto_listar`, `planilhas_contar`, `historico_listar`, `campanha_abrir` | `planilha`, `planilha_pagina` | `equipe_incluir`, `equipe_mudar`, `equipe_senha_nova`, `equipe_pedido_aprovar`, `equipe_pedido_recusar`, `perfil_criar`, `perfil_mudar`, `meta_gravar`, `meta_tirar`, `cenario_gravar`, `cenario_tirar`, `aliado_gravar`, `aliado_tirar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir`, `campanha_ajustar`, `organizacao_campanha_incluir` |
 | Organização: Partido e Frente | `organizacao_resumo` | nenhuma | `organizacao_candidatura_criar`, `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `organizacao_ajustar` |
 | Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_historico` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
 
-Soma: 31 leem, 7 leem e registram a chamada, e 45 gravam. São 83 funções.
+Soma: 32 leem, 7 leem e registram a chamada, e 45 gravam. São 84 funções.
 
 As outras 134 funções são internas, com `erro_de_gravacao` da migração 56, `autorizam_mensagens` da 60, as 3 da 64 e `historico_fora` da 65: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
 
@@ -997,9 +1004,9 @@ As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias lo
 | Item | Valor |
 |---|---|
 | Endereço | <https://multiplica.bruno-ls.workers.dev> |
-| Versão no ar em 27/12/2026 | `f4fd7b01-f564-44eb-af7d-0fc248129302`, commit `4a0acef` |
-| Versão anterior | `4d8b3e91-9b07-45b5-ba45-829ebe619bfe` |
-| Pacote do ramo `fecho-b7` | 174 arquivos, 6.835 KB |
+| Versão no ar em 27/12/2026 | `ace39b28-b24a-479b-9db8-ab55d48013a4`, commit `7782952` |
+| Versão anterior | `f4fd7b01-f564-44eb-af7d-0fc248129302` |
+| Pacote do ramo `fecho-b8` | 175 arquivos, 6.842 KB |
 | Limite do servidor de rotas | 100.000 chamadas por dia. Arquivo estático não conta |
 | O que gasta chamada | 1 por convite aberto e 1 por entrada pelo endereço curto |
 | Ao passar do limite | O convite e os endereços curtos param até as 21h de Brasília. O app instalado continua. Não há cobrança |
@@ -1024,7 +1031,7 @@ A avaliação segue as características da ISO/IEC 25010. Cada linha traz uma me
 | Usabilidade | Erros no relatório do PWABuilder | 0 | 0 erro e 0 aviso | Relatório de 24/12/2026 |
 | Confiabilidade | Registros depois de 2 envios da mesma gravação | 1 | 1 | Prova real, passo da queda |
 | Segurança | Vazamento na sonda de função por perfil | 0 | 0 em 1.769 chamadas | Prova real, 26/12/2026 |
-| Segurança | Violação da política de conteúdo da página | 0 | 0 em 1.955 casos | Navegador com a CSP, 27/12/2026 |
+| Segurança | Violação da política de conteúdo da página | 0 | 0 em 2.338 casos | Navegador com a CSP, 27/12/2026 |
 | Manutenibilidade | Funções liberadas com requisito ligado | 83 de 83 | 83 de 83 | Matriz do documento 02 |
 | Portabilidade | Migrações com volta | 63 de 63 | 63 de 63 | `banco/voltas` |
 

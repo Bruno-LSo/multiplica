@@ -244,6 +244,9 @@ export function conferirSenha(s, email = '') {
 // Do banco com 60 migrações em diante, a resposta vem pronta (mensagens). Antes, sai das autorizações da ficha.
 export const podeMensagem = (p) => (typeof p?.mensagens === 'boolean' ? p.mensagens
   : Array.isArray(p?.consentimentos) ? p.consentimentos.some((k) => k.tipo === 'mensagens' && !k.revogado_em) : null);
+// Quem trouxe a pessoa, em toda lista, ficha e planilha. O banco não identifica quem está fora da área de quem pede: sem
+// indicado_por, só quem está no topo da rede (nível 0) não tem quem a trouxe.
+export const quemTrouxe = (p) => p.indicado_por_nome || (p.indicado_por || !(p.nivel > 0) ? '' : 'Pessoa de fora da sua área');
 // rede social que abre conversa: o link também é oferta de mensagem
 export const REDES_DE_CONVERSA = ['telegram'];
 

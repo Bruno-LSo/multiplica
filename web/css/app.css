@@ -252,19 +252,19 @@ dialog .avisos { --fundo-livre: 0px; }
   .rede-busca { grid-column: 1 / -1; order: 3; }
   .rede-linha-1 .visoes { order: 1; } .rede-fim { order: 2; }
   .rede-topo h1 { grid-column: 1 / -1; }
-  /* os filtros ficam numa faixa que rola de lado; os ligados vêm primeiro */
-  .rede-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin: 0 calc(-1 * var(--espaco-4)); padding: 3px var(--espaco-4); overscroll-behavior-x: contain; }
-  .rede-filtros > *, .faixa > * { flex: none; }
-  :is(.rede-filtros, .faixa) > :is([aria-pressed="true"], .ligado, .chips, [data-limpar]) { order: -1; }
-  /* Rede: os filtros ligados quebram linha, sempre à vista; só os outros rolam de lado */
-  .rede-filtros:has(> .faixa) { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; overflow: visible; }
+  /* js/componentes/faixa-filtros.js: os filtros ligados quebram linha, sempre à vista; só os outros rolam de lado */
+  .rede-filtros { display: grid; grid-template-columns: minmax(0, 1fr); }
   .ligados { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) 6px; min-width: 0; }
-  .ligados:empty { display: none; }
+  .ligados:empty, .faixa:empty { display: none; }
   .ligados > * { max-width: 100%; }
   .ligados .chips { display: contents; }
-  .ligados :is(.toque, .chip) { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+  /* em 2 linhas ou mais, o texto guarda distância da borda e da curva */
+  .ligados :is(.toque, .chip) { max-width: 100%; padding-block: 5px; white-space: normal; overflow-wrap: break-word; }
+  .ligados :is(.toque, .chip, .toque-duplo) { border-radius: calc(var(--alvo) / 2); }
   .ligados .toque-duplo .toque { flex: 1; min-width: 0; }
   .faixa { display: flex; gap: 6px; margin: 0 calc(-1 * var(--borda, var(--espaco-4))); padding: 3px var(--borda, var(--espaco-4)); overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .faixa > * { flex: none; }
+  .faixa > [aria-pressed="true"] { order: -1; }
 }
 @media (min-width: 700px) and (max-width: 1240px) {
   .rede-linha-1 { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -283,7 +283,6 @@ dialog .avisos { --fundo-livre: 0px; }
   .rede-topo h1 { grid-column: 1; font-size: 24px; line-height: 28px; }
   .rede-fim { order: 0; } .rede-linha-1 .visoes { grid-column: 1 / -1; }
   .rede-fim .bt { width: var(--alvo); padding: 0; } .rede-fim .bt .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .rede-filtros { margin: 0 calc(-1 * var(--espaco-3)); padding: 3px var(--espaco-3); }
   /* com 2 filtros ou mais, o cabeçalho ocupa meia tela: rola junto, para a lista não ficar sem espaço */
   .rede-topo:has(.ligados > :nth-child(3)) { position: static; }
   .faixa { --borda: var(--espaco-3); }
@@ -357,6 +356,8 @@ dialog .avisos { --fundo-livre: 0px; }
 .arvore .arvore { margin: var(--espaco-2) 0 0 21px; padding-left: var(--espaco-3); border-left: 1px solid var(--linha); }
 .arvore .esqueleto, .arvore .estado { margin-left: 21px; }
 .no { display: grid; grid-template-columns: auto auto minmax(0, 1.2fr) minmax(80px, 1fr) 210px; align-items: center; gap: var(--espaco-1) var(--espaco-3); min-height: 56px; padding: var(--espaco-1) var(--espaco-2) var(--espaco-1) 0; min-width: 0; border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--vidro-2); }
+.no.grupo { grid-template-columns: auto minmax(0, 1fr) auto; background: var(--cheio); border-style: dashed; }
+.no.grupo .no-quem { padding: var(--espaco-1) 0; overflow-wrap: anywhere; }
 .no-quem { display: grid; min-width: 0; padding-bottom: var(--espaco-1); line-height: 1.2; }
 .no .descer { justify-content: start; padding: 0; min-height: var(--alvo); text-align: left; overflow-wrap: anywhere; color: var(--tinta); text-decoration-color: var(--linha-forte); }
 .no.fora .descer { color: var(--tinta-3); font-weight: 400; }
@@ -367,6 +368,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .no-numeros b { color: var(--tinta); }
 @media (max-width: 760px) {
   .no { grid-template-columns: auto auto minmax(0, 1fr); padding-bottom: var(--espaco-2); }
+  .no.grupo { grid-template-columns: auto minmax(0, 1fr); }
   .no .meta-barra, .no .no-numeros { grid-column: 2 / -1; }
   .no-numeros { text-align: left; white-space: normal; }
   .no-numeros .bt { padding: 0; }
@@ -483,6 +485,7 @@ dialog .avisos { --fundo-livre: 0px; }
   .tabela td { display: block; border: 0; padding: 2px 0; grid-column: 2; }
   .tabela td.sel { grid-column: 1; grid-row: 1 / span 5; }
   .tabela td.principal { font-weight: 600; }
+  .tabela td:empty { display: none; } /* sem valor, o rótulo não sai sozinho */
   .tabela td[data-rotulo]:not(.principal)::before { content: attr(data-rotulo) ": "; color: var(--tinta-3); }
   .tabela td.num { text-align: left; }
 }

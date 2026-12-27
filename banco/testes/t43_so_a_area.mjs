@@ -33,10 +33,11 @@ const PERFIS = [
   ['Partido na candidatura', { id: daOrg, usuario: partido.usuario }, () => true],
 ]
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
-const FUNCOES = [['inicio($1)'], ['pessoas_listar($1, $2, 1)', [{}]], ['liderancas_listar($1, $2, 1)', [{}]], ['rede_abrir($1)'], ['rede_abrir($1, null, $2, true)', [{}]], [`planilha($1, 'pessoas')`],
+const FUNCOES = [['inicio($1)'], ['pessoas_listar($1, $2, 1)', [{}]], ['liderancas_listar($1, $2, 1)', [{}]], ['rede_abrir($1)'], ['rede_abrir($1, null, $2, true)', [{}]], ['rede_de_fora($1, null, $2)', [{}]], [`planilha($1, 'pessoas')`],
   [`planilha($1, 'liderancas')`], [`planilha_pagina($1, 'pessoas')`], [`planilha_pagina($1, 'liderancas')`], ['link_listar($1)'], ['mapa_dados($1)'], ['regiao_listar($1)'], ['meta_listar($1)'], ['equipe_listar($1)'],
   ['equipe_pedido_listar($1)'], ['titular_listar($1)'], ['gestao_resumo($1)'], ['planilhas_contar($1)'], ['campanha_abrir($1)'], ['aliado_listar($1)'], ['cenario_listar($1)'], ['historico_listar($1)'], [`planilha($1, 'historico')`]]
 
+let comDeFora = true
 async function varrer(a, naArea) {
   const c = a.id === daOrg ? daOrg : c1
   const dentro = gente.filter((x) => x.c === c && naArea(x)), ids = new Set(dentro.map((x) => x.id)), fora = gente.filter((x) => !ids.has(x.id))
@@ -61,7 +62,7 @@ async function varrer(a, naArea) {
   const fichas = new Map()
   for (const x of alvos) {
     const r = await fn(a, 'pessoa_abrir($1, $2)', [x.id]); fichas.set(x.id, r); olhar('pessoa_abrir', r)
-    try { olhar('rede_abrir', await fn(a, 'rede_abrir($1, $2)', [x.id])) } catch (e) { if (e.message !== 'sem_permissao') throw e }
+    try { olhar('rede_abrir', await fn(a, 'rede_abrir($1, $2)', [x.id])); if (comDeFora) olhar('rede_de_fora', await fn(a, 'rede_de_fora($1, $2)', [x.id])) } catch (e) { if (e.message !== 'sem_permissao') throw e }
   }
   // a ação em volume não vale para a própria pessoa do acesso
   const outras = alvos.map((x) => x.id).filter((i) => i !== pessoaDoLider && i !== deFora.id)
@@ -103,6 +104,9 @@ const depois = await comum()
 const h = await fn(PERFIS[1][1], 'inicio($1)')
 for (const f of h.fontes || []) p.ok('fontes', daRegiao.has(porId.get(f.pessoa_id).m) && (await fn(PERFIS[1][1], 'pessoas_listar($1, $2, 1)', [f.filtro])).total === f.novos_14d, `${f.pessoa_id}: ${f.novos_14d}`)
 
+// a volta segue a ordem: a 66 sai antes, porque ela usa as peças da 64
+await aplicar(db, 'voltas', ['202612310900_quem_veio_de_fora.sql'])
+FUNCOES.splice(FUNCOES.findIndex(([f]) => f.startsWith('rede_de_fora')), 1); comDeFora = false
 // sem a 65, a varredura acha o defeito do Histórico, e só ele
 await aplicar(db, 'voltas', ['202612300900_historico_so_a_area.sql'])
 for (const [quem, a, naArea] of RESTRITOS) {

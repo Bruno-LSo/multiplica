@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 06. Template Padrão da Aplicação | 1.1 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 06. Template Padrão da Aplicação | 1.2 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 27/12/2026 | Bruno-LSO | Medida em 360 px; filtros ligados e tabela de janela em tela estreita |
+| 1.2 | 27/12/2026 | Bruno-LSO | Faixa de filtros num componente só |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço, sombra e tempo. Nenhuma tela escreve esses valores por conta própria.
 
@@ -123,6 +124,7 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 | Número | `numero.js` | Valor, medida e a lista que abre |
 | Lista | `lista.js` | Tabela no computador, cartões no celular |
 | Cabeçalho | `cabecalho.js` | Contagem, busca, filtros com "x" e ação principal |
+| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" quebram linha, sempre à vista. Os desligados rolam de lado. Vale em toda tela com filtro |
 | Passos | `passos.js` | Formulário longo dividido |
 | Estado | `estado.js` | Carregando, vazio e erro, sempre com a próxima ação |
 | Aviso | `aviso.js` | Resposta curta, com Desfazer quando cabe |

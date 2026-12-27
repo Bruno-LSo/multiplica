@@ -1069,6 +1069,37 @@ def tempo(p):
     p.csvs.clear()
 
 
+def arvore(p):
+    """bloco à parte, depois da sonda, com a conta presa à região que ela cria: alto = soma dos ramos = pessoas na árvore = Lista = banco"""
+    ida, fora_dela = p.e["ids"]["a"], "not exists (select 1 from regiao_municipio m join regiao r on r.id = m.regiao_id where r.campanha_id = p.campanha_id and m.municipio_cod = {}.municipio_cod)"
+    certo = p.um((conferir.consulta("rede_total", " and not " + fora_dela.format("p")) % ida))
+    de_fora = p.um((conferir.consulta("rede_total", " and not " + fora_dela.format("p") + " and exists (select 1 from pessoa i where i.id = p.indicado_por and " + fora_dela.format("i") + ")") % ida))
+    p.conta("preso", "sonda.regiao@exemplo.com.br", "regiao-da-sonda-2026")
+    p.passo("Perfil preso à região: Quem trouxe quem, ramo a ramo, e a Lista")
+    pg = p.aparelho("preso", 390, 844)
+    p.abrir(pg, "preso")
+    d = p.ver(pg, "Preso à região", "rede?visao=rede")
+    p.caso("Preso à região: há gente trazida por pessoa de fora", de_fora > 0, f"{de_fora} de {certo}")
+    if p.banco >= 66:
+        nv.abrir_arvore(pg)
+        r = pg.evaluate(nv.LER_ARVORE)
+        p.igual("Preso à região: alto = soma dos ramos = pessoas na árvore = banco", d["contagem"], r["total"], len(r["nos"]), certo)
+        p.igual("Preso à região: cada ramo soma o próprio número", r["ruins"], [])
+        p.caso("Preso à região: o grupo diz de onde vieram", any("de fora da sua área" in g for g in r["grupos"]), r["grupos"])
+    else:
+        p.igual("Preso à região: alto = banco", d["contagem"], certo)
+        p.caso("Preso à região, banco sem o grupo: a tela diz quantas não aparecem", re.search(r"não aparece|fora da árvore", d["texto"]), d["texto"][:400])
+        p.igual("Preso à região, banco sem o grupo: nenhum grupo", pg.locator(".no.grupo").count(), 0)
+    p.igual("Preso à região: a Lista tem o mesmo total", p.ver(pg, "Preso à região", "rede?visao=lista")["contagem"], certo)
+    lidas = pg.locator("td[data-rotulo='Quem trouxe']").all_inner_texts()
+    if p.banco >= 64 and certo <= 50:  # antes da 64, o banco ainda dizia o nome de quem está fora
+        p.igual("Preso à região: a Lista diz pessoa de fora só em quem veio por ela", sum(nv.FORA in x for x in lidas), de_fora)
+    if certo <= 50:
+        p.igual("Preso à região: Quem trouxe só fica vazio em quem está no topo da rede", sum(not x.strip() for x in lidas), p.um((conferir.consulta("rede_total", " and p.indicado_por is null and not " + fora_dela.format("p")) % ida)))
+    p.igual("Preso à região: nenhum rótulo sem valor à vista", pg.evaluate(nv.ROTULO_SOZINHO), [])
+    pg.context.close()
+
+
 def cancelar_planilha(p, pg, n):
     p.passo(f"Planilha com {n} pessoas: o progresso fica à vista e Cancelar para o download")
     baixados, m = [], p.marca()
@@ -1198,7 +1229,7 @@ def passo13b_espera(p):
 
 BLOCOS = [passo1_plataforma, passo2_organizacoes, passo3_partidos, passo4_preparar, passo5_convite, passo6_lideranca, passo7_total, passo7b_pedidos, passo8_perfis, passo9_titular, passo10_queda,
           passo11_semnomes, passo11b_consulta, passo12_organizacao, passo13_sessao, passo13b_espera, passo14_longa, passo15_varreduras, passo16_relogio, passo17_capturas]
-A_PARTE = [tempo]  # só quando chamado pelo nome
+A_PARTE = [arvore, tempo]  # só quando chamado pelo nome
 
 
 def main():

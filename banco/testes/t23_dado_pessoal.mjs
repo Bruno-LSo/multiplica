@@ -30,6 +30,7 @@ const CHAMADAS = (x) => ({
   campanha_ajustar: [[`campanha_ajustar($1, '{"situacao":"ativa"}')`]],
   pessoas_listar: [['pessoas_listar($1)'], ['pessoas_listar($1, $2)', [{ indicado_por: x.id }]]],
   liderancas_listar: [['liderancas_listar($1)']], pessoa_abrir: [['pessoa_abrir($1, $2)', [x.id]], ['pessoa_abrir($1, $2)', [x.filho]]],
+  rede_de_fora: [['rede_de_fora($1, $2)', [x.id]], ['rede_de_fora($1)'], [`rede_de_fora($1, null, '{"chave":"novos_14d"}')`]],
   rede_abrir: [['rede_abrir($1, $2)', [x.id]], ['rede_abrir($1)'], [`rede_abrir($1, $2, '{"chave":"novos_14d"}')`, [x.id]], [`rede_abrir($1, null, '{}', true)`]],
   mapa_dados: [['mapa_dados($1)'], ['mapa_dados($1, $2, null, $3)', ['liderancas', { sub_rede_de: x.id }]]],
   pessoa_acao: [[`pessoa_acao($1, array[$2]::uuid[], 'baixar_planilha')`, [x.id]], [`pessoa_acao($1, array[$2]::uuid[], 'marcar_confirmado')`, [x.id]]],

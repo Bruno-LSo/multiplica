@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9; com `--banco 59`, as da versão 10; com `--banco 63`, as da versão 11; com `--banco 64`, as da versão 12; com `--banco 65`, as da versão 13. A web atende as 6. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9; com `--banco 59`, as da versão 10; com `--banco 63`, as da versão 11; com `--banco 64`, as da versão 12; com `--banco 65`, as da versão 13; com `--banco 66`, as da versão 14. A web atende as 7. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8, `55` é a versão 9, `59` é a versão 10, `63` é a versão 11, `64` é a versão 12 e `65` é a versão 13. Com 2 números, `50,55`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
+| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8, `55` é a versão 9, `59` é a versão 10, `63` é a versão 11, `64` é a versão 12, `65` é a versão 13 e `66` é a versão 14. Com 2 números, `50,55`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -76,11 +76,12 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `passo7b_pedidos` | Do link de equipe até a pessoa entrar com a senha inicial e trocar. Com a versão 9, a tarefa de Hoje leva aos pedidos. |
 | `passo11_semnomes` e `passo11b_consulta` | O perfil sem dado pessoal não vê nome. O perfil que não edita não vê botão de gravar. |
 | `passo13b_espera` | A espera da entrada, com contagem. |
+| `arvore` | Depois da sonda, com o perfil preso à região: o alto, a soma dos ramos, as pessoas na árvore, a Lista e o banco dão o mesmo total. Com menos de 66 migrações, a tela diz quantas pessoas não aparecem. |
 | `tempo` | A planilha em páginas com 30.000 pessoas: linhas do arquivo = banco. Traz também "Cancelar". |
 
 ## Defeitos conhecidos do banco
 
-Com 65 migrações, nenhum. Com 64, o Histórico e a planilha dele ainda trazem ao perfil restrito o identificador de pessoa que saiu da área. Até a 63, a Liderança e o perfil preso à região recebem identificador de pessoa de fora da área. O roteiro e a sonda contam isso à parte, à vista, como `DEFEITO`. Com a 64, o mesmo caso é `FALHA` e reprova a rodada; no Histórico, com a 65. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50.
+Com 65 migrações ou mais, nenhum. Com 64, o Histórico e a planilha dele ainda trazem ao perfil restrito o identificador de pessoa que saiu da área. Até a 63, a Liderança e o perfil preso à região recebem identificador de pessoa de fora da área. O roteiro e a sonda contam isso à parte, à vista, como `DEFEITO`. Com a 64, o mesmo caso é `FALHA` e reprova a rodada; no Histórico, com a 65. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50.
 
 ## O que sai
 

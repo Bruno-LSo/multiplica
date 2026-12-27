@@ -50,7 +50,7 @@ export const AJUDAS = {
   },
   quemTrouxe: {
     oque: 'A árvore da rede: quem trouxe quem, a partir da fonte inicial.',
-    como: 'Toque na seta para ver quem a pessoa trouxe. Toque no nome para abrir a rede dela. O caminho no alto sobe de volta. Com um filtro ligado, a árvore mostra o caminho até quem está no filtro.',
+    como: 'Toque na seta para ver quem a pessoa trouxe. Toque no nome para abrir a rede dela. O caminho no alto sobe de volta. Com um filtro ligado, a árvore mostra o caminho até quem está no filtro. Quem veio por pessoa de fora da sua área, ou por quem saiu da rede, fica num grupo no alto.',
     exemplo: 'Renata Lobo trouxe Paula Souza. Paula trouxe 6 pessoas diretas e tem 14 na rede.',
   },
   liderancas: {

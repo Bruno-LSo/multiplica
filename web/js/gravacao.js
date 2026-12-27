@@ -6,7 +6,7 @@
    As outras gravam: cada ação leva 1 chave (rpc.js), e o banco recusa a repetição.
    Sem dependência de tela: os testes do Node importam este arquivo. */
 export const LEITURAS = new Set(['listas_cadastro', 'municipios_buscar', 'conta_minha', 'meus_acessos', 'metricas', 'inicio', 'organizacao_resumo',
-  'pessoas_listar', 'pessoa_abrir', 'rede_abrir', 'liderancas_listar', 'mapa_dados', 'regiao_listar', 'link_listar', 'link_dias', 'slug_livre', 'perfil_listar',
+  'pessoas_listar', 'pessoa_abrir', 'rede_abrir', 'rede_de_fora', 'liderancas_listar', 'mapa_dados', 'regiao_listar', 'link_listar', 'link_dias', 'slug_livre', 'perfil_listar',
   'equipe_listar', 'equipe_pedido_listar', 'gasto_listar', 'historico_listar', 'plataforma_resumo', 'plataforma_acessos', 'plataforma_historico', 'meta_listar',
   'campanha_abrir', 'aliado_listar', 'cenario_listar', 'cenario_calcular', 'gestao_resumo', 'planilhas_contar']);
 export const REGISTRAM = new Set(['convite_abrir', 'entrar', 'sair', 'titular_listar', 'planilha', 'planilha_pagina', 'plataforma_planilha']);

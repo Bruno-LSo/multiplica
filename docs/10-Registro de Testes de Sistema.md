@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.5 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.6 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -14,6 +14,7 @@
 | 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato por perfil, banco sem as migrações novas, ritmo, gastos e fontes |
 | 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: seleção da Lista, frase da meta em 280 px e redes sociais da ficha |
 | 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: filtros à vista, pagamentos em lista, planilha de cenários e largura de 360 px |
+| 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore inteira, Quem trouxe, rótulo com valor e filtros iguais |
 
 ## Escopo
 
@@ -85,9 +86,14 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-105 | `navegador.py`, `teste_filtros_a_vista` | 1, 2 e 4 filtros ligados e "Limpar filtros" inteiros e à vista, nas 3 visões, de 280 a 1240 px | RF-018 |
 | CT-106 | `navegador.py`, `teste_pagamentos_no_celular` | Pagamentos do gasto em lista na tela estreita e em tabela na larga, sem rolar de lado | RF-035 |
 | CT-107 | `navegador.py`, `teste_planilha_cenarios` | A planilha de cenários aberta e conferida contra a tela, número a número | RF-033, RF-036 |
+| CT-112 | `navegador.py`, `teste_arvore_inteira` | Alto, soma dos ramos, pessoas na árvore e Lista com o mesmo total, em 3 perfis, com e sem pessoa que saiu da rede | RF-018 |
+| CT-113 | `navegador.py`, `teste_arvore_banco_antigo` | Árvore com banco de 50 a 65 migrações, falha de conexão e teclado no grupo | RF-018, RF-054 |
+| CT-114 | `navegador.py`, `teste_quem_trouxe_de_fora` | "Pessoa de fora da sua área" na Lista, na ficha e nas planilhas | RF-018, RF-019, RF-036 |
+| CT-115 | `navegador.py`, `teste_rotulo_com_valor` | Nenhum rótulo sem valor nas listas do celular, em 5 perfis | RNF-012 |
+| CT-116 | `navegador.py`, `teste_filtros_iguais` | Filtros ligados e "Limpar filtros" à vista e com respiro em 15 telas, de 280 a 1240 px | RF-025 a RF-049 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
-| CT-88 | `larguras.py` | 7 larguras, 2 temas | RNF-012 |
+| CT-88 | `larguras.py` | 8 larguras, 2 temas | RNF-012 |
 | CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
 | CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
 | CT-91 | `conferir_rotas.mjs` | Rotas e cabeçalhos no servidor | RF-001, RF-008 |
@@ -98,6 +104,19 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 27/12/2026, ramo `fecho-b8`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 2.338 casos, 0 falha |
+| Navegador com a CSP ligada, depois do último ajuste | Todos os grupos | 2.338 casos, 0 falha, 0 violação |
+| axe-core 4.14.1 | 67 telas e janelas, 390 e 1366 px, 2 temas | 0 problema grave ou sério |
+| Larguras | Todas as telas, janelas e estados, 8 larguras, 2 temas | 2.704 medições, 0 problema |
+| Larguras com a CSP ligada, depois do último ajuste | As mesmas | 2.704 medições, 0 problema, 0 violação |
+| Números por 2 caminhos | Todos | 538 conferências, 0 diferença |
+
+As 192 capturas, em 280, 360, 390, 768, 1366 e 1920 px, nos 2 temas, foram abertas e olhadas. Elas mostraram o texto encostado na borda da etiqueta de filtro com 2 linhas ou mais: corrigido no componente, com medida nova em toda tela com filtro. As baterias sem a CSP rodaram antes desse ajuste de estilo; as com a CSP, depois. Aplicativo instalável, contraste e tempo da tela não foram repetidos neste ramo.
 
 ### 27/12/2026, ramo `fecho-b7`
 

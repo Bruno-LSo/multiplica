@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 02. Especificação do Projeto | 1.5 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 02. Especificação do Projeto | 1.6 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -14,6 +14,7 @@
 | 1.3 | 26/12/2026 | Bruno-LSO | Contato só com quem autorizou mensagens, em RF-015 e RF-023; prazo da meta em RF-032; provas t40 a t42 |
 | 1.4 | 27/12/2026 | Bruno-LSO | Provas t43 a t45 e grupos novos do navegador na matriz |
 | 1.5 | 27/12/2026 | Bruno-LSO | Provas t46 a t48 e grupos novos do navegador na matriz |
+| 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50 e grupos novos do navegador na matriz |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -357,7 +358,7 @@ A soma dos pagamentos nunca passa do combinado. O banco recusa.
 
 ## Matriz de rastreabilidade
 
-As provas `t1` a `t48` estão em [09. Registro de Testes de Integração](09-Registro%20de%20Testes%20de%20Integração.md). Os grupos do navegador têm o prefixo `teste_`, em `web/testes/navegador.py`. Cada linha traz até 5 provas do banco que chamam as funções do requisito.
+As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Registro%20de%20Testes%20de%20Integração.md). Os grupos do navegador têm o prefixo `teste_`, em `web/testes/navegador.py`. Cada linha traz até 5 provas do banco que chamam as funções do requisito.
 
 | Requisito | Tela | Função do banco | Provas do banco | Grupos do navegador |
 |---|---|---|---|---|
@@ -378,7 +379,7 @@ As provas `t1` a `t48` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-015 | Hoje | `inicio` | t4, t6, t7, t33, t40 | `inicio_total`, `pedidos_em_hoje`, `mensagens` |
 | RF-016 | Hoje | `inicio`, `pessoas_listar`, `metricas` | t4, t6, t14, t18, t21 | `inicio_total`, `numeros_e_rotulos`, `janela_atrasada` |
 | RF-017 | Rede, Lista | `pessoas_listar` | t4, t5, t6, t8, t43 | `pessoas`, `rede_grande`, `selecao_a_vista` |
-| RF-018 | Rede | `pessoas_listar`, `rede_abrir`, `mapa_dados` | t4, t5, t8, t18, t22 | `rede_filtros`, `rede_contas_toques`, `rede_contas_lugar`, `rede_contas_mais`, `filtros_a_vista` |
+| RF-018 | Rede | `pessoas_listar`, `rede_abrir`, `rede_de_fora`, `mapa_dados` | t4, t5, t18, t22, t49 | `rede_filtros`, `rede_contas_toques`, `rede_contas_lugar`, `rede_contas_mais`, `filtros_a_vista`, `filtros_iguais`, `arvore_inteira`, `quem_trouxe_de_fora` |
 | RF-019 | Rede, Quem trouxe quem | `rede_abrir` | t4, t5, t7, t22, t43 | `pessoas`, `rede_filtros` |
 | RF-020 | Rede, Mapa | `mapa_dados` | t4, t5, t6, t8, t18 | `mapa`, `mapa_de_uma_pessoa`, `mapa_municipio_novo` |
 | RF-021 | Rede, Lista, filtro Lideranças | `liderancas_listar`, `pessoas_listar` | t4, t22, t23, t25, t28 | `rede_lideres` |

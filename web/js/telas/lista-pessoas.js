@@ -11,7 +11,7 @@ import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
-import { podeMensagem } from '../regras.js';
+import { podeMensagem, quemTrouxe } from '../regras.js';
 
 const POR_PAGINA = 50;
 
@@ -103,7 +103,7 @@ export const COLUNAS = {
   celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(nomeDe(SITUACOES, l.situacao))}</span>${podeMensagem(l) === false ? '<span class="sem-mensagem">Não autorizou mensagens</span>' : ''}` },
   papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(nomeDe(PAPEIS, l.papel)) },
   entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora(l.entrada_em)) },
-  indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe' },
+  indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe', formato: (l) => esc(quemTrouxe(l)) },
 };
 // sem a permissão de ver nomes, o banco não manda quem trouxe: a coluna sai
 export const colunasDePessoas = (ctx) => Object.values(COLUNAS).filter((c) => ctx.pode.verDados || c !== COLUNAS.indicada);
