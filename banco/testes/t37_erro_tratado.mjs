@@ -82,6 +82,7 @@ const BASES = {
   plataforma_candidatura_mudar: [plat, { p_campanha: c1, p_dados: { nome: 'Candidatura Dois', nome_urna: 'Dois', situacao: 'ativa', partido_sigla: sigla, cargo: 'depest', ufs: ['SP'], municipio: '', numero: '45999' } }],
   plataforma_historico: [plat, { p_filtro: { desde: hoje, ate: hoje }, p_pagina: 1 }], plataforma_organizacao_criar: [plat, { p_dados: { tipo: 'frente', nome: 'Frente da Prova', exibicao: 'nada', marca_nome: 'Marca', marca_logo: 'logo.png', responsavel_nome: 'Rui Prova Exemplo', partido_sigla: '', slug: 'frente-prova' }, p_admin_nome: 'Bia Prova Exemplo', p_admin_email: 'bia.frente@example.com' }],
   plataforma_organizacao_mudar: [plat, { p_organizacao: orgId, p_dados: { nome: 'Partido Dois', ativo: true } }], plataforma_planilha: [plat, { p_qual: 'acessos', p_alvo: c1 }], plataforma_resumo: [plat, {}], plataforma_senha_nova: [plat, { p_conta: coord.usuario }],
+  rede_de_fora: [coord, { p_acesso: A, p_pessoa: pessoa, p_filtro: {}, p_pagina: 1 }],
   rede_abrir: [coord, { p_acesso: A, p_pessoa: pessoa, p_filtro: filtro, p_raizes: false }],
   regiao_criar: [coord, { p_acesso: A, p_nome: 'Região Nova', p_nivel: 1, p_pai: regiao, p_cor: '#0a7d8c' }], regiao_listar: [coord, { p_acesso: A }], regiao_mudar: [coord, { p_acesso: A, p_regiao: regiao, p_dados: { nome: 'Região Dois', cor: '#0a7d8c' } }],
   regiao_municipio_incluir: [coord, { p_acesso: A, p_regiao: regiao, p_municipios: [municipio], p_excecao: false }], regiao_municipio_tirar: [coord, { p_acesso: A, p_regiao: regiao, p_municipios: [municipio] }],
