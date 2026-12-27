@@ -88,7 +88,8 @@ for (const [nome, a] of Object.entries(AREAS)) {
       const abaixo = dela.filter((x) => acima(x.id).includes(p.id)), diretas = gente.filter((x) => x.indicado_por === p.id && a.alcanca(x));
       const ficha = await c('pessoa_abrir', { p_pessoa: p.id }), ramo = await c('rede_abrir', { p_pessoa: p.id });
       assert.deepEqual([ficha.rede, ficha.diretas, ramo.numeros.rede, ramo.numeros.diretas, ramo.diretas.length], [abaixo.length, diretas.length, abaixo.length, diretas.length, diretas.length], p.id);
-      assert.deepEqual([...ficha.trilha.map((x) => x.id)].reverse(), acima(p.id).filter((x) => permitida(a).has(x)), `trilha de ${p.id}`);
+      const furo = acima(p.id).findIndex((x) => !permitida(a).has(x)); // a trilha não pula ninguém: para na 1ª pessoa de fora, como no banco
+      assert.deepEqual([...ficha.trilha.map((x) => x.id)].reverse(), acima(p.id).slice(0, furo < 0 ? undefined : furo), `trilha de ${p.id}`);
     }
     for (const p of gente.filter((x) => !permitida(a).has(x.id))) await assert.rejects(c('pessoa_abrir', { p_pessoa: p.id }), (e) => e.codigo === 'fora_do_escopo', p.id);
   });
