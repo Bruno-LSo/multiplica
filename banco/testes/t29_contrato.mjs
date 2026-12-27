@@ -72,6 +72,8 @@ for (const [n, t] of [[7, '7'], [999, '999'], [1000, '1.000'], [30000, '30.000']
   p.ok('milhar', (await q('select multiplica.milhar($1) r', [n]))[0].r === t, `${n} vira ${t}`)
 await q(`insert into multiplica.pessoa (campanha_id, nome, celular_e164, municipio_cod, indicado_por, canal)
   select $1, 'Pessoa Milhar ' || chr(65 + i % 26), '+5511' || (930000000 + i), '3550308', $2, 'link' from generate_series(1, 1200) i`, [c1, pessoa])
+// desde a 61, chamar e dar boas-vindas contam só quem autorizou mensagens
+await q(`insert into multiplica.consentimento (pessoa_id, tipo, termo_versao) select id, 'mensagens', 1 from multiplica.pessoa where campanha_id = $1 and nome like 'Pessoa Milhar %'`, [c1])
 const acoes = (await fn(coord, 'inicio($1)')).acoes
 const comMil = acoes.filter((a) => a.valor >= 1000)
 p.ok('milhar', comMil.length >= 2 && comMil.every((a) => /\d\.\d{3}/.test(a.texto) && !/\d{4}/.test(a.texto) && typeof a.valor === 'number'), `tarefas de inicio: ${comMil.map((a) => a.texto).join(' | ')}`)

@@ -378,7 +378,7 @@ export function funcoesGestao(S) {
       const gastos = B().gastos.filter((g) => g.campanha_id === c.campanha_id).sort((a, b) => b.criado_em.localeCompare(a.criado_em)).map((g) => JSON.parse(JSON.stringify(gastoJson(g, c.ver))));
       const somar = (ls, k) => cent(ls.reduce((s, g) => s + Math.round(g[k] * 100), 0) / 100);
       const aprovados = gastos.filter((g) => g.aprovado_por), aAprovar = gastos.filter((g) => !g.aprovado_por);
-      return { gastos, totais: { gastos: gastos.length, combinado: somar(gastos, 'valor_combinado'), pago: somar(gastos, 'pago'), saldo: somar(gastos, 'saldo'),
+      return { muda_spce: true, gastos, totais: { gastos: gastos.length, combinado: somar(gastos, 'valor_combinado'), pago: somar(gastos, 'pago'), saldo: somar(gastos, 'saldo'),
         aprovados: aprovados.length, combinado_aprovado: somar(aprovados, 'valor_combinado'), a_aprovar: aAprovar.length, combinado_a_aprovar: somar(aAprovar, 'valor_combinado') } };
     },
     gasto_incluir({ p_acesso, p_dados: d = {} }, token) {
@@ -396,11 +396,11 @@ export function funcoesGestao(S) {
     gasto_mudar({ p_acesso, p_gasto, p_dados: d = {} }, token) {
       const c = contexto(token, p_acesso); exigirFinanceiro(c);
       const g = gastoDa(c, p_gasto);
-      // mesma ordem de recusas do banco (migração 1704)
-      if (g.aprovado_por) erro('gasto_ja_aprovado', 'Este gasto já foi aprovado e não muda mais.');
+      // mesma ordem de recusas do banco (migração 62)
       if (!d || typeof d !== 'object' || Array.isArray(d)) erro('dados_invalidos', 'Confira os dados do gasto.');
-      if (Object.keys(d).some((k) => !['valor_combinado', 'tipo_gasto'].includes(k))) erro('campo_nao_editavel', 'Só o valor combinado e o tipo mudam antes da aprovação.');
-      let v = g.valor_combinado, t = g.tipo_gasto;
+      if (g.aprovado_por && Object.keys(d).join() !== 'lancado_spce') erro('gasto_ja_aprovado', 'Este gasto já foi aprovado. Só a marca da prestação de contas muda.');
+      if (Object.keys(d).some((k) => !['valor_combinado', 'tipo_gasto', 'lancado_spce'].includes(k))) erro('campo_nao_editavel', 'Só o valor combinado, o tipo e a marca da prestação de contas mudam.');
+      let v = g.valor_combinado, t = g.tipo_gasto, spce = g.lancado_spce;
       if ('valor_combinado' in d) {
         v = d.valor_combinado;
         if (!(v === 0 || valorOk(v))) erro('valor_invalido', 'Informe o valor combinado em reais, 0 ou mais.');
@@ -408,10 +408,11 @@ export function funcoesGestao(S) {
         if (v < pago) erro('combinado_abaixo_do_pago', `O valor combinado não fica abaixo do que já foi pago: ${fReais(pago)}.`);
       }
       if ('tipo_gasto' in d) { t = d.tipo_gasto; if (!TIPOS_GASTO.some((x) => x[0] === t)) erro('tipo_gasto_invalido', 'Escolha o tipo de gasto na lista.'); }
-      const antes = { valor_combinado: g.valor_combinado, tipo_gasto: g.tipo_gasto };
-      g.valor_combinado = v; g.tipo_gasto = t;
-      auditar(c, 'gasto_mudar', 'gasto', g.id, { antes, depois: { valor_combinado: v, tipo_gasto: t } });
-      return { gasto: g.id, valor_combinado: v, tipo_gasto: t };
+      if ('lancado_spce' in d) { spce = d.lancado_spce; if (typeof spce !== 'boolean') erro('dados_invalidos', 'Diga se o gasto foi lançado na prestação de contas: sim ou não.'); }
+      const antes = { valor_combinado: g.valor_combinado, tipo_gasto: g.tipo_gasto, lancado_spce: g.lancado_spce };
+      g.valor_combinado = v; g.tipo_gasto = t; g.lancado_spce = spce;
+      auditar(c, 'gasto_mudar', 'gasto', g.id, { antes, depois: { valor_combinado: v, tipo_gasto: t, lancado_spce: spce } });
+      return { gasto: g.id, valor_combinado: v, tipo_gasto: t, lancado_spce: spce };
     },
     pagamento_incluir({ p_acesso, p_gasto, p_dados: d = {} }, token) {
       const c = contexto(token, p_acesso); exigirFinanceiro(c);
@@ -479,6 +480,7 @@ export function funcoesGestao(S) {
       const nome = String(d.nome ?? '').trim().replace(/\s+/g, ' ');
       if (nome.length < 3 || nome.length > 60) invalido('O nome do cenário tem de 3 a 60 caracteres.');
       const parametros = d.parametros ?? {};
+      if (ehObjeto(parametros) && 'fonte' in parametros && (typeof parametros.fonte !== 'string' || !parametros.fonte.trim() || parametros.fonte.trim().length > 160)) invalido('A fonte tem de 1 a 160 caracteres.');
       contaCenario(c, d.tipo, parametros); // cenário que não fecha a conta não é gravado
       if (!x) { x = { id: novoId('cn'), campanha_id: c.campanha_id, criado_em: agoraIso() }; B().cenarios.push(x); } else x.mudado_em = agoraIso();
       Object.assign(x, { tipo: d.tipo, nome, parametros: structuredClone(parametros) });
@@ -549,10 +551,11 @@ export function funcoesGestao(S) {
       const filtroDe = (m) => ({ regiao: { regiao: m.alvo_id }, municipio: { municipio: m.alvo_id }, pessoa: { sub_rede_de: m.alvo_id } })[m.alvo_tipo] || {};
       const nomeDe = (m) => ({ regiao: () => B().regioes.find((r) => r.id === m.alvo_id)?.nome, municipio: () => `${S.munNome(m.alvo_id)} (${S.MUN.get(m.alvo_id)?.uf})`, pessoa: () => (c.ver ? S.nomeMostrar(S.B.porId.get(m.alvo_id)) : null) })[m.alvo_tipo]();
       const linhas = ca.meta_pessoas ? [{ id: ca.id, alvo_tipo: 'campanha', alvo_id: null, alvo_nome: ca.nome_urna, pessoas: ca.meta_pessoas, ate: ca.meta_ate || null,
-        atual: S.valor(ca.id, c.raiz, c.eu, 'rede_total'), filtro: {} }] : [];
+        atual: S.valor(ca.id, c.raiz, c.eu, 'rede_total'), entradas_7d: S.valor(ca.id, c.raiz, c.eu, 'novos_7d'), dias_restantes: S.diasAte(ca.meta_ate), filtro: {} }] : [];
       const ordem = { regiao: 1, municipio: 2, pessoa: 3 };
       return linhas.concat(B().metas.filter((m) => m.campanha_id === c.campanha_id).sort((a, b) => ordem[a.alvo_tipo] - ordem[b.alvo_tipo])
-        .map((m) => ({ id: m.id, alvo_tipo: m.alvo_tipo, alvo_id: m.alvo_id, alvo_nome: nomeDe(m), pessoas: m.pessoas, ate: m.ate, atual: S.valor(ca.id, c.raiz, c.eu, 'rede_total', filtroDe(m)), filtro: filtroDe(m) })));
+        .map((m) => ({ id: m.id, alvo_tipo: m.alvo_tipo, alvo_id: m.alvo_id, alvo_nome: nomeDe(m), pessoas: m.pessoas, ate: m.ate, atual: S.valor(ca.id, c.raiz, c.eu, 'rede_total', filtroDe(m)),
+          entradas_7d: S.valor(ca.id, c.raiz, c.eu, 'novos_7d', filtroDe(m)), dias_restantes: S.diasAte(m.ate), filtro: filtroDe(m) })));
     },
     meta_gravar({ p_acesso, p_dados: d = {} }, token) {
       const c = contexto(token, p_acesso); exigir(c, 'campanha'); exigirArea(c, 'ajustes', true);

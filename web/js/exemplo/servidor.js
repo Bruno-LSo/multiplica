@@ -8,7 +8,7 @@
 import { ErroDados } from '../erros.js';
 import { grava } from '../gravacao.js';
 import { lerResposta } from '../rpc.js';
-import { NOME_REGIAO, semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome } from '../regras.js';
+import { NOME_REGIAO, podeMensagem, semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome } from '../regras.js';
 import { funcoesGestao } from './gestao.js';
 
 const URL_BASE = new URL('../../exemplo/', import.meta.url);
@@ -158,6 +158,8 @@ function eLideranca(p) {
 // criar o formatador a cada conta travava Hoje por quase 1 segundo
 const formatoDia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
 const diaBr = (ms) => formatoDia.format(new Date(ms));
+// dias do calendário de hoje até a data; null sem data
+const diasAte = (dia) => (dia ? Math.round((Date.parse(dia) - Date.parse(diaBr(AGORA))) / DIA) : null);
 const desdeDias = (n) => diaBr(AGORA - (n - 1) * DIA); // dias do calendário, hoje incluso
 // a candidatura não conta. chave (1) e chaves (vários): a pessoa precisa estar em todos os grupos
 function filtradas(campanha, raiz, eu, f = {}) {
@@ -186,6 +188,7 @@ function filtradas(campanha, raiz, eu, f = {}) {
     && (!f.fonte || (p.fonte_inicial === f.fonte && p.id !== f.fonte)) && (!f.indicado_por || p.indicado_por === f.indicado_por)
     && (!f.link || p.link_slug === f.link) && (!f.rede || p.redes.some((r) => r.rede === f.rede))
     && (!f.entrada_de || diaBr(t(p.entrada_em)) >= f.entrada_de) && (!f.entrada_ate || diaBr(t(p.entrada_em)) <= f.entrada_ate)
+    && (!f.consentimento || (f.consentimento === 'sem_mensagens' ? !podeMensagem(p) : p.consentimentos.some((k) => k.tipo === f.consentimento && !k.revogado_em)))
     && (!f.sub_rede_de || p.acima.includes(f.sub_rede_de))
     && (!texto || semAcento(`${p.nome}|${p.nome_exibicao || ''}`).toLowerCase().includes(texto) || (dig.length >= 4 && (p.celular || '').includes(dig)))
     && grupos.every((g) => noGrupo(p, g)));
@@ -193,6 +196,7 @@ function filtradas(campanha, raiz, eu, f = {}) {
 function validarFiltro(f = {}) {
   const ok = ['chave', 'chaves', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', 'entrada_de', 'entrada_ate', 'sub_rede_de'];
   for (const k of Object.keys(f)) if (!ok.includes(k)) erro('filtro_invalido', `Filtro desconhecido: ${k}.`);
+  if (f.consentimento && !['cadastro', 'mensagens', 'organizacao', 'sem_mensagens'].includes(f.consentimento)) erro('filtro_invalido', 'Autorização desconhecida no filtro.');
   if (f.chaves && !Array.isArray(f.chaves)) erro('filtro_invalido', 'Os grupos vêm em lista.');
   for (const k of [f.chave, ...(f.chaves || [])].filter(Boolean)) {
     const m = B.metricas.find((x) => x.chave === k);
@@ -214,13 +218,15 @@ function valor(campanha, raiz, eu, chave, extra = {}) {
 }
 const numeros = (campanha, raiz, eu, contextoNome) => B.metricas
   .filter((m) => m.contextos.includes(contextoNome) && (m.chave !== 'diretas' || eu))
-  .map((m) => ({ chave: m.chave, rotulo: m.rotulo, medida: m.medida, cor: m.cor, lista: m.lista, valor: valor(campanha, raiz, eu, m.chave) }));
+  .map((m) => ({ chave: m.chave, rotulo: m.rotulo, medida: m.medida, cor: m.cor, lista: m.lista, valor: valor(campanha, raiz, eu, m.chave),
+    // fora da organização, os 2 números que viram ação de mensagem dizem quantas autorizaram
+    ...(contextoNome !== 'organizacao' && ['sem_contato', 'novos_7d'].includes(m.chave) ? { autorizaram: valor(campanha, raiz, eu, m.chave, { consentimento: 'mensagens' }) } : {}) }));
 
 function pessoaJson(p, ver) {
   const pai = B.porId.get(p.indicado_por);
   const o = { id: p.id, nome: ver ? nomeMostrar(p) : undefined, celular: ver ? p.celular : undefined, email: ver ? p.email : undefined,
     municipio_cod: p.municipio_cod, municipio: munNome(p.municipio_cod), uf: p.uf, papel: p.papel, situacao: p.situacao, nivel: p.nivel,
-    entrada_em: p.entrada_em, indicado_por: p.indicado_por, indicado_por_nome: ver ? nomeMostrar(pai) : undefined, diretas: diretasDe(p.id) };
+    entrada_em: p.entrada_em, mensagens: podeMensagem(p), indicado_por: p.indicado_por, indicado_por_nome: ver ? nomeMostrar(pai) : undefined, diretas: diretasDe(p.id) };
   return JSON.parse(JSON.stringify(o));
 }
 
@@ -313,7 +319,7 @@ const publicas = {
     pedirAcesso(l, p, d.email, false);
     return { ok: true, slug, nome: nomeMostrar(p), nivel: p.nivel, situacao: p.situacao, espera_aprovacao: l.tipo === 'equipe' || undefined };
   },
-  listas_cadastro: () => ({ ...LISTAS }),
+  listas_cadastro: () => ({ ...LISTAS, autorizacoes: [{ chave: 'mensagens', nome: 'Autorizou' }, { chave: 'sem_mensagens', nome: 'Não autorizou' }] }),
   municipios_buscar({ p_texto, p_uf }) {
     const q = semAcento(p_texto || '').toLowerCase().trim();
     if (q.length < 2) return { ok: true, municipios: [] };
@@ -409,6 +415,7 @@ const comSessao = {
     let nums = numeros(c.campanha_id, c.raiz, c.eu, ctx);
     if (!podeArea(c, 'pedidos')) nums = nums.filter((n) => n.chave !== 'pedidos_abertos');
     const v = (k) => nums.find((n) => n.chave === k)?.valor || 0;
+    const chamar = nums.find((n) => n.chave === 'sem_contato')?.autorizaram || 0, saudar = nums.find((n) => n.chave === 'novos_7d')?.autorizaram || 0;
     const pl = (n, um, varios) => (n === 1 ? um : varios);
     const acoes = [];
     if (v('pedidos_abertos') > 0) {
@@ -418,9 +425,9 @@ const comSessao = {
     }
     const acesso = podeArea(c, 'equipe') ? B.pedidos_acesso.filter((x) => x.campanha_id === c.campanha_id && x.situacao === 'aberto' && !B.porId.get(x.pessoa_id).removido_em).length : 0;
     if (acesso) acoes.push({ texto: `${acesso} ${pl(acesso, 'pedido', 'pedidos')} de acesso à equipe ${pl(acesso, 'espera', 'esperam')} resposta.`, chave: 'pedidos_acesso', valor: acesso, destino: 'equipe' });
-    if (v('sem_contato') > 0) acoes.push({ texto: `Chame ${v('sem_contato')} ${pl(v('sem_contato'), 'pessoa', 'pessoas')} sem contato registrado.`, chave: 'sem_contato', valor: v('sem_contato') });
+    if (chamar > 0) acoes.push({ texto: `Chame ${chamar} ${pl(chamar, 'pessoa', 'pessoas')} sem contato que ${pl(chamar, 'autorizou', 'autorizaram')} mensagens.`, chave: 'sem_contato', valor: chamar, filtro: { chave: 'sem_contato', consentimento: 'mensagens' } });
     if (v('pendentes') > 0) acoes.push({ texto: `Confirme o celular de ${v('pendentes')} ${pl(v('pendentes'), 'pessoa', 'pessoas')}.`, chave: 'pendentes', valor: v('pendentes') });
-    if (v('novos_7d') > 0) acoes.push({ texto: `Dê boas-vindas a ${v('novos_7d')} ${pl(v('novos_7d'), 'pessoa', 'pessoas')} que ${pl(v('novos_7d'), 'entrou', 'entraram')} em 7 dias.`, chave: 'novos_7d', valor: v('novos_7d') });
+    if (saudar > 0) acoes.push({ texto: `Dê boas-vindas a ${saudar} ${pl(saudar, 'pessoa que entrou', 'pessoas que entraram')} em 7 dias e ${pl(saudar, 'autorizou', 'autorizaram')} mensagens.`, chave: 'novos_7d', valor: saudar, filtro: { chave: 'novos_7d', consentimento: 'mensagens' } });
     const todas = filtradas(c.campanha_id, c.raiz, c.eu, {});
     const hoje = new Date(new Date(AGORA).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
     const crescimento = Array.from({ length: 30 }, (_, i) => {
@@ -433,7 +440,7 @@ const comSessao = {
       .map(([id, n]) => ({ pessoa_id: id, nome: c.ver ? nomeMostrar(B.porId.get(id)) : undefined, novos_14d: n, filtro: { fonte: id, chave: 'novos_14d' } })) : undefined;
     const ca = camp(c.campanha_id);
     return { contexto: 'campanha', perfil: c.tipo, candidatura: apresentacao(null, c.campanha_id).candidatura, meu_link: linkPessoal(c.eu),
-      acoes: acoes.slice(0, 3), numeros: nums, meta: ctx === 'acesso_total' && !c.raiz ? { pessoas: ca.meta_pessoas, valor: v('rede_total') } : undefined,
+      acoes: acoes.slice(0, 3), numeros: nums, meta: ctx === 'acesso_total' && !c.raiz ? { pessoas: ca.meta_pessoas, ate: ca.meta_ate || null, dias_restantes: diasAte(ca.meta_ate), entradas_7d: v('novos_7d'), valor: v('rede_total') } : undefined,
       crescimento, ultimas: [...todas].sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).slice(0, 5).map((p) => pessoaJson(p, c.ver)), fontes };
   },
   pessoas_listar({ p_acesso, p_filtro = {}, p_pagina = 1 }, token) {
@@ -476,6 +483,8 @@ const comSessao = {
     if (p_acao === 'registrar_contato') {
       if (c.tipo !== 'lideranca') exigir(c, 'editar');
       if (!['mensagem', 'ligacao', 'visita', 'evento'].includes(p_valor.tipo) || !['respondeu', 'sem_resposta', 'confirmou_apoio', 'numero_errado', 'pediu_para_sair'].includes(p_valor.resultado)) erro('contato_invalido');
+      const sem = p_valor.tipo === 'mensagem' ? ps.filter((p) => !podeMensagem(p)).length : 0;
+      if (sem) erro('mensagem_sem_autorizacao', `${sem} ${sem === 1 ? 'pessoa não autorizou' : 'pessoas não autorizaram'} mensagens. Tire da escolha ou registre outro tipo de contato.`);
       ps.forEach((p) => p.contatos.push({ tipo: p_valor.tipo, resultado: p_valor.resultado, quando: new Date(AGORA).toISOString() })); n = ps.length;
     } else if (p_acao === 'marcar_confirmado' || p_acao === 'marcar_pendente') {
       exigir(c, 'editar');
@@ -698,7 +707,7 @@ function livreDe(base) {
 // as funções das telas de Mais, Organização e Plataforma (gestao.js) usam a mesma base e as mesmas regras
 const S = {
   get B() { return B; }, get MUN() { return MUN; }, get AGORA() { return AGORA; },
-  erro, contexto, exigir, exigirArea, exigirDestino, podeArea, conviteVe, daRede, diaBr, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar,
+  erro, contexto, exigir, exigirArea, exigirDestino, podeArea, conviteVe, daRede, diaBr, diasAte, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar,
   municipiosDaRegiao, destinosPelaOrganizacao,
   organizacaoResumo: (p_acesso, token) => comSessao.organizacao_resumo({ p_acesso }, token),
   pessoasDe: (campanha, raiz, eu, f, ver) => filtradas(campanha, raiz, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1)).map((p) => pessoaJson(p, ver)),

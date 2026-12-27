@@ -4,13 +4,13 @@
 
 export const AJUDAS = {
   fazer: {
-    oque: 'Até 3 tarefas, da mais urgente para a menos urgente. Pedido de exclusão de um titular vem sempre primeiro, com o prazo.',
+    oque: 'Até 3 tarefas, da mais urgente para a menos urgente. Pedido de exclusão de um titular vem sempre primeiro, com o prazo. Chamar e dar boas-vindas contam só quem autorizou mensagens.',
     como: 'Toque no botão da tarefa. A lista abre já filtrada com as pessoas da tarefa.',
-    exemplo: 'Chame 12 pessoas sem contato registrado. O botão abre as 12 pessoas.',
+    exemplo: 'Chame 12 pessoas sem contato que autorizaram mensagens. O botão abre as 12 pessoas.',
   },
   rede: {
     oque: 'Os números da rede da candidatura. Pessoas na rede soma todas as pessoas que entraram.',
-    como: 'Toque em um número para ver a lista que soma o número. A lista e o número dão o mesmo total.',
+    como: 'Toque em um número para ver a lista que soma o número. A lista e o número dão o mesmo total. Com prazo na meta, a tela compara 2 números. Precisam entrar por dia: pessoas que faltam, divididas pelos dias até o prazo. Entram por dia: entradas dos últimos 7 dias, divididas por 7. No dia do prazo, a conta usa 1 dia.',
     exemplo: 'Pessoas na rede: 160. A lista abre com 160 pessoas.',
   },
   minhaRede: {
@@ -45,7 +45,7 @@ export const AJUDAS = {
   },
   lista: {
     oque: 'Todas as pessoas que o seu perfil vê, da entrada mais nova para a mais antiga.',
-    como: 'Use a busca e os filtros do alto. Cada filtro ligado mostra um x, que tira o filtro. Os filtros valem também em Quem trouxe quem e no Mapa. Marque pessoas para agir em todas de uma vez. Baixar planilha leva os filtros ligados.',
+    como: 'Use a busca e os filtros do alto. Cada filtro ligado mostra um x, que tira o filtro. Os filtros valem também em Quem trouxe quem e no Mapa. Marque pessoas para agir em todas de uma vez. Baixar planilha leva os filtros ligados. Quem não autorizou mensagens traz o aviso na linha: fale com essa pessoa por ligação, visita ou evento.',
     exemplo: 'Filtre Cidade: Campinas e Celular: A confirmar. Marque 5 pessoas e toque em Marcar celular confirmado.',
   },
   quemTrouxe: {
@@ -95,7 +95,7 @@ export const AJUDAS = {
   },
   gastos: {
     oque: 'Cada gasto da campanha, com o tipo, quem recebe e o que falta pagar.',
-    como: 'Toque em Incluir gasto. Toque no gasto para registrar um pagamento, aprovar ou corrigir.',
+    como: 'Toque em Incluir gasto. Toque no gasto para registrar um pagamento, aprovar, corrigir ou marcar o lançamento na prestação de contas.',
     exemplo: 'Impressão de santinhos, Gráfica Exemplo, R$\u00a03.000,00, a pagar R$\u00a01.000,00.',
   },
   gastosPessoa: {
@@ -108,10 +108,38 @@ export const AJUDAS = {
     como: 'Toque em Novo cenário, escolha o tipo e preencha os números. Escolha 2 cenários para comparar lado a lado. Número não informado aparece com um traço.',
     exemplo: '94 vagas, 2.000.000 de votos válidos. O quociente eleitoral fica em 21.277 votos.',
   },
+  sobras: {
+    oque: 'Depois do quociente, as vagas que sobram vão às maiores médias: votos da lista divididos pelas cadeiras dela mais 1. Pela lei, entram primeiro as listas com 80% do quociente eleitoral ou mais. Na última fase, entram todas.',
+    como: 'Compare os votos da sua lista com o corte. Aqui, a última fase só acontece quando nenhuma lista chega ao corte. Pela lei, ela também acontece quando faltam candidatos com 20% do quociente. A conta não tem os votos de cada candidato.',
+    exemplo: 'Quociente de 21.277 votos: o corte fica em 17.022 votos.',
+    fontes: [['Código Eleitoral, art. 109, com a redação da Lei 14.211, de 2021', 'https://www.planalto.gov.br/ccivil_03/leis/l4737compilado.htm'],
+      ['Supremo Tribunal Federal, 28/02/2024: todas as listas na última fase (ADIs 7228, 7263 e 7325)', 'https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=528283&ori=1']],
+  },
+  // valor de partida: número que já vem escrito no cenário, sem fonte. O texto não deixa parecer dado oficial
+  taxaApoio: {
+    oque: 'Parte dos votos do aliado que vira voto para a candidatura. Valor de partida; troque pelo da sua campanha. Não é dado oficial.',
+    como: 'Use o resultado de um apoio parecido em outra eleição.',
+    exemplo: 'Aliado com 8.000 votos e taxa de 25%: 2.000 votos na conta.',
+  },
+  transferencia: {
+    oque: 'Parte dos votos do parceiro que vem para a candidatura, nas cidades onde ele é mais forte. Valor de partida; troque pelo da sua campanha. Não é dado oficial.',
+    como: 'Use o resultado de uma dobradinha parecida em outra eleição.',
+    exemplo: 'Vantagem do parceiro de 3.000 votos e transferência de 20%: 600 votos na conta.',
+  },
+  votosPorContato: {
+    oque: 'Votos que cada pessoa da rede traz, em média, com o dela. Valor de partida; troque pelo da sua campanha. Não é dado oficial.',
+    como: 'Divida os votos da última eleição pelas pessoas que a campanha tinha.',
+    exemplo: 'Meta de 60.000 votos e 3 votos por contato: 20.000 contatos.',
+  },
+  contatosPorLideranca: {
+    oque: 'Contatos que cada liderança cuida, em média. Valor de partida; troque pelo da sua campanha. Não é dado oficial.',
+    como: 'Veja na Rede, em Lideranças, quantas pessoas cada uma trouxe.',
+    exemplo: '20.000 contatos e 40 por liderança: 500 lideranças.',
+  },
   aliados: {
     oque: 'Quem apoia a candidatura e quantos votos essa pessoa pode trazer. O cenário de alianças usa esta lista.',
-    como: 'Toque em Incluir aliado. Diga os votos na última eleição, a força do apoio e a relação com a candidatura. Apoio forte leva 25% da base para a conta.',
-    exemplo: 'Vereador de Campinas, 8.000 votos na última eleição, apoio forte: 2.000 votos na conta.',
+    como: 'Toque em Incluir aliado. Diga os votos na última eleição, a força do apoio e a relação com a candidatura. A taxa de cada força fica no cenário de alianças. Os valores de partida não têm fonte oficial: troque pelos da sua campanha.',
+    exemplo: 'Vereador de Campinas, 8.000 votos na última eleição, apoio forte com taxa de 25%: 2.000 votos na conta.',
   },
   planilhas: {
     oque: 'As planilhas que o seu perfil pode baixar, com o que cada uma traz e quantas linhas tem.',
@@ -130,8 +158,8 @@ export const AJUDAS = {
   },
   metas: {
     oque: 'Quantas pessoas a rede precisa ter até uma data, na candidatura, numa cidade ou na rede de uma pessoa.',
-    como: 'Toque em Incluir meta. A barra mostra quanto já foi feito. Toque no número para ver a lista que dá o mesmo total.',
-    exemplo: 'Campinas: 40 de 100 pessoas até 30/09.',
+    como: 'Toque em Incluir meta. A barra mostra quanto já foi feito. Toque no número para ver a lista que dá o mesmo total. Com prazo, a tela compara 2 números. Precisam entrar por dia: pessoas que faltam, divididas pelos dias até o prazo. Entram por dia: entradas dos últimos 7 dias, divididas por 7. No dia do prazo, a conta usa 1 dia.',
+    exemplo: 'Campinas: 40 de 100 pessoas, com 30 dias de prazo. Precisam entrar 2,0 por dia. Entraram 21 em 7 dias, 3,0 por dia. Neste ritmo, chega.',
   },
   vinculo: {
     oque: 'Liga esta candidatura a um Partido ou a uma Frente, com o convite que a organização mandou.',

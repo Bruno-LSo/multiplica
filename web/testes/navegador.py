@@ -1307,7 +1307,7 @@ def teste_simular_celular(b):
         ctx, pg = nova_pagina(b, largura, 844)
         entrar(pg, "Acesso total")
         ir(pg, "simular")
-        for nome in ("Quociente: cenário base", "Alianças com as taxas padrão", "Dobradinha com a candidatura federal", "Meta de 60 mil votos"):
+        for nome in ("Quociente: cenário base", "Alianças com as taxas de partida", "Dobradinha com a candidatura federal", "Meta de 60 mil votos"):
             card = marcar_so(pg, nome)
             card.locator("details:not([open]) > summary").evaluate_all("(l) => l.forEach((s) => s.click())")
             r = card.evaluate("""(c) => { const d = c.getBoundingClientRect().right, t = [...c.querySelectorAll('td, dl > div')];
@@ -2690,8 +2690,13 @@ def pessoas_do_exemplo(campanha="c-renata", **f):
     regiao = lambda r: set(next(x for x in BASE_EX["regioes"] if x["id"] == r)["municipios"])
     testes = {"cidade": lambda p, v: p["municipio_cod"] == v, "regiao": lambda p, v: p["municipio_cod"] in regiao(v), "papel": lambda p, v: p["papel"] == v, "celular": lambda p, v: p["situacao"] == v,
               "rede": lambda p, v: any(r["rede"] == v for r in p["redes"]), "grupo": lambda p, v: all(grupos[g](p) for g in v.split(",")), "rede_de": lambda p, v: v in acima(p), "indicada": lambda p, v: p.get("indicado_por") == v,
-              "link": lambda p, v: p["link_slug"] == v, "raiz": lambda p, v: v in acima(p)}
+              "mensagens": lambda p, v: autorizou(p) == (v == "mensagens"), "link": lambda p, v: p["link_slug"] == v, "raiz": lambda p, v: v in acima(p)}
     return [p for p in ativas if p["papel"] != "candidato" and all(testes[k](p, v) for k, v in f.items())]
+
+
+def autorizou(p):
+    """a regra feita de novo em Python: autorização de mensagens dada e não retirada"""
+    return any(k["tipo"] == "mensagens" and not k.get("revogado_em") for k in p["consentimentos"])
 
 
 def conferir_filtro(pg, nome, params, **f):
@@ -2744,7 +2749,7 @@ def teste_rede_contas_toques(b):
 def teste_rede_contas_lugar(b):
     ctx, pg = nova_pagina(b, 1366, 900)
     entrar(pg, "Acesso total")
-    conferir_filtro(pg, "Falta chamar", "&grupo=sem_contato", grupo="sem_contato")
+    conferir_filtro(pg, "Sem contato", "&grupo=sem_contato", grupo="sem_contato")
     conferir_filtro(pg, "Cidade", "&cidade=3509502", cidade="3509502")
     conferir_filtro(pg, "Região", "&regiao=r-campinas", regiao="r-campinas")
     conferir_filtro(pg, "2 grupos ao mesmo tempo", "&grupo=liderancas,sem_contato", grupo="liderancas,sem_contato")
@@ -2778,7 +2783,7 @@ def teste_rede_contas_perfis(b):
     entrar(pg, "Liderança")
     conferir_filtro(pg, "Liderança, sem filtro", "", raiz="c-renata-1")
     conferir_filtro(pg, "Liderança, 7 dias", "&grupo=novos_7d", raiz="c-renata-1", grupo="novos_7d")
-    conferir_filtro(pg, "Liderança, Falta chamar e cidade", "&grupo=sem_contato&cidade=3509502", raiz="c-renata-1", grupo="sem_contato", cidade="3509502")
+    conferir_filtro(pg, "Liderança, Sem contato e cidade", "&grupo=sem_contato&cidade=3509502", raiz="c-renata-1", grupo="sem_contato", cidade="3509502")
     caso("Rede da Liderança sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 
@@ -2793,7 +2798,7 @@ def teste_rede_filtros(b):
     pg.evaluate("window.marca = 1")
     caso("Rede: 3 visões no alto", pg.locator(".rede-topo .visao").all_inner_texts() == ["Lista", "Quem trouxe quem", "Mapa"])
     toques = [t.strip() for t in pg.locator(".rede-filtros > button:visible, .rede-filtros > .toque-duplo > button:visible").all_inner_texts()]
-    caso("Rede: filtros de 1 toque, Cidade, Região e Mais filtros", toques == ["Lideranças", "Entraram em 7 dias", "Celular a confirmar", "Falta chamar", "Pedidos de exclusão", "Cidade", "Região", "Mais filtros"], str(toques))
+    caso("Rede: filtros de 1 toque, Cidade, Região e Mais filtros", toques == ["Lideranças", "Entraram em 7 dias", "Celular a confirmar", "Sem contato", "Pedidos de exclusão", "Cidade", "Região", "Mais filtros"], str(toques))
     caso("Rede sem filtro: não há 'Limpar filtros' nem 'x de y'", not pg.locator("[data-limpar]").is_visible() and pg.locator(".rede-topo h1").inner_text().replace("\n", " ").endswith(f"{total} pessoas"), pg.locator(".rede-topo h1").inner_text())
     passos = [pg.url]
     for id_, params in (("liderancas", {"grupo": "liderancas"}), ("novos", {"grupo": "liderancas,novos_7d"}), ("confirmar", {"grupo": "liderancas,novos_7d", "celular": "pendente"})):
@@ -2806,7 +2811,7 @@ def teste_rede_filtros(b):
     toque(pg, "liderancas")
     caso("2 grupos ligados: desligar 1 deixa o outro", pg.locator("[data-toque=novos]").get_attribute("aria-pressed") == "true" and contagem(pg)[0] == len(pessoas_do_exemplo(grupo="novos_7d")))
     toque(pg, "chamar")
-    caso("Falta chamar soma com 7 dias", pg.locator("[data-toque=novos]").get_attribute("aria-pressed") == "true" and contagem(pg)[0] == len(pessoas_do_exemplo(grupo="sem_contato,novos_7d")))
+    caso("Sem contato soma com 7 dias", pg.locator("[data-toque=novos]").get_attribute("aria-pressed") == "true" and contagem(pg)[0] == len(pessoas_do_exemplo(grupo="sem_contato,novos_7d")))
     toque(pg, "novos")
     escolher_na_lista(pg, "municipio", "campinas")
     caso("Cidade: lista com busca, etiqueta com o valor", pg.locator("[data-abre-escolha=municipio]").inner_text() == "Cidade: Campinas - SP" and contagem(pg)[0] == len(pessoas_do_exemplo(cidade="3509502", grupo="sem_contato")))
@@ -3048,7 +3053,8 @@ def teste_rede_janelas(b):
     caso("Janela da lista: filtro Papel", n_janela() == len(pessoas_do_exemplo(rede_de="c-renata-1", papel="apoiador")))
     d.locator(".chip button").click()
     pg.wait_for_function("(t) => +document.querySelector('dialog[open] [data-total]').dataset.total === t", arg=todas)
-    nome = d.locator("tbody .linha-abrir").nth(1).inner_text()
+    # alguém que autorizou mensagens: a ficha dela tem o botão do WhatsApp
+    nome = d.locator("tbody tr", has_not=pg.locator(".sem-mensagem")).nth(1).locator(".linha-abrir").inner_text()
     d.get_by_label("Buscar por nome ou celular").fill(nome)
     pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length < 4 && document.querySelectorAll('dialog[open] tbody tr').length > 0")
     caso("Janela da lista: busca por nome", d.locator("tbody .linha-abrir").first.inner_text() == nome)
@@ -4065,6 +4071,207 @@ def teste_texto_com_codigo(b):
     caso("Texto com código: as letras aparecem na tela, como texto", escritas[0] > 200, str(escritas[0]))
 
 
+def ficha_de(pg, pid):
+    """abre a ficha pela linha da Lista e devolve a janela"""
+    pg.locator(f".conteudo tr[data-k='{pid}'] .linha-abrir").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator(".ficha-dados").wait_for()
+    return d
+
+
+def teste_mensagens(b):
+    """quem não autorizou mensagens não aparece em nenhum ponto de contato, em nenhum perfil"""
+    por_id = {p["id"]: p for p in BASE_EX["pessoas"]}
+    perfis = [("Acesso total", lambda pg: entrar(pg, "Acesso total"), "c-renata", {}, True, True), ("Liderança", lambda pg: entrar(pg, "Liderança"), "c-renata", {"raiz": "c-renata-1"}, True, True),
+              ("Sem nomes", lambda pg: entrar_por(pg, "semnomes@exemplo.com.br"), "c-caio", {}, False, True), ("Consulta", lambda pg: entrar_por(pg, "consulta@exemplo.com.br"), "c-caio", {}, True, False)]
+    for perfil, abrir, camp, f, ve, contata in perfis:
+        ctx, pg, _ = pagina_espiada(b)
+        abrir(pg)
+        esperar_tela(pg)
+        # Hoje: a ação de mensagem conta e lista só quem autorizou
+        ir(pg, "hoje")
+        textos = pg.locator(".fazer li b").all_inner_texts()
+        caso(f"{perfil}: Hoje não manda mensagem sem falar da autorização", all("autoriz" in t for t in textos if re.match("Chame|Dê boas", t)), str(textos))
+        for li in pg.locator(".fazer li", has_text=re.compile("autoriz")).all():
+            t = li.locator("b").inner_text()
+            espera = [p for p in pessoas_do_exemplo(camp, grupo="sem_contato" if t.startswith("Chame") else "novos_7d", **f) if autorizou(p)]
+            li.locator("button").click()
+            total = total_da_janela(pg)[0]
+            caso(f"{perfil}: {t} = lista = conta em Python", total == len(espera) == int(re.search(r"\d+", t).group()) and pg.locator("dialog[open] .sem-mensagem").count() == 0, f"{total} x {len(espera)}")
+            fechar_janela(pg)
+        # Rede: o filtro nas 2 pontas, e a linha de quem não autorizou diz isso
+        for v, nome in (("mensagens", "Autorizou"), ("sem_mensagens", "Não autorizou")):
+            espera = pessoas_do_exemplo(camp, mensagens=v, **f)
+            abrir_rede(pg, f"visao=lista&mensagens={v}")
+            marcadas = pg.locator(".conteudo tbody .sem-mensagem").count()
+            caso(f"{perfil}: filtro {nome} = conta em Python, com a marca em cada linha", contagem(pg)[0] == len(espera) > 0 and marcadas == (0 if v == "mensagens" else pg.locator(".conteudo tbody tr").count()), f"{contagem(pg)} x {len(espera)}, {marcadas} marcas")
+            etiqueta = f"Autorização de mensagens: {nome}"
+            caso(f"{perfil}: etiqueta {etiqueta}, com o x", pg.locator(".chips .chip").inner_text().startswith(etiqueta) and pg.locator(".chips .chip button").get_attribute("aria-label") == f"Tirar o filtro {etiqueta}")
+        # as fichas: 3 sem autorização e 1 com
+        ids = pg.locator(".conteudo tbody tr").evaluate_all("(l) => l.slice(0, 3).map((x) => x.dataset.k)")
+        for pid in ids:
+            d = ficha_de(pg, pid)
+            links = d.locator("a[href*='wa.me'], a[href*='t.me']").count()
+            aviso_ = d.locator("[data-sem-mensagem]")
+            caso(f"{perfil}, ficha sem autorização: sem link de conversa" + (", com o aviso no lugar" if ve else ""), not autorizou(por_id[pid]) and links == 0 and (aviso_.count() == 1 and aviso_.inner_text() == "Não autorizou mensagens" if ve else True), f"{links} links")
+            bt = d.get_by_role("button", name="Registrar contato feito")
+            caso(f"{perfil}, ficha: registrar contato só para quem pode", bt.count() == int(contata))
+            if contata:
+                bt.click()
+                corpo = d.locator(".janela-pagina:not([hidden])")
+                tipos = corpo.get_by_label("Como foi o contato").locator("option").all_inner_texts()
+                caso(f"{perfil}, contato com quem não autorizou: sem Mensagem, com o motivo", tipos == ["Escolha", "Ligação", "Visita", "Evento"] and "não autorizou mensagens" in corpo.inner_text(), str(tipos))
+                pg.keyboard.press("Escape")
+            fechar_janela(pg)
+        pg.locator(".chips .chip button").click()
+        esperar_rede(pg)
+        caso(f"{perfil}: o x tira o filtro", contagem(pg)[0] == len(pessoas_do_exemplo(camp, **f)) and "mensagens=" not in pg.url)
+        abrir_rede(pg, "visao=lista&mensagens=mensagens")
+        d = ficha_de(pg, pg.locator(".conteudo tbody tr").first.get_attribute("data-k"))
+        caso(f"{perfil}, ficha com autorização: o botão abre a conversa" if ve else f"{perfil}, ficha com autorização: sem ver o celular, sem botão", d.locator("a[href^='https://wa.me/']").count() == int(ve) and d.locator("[data-sem-mensagem]").count() == 0)
+        fechar_janela(pg)
+        if contata:
+            # em volume: 1 pessoa sem autorização na escolha tira Mensagem da lista
+            abrir_rede(pg, "visao=lista")
+            linhas = pg.locator(".conteudo tbody tr")
+            sem = linhas.filter(has=pg.locator(".sem-mensagem")).first
+            com = linhas.filter(has_not=pg.locator(".sem-mensagem")).first
+            com.locator("input").check()
+            pg.locator(".barra-acao").get_by_role("button", name="Registrar contato feito").click()
+            tipos = d.get_by_label("Como foi o contato").locator("option").all_inner_texts()
+            caso(f"{perfil}, em volume: com autorização, Mensagem está na lista", "Mensagem" in tipos)
+            fechar_janela(pg)
+            sem.locator("input").check()
+            pg.locator(".barra-acao").get_by_role("button", name="Registrar contato feito").click()
+            tipos = d.get_by_label("Como foi o contato").locator("option").all_inner_texts()
+            caso(f"{perfil}, em volume: 1 sem autorização tira Mensagem e a tela diz quantas", "Mensagem" not in tipos and "1 pessoa escolhida não autorizou mensagens." in d.inner_text(), d.inner_text()[:200])
+            fechar_janela(pg)
+        caso(f"{perfil}: mensagens sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+
+
+def teste_mensagens_filtros(b):
+    """o filtro nas 3 visões, sozinho e com outro, pelo endereço e por Mais filtros"""
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Acesso total")
+    conferir_filtro(pg, "Autorizou mensagens", "&mensagens=mensagens", mensagens="mensagens")
+    conferir_filtro(pg, "Não autorizou, sem contato e Campinas", "&mensagens=sem_mensagens&grupo=sem_contato&cidade=3509502", mensagens="sem_mensagens", grupo="sem_contato", cidade="3509502")
+    abrir_rede(pg, "visao=lista")
+    mais_filtros(pg, consentimento="sem_mensagens")
+    caso("Mais filtros: Autorização de mensagens liga o filtro e vai no endereço", "mensagens=sem_mensagens" in pg.url and contagem(pg)[0] == len(pessoas_do_exemplo(mensagens="sem_mensagens")))
+    with pg.expect_download() as d:
+        pg.locator("[data-baixar]").click()
+    linhas = linhas_csv(baixado(d.value))
+    i = linhas[0].split(";").index("Autorizou mensagens")
+    caso("Planilha: a coluna da autorização, com o filtro", len(linhas) - 1 == contagem(pg)[0] and {x.split(";")[i] for x in linhas[1:]} == {"Não"}, linhas[1][:200])
+    ctx.close()
+
+
+def teste_mensagens_banco_antigo(b):
+    """banco sem as migrações 60 a 63: a tela conta de novo, esconde o que o banco não faz e a ficha confere pelas autorizações"""
+    ctx, pg = nova_pagina(b, 1366, 900)
+    js = (RAIZ / "js" / "exemplo" / "servidor.js").read_text(encoding="utf-8")
+    alvo = "  return r === undefined ? null : structuredClone(r);"
+    assert alvo in js
+    antigo = """  const velho = structuredClone(r ?? null);
+  for (const l of [velho, ...(velho?.linhas || []), ...(velho?.ultimas || []), ...(velho?.diretas || [])]) if (l && typeof l === 'object') delete l.mensagens;
+  if (nome === 'listas_cadastro') delete velho.autorizacoes;
+  if (nome === 'gasto_listar') delete velho.muda_spce;
+  if (nome === 'meta_listar') velho.forEach((m) => { delete m.entradas_7d; delete m.dias_restantes; });
+  if (nome === 'inicio' && velho.acoes) {
+    const v = (k) => velho.numeros.find((n) => n.chave === k).valor;
+    velho.acoes = velho.acoes.filter((a) => !a.filtro).concat({ chave: 'sem_contato', valor: v('sem_contato'), texto: `Chame ${v('sem_contato')} pessoas sem contato registrado.` }).slice(-3);
+    if (velho.meta) velho.meta = { pessoas: velho.meta.pessoas, valor: velho.meta.valor };
+  }
+  return velho;"""
+    ctx.route(apoio.BASE + "js/exemplo/servidor.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body=js.replace(alvo, antigo)))
+    entrar(pg, "Acesso total")
+    ir(pg, "hoje")
+    n = sum(autorizou(p) for p in pessoas_do_exemplo(grupo="sem_contato"))
+    li = pg.locator(".fazer li", has_text="Chame")
+    caso("Banco antigo, Hoje: a ação conta só quem autorizou", li.locator("b").inner_text() == f"Chame {n} pessoas sem contato que autorizaram mensagens.", li.inner_text())
+    caso("Banco antigo, Hoje: a meta fica sem o ritmo do prazo", "precisam entrar" not in pg.locator(".rede-texto").inner_text())
+    li.locator("button").click()
+    caso("Banco antigo, Hoje: a lista dá o mesmo número", total_da_janela(pg)[0] == n)
+    fechar_janela(pg)
+    abrir_rede(pg, "visao=lista")
+    na_tela = pg.locator(".conteudo tbody tr").evaluate_all("(l) => l.map((x) => x.dataset.k)")
+    pid = next(p["id"] for p in pessoas_do_exemplo(mensagens="sem_mensagens") if p["id"] in na_tela)
+    d = ficha_de(pg, pid)
+    caso("Banco antigo, ficha: sem botão, com o aviso", d.locator("a[href*='wa.me']").count() == 0 and d.locator("[data-sem-mensagem]").count() == 1)
+    fechar_janela(pg)
+    pg.locator("[data-mais]").click()
+    d.locator("#mf-consentimento").wait_for()
+    caso("Banco antigo, Mais filtros: só a opção que o banco conhece", d.locator("#mf-consentimento option").all_inner_texts() == ["Todos", "Autorizou"])
+    fechar_janela(pg)
+    ir(pg, "gastos")
+    pg.locator(".conteudo tbody .linha-abrir").first.click()
+    d.locator("[data-spce]").wait_for()
+    caso("Banco antigo, gasto: a marca aparece e não muda", d.get_by_role("button", name=re.compile("lançado|lançamento")).count() == 0)
+    fechar_janela(pg)
+    ir(pg, "metas")
+    caso("Banco antigo, Metas: a tela fica como antes", pg.locator("[data-ritmo]").count() == 0 and pg.locator(".meta-item").count() > 0)
+    caso("Banco antigo sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_ritmo_e_fontes(b):
+    """o prazo da meta, a marca da prestação de contas, as ajudas de cenário e a fonte"""
+    ctx, pg, _ = pagina_espiada(b)
+    entrar(pg, "Acesso total")
+    ir(pg, "hoje")
+    no_hoje = pg.locator(".rede-texto").inner_text()
+    ir(pg, "metas")
+    na_meta = pg.locator(".meta-item").first.locator("[data-ritmo]").inner_text()
+    caso("Ritmo: Hoje e Metas dizem a mesma frase", na_meta in no_hoje and "precisam entrar" in na_meta, f"{no_hoje} | {na_meta}")
+    pg.locator(".rede-topo .bt-ajuda").click()
+    d = pg.locator("dialog.janela[open]")
+    caso("Ritmo: o ? traz a conta", "divididas pelos dias até o prazo" in d.inner_text() and "divididas por 7" in d.inner_text())
+    fechar_janela(pg)
+    # prestação de contas: marca e desmarca num gasto já aprovado, com a trilha no Histórico
+    ir(pg, "gastos")
+    linha = pg.locator(".conteudo tbody tr", has_text="Coordenação")
+    for antes, botao, depois in (("Não lançado", "Marcar como lançado", "Lançado"), ("Lançado", "Desmarcar o lançamento", "Não lançado")):
+        linha.locator(".linha-abrir").first.click()
+        d.locator("[data-spce]").wait_for()
+        caso(f"Gasto: a janela diz {antes}", d.locator("[data-spce]").inner_text() == antes)
+        d.get_by_role("button", name=botao).click()
+        pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
+        r = next(v for v in pedido(pg, "gasto_mudar").values() if isinstance(v, dict))
+        caso(f"Gasto: {botao} manda só a marca", r == {"lancado_spce": depois == "Lançado"}, str(r))
+        esperar_tela(pg)
+    ir(pg, "historico")
+    t = pg.locator(".conteudo tbody").inner_text()
+    caso("Histórico: marcar e desmarcar aparecem", "marcou um gasto como lançado na prestação de contas" in t and "desmarcou o lançamento" in t, t[:200])
+    # cenários: ajuda de cada valor de partida e do corte, com fonte em nova aba
+    ir(pg, "simular")
+    for tipo, campos in (("Alianças", ["#cn-tx-forte", "#cn-tx-media", "#cn-tx-fraca"]), ("Dobradinha", ["#cn-tx"]), ("Meta de votos", ["#cn-vpc", "#cn-cpl"])):
+        pg.locator("[data-acao=novo-cenario]").click()
+        d.get_by_label("Nome do cenário").fill("Cenário da ajuda")
+        d.get_by_label("Tipo de conta").select_option(label=tipo)
+        continuar(pg)
+        for c in campos:
+            valor = d.locator(c).input_value()
+            d.locator(".campo", has=pg.locator(c)).locator(".bt-ajuda").click()
+            caso(f"Cenários, {c}: o ? diz que é valor de partida", "Valor de partida; troque pelo da sua campanha. Não é dado oficial." in d.locator(".janela-pagina:not([hidden])").inner_text())
+            pg.keyboard.press("Escape")
+            caso(f"Cenários, {c}: a ajuda volta ao formulário com o que estava escrito", d.locator(c).input_value() == valor != "")
+        fechar_janela(pg)
+    pg.locator(".resultado[data-tipo=quociente] dt .bt-ajuda").first.click()
+    links = d.locator("a").evaluate_all("(l) => l.map((a) => [new URL(a.href).hostname, a.target, a.rel])")
+    caso("Cenários, corte das sobras: a lei e a decisão, em nova aba", links == [["www.planalto.gov.br", "_blank", "noopener noreferrer"], ["portal.stf.jus.br", "_blank", "noopener noreferrer"]] and "art. 109" in d.inner_text(), str(links))
+    fechar_janela(pg)
+    pg.locator(".cenario-item", has_text="Quociente: cenário base").get_by_role("button", name="Mudar cenário").click()
+    d.locator("[data-passo='1']").click()
+    d.locator("#cn-fonte").fill("TSE, resultado de 2022")
+    d.get_by_role("button", name="Gravar o cenário").click()
+    pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
+    pg.locator("[data-fonte]", has_text="TSE, resultado de 2022").wait_for()
+    caso("Cenários: a fonte gravada aparece no cartão da conta", pg.locator("[data-fonte]", has_text="não informada").count() == 1)
+    caso("Ritmo, gastos e cenários sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
 def teste_acoes_cenarios(b):
     ctx, pg, _ = pagina_espiada(b)
     entrar(pg, "Acesso total")
@@ -4637,6 +4844,13 @@ def axe_em(b, tema, largura):
     for rota, botao in (("metas", "Incluir meta"), ("gastos", "Incluir gasto"), ("aliados", "Incluir aliado"), ("simular", "Novo cenário")):
         ir(pg, rota)
         janela(pg.get_by_role("button", name=botao).first, f"janela: {botao}")
+    ir(pg, "rede?visao=lista&mensagens=sem_mensagens"); medir("rede: não autorizou mensagens")
+    pg.locator(".conteudo .linha-abrir").first.click(); pg.locator("dialog[open] [data-sem-mensagem]").wait_for(); medir("janela: ficha de quem não autorizou")
+    pg.get_by_role("button", name="Registrar contato feito").click(); medir("janela: contato com quem não autorizou"); fechar()
+    ir(pg, "gastos"); janela(pg.locator(".conteudo .linha-abrir").first, "janela: gasto")
+    ir(pg, "simular"); janela(pg.locator(".resultado dt .bt-ajuda").first, "janela: corte das sobras")
+    pg.locator(".cenario-item", has_text="Alianças").get_by_role("button", name="Mudar cenário").click()
+    pg.locator("dialog[open] [data-passo='1']").click(); medir("janela: cenário de alianças"); fechar()
     for codigo, nome in (("servidor", "erro"), ("sem_permissao", "sem-permissao")):
         apoio.falhar(pg, historico_listar=codigo)
         pg.goto(apoio.BASE + f"app/app.html?x={codigo}#/historico"); pg.wait_for_selector(f"[data-estado={nome}]"); medir(f"estado: {nome}")
@@ -4947,6 +5161,7 @@ if __name__ == "__main__":
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
+                  teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
                   teste_erro_de_regiao, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_axe_escuro_mesa)
         so = sys.argv[1:]

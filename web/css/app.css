@@ -566,3 +566,14 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 /* plataforma */
 .administradores .acoes, .aliados .acoes { flex: none; }
 @media (max-width: 560px) { .administradores li, .aliados li { flex-direction: column; align-items: stretch; } }
+
+/* o e-mail comprido cabe na ficha em 280 px */
+@media (max-width: 300px) { .ficha-dados dd { font-size: 14px; letter-spacing: -0.01em; } }
+
+/* autorização de mensagens e "?" ao lado do rótulo do campo */
+.sem-mensagem { font: var(--t-legenda); color: var(--tinta-2); }
+.tabela .sem-mensagem { display: block; margin-top: 2px; }
+.ficha .sem-mensagem { display: flex; align-items: center; min-height: var(--alvo); margin: 0; font-weight: 600; }
+.rotulo-ajuda { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); }
+.rotulo-ajuda > label { font-weight: 600; font-size: 14px; color: var(--tinta); }
+.resultado dt:has(.bt-ajuda) { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); }

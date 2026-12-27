@@ -94,7 +94,7 @@
       "parametros": { "vagas": 94, "nossa": 2, "listas": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 950000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }] } },
     { "id": "cn-2", "campanha_id": "c-renata", "tipo": "quociente", "nome": "Quociente: lista mais forte", "criado_em": "2026-12-03T10:00:00-03:00",
       "parametros": { "vagas": 94, "nossa": 2, "listas": [{ "nome": "Partido A", "votos": 2400000 }, { "nome": "Partido B", "votos": 1800000 }, { "nome": "Partido C", "votos": 1100000 }, { "nome": "Partido D", "votos": 400000 }, { "nome": "Partido E", "votos": 120000 }] } },
-    { "id": "cn-3", "campanha_id": "c-renata", "tipo": "aliancas", "nome": "Alianças com as taxas padrão", "criado_em": "2026-12-02T10:00:00-03:00", "parametros": {} },
+    { "id": "cn-3", "campanha_id": "c-renata", "tipo": "aliancas", "nome": "Alianças com as taxas de partida", "criado_em": "2026-12-02T10:00:00-03:00", "parametros": {} },
     { "id": "cn-4", "campanha_id": "c-renata", "tipo": "meta", "nome": "Meta de 60 mil votos", "criado_em": "2026-12-01T10:00:00-03:00",
       "parametros": { "votos": 60000, "votos_por_contato": 3, "contatos_por_lideranca": 25, "referencia": [{ "cod": "3509502", "votos": 30000 }, { "cod": "3548500", "votos": 8000 }, { "cod": "3537107", "votos": 6000 }] } },
     { "id": "cn-5", "campanha_id": "c-renata", "tipo": "dobradinha", "nome": "Dobradinha com a candidatura federal", "criado_em": "2026-11-30T10:00:00-03:00",

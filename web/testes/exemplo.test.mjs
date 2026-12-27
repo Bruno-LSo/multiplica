@@ -68,7 +68,7 @@ test('gastos: combinado, pago e a pagar somam as linhas; quem registra não apro
   const aprovado = g.find((x) => x.aprovado_por);
   await assert.rejects(c('gasto_mudar', { p_acesso: 'm-total-c1', p_gasto: aprovado.id, p_dados: { valor_combinado: 1 } }), (e) => e.codigo === 'gasto_ja_aprovado');
   const mudou = await c('gasto_mudar', { p_acesso: 'm-total-c1', p_gasto: aberto.id, p_dados: { valor_combinado: aberto.valor_combinado } });
-  assert.deepEqual(mudou, { gasto: aberto.id, valor_combinado: aberto.valor_combinado, tipo_gasto: aberto.tipo_gasto });
+  assert.deepEqual(mudou, { gasto: aberto.id, valor_combinado: aberto.valor_combinado, tipo_gasto: aberto.tipo_gasto, lancado_spce: aberto.lancado_spce });
   const meu = await c('gasto_incluir', { p_acesso: 'm-total-c1', p_dados: { tipo_gasto: 'evento', valor_combinado: 500 } });
   await assert.rejects(c('gasto_aprovar', { p_acesso: 'm-total-c1', p_gasto: meu }), (e) => e.codigo === 'quem_registra_nao_aprova');
   await assert.rejects(c('pagamento_incluir', { p_acesso: 'm-total-c1', p_gasto: meu, p_dados: { data: '2026-12-06', valor: 600, forma: 'pix' } }), (e) => e.codigo === 'pagamento_acima_do_combinado');

@@ -11,6 +11,7 @@ import sys
 import time
 import traceback
 import urllib.request
+from datetime import date, timedelta
 
 import conferir
 from comum import BANCO, PG, RAIZ, Prova, WEB, nv
@@ -224,11 +225,11 @@ PESSOAS_A = [
     ("Rafael Dantas Moura", "19990000103", "Americana", 2, {"rede": "@rafael.dantas"}),
     ("Beatriz Salles Rocha", "13990000104", "Santos", 3, {"email": "beatriz.salles@exemplo.com.br"}),
     ("Otávio Brandão Reis", "11990000105", "São Paulo", 4, {"exibicao": "Tavinho"}),
-    ("Miguel Lisboa Couto", "912000106", "Campinas", 5, {"pais": "PT"}),
+    ("Miguel Lisboa Couto", "912000106", "Campinas", 5, {"pais": "PT", "sem_mensagens": True}),
     ("Helena Castro Nery", "19990000107", "Campinas", 6, {"cep": "13010111"}),
     ("Diego Farias Lobo", "12990000108", "São José dos Campos", 7, {}),
     ("Paula Menezes Cruz", "16990000109", "Ribeirão Preto", 8, {"exibicao": "Paulinha"}),
-    ("Igor Tavares Pinto", "19990000110", "Americana", 2, {}),
+    ("Igor Tavares Pinto", "19990000110", "Americana", 2, {"sem_mensagens": True}),
     ("Lívia Ramos Teles", "19990000111", "Campinas", 2, {}),
     ("Nelson Aguiar Braga", "15990000112", "Sorocaba", 2, {}),
 ]
@@ -259,7 +260,7 @@ def cadastrar(p, slug, pessoa, rotulo, enviar=True):
         pg.wait_for_function("document.querySelector('.form-convite').innerText.includes('não respondeu')")
         nv.escolher_cidade(pg, cidade, cidade)
     pg.locator("[name=cons-cadastro]").check()
-    if pg.locator("[name=cons-mensagens]").count():
+    if pg.locator("[name=cons-mensagens]").count() and not x.get("sem_mensagens"):
         pg.locator("[name=cons-mensagens]").check()
     pg.locator("form button[type=submit]").click()
     return pg
@@ -351,7 +352,10 @@ def passo6_lideranca(p):
     # rede_abrir diz quem convidou a própria liderança: 1 pessoa acima, que ela já conhece pelo convite
     acima = p.sql(f"select indicado_por from pessoa where id = '{joana}'")
     p.igual("Liderança: de fora da rede dela, só quem a convidou, e só em rede_abrir", sorted(fora), [acima])
-    p.igual("Liderança: quem a convidou só aparece em rede_abrir", sorted({x["funcao"] for x in p.chamadas(rotulo="lideranca") if acima in json.dumps(x["resposta"])}), ["rede_abrir"])
+    onde = {x["funcao"] for x in p.chamadas(rotulo="lideranca") if acima in json.dumps(x["resposta"])}
+    p.igual("Liderança: quem a convidou só aparece em rede_abrir", sorted(onde - {"pessoa_abrir"}), ["rede_abrir"])
+    # o id vem no campo fonte_inicial de pessoa_abrir, sem nome; a tela não mostra. Relatado na onda B5
+    p.defeito("fonte_inicial", "Liderança: a ficha não traz o id da fonte inicial acima da rede dela", "pessoa_abrir" not in onde)
     pg.context.close()
 
 
@@ -404,12 +408,28 @@ def passo7_total(p):
     p.assentar(pg)
     d2 = p.ver(pg, "Acesso total", "gastos")
     p.igual("Gastos: combinado, pago e a pagar = banco", sorted(v for _, v in d2["numeros"]), sorted(p.um(q) for q in ("select sum(valor_combinado)::int from gasto", "select sum(valor)::int from pagamento", "select ((select sum(valor_combinado) from gasto) - (select sum(valor) from pagamento))::int")))
+    p.passo("Acesso total: marca o gasto como lançado na prestação de contas, onde o banco aceita")
+    pg.locator(".conteudo tbody .linha-abrir").first.click()
+    d.locator("[data-spce]").wait_for()
+    p.igual("Gasto: a janela diz se foi lançado", d.locator("[data-spce]").inner_text(), "Não lançado")
+    bt_spce = d.get_by_role("button", name="Marcar como lançado")
+    p.igual("Gasto: o botão de marcar, conforme a versão do banco", bt_spce.count(), int(p.banco >= 62))
+    if bt_spce.count():
+        bt_spce.click()
+        esperar_banco(p, pg, "select count(*) from gasto where lancado_spce", 1, "gasto marcado no banco")
+        p.igual("Gasto: a marca ficou na auditoria, com antes e depois", p.sql("select (detalhe -> 'antes' ->> 'lancado_spce') || ' ' || (detalhe -> 'depois' ->> 'lancado_spce') from auditoria where acao = 'gasto_mudar'"), "false true")
+    p.fechar_janelas(pg)
     p.passo("Acesso total: grava a meta da candidatura")
     p.ir(pg, "hoje")
     pg.get_by_role("button", name="Gravar a meta").click()
     d.locator("#mt-pessoas").press_sequentially("40")
+    d.locator("#mt-ate").fill((date.today() + timedelta(days=30)).isoformat())
     d.get_by_role("button", name="Gravar a meta").click()
     esperar_banco(p, pg, f"select coalesce(meta_pessoas, 0) from campanha where id = '{ida}'", 40, "meta gravada")
+    for rota, onde in (("hoje", ".rede-texto"), ("metas", ".meta-item")):
+        p.ir(pg, rota)
+        tela, banco = conferir.ritmo(p, pg.locator(onde).first.inner_text(), ida)
+        p.igual(f"Ritmo até o prazo em {rota}: tela = banco", tela, banco if p.banco >= 61 else None)
     p.passo("Acesso total: cria 1 cenário")
     p.ir(pg, "simular")
     pg.locator("[data-acao=novo-cenario]").click()
@@ -421,9 +441,11 @@ def passo7_total(p):
         d.locator("[data-nome]").nth(i).fill(nome)
         d.locator("[data-votos]").nth(i).press_sequentially(votos)
     d.get_by_label("A sua lista").select_option(label="Lista Um")
+    d.locator("#cn-fonte").fill("Votos de teste")
     d.get_by_role("button", name="Criar cenário").click()
     pg.locator(".cenario-item", has_text="Conta de listas").wait_for()
     p.igual("cenário no banco", p.um(f"select count(*) from cenario where campanha_id = '{ida}'"), 1)
+    p.igual("cenário: a fonte no banco e na tela", p.sql(f"select parametros ->> 'fonte' from cenario where campanha_id = '{ida}'"), "Votos de teste", pg.locator("[data-fonte]").inner_text().split(": ")[1])
     pg.context.close()
 
 

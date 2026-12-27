@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.2 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 07. Programação de Funcionalidades | 1.3 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Versão 8 no ar, defeitos 4 a 8 e limite 13 da versão 1.0 resolvidos, e lista nova de pendências |
 | 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: defeitos 12 e 13 e limite 17 resolvidos; pendências em dia |
+| 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato só com quem autorizou mensagens, prazo da meta, marca do gasto e fontes em Cenários |
 
 ## Como ler este documento
 
@@ -147,11 +148,24 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b4`
+## O que muda com o ramo `fecho-b5`
 
-Publique a web antes de aplicar as migrações 51 a 59. A web nova atende o banco com 50, com 55 e com 59 migrações.
+Publique a web antes de aplicar as migrações 51 a 63. A web nova atende o banco com 50, com 55, com 59 e com 63 migrações.
 
-| Requisito | No ar hoje | Com o ramo `fecho-b4` e as migrações 56 a 59 |
+| Requisito | No ar hoje | Com o ramo `fecho-b5` e as migrações 60 a 63 |
+|---|---|---|
+| RF-015 | "Chame N pessoas sem contato registrado" soma também quem não autorizou mensagens | Chamar e dar boas-vindas contam só quem autorizou, e a lista abre com as mesmas pessoas |
+| RF-017 | A Lista não diz quem autorizou mensagens e não filtra | Aviso na linha, filtro "Autorização de mensagens" nas 3 visões e coluna na planilha |
+| RF-023 | "Abrir no WhatsApp" aparece também para quem não autorizou | A ficha diz "Não autorizou mensagens" no lugar do botão, e o contato por mensagem é recusado |
+| RF-032 | Nenhuma conta usa o prazo da meta | Hoje e Metas dizem quantas pessoas por dia precisam entrar, quantas entram e se o ritmo chega |
+| RF-033 | Os valores já preenchidos não dizem que são só de partida | Cada um tem um "?" que diz isso. O corte das sobras cita a lei. O cenário de quociente guarda a fonte |
+| RF-035 | A marca da prestação de contas só sai na planilha | A janela do gasto mostra e muda a marca, também depois da aprovação |
+
+## O que muda com as migrações 56 a 59
+
+A web que as usa já está no ar. A tabela compara o banco de hoje com o banco depois delas.
+
+| Requisito | Antes | Com as migrações 56 a 59 |
 |---|---|---|
 | RF-020 | A taxa de Sorriso e de Nova Ubiratã (MT) usa a população do Censo, com a área que virou Boa Esperança do Norte | Usa a estimativa do IBGE para 2025. A tela diz a base |
 | RF-022 | Nome ou cor de região fora da regra mostra um erro geral | O erro diz a regra e aparece no campo |
@@ -185,9 +199,9 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-008 | Atendido | Provas t2 e t3 |
 | RNF-009 | Atendido | Prova t4 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 509 conferências, 0 diferença |
-| RNF-011 | Atendido | Navegador com a CSP: 1.654 casos, 0 violação |
+| RNF-011 | Atendido | Navegador com a CSP: 1.790 casos, 0 violação |
 | RNF-012 | Atendido | `larguras.py`: 2.016 telas, 0 problema |
-| RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 61 telas e janelas |
+| RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |
 | RNF-016 | Atendido no computador de teste. Celular real a confirmar | `tempo.py` e `peso.py` |
@@ -199,12 +213,12 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 
 Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b4`
+### Para publicar o ramo `fecho-b5`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
 | 1 | Integrar o PR e publicar a web | Coordenação |
-| 2 | Aplicar as migrações 51 a 59 na produção, juntas, depois da web | Dono do produto |
+| 2 | Aplicar as migrações 51 a 63 na produção, juntas, depois da web | Dono do produto |
 
 ### Espera o dono do produto
 

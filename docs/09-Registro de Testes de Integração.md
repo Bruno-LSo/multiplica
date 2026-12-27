@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 09. Registro de Testes de Integração | 1.2 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 09. Registro de Testes de Integração | 1.3 | 26/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Provas t33 a t36, bateria inteira e prova real de 26/12/2026, com 50 e com 55 migrações |
 | 1.2 | 26/12/2026 | Bruno-LSO | Provas t37 a t39, bateria inteira e prova real com 50, com 55 e com 59 migrações |
+| 1.3 | 26/12/2026 | Bruno-LSO | Provas t40 a t42, bateria inteira e prova real com 50, com 59 e com 63 migrações |
 
 ## Escopo
 
@@ -92,7 +93,10 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 83 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 227 |
 | CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
 | CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
-| | **Total** | | | **2.948** |
+| CT-60 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
+| CT-61 | t41 | Volta e nova ida de cada migração da versão 11 | R-02 | 17 |
+| CT-62 | t42 | Tempo das leituras tocadas, antes e depois da versão 11 | RNF-016 | 10 |
+| | **Total** | | | **3.092** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -116,6 +120,24 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b5`, 26/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 42 provas | migração 63 | 3.091 de 3.092. A t20 falhou em 1 caso de tempo |
+| Roteiro, banco com 50 migrações | `fecho-b5` | 684 de 684 |
+| Sonda, banco com 50 migrações | `fecho-b5` | 1.769 chamadas, 0 vazamento |
+| Roteiro, banco com 59 migrações | `fecho-b5` | 686 de 686 |
+| Sonda, banco com 59 migrações | `fecho-b5` | 1.769 chamadas, 0 vazamento |
+| Roteiro, banco com 63 migrações | `fecho-b5` | 697 de 697 |
+| Sonda, banco com 63 migrações | `fecho-b5` | 1.769 chamadas, 0 vazamento |
+
+A prova real agora tem 2 pessoas que não autorizaram mensagens. Em cada perfil, ela confere que a ficha não abre conversa, que o contato não oferece Mensagem e que as ações de Hoje batem com o banco.
+
+A t20 é a mesma prova de tempo relatada no ramo `fecho-b4`. Lado a lado, 2 rodadas deram 18,5% e 21,3% na `main` e 22,1% e 25,0% neste ramo, uma diferença de cerca de 0,2 ms. A t42 mede só esta onda: `inicio` da Liderança leva 13,4 ms antes e 12,8 ms depois.
+
+A prova real achou 1 defeito anterior a este ramo: `pessoa_abrir` manda à Liderança o identificador da fonte inicial acima da rede dela, sem nome. A tela não mostra. Ele fica à vista no relatório da prova até a correção.
 
 ### Ramo `fecho-b4`, 26/12/2026
 

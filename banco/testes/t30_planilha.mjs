@@ -30,11 +30,13 @@ const daqui = arquivos('migracoes').filter((f) => f >= '202612251010')
 await aplicar(db, 'voltas', [...daqui].reverse())
 const velhas = await colher()
 await aplicar(db, 'migracoes', daqui)
+// a 60 acrescenta 1 coluna, mensagens: tirando ela, a linha é a mesma de antes
+const semNova = (ls) => ls.map(({ mensagens, ...l }) => l)
 for (const [nome, a] of PERFIS) for (const qual of ['pessoas', 'liderancas']) {
   const dif = []; let linhas = 0
   for (const f of FILTROS) {
     const k = `${nome}, ${qual}|${JSON.stringify(f)}`, nova = novas[k], velha = velhas[k]
-    if (typeof nova === 'string' ? nova !== velha : ordena(nova) !== ordena(velha)) dif.push(JSON.stringify(f))
+    if (typeof nova === 'string' ? nova !== velha : ordena(semNova(nova)) !== ordena(velha) || nova.some((l) => typeof l.mensagens !== 'boolean')) dif.push(JSON.stringify(f))
     else if (typeof nova !== 'string') linhas += nova.length
     const pag = await fn(a, 'planilha_pagina($1, $2, $3)', [qual, f]).catch((e) => e.message)
     if (typeof pag === 'string' ? pag !== nova : ordena(pag.linhas) !== ordena(nova) || pag.total !== nova.length || pag.proxima !== null) dif.push('página ' + JSON.stringify(f))

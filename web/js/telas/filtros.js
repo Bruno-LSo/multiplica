@@ -12,6 +12,7 @@ export const CAMPOS = [
   { campo: 'papel', nome: 'Papel', url: 'papel' },
   { campo: 'situacao', nome: 'Celular', url: 'celular' },
   { campo: 'rede', nome: 'Rede social', url: 'rede' },
+  { campo: 'consentimento', nome: 'Autorização de mensagens', url: 'mensagens' },
   { campo: 'chaves', nome: 'Grupo', url: 'grupo' }, // lista de grupos; no endereço, separados por vírgula
   { campo: 'fonte', nome: 'Fonte inicial', url: 'fonte' },
   { campo: 'indicado_por', nome: 'Indicada por', url: 'indicada' },
@@ -22,6 +23,8 @@ export const CAMPOS = [
 ];
 export const PAPEIS = [['lideranca', 'Liderança'], ['apoiador', 'Apoiador'], ['coordenacao', 'Coordenação'], ['candidato', 'Candidatura']];
 export const SITUACOES = [['confirmado', 'Confirmado'], ['pendente', 'A confirmar']];
+// valores do filtro no banco. O banco com menos de 60 migrações só conhece o 1º
+export const AUTORIZACOES = [['mensagens', 'Autorizou'], ['sem_mensagens', 'Não autorizou']];
 // contato feito: os mesmos valores que pessoa_acao aceita
 export const TIPOS_CONTATO = [['mensagem', 'Mensagem'], ['ligacao', 'Ligação'], ['visita', 'Visita'], ['evento', 'Evento']];
 export const RESULTADOS_CONTATO = [['respondeu', 'Respondeu'], ['sem_resposta', 'Sem resposta'], ['confirmou_apoio', 'Confirmou apoio'], ['numero_errado', 'Número errado'], ['pediu_para_sair', 'Pediu para sair']];
@@ -48,6 +51,6 @@ export function doEndereco(busca) {
 export function rotulo(campo, valor, nomes = {}) {
   const c = CAMPOS.find((x) => x.campo === campo);
   if (/^entrada_/.test(campo) && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return `${c.nome}: ${fData(valor)}`;
-  const fixo = { papel: PAPEIS, situacao: SITUACOES }[campo]?.find(([v]) => v === valor)?.[1];
+  const fixo = { papel: PAPEIS, situacao: SITUACOES, consentimento: AUTORIZACOES }[campo]?.find(([v]) => v === valor)?.[1];
   return `${c ? c.nome : campo}: ${fixo || nomes[campo]?.[valor] || valor}`;
 }

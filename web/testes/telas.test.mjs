@@ -150,7 +150,9 @@ test('ajuda: o que é, como usar e exemplo, no estilo da casa', () => {
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   for (const [chave, a] of Object.entries(AJUDAS)) {
     for (const parte of ['oque', 'como', 'exemplo']) assert.ok(a[parte], `${chave}.${parte}`);
-    for (const texto of Object.values(a)) {
+    // a fonte é nome e endereço: o nome segue a mesma regra, e o endereço abre em https
+    for (const [, url] of a.fontes || []) assert.match(url, /^https:\/\//, `fonte em ${chave}`);
+    for (const texto of Object.values(a).flatMap((x) => (Array.isArray(x) ? x.map(([nome]) => nome) : x))) {
       assert.ok(!/[\u2013\u2014]|--/.test(texto), `travessão em ${chave}`);
       assert.ok(!texto.includes('!'), `exclamação em ${chave}`);
       assert.ok(!emoji.test(texto), `emoji em ${chave}`);

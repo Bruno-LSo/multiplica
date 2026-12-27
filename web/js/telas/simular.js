@@ -7,6 +7,7 @@
 import dados from '../dados.js';
 import { fNum, fDecimal, fIndice, fPercentual, mascaraInteiro, lerInteiro, lerDecimal } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
+import { Ajuda } from '../componentes/ajuda.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Estado } from '../componentes/estado.js';
@@ -106,8 +107,11 @@ function detalhes(r) {
 function cartaoResultado(c, r) {
   const el = html(`<article class="cartao resultado" data-cenario="${esc(c.id)}" data-tipo="${esc(r.tipo)}"><span class="rotulo">${esc(nomeDe(TIPOS, r.tipo))}</span><h3>${esc(c.nome)}</h3><dl class="grandes"></dl></article>`);
   for (const [rotulo, valor, medida, base] of linhasResultado(r)) {
-    el.querySelector('dl').append(html(`<div><dt>${esc(rotulo)}</dt><dd><span class="valor">${esc(valor)}</span>${valor === '-' ? '' : ` <span class="medida">${esc(medida)}</span>`}<span class="base">${esc(base)}.</span></dd></div>`));
+    const linha = html(`<div><dt>${esc(rotulo)}</dt><dd><span class="valor">${esc(valor)}</span>${valor === '-' ? '' : ` <span class="medida">${esc(medida)}</span>`}<span class="base">${esc(base)}.</span></dd></div>`);
+    if (rotulo === 'Corte das sobras') linha.querySelector('dt').append(Ajuda('Corte das sobras', AJUDAS.sobras));
+    el.querySelector('dl').append(linha);
   }
+  if (r.tipo === 'quociente') el.append(html(`<p class="apoio" data-fonte>${c.parametros?.fonte ? `Fonte das vagas e dos votos: ${esc(c.parametros.fonte)}` : 'Fonte das vagas e dos votos: não informada'}</p>`));
   el.append(...detalhes(r).filter(Boolean));
   return el;
 }
@@ -163,10 +167,11 @@ export async function telaSimular(alvo, ctx, params) {
 }
 
 /* ---------- campos ---------- */
-export function campoNumero(id, rotulo, valor, { dica = '', decimal = false, opcional = false } = {}) {
+export function campoNumero(id, rotulo, valor, { dica = '', decimal = false, opcional = false, ajuda = null } = {}) {
   const v = vazio(valor) ? '' : decimal ? fDecimal(valor) : fNum(valor);
   const el = html(`<div class="campo"><label for="${id}">${esc(rotulo)}${opcional ? ' <span class="opc">(opcional)</span>' : ''}</label>${dica ? `<p class="dica" id="${id}-d">${esc(dica)}</p>` : ''}<input id="${id}" inputmode="${decimal ? 'decimal' : 'numeric'}" autocomplete="off" ${dica ? `aria-describedby="${id}-d"` : ''} value="${esc(v)}"></div>`);
   const input = el.querySelector('input');
+  if (ajuda) { const topo = html('<div class="rotulo-ajuda"></div>'), rot = el.querySelector('label'); rot.before(topo); topo.append(rot, Ajuda(rotulo, ajuda)); }
   if (!decimal) input.addEventListener('input', () => { input.value = mascaraInteiro(input.value); });
   return { el, input, ler: () => (decimal ? lerDecimal(input.value) : lerInteiro(input.value)) };
 }
@@ -198,6 +203,7 @@ const PARAMETROS = {
   quociente(p) {
     const vagas = campoNumero('cn-vagas', 'Vagas em disputa', p.vagas, { dica: 'Cadeiras da eleição. Deputado Estadual em SP: 94.' });
     const caixa = html('<fieldset class="campo"><legend>Votos de cada lista</legend><div class="linhas-partido"></div><button type="button" class="bt sec" data-mais>Incluir lista</button></fieldset>');
+    const fonte = html(`<div class="campo"><label for="cn-fonte">Fonte <span class="opc">(opcional)</span></label><p class="dica" id="cn-fonte-d">De onde vieram as vagas e os votos. Exemplo: TSE, resultado de 2022.</p><input id="cn-fonte" maxlength="160" autocomplete="off" aria-describedby="cn-fonte-d" value="${esc(p.fonte || '')}"></div>`);
     const minha = html('<div class="campo"><label for="cn-nossa">A sua lista</label><select id="cn-nossa"></select></div>');
     const linhas = caixa.querySelector('.linhas-partido');
     let k = 0, escolhida = null;
@@ -221,21 +227,22 @@ const PARAMETROS = {
     caixa.querySelector('[data-mais]').addEventListener('click', () => { linha().querySelector('input').focus(); });
     atualizar();
     return {
-      els: [vagas.el, caixa, minha],
+      els: [vagas.el, caixa, minha, fonte],
       ler() {
         if (!vagas.ler()) throw new Error('Digite as vagas em disputa.');
         const vivas = [...linhas.children].filter((x) => x.querySelector('[data-nome]').value.trim());
         if (!vivas.length) throw new Error('Inclua ao menos 1 lista com nome e votos.');
         const nossa = vivas.findIndex((x) => x.dataset.linha === minha.querySelector('select').value);
         if (nossa < 0) throw new Error('Escolha a sua lista.');
-        return { vagas: vagas.ler(), nossa, listas: vivas.map((x) => ({ nome: x.querySelector('[data-nome]').value.trim(), votos: lerInteiro(x.querySelector('[data-votos]').value) ?? 0 })) };
+        const deOnde = fonte.querySelector('input').value.trim();
+        return { ...(deOnde ? { fonte: deOnde } : {}), vagas: vagas.ler(), nossa, listas: vivas.map((x) => ({ nome: x.querySelector('[data-nome]').value.trim(), votos: lerInteiro(x.querySelector('[data-votos]').value) ?? 0 })) };
       },
     };
   },
   aliancas(p) {
     const t = p.taxas || {};
     const campos = [['forte', 'Taxa do apoio forte', 25], ['media', 'Taxa do apoio médio', 15], ['fraca', 'Taxa do apoio fraco', 5]]
-      .map(([k, rotulo, padrao]) => [k, campoNumero(`cn-tx-${k}`, `${rotulo}, em %`, t[k] ?? padrao, { decimal: true })]);
+      .map(([k, rotulo, padrao]) => [k, campoNumero(`cn-tx-${k}`, `${rotulo}, em %`, t[k] ?? padrao, { decimal: true, ajuda: AJUDAS.taxaApoio })]);
     return {
       els: [html('<p class="apoio">A conta usa a lista de Gestão, Aliados. A taxa diz quanto da base de cada aliado vira voto.</p>'), ...campos.map(([, c]) => c.el)],
       ler() {
@@ -247,7 +254,7 @@ const PARAMETROS = {
   },
   dobradinha(p) {
     const parceiro = html(`<div class="campo"><label for="cn-parceiro">Candidatura parceira <span class="opc">(opcional)</span></label><input id="cn-parceiro" maxlength="80" autocomplete="off" value="${esc(p.parceiro || '')}"></div>`);
-    const tx = campoNumero('cn-tx', 'Transferência, em %', p.transferencia ?? 20, { decimal: true, dica: 'Parte dos votos do parceiro que vem para a candidatura onde ele é mais forte.' });
+    const tx = campoNumero('cn-tx', 'Transferência, em %', p.transferencia ?? 20, { decimal: true, ajuda: AJUDAS.transferencia, dica: 'Parte dos votos do parceiro que vem para a candidatura onde ele é mais forte.' });
     const CAMPOS = [['nossos', 'os nossos votos'], ['parceiro', 'os votos do parceiro'], ['eleitores', 'os eleitores', true]];
     const mun = campoLinhas('cn-municipios', 'Votos por cidade', '1 linha por cidade: código IBGE; nossos votos; votos do parceiro; eleitores (opcional). Pode colar da planilha.', p.municipios, CAMPOS, false);
     return {
@@ -267,8 +274,8 @@ const PARAMETROS = {
   },
   meta(p) {
     const votos = campoNumero('cn-votos', 'Meta de votos', p.votos);
-    const vpc = campoNumero('cn-vpc', 'Votos por contato', p.votos_por_contato ?? 3, { decimal: true, dica: 'Quantos votos cada contato traz, em média. De 0,5 a 1.000.' });
-    const cpl = campoNumero('cn-cpl', 'Contatos por liderança', p.contatos_por_lideranca ?? 40, { decimal: true, dica: 'Quantos contatos cada liderança cuida.' });
+    const vpc = campoNumero('cn-vpc', 'Votos por contato', p.votos_por_contato ?? 3, { decimal: true, ajuda: AJUDAS.votosPorContato, dica: 'Quantos votos cada contato traz, em média. De 0,5 a 1.000.' });
+    const cpl = campoNumero('cn-cpl', 'Contatos por liderança', p.contatos_por_lideranca ?? 40, { decimal: true, ajuda: AJUDAS.contatosPorLideranca, dica: 'Quantos contatos cada liderança cuida.' });
     const ref = campoLinhas('cn-referencia', 'Votação de referência por cidade', '1 linha por cidade: código IBGE; votos. Serve para dividir a meta por região.', p.referencia || [], [['votos', 'os votos']], true);
     return {
       els: [votos.el, vpc.el, cpl.el, ref.el],
