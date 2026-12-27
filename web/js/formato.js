@@ -19,12 +19,6 @@ const umaCasa = numero(casas(1));
 const doisAlgarismos = numero({ maximumSignificantDigits: 2 });
 // taxa: 1 casa a partir de 1; abaixo disso, 2 algarismos (0,017), para cidade grande não virar 0,0
 export const fTaxa = (v) => (v > 0 && v < 1 ? doisAlgarismos : umaCasa)(v);
-// 2 taxas lado a lado que são diferentes não saem com o mesmo texto: entram mais casas, até 4
-const maisCasas = [2, 3, 4].map((n) => numero(casas(n)));
-export function fTaxas(a, b) {
-  const f = a === b || fTaxa(a) !== fTaxa(b) ? fTaxa : maisCasas.find((x) => x(a) !== x(b)) || maisCasas.at(-1);
-  return [f(a), f(b)];
-}
 // percentual com 1 casa. O arredondamento não engana nas pontas: só dá 100,0% com tudo e só dá 0,0% com nada.
 export function fPercentual(v) {
   if (v > 0 && v < 0.05) return 'menos de 0,1%';

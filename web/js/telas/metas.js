@@ -39,7 +39,7 @@ export async function telaMetas(alvo, ctx, params) {
     botoes: muda ? [botaoAcao('Incluir meta', 'incluir-meta', (b) => abrir(b))] : [],
     baixar: baixadorLocal({ nome: 'metas', titulo: 'Metas', colunas: planilhaDe('metas').colunas, ler: () => dados.planilha(ctx.acesso, 'metas') }),
     cartao: (m) => {
-      const ritmo = fraseDoRitmo({ total: m.atual, meta: m.pessoas, ate: m.ate, entradas7: m.entradas_7d, dias: m.dias_restantes });
+      const ritmo = fraseDoRitmo({ total: m.atual, meta: m.pessoas, entradas7: m.entradas_7d, dias: m.dias_restantes });
       const li = html(`<article class="cartao meta-item" data-meta="${esc(m.id)}"><div class="cab"><b>${esc(m.nome)}</b><span class="apoio">${esc([nomeDe(DE, m.alvo_tipo), m.ate ? `Até ${fData(m.ate)}` : 'Sem prazo'].join('. '))}.</span></div>
         <span class="meta-linha"><button type="button" class="bt link num-bt" data-atual="${m.atual}" aria-label="Ver ${esc(plural(m.atual, 'pessoa', 'pessoas'))} de ${esc(m.nome)}">${esc(plural(m.atual, 'pessoa', 'pessoas'))}</button><span>Meta: ${esc(plural(m.pessoas, 'pessoa', 'pessoas'))}. ${fPercentual(parte(m))} da meta.</span></span>
         <span class="meta-barra" aria-hidden="true"><span></span></span>${ritmo ? `<p class="apoio" data-ritmo>${esc(ritmo)}</p>` : ''}</article>`);

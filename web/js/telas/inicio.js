@@ -55,9 +55,9 @@ function textoDaMeta(total, m) {
   const partes = [`Meta: ${plural(meta, 'pessoa', 'pessoas')}${ate ? ` até ${fData(ate)}` : ''}.`];
   if (p?.atingida) partes.push(falta < 0 ? `A rede passou da meta em ${plural(-falta, 'pessoa', 'pessoas')}.` : 'A rede chegou à meta.');
   else partes.push(`${falta === 1 ? 'Falta' : 'Faltam'} ${plural(falta, 'pessoa', 'pessoas')}.`);
-  const ritmo = fraseDoRitmo({ total, meta, ate, entradas7, dias });
+  const ritmo = fraseDoRitmo({ total, meta, entradas7, dias });
   if (ritmo) partes.push(ritmo);
-  if (p?.dias) partes.push(`No ritmo dos últimos 7 dias, a rede chega à meta em ${plural(p.dias, 'dia', 'dias')}.`);
+  else if (p?.dias) partes.push(`No ritmo dos últimos 7 dias, a rede chega à meta em ${plural(p.dias, 'dia', 'dias')}.`);
   return partes.join(' ');
 }
 
