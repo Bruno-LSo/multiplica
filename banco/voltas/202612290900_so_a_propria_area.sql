@@ -514,6 +514,6 @@ begin
        and acesso_no_alcance(c, m)), '[]'::jsonb);
 end $$;
 
-drop function multiplica.pessoas_linhas(uuid[], boolean, uuid, extensions.ltree, uuid);
-drop function multiplica.trilha_na_area(multiplica.contexto, multiplica.pessoa);
+drop function multiplica.linhas_na_area(uuid[], boolean, uuid, extensions.ltree, uuid);
+drop function multiplica.trilha_na_area(multiplica.contexto, multiplica.pessoa, text[]);
 drop function multiplica.na_area(extensions.ltree, text[], uuid, uuid, extensions.ltree, text);

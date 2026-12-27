@@ -15,32 +15,33 @@ as $$
       or ((p_raiz is null or p_caminho operator(extensions.<@) p_raiz) and (p_muns is null or p_municipio = any (p_muns)))
 $$;
 
--- Quem está acima de p, sem furo, até o topo da área.
-create or replace function multiplica.trilha_na_area(c multiplica.contexto, p multiplica.pessoa)
-returns setof multiplica.pessoa language plpgsql stable
+-- Quem está acima de p, sem furo, até o topo da área. p_muns são os municípios da região de quem pede, já lidos por quem
+-- chama: a ficha usa a mesma lista em 3 lugares. O nome só sai para quem vê dado pessoal.
+create or replace function multiplica.trilha_na_area(c multiplica.contexto, p multiplica.pessoa, p_muns text[])
+returns table(id uuid, nome text, nivel smallint, papel text) language plpgsql stable
 set search_path = multiplica, extensions, pg_temp
 as $$
-declare
-  muns text[] := case when ctx_regiao(c) is not null then array(select regiao_municipios(ctx_regiao(c))) end;
+#variable_conflict use_column
 begin
-  if muns is null then
+  if p_muns is null then
     -- Rede inteira ou a própria rede: o topo é a raiz, e não há furo.
-    return query select a.* from pessoa a where a.campanha_id = p.campanha_id and a.caminho @> p.caminho and a.id <> p.id
+    return query select a.id, case when c.ver_dados then nome_mostrar(a.nome, a.nome_exibicao) end, a.nivel, a.papel
+                   from pessoa a where a.campanha_id = p.campanha_id and a.caminho @> p.caminho and a.id <> p.id
                     and (c.raiz is null or a.caminho <@ c.raiz);
     return;
   end if;
   return query
   with acima as materialized (
-    select a.id, a.nivel, na_area(c.raiz, muns, c.pessoa_id, a.id, a.caminho, a.municipio_cod) as ve
+    select a.id, a.nome, a.nome_exibicao, a.nivel, a.papel, na_area(c.raiz, p_muns, c.pessoa_id, a.id, a.caminho, a.municipio_cod) as ve
       from pessoa a where a.campanha_id = p.campanha_id and a.caminho @> p.caminho and a.id <> p.id)
-  select a.* from acima x join pessoa a on a.id = x.id
+  select x.id, case when c.ver_dados then nome_mostrar(x.nome, x.nome_exibicao) end, x.nivel, x.papel from acima x
    where x.nivel > coalesce((select max(y.nivel) from acima y where not y.ve), -1);
 end $$;
 revoke execute on function multiplica.na_area(extensions.ltree, text[], uuid, uuid, extensions.ltree, text),
-  multiplica.trilha_na_area(multiplica.contexto, multiplica.pessoa) from public, anon, authenticated;
+  multiplica.trilha_na_area(multiplica.contexto, multiplica.pessoa, text[]) from public, anon, authenticated;
 
--- Mais 2 entradas: a raiz e a pessoa de quem pede. A versão de 3 entradas fica só para pessoa_json, sem uso nas telas.
-create or replace function multiplica.pessoas_linhas(p_ids uuid[], p_ver_dados boolean, p_regiao uuid, p_raiz extensions.ltree, p_eu uuid)
+-- pessoas_linhas com mais 2 entradas, a raiz e a pessoa de quem pede. pessoas_linhas fica só para pessoa_json, sem uso nas telas.
+create or replace function multiplica.linhas_na_area(p_ids uuid[], p_ver_dados boolean, p_regiao uuid, p_raiz extensions.ltree, p_eu uuid)
 returns table(id uuid, ordem bigint, linha jsonb)
 language plpgsql
 stable
@@ -75,7 +76,7 @@ begin
     left join pessoa i on i.id = p.indicado_por and na_area(p_raiz, muns, p_eu, i.id, i.caminho, i.municipio_cod)
     left join autorizam_mensagens() g (id) on g.id = p.id;
 end $$;
-revoke execute on function multiplica.pessoas_linhas(uuid[], boolean, uuid, extensions.ltree, uuid) from public, anon, authenticated;
+revoke execute on function multiplica.linhas_na_area(uuid[], boolean, uuid, extensions.ltree, uuid) from public, anon, authenticated;
 
 create or replace function multiplica.planilha_linhas(p_qual text, p_campanha uuid, p_raiz extensions.ltree, p_regiao uuid, p_eu uuid, p_filtro jsonb, p_ver boolean, p_depois_em timestamp with time zone, p_depois_id uuid, p_quantas integer)
 returns table(linha jsonb, entrada_em timestamp with time zone, id uuid)
@@ -142,17 +143,20 @@ stable
 set search_path = multiplica, extensions, pg_temp
 as $$
 declare
-  muns text[] := case when ctx_regiao(c) is not null then array(select regiao_municipios(ctx_regiao(c))) end;
+  muns text[];
 begin
+  if p_slug is null then
+    return null;
+  end if;
   if not c.ver_dados then
     return case when link_sem_dono_alheio(c, p_slug) then p_slug end;
   end if;
-  if (c.raiz is not null or muns is not null)
-     and exists (select 1 from link l join pessoa d on d.id = l.dono_pessoa
-                  where l.slug = p_slug and not na_area(c.raiz, muns, c.pessoa_id, d.id, d.caminho, d.municipio_cod)) then
-    return null;
+  if c.raiz is null and ctx_regiao(c) is null then
+    return p_slug;
   end if;
-  return p_slug;
+  muns := case when ctx_regiao(c) is not null then array(select regiao_municipios(ctx_regiao(c))) end;
+  return case when not exists (select 1 from link l join pessoa d on d.id = l.dono_pessoa
+                                where l.slug = p_slug and not na_area(c.raiz, muns, c.pessoa_id, d.id, d.caminho, d.municipio_cod)) then p_slug end;
 end $$;
 
 create or replace function multiplica.pessoas_listar(p_acesso uuid, p_filtro jsonb default '{}'::jsonb, p_pagina integer default 1)
@@ -193,7 +197,7 @@ begin
     'por_pagina', 50,
     'filtro', f,
     'linhas', (select coalesce(jsonb_agg(l.linha order by l.ordem), '[]')
-                 from pessoas_linhas(ids, a.ver, a.reg, a.raiz, a.eu) l));
+                 from linhas_na_area(ids, a.ver, a.reg, a.raiz, a.eu) l));
 end $$;
 
 create or replace function multiplica.liderancas_listar(p_acesso uuid, p_filtro jsonb default '{}'::jsonb, p_pagina integer default 1)
@@ -235,7 +239,7 @@ begin
     'por_pagina', 50,
     'filtro', f,
     'linhas', (select coalesce(jsonb_agg(l.linha || jsonb_build_object('rede', r.rede, 'novos_14d', r.novos_14d) order by l.ordem), '[]')
-                 from pessoas_linhas(ids, a.ver, a.reg, a.raiz, a.eu) l join redes_de(a.camp, ids, a.reg) r on r.id = l.id));
+                 from linhas_na_area(ids, a.ver, a.reg, a.raiz, a.eu) l join redes_de(a.camp, ids, a.reg) r on r.id = l.id));
 end $$;
 
 create or replace function multiplica.pessoa_abrir(p_acesso uuid, p_pessoa uuid)
@@ -253,7 +257,7 @@ begin
   perform exigir_destino(c, array['inicio', 'pessoas', 'minha_rede', 'mapa', 'convites', 'ajustes']);
   perform exigir_escopo(c, p_pessoa);
   select * into p from pessoa where id = p_pessoa;
-  return (select l.linha from pessoas_linhas(array[p.id], c.ver_dados, ctx_regiao(c), c.raiz, c.pessoa_id) l) || jsonb_strip_nulls(jsonb_build_object(
+  return (select l.linha from linhas_na_area(array[p.id], c.ver_dados, ctx_regiao(c), c.raiz, c.pessoa_id) l) || jsonb_strip_nulls(jsonb_build_object(
     'nome_completo', case when c.ver_dados then p.nome end,
     'nome_exibicao', case when c.ver_dados then p.nome_exibicao end,
     'cpf_informado', case when c.ver_dados then p.cpf_hash is not null end,
@@ -269,9 +273,8 @@ begin
     'meu_link', slug_da_pessoa(c, p.id),
     'fonte_inicial', case when c.raiz is null and muns is null then p.fonte_inicial
                           else (select x.id from pessoa x where x.id = p.fonte_inicial and na_area(c.raiz, muns, c.pessoa_id, x.id, x.caminho, x.municipio_cod)) end,
-    'trilha', (select jsonb_agg(jsonb_build_object('id', a.id, 'nome', case when c.ver_dados then nome_mostrar(a.nome, a.nome_exibicao) end,
-                                                   'nivel', a.nivel, 'papel', a.papel) order by a.nivel)
-                 from trilha_na_area(c, p) a),
+    'trilha', (select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'nivel', a.nivel, 'papel', a.papel) order by a.nivel)
+                 from trilha_na_area(c, p, muns) a),
     'redes', case when c.ver_dados then (
                select jsonb_agg(norm_rede(r.rede, r.identificador) order by rs.ordem)
                  from pessoa_rede r join rede_social rs on rs.chave = r.rede where r.pessoa_id = p.id) end,
@@ -328,7 +331,7 @@ begin
      where ((alvo is null and x.nivel = 0) or x.indicado_por = alvo) and (f = '{}' or r.seq is not null)),
   linhas as (
     select l.id, l.ordem, l.linha
-      from pessoas_linhas(array(select id from visivel order by entrada_em, id) || alvo, c.ver_dados, reg, c.raiz, c.pessoa_id) l)
+      from linhas_na_area(array(select id from visivel order by entrada_em, id) || alvo, c.ver_dados, reg, c.raiz, c.pessoa_id) l)
   select (select coalesce(jsonb_agg(l.linha || jsonb_build_object('rede', w.rede, 'novos_14d', w.novos_14d)
                                     || case when novo then jsonb_build_object('combina', w.ela > 0) else '{}' end order by l.ordem), '[]')
             from linhas l join visivel w on w.id = l.id) as diretas,
@@ -347,9 +350,8 @@ begin
       -- Os números da pessoa vêm sempre sem o filtro. Sem filtro, saem da mesma leitura dos ramos.
       'numeros', case when f = '{}' then v.numeros else rede_numeros(c.campanha_id, p.caminho, reg, p.id) end,
       'diretas', v.diretas,
-      'trilha', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'nome', case when c.ver_dados then nome_mostrar(a.nome, a.nome_exibicao) end,
-                                                              'nivel', a.nivel) order by a.nivel), '[]')
-                   from trilha_na_area(c, p) a));
+      'trilha', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'nivel', a.nivel) order by a.nivel), '[]')
+                   from trilha_na_area(c, p, case when reg is not null then array(select regiao_municipios(reg)) end) a));
   end if;
   return saida || case when novo then jsonb_build_object('filtro', f, 'total', v.total, 'fora', v.total - v.visto) else '{}' end;
 end $$;
@@ -481,7 +483,7 @@ begin
                                             where x ->> 'chave' = 'rede_total')) end,
     'crescimento', dias,
     'ultimas', (select coalesce(jsonb_agg(l.linha order by l.ordem), '[]')
-                  from pessoas_linhas(ultimos, c.ver_dados, reg, c.raiz, c.pessoa_id) l),
+                  from linhas_na_area(ultimos, c.ver_dados, reg, c.raiz, c.pessoa_id) l),
     'fontes', fontes);
 end $$;
 
@@ -571,7 +573,7 @@ begin
       get diagnostics n = row_count;
     when 'baixar_planilha' then
       select jsonb_agg(l.linha order by x.entrada_em desc) into linhas
-        from pessoas_linhas(ids, c.ver_dados, ctx_regiao(c), c.raiz, c.pessoa_id) l join pessoa x on x.id = l.id;
+        from linhas_na_area(ids, c.ver_dados, ctx_regiao(c), c.raiz, c.pessoa_id) l join pessoa x on x.id = l.id;
       n := cardinality(ids);
     else
       perform erro('acao_invalida', 'Ação desconhecida.');
