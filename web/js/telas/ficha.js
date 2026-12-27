@@ -87,8 +87,10 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       ol.append(html(`<li aria-current="true"><b>${esc(p.nome || 'Esta pessoa')}</b></li>`));
       partes.push(bloco('Quem trouxe', ol));
     }
-    if (p.redes?.length) {
-      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${p.redes.map((r) => `<li><span>${esc(LISTAS.redes?.find((x) => x.chave === r.rede)?.nome || r.rede)}</span>${/^https:\/\//.test(r.link) && (conversa || !REDES_DE_CONVERSA.includes(r.rede)) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a>` : `<span>${esc(r.exibir)}</span>`}</li>`).join('')}</ul>`)));
+    // rede sem conta para mostrar não sai: o rótulo sozinho não diz nada
+    const redes = (p.redes || []).filter((r) => String(r.exibir ?? '').trim());
+    if (redes.length) {
+      partes.push(bloco('Redes sociais', html(`<ul class="linhas-simples">${redes.map((r) => `<li><span>${esc(LISTAS.redes?.find((x) => x.chave === r.rede)?.nome || r.rede)}</span>${/^https:\/\//.test(r.link) && (conversa || !REDES_DE_CONVERSA.includes(r.rede)) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${esc(r.exibir)}</a>` : `<span>${esc(r.exibir)}</span>`}</li>`).join('')}</ul>`)));
     }
     if (p.consentimentos?.length) {
       partes.push(bloco('Autorizações', html(`<ul class="linhas-simples">${p.consentimentos.map((k) => `<li><span>${esc(AUTORIZACAO[k.tipo] || k.tipo)}</span><span class="t-legenda">${k.revogado_em ? `Retirada em ${esc(fDataHora(k.revogado_em))}` : `Dada em ${esc(fDataHora(k.aceito_em))}`}</span></li>`).join('')}</ul>`)));

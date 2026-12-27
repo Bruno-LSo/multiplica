@@ -35,6 +35,13 @@ def gravar(nome, dado):
 
 iso = lambda d: d.isoformat()  # noqa: E731
 
+
+# conta fictícia dentro da regra de cada rede: o Facebook não aceita sublinhado e o X vai até 15 caracteres
+def conta_da_rede(rede, nome, i):
+    separador, letras = {"facebook": (".", 20), "x": ("_", 14)}.get(rede, ("_", 20))
+    return slug(nome).replace("-", separador)[:letras] + str(i)
+
+
 # ---------- municípios ----------
 base = json.loads((ORIGEM / "municipios.json").read_text(encoding="utf-8"))
 municipios = [[str(m[0]), m[1], uf] for uf, ms in base["municipios"].items() for m in ms]
@@ -150,7 +157,7 @@ def gerar_campanha(camp, total, cidades, fixos, nomeados):
             p["segmento"] = random.choice(SEGMENTOS)
         if random.random() < 0.3:
             p["nascimento"] = f"{random.randint(1950, 2004)}-{random.randint(1, 12):02d}-{random.randint(1, 28):02d}"
-        p["redes"] = [{"rede": r, "identificador": slug(p["nome"]).replace("-", "_")[:20] + str(i)}
+        p["redes"] = [{"rede": r, "identificador": conta_da_rede(r, p["nome"], i)}
                       for i, r in enumerate(random.sample(REDES, k=random.choice([0, 0, 1, 1, 2])))]
         t = iso(p["entrada_em"])
         p["consentimentos"] = [{"tipo": "cadastro", "versao": 1, "aceito_em": t, "revogado_em": None}]

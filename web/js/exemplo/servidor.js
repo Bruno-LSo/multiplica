@@ -222,11 +222,19 @@ const numeros = (campanha, raiz, eu, contextoNome) => B.metricas
     // fora da organização, os 2 números que viram ação de mensagem dizem quantas autorizaram
     ...(contextoNome !== 'organizacao' && ['sem_contato', 'novos_7d'].includes(m.chave) ? { autorizaram: valor(campanha, raiz, eu, m.chave, { consentimento: 'mensagens' }) } : {}) }));
 
-function pessoaJson(p, ver) {
-  const pai = B.porId.get(p.indicado_por);
+// a resposta para na área de quem pede, como na_area do banco (migração 64): sem raiz, a rede inteira
+const vePessoa = (raiz, q) => !!q && (!raiz || q.id === raiz || q.acima.includes(raiz));
+const trilhaDe = (c, p) => p.acima.map((id) => B.porId.get(id)).filter((a) => vePessoa(c.raiz, a));
+// o link de entrada com dono de fora da área não sai: o endereço costuma ter o nome do dono
+function linkDeEntrada(c, slug) {
+  const dono = linkDe(slug)?.dono_pessoa;
+  return !dono || (c.ver && vePessoa(c.raiz, B.porId.get(dono))) ? slug : undefined;
+}
+function pessoaJson(p, ver, raiz) {
+  const acima = B.porId.get(p.indicado_por), pai = vePessoa(raiz, acima) ? acima : undefined;
   const o = { id: p.id, nome: ver ? nomeMostrar(p) : undefined, celular: ver ? p.celular : undefined, email: ver ? p.email : undefined,
     municipio_cod: p.municipio_cod, municipio: munNome(p.municipio_cod), uf: p.uf, papel: p.papel, situacao: p.situacao, nivel: p.nivel,
-    entrada_em: p.entrada_em, mensagens: podeMensagem(p), indicado_por: p.indicado_por, indicado_por_nome: ver ? nomeMostrar(pai) : undefined, diretas: diretasDe(p.id) };
+    entrada_em: p.entrada_em, mensagens: podeMensagem(p), indicado_por: pai?.id, indicado_por_nome: ver && pai ? nomeMostrar(pai) : undefined, diretas: diretasDe(p.id) };
   return JSON.parse(JSON.stringify(o));
 }
 
@@ -441,7 +449,7 @@ const comSessao = {
     const ca = camp(c.campanha_id);
     return { contexto: 'campanha', perfil: c.tipo, candidatura: apresentacao(null, c.campanha_id).candidatura, meu_link: linkPessoal(c.eu),
       acoes: acoes.slice(0, 3), numeros: nums, meta: ctx === 'acesso_total' && !c.raiz ? { pessoas: ca.meta_pessoas, ate: ca.meta_ate || null, dias_restantes: diasAte(ca.meta_ate), entradas_7d: v('novos_7d'), valor: v('rede_total') } : undefined,
-      crescimento, ultimas: [...todas].sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).slice(0, 5).map((p) => pessoaJson(p, c.ver)), fontes };
+      crescimento, ultimas: [...todas].sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).slice(0, 5).map((p) => pessoaJson(p, c.ver, c.raiz)), fontes };
   },
   pessoas_listar({ p_acesso, p_filtro = {}, p_pagina = 1 }, token) {
     const c = contexto(token, p_acesso);
@@ -451,14 +459,14 @@ const comSessao = {
     delete f.campanha;
     const todas = filtradas(campanha, c.raiz, c.eu, f).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1));
     const pg = Math.max(1, p_pagina || 1);
-    return { total: todas.length, pagina: pg, por_pagina: 50, filtro: f, linhas: todas.slice((pg - 1) * 50, pg * 50).map((p) => pessoaJson(p, c.ver || !!c.organizacao_id)) };
+    return { total: todas.length, pagina: pg, por_pagina: 50, filtro: f, linhas: todas.slice((pg - 1) * 50, pg * 50).map((p) => pessoaJson(p, c.ver || !!c.organizacao_id, c.raiz)) };
   },
   // as lideranças, das mais ativas para as menos; no empate, quem entrou por último
   liderancas_listar({ p_acesso, p_filtro = {}, p_pagina = 1 }, token) {
     const c = contexto(token, p_acesso);
     const f = filtroDo(c, p_filtro);
     f.chaves = [...new Set([...(f.chaves || []), 'liderancas'])];
-    const todas = filtradas(c.campanha_id, c.raiz, c.eu, f).map((p) => ({ ...pessoaJson(p, c.ver), ...daRede(p) }))
+    const todas = filtradas(c.campanha_id, c.raiz, c.eu, f).map((p) => ({ ...pessoaJson(p, c.ver, c.raiz), ...daRede(p) }))
       .sort((a, b) => b.novos_14d - a.novos_14d || t(b.entrada_em) - t(a.entrada_em));
     const pg = Math.max(1, p_pagina || 1);
     return { total: todas.length, pagina: pg, por_pagina: 50, filtro: f, linhas: todas.slice((pg - 1) * 50, pg * 50) };
@@ -467,10 +475,10 @@ const comSessao = {
     const c = contexto(token, p_acesso); exigir(c, 'campanha');
     const p = escopo(c, p_pessoa);
     const seg = LISTAS.segmentos.find((s) => s.chave === p.segmento)?.nome;
-    return JSON.parse(JSON.stringify({ ...pessoaJson(p, c.ver), nome_completo: c.ver ? p.nome : undefined, nome_exibicao: c.ver ? p.nome_exibicao || null : undefined,
+    return JSON.parse(JSON.stringify({ ...pessoaJson(p, c.ver, c.raiz), nome_completo: c.ver ? p.nome : undefined, nome_exibicao: c.ver ? p.nome_exibicao || null : undefined,
       nascimento: c.ver ? p.nascimento : undefined, segmento: seg,
-      canal: p.canal === 'qr' ? 'QR do convite' : 'Link de convite', entrou_pelo_link: c.ver || !linkDe(p.link_slug)?.dono_pessoa ? p.link_slug : undefined, meu_link: c.ver ? linkPessoal(p.id) : undefined, fonte_inicial: p.fonte_inicial,
-      trilha: p.acima.filter((id) => !c.raiz || B.porId.get(id).acima.includes(c.raiz) || id === c.raiz).map((id) => { const a = B.porId.get(id); return { id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel, papel: a.papel }; }),
+      canal: p.canal === 'qr' ? 'QR do convite' : 'Link de convite', entrou_pelo_link: linkDeEntrada(c, p.link_slug), meu_link: c.ver ? linkPessoal(p.id) : undefined, fonte_inicial: vePessoa(c.raiz, B.porId.get(p.fonte_inicial)) ? p.fonte_inicial : undefined,
+      trilha: trilhaDe(c, p).map((a) => ({ id: a.id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel, papel: a.papel })),
       redes: c.ver && p.redes.length ? p.redes.map((r) => { const x = normRede(r.rede, r.identificador, LISTAS); return { rede: r.rede, identificador: r.identificador, exibir: x.rotulo, link: x.link }; }) : undefined,
       consentimentos: p.consentimentos, contatos: p.contatos.length ? [...p.contatos].sort((a, b) => t(b.quando) - t(a.quando)) : undefined,
       rede: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em).length }));
@@ -494,7 +502,7 @@ const comSessao = {
       exigir(c, 'acesso_total'); exigir(c, 'editar');
       if (!['lideranca', 'apoiador', 'coordenacao'].includes(p_valor.papel)) erro('papel_invalido');
       ps.filter((p) => p.papel !== 'candidato' && p.papel !== p_valor.papel).forEach((p) => { p.papel = p_valor.papel; n++; });
-    } else if (p_acao === 'baixar_planilha') { linhas = ps.map((p) => pessoaJson(p, c.ver)); n = ps.length; } else erro('acao_invalida');
+    } else if (p_acao === 'baixar_planilha') { linhas = ps.map((p) => pessoaJson(p, c.ver, c.raiz)); n = ps.length; } else erro('acao_invalida');
     return JSON.parse(JSON.stringify({ acao: p_acao, afetadas: n, linhas }));
   },
   pessoa_trocar_indicador({ p_acesso, p_pessoa, p_novo }, token) {
@@ -518,14 +526,14 @@ const comSessao = {
     const visiveis = ativas(c.campanha_id).filter((x) => (p ? x.indicado_por === p.id : x.nivel === 0)).sort((a, b) => t(a.entrada_em) - t(b.entrada_em))
       .map((x) => ({ x, ela: conta.includes(x), rede: abaixo(x) })).filter((v) => sem || v.ela || v.rede.length);
     const visto = visiveis.reduce((s, v) => s + v.rede.length + (v.ela ? 1 : 0), 0);
-    const r = { pessoa: null, diretas: visiveis.map(({ x, ela, rede }) => ({ ...pessoaJson(x, c.ver), rede: rede.length, novos_14d: rede.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(14)).length, ...(novo ? { combina: ela } : {}) })),
+    const r = { pessoa: null, diretas: visiveis.map(({ x, ela, rede }) => ({ ...pessoaJson(x, c.ver, c.raiz), rede: rede.length, novos_14d: rede.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(14)).length, ...(novo ? { combina: ela } : {}) })),
       ...(novo ? { filtro: f, total: conta.length, fora: conta.length - visto } : {}) };
     if (!p) return r;
     const { rede, novos_14d } = daRede(p);
     const dela = filtradas(c.campanha_id, null, c.eu, { sub_rede_de: p.id });
-    return { ...r, pessoa: pessoaJson(p, c.ver), meu_link: c.ver || p.id === c.eu ? linkPessoal(p.id) : null,
+    return { ...r, pessoa: pessoaJson(p, c.ver, c.raiz), meu_link: c.ver || p.id === c.eu ? linkPessoal(p.id) : null,
       numeros: { rede, novos_14d, diretas: diretasDe(p.id), novos_7d: dela.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(7)).length, cidades: new Set(dela.map((d) => d.municipio_cod)).size },
-      trilha: p.acima.filter((id) => !c.raiz || id === c.raiz || B.porId.get(id).acima.includes(c.raiz)).map((id) => { const a = B.porId.get(id); return JSON.parse(JSON.stringify({ id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel })); }) };
+      trilha: trilhaDe(c, p).map((a) => JSON.parse(JSON.stringify({ id: a.id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel }))) };
   },
   mapa_dados({ p_acesso, p_indicador = 'rede_total', p_campanha, p_filtro = null }, token) {
     const c = contexto(token, p_acesso);
@@ -710,7 +718,7 @@ const S = {
   erro, contexto, exigir, exigirArea, exigirDestino, podeArea, conviteVe, daRede, diaBr, diasAte, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar,
   municipiosDaRegiao, destinosPelaOrganizacao,
   organizacaoResumo: (p_acesso, token) => comSessao.organizacao_resumo({ p_acesso }, token),
-  pessoasDe: (campanha, raiz, eu, f, ver) => filtradas(campanha, raiz, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1)).map((p) => pessoaJson(p, ver)),
+  pessoasDe: (campanha, raiz, eu, f, ver) => filtradas(campanha, raiz, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1)).map((p) => pessoaJson(p, ver, raiz)),
   filtroDo,
   numerosDe: (c) => numeros(c.campanha_id, c.raiz, c.eu, c.tipo === 'lideranca' ? 'lideranca' : 'acesso_total').filter((n) => podeArea(c, 'pedidos') || n.chave !== 'pedidos_abertos'),
   numerosOrg: (campanha) => numeros(campanha, null, null, 'organizacao'),
