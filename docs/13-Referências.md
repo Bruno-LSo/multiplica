@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 13. Referências | 1.3 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 13. Referências | 1.4 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -12,6 +12,7 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Estimativa da população de 2025 e malha de Mato Grosso com 142 municípios |
 | 1.2 | 26/12/2026 | Bruno-LSO | Contrato do banco na versão 10 |
 | 1.3 | 26/12/2026 | Bruno-LSO | Código Eleitoral e decisão do STF sobre as sobras; contrato do banco na versão 11 |
+| 1.4 | 27/12/2026 | Bruno-LSO | Contrato do banco na versão 12 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -71,6 +72,6 @@ PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação d
 | Documento | Conteúdo |
 |---|---|
 | `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
-| `banco/LEIA-ME.md` | Contrato do banco, versão 11 |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 12 |
 | `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
 | `integracao/LEIA-ME.md` | Prova real local |

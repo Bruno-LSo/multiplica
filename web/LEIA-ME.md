@@ -102,7 +102,25 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 11 do banco, com 63 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8, 9 e 10, com 50, com 55 e com 59 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 63. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 12 do banco, com 64 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8, 9, 10 e 11, com 50, com 55, com 59 e com 63 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 64. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 12 na tela:
+
+- **Seleção da Lista**: a seleção vale só para o que está à vista. Trocar filtro, busca, visão ou página de dados limpa. Depois de uma ação, só continua marcado quem continua na lista. Se a lista muda com a janela da ação aberta, nada é gravado, e o aviso pede para marcar de novo.
+- **Frase da meta**: `ritmoDaMeta`, em `js/regras.js`, faz a conta, e `js/telas/ritmo.js` escreve. Hoje e Metas mostram o mesmo texto.
+
+| Caso | O que a frase diz |
+|---|---|
+| Chega | quantas pessoas precisam entrar, quantas entram e em quantos dias a rede chega: "antes do prazo" ou "no dia do prazo" |
+| Não chega no prazo | em quantos dias chega, quantos dias depois do prazo e quantas pessoas a mais faltam |
+| 0 entrada em 7 dias | "Ninguém entrou nos últimos 7 dias. Neste ritmo, a rede não chega à meta." |
+| Prazo hoje | "O prazo é hoje." e se chega hoje ou quantos dias depois |
+| Prazo vencido | "O prazo passou." e em quantos dias chega |
+| Sem prazo, ou meta batida | nada muda: a tela fica como antes |
+
+- **Dia, semana ou mês**: `porPeriodo` usa o 1º período em que a conta chega a 1 pessoa. O mês tem 30 dias. O que falta arredonda para cima, e o que entra, para baixo, com 1 casa.
+- **Ficha**: rede social sem conta não aparece. Em 280 px, o texto fica dentro da margem da janela.
+- **Modo exemplo**: as contas de rede social passam na regra do cadastro, e a Liderança recebe só a rede dela, como no banco. `testes/onda-b6.test.mjs` valida cada dado de exemplo.
 
 Versão 11 na tela:
 
@@ -119,7 +137,7 @@ Versão 11 na tela:
 | Convites, "Mandar no WhatsApp" | o link de convite | não se aplica: a pessoa escolhe no WhatsApp para quem manda |
 
 - **Filtro**: "Autorização de mensagens", em Mais filtros, vale nas 3 visões e na planilha. No endereço, `mensagens=mensagens` ou `mensagens=sem_mensagens`.
-- **Ritmo da meta**: `js/telas/ritmo.js` escreve a frase de Hoje e de Metas a partir de `ritmoDaMeta`. Precisam entrar por dia: pessoas que faltam, divididas pelos dias até o prazo. Entram por dia: entradas de 7 dias, divididas por 7.
+- **Ritmo da meta**: precisam entrar por dia são as pessoas que faltam, divididas pelos dias até o prazo. Entram por dia são as entradas de 7 dias, divididas por 7. O texto é o da versão 12.
 - **Gastos**: a janela do gasto mostra e muda a marca da prestação de contas.
 - **Cenários**: cada valor de partida tem um "?", que diz que ele não é dado oficial. O corte das sobras cita a lei e a decisão do STF. O cenário de quociente guarda a fonte.
 

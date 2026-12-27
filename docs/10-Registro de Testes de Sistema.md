@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.3 | 26/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.4 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -12,6 +12,7 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Execução de 26/12/2026 nas telas que mudaram |
 | 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: os 4 estados em cada tela, axe-core e larguras com texto de exemplo e valor em reais |
 | 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato por perfil, banco sem as migrações novas, ritmo, gastos e fontes |
+| 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: seleção da Lista, frase da meta em 280 px e redes sociais da ficha |
 
 ## Escopo
 
@@ -77,6 +78,9 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-99 | `navegador.py`, `teste_mensagens_filtros` | O filtro nas 3 visões, em Mais filtros, no endereço e na planilha | RF-017, RF-036 |
 | CT-100 | `navegador.py`, `teste_mensagens_banco_antigo` | As telas com o banco sem as migrações 60 a 63 | RF-015, RF-023 |
 | CT-101 | `navegador.py`, `teste_ritmo_e_fontes` | Ritmo da meta, marca do gasto com Histórico, ajudas e fonte de Cenários | RF-032, RF-033, RF-035 |
+| CT-102 | `navegador.py`, `teste_selecao_a_vista` | Filtro, busca, visão, página e Voltar limpam a seleção; nenhuma ação alcança pessoa fora da lista | RF-017 |
+| CT-103 | `navegador.py`, `teste_redes_da_ficha` | Rede social só com a conta ao lado | RF-023 |
+| CT-104 | `navegador.py`, `teste_frase_da_meta` | A frase inteira em 280 px, em 2 temas, igual em Hoje e em Metas | RF-014, RF-032 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
 | CT-88 | `larguras.py` | 7 larguras, 2 temas | RNF-012 |
@@ -90,6 +94,18 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 27/12/2026, ramo `fecho-b6`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 1.859 casos, 0 falha |
+| Navegador com a CSP ligada | Todos os grupos | 1.859 casos, 0 falha, 0 violação |
+| axe-core 4.14.1 | 67 telas e janelas, 390 e 1366 px, 2 temas | 0 problema grave ou sério |
+| Larguras | 30 telas, janelas e estados tocados, 7 larguras, 2 temas | 420 medições, 0 problema |
+| Números por 2 caminhos | Todos | 523 conferências, 0 diferença |
+
+As 30 folhas de captura, em 280, 390, 768, 1366 e 1920 px, nos 2 temas, foram abertas e olhadas. A 1ª rodada mostrou a ficha 24 px além da margem da janela em 280 px: corrigida, com caso novo. Os números caíram de 539 para 523 conferências porque a frase do ritmo virou 1 conferência inteira no lugar de 3 pedaços, em 8 metas. Aplicativo instalável, contraste e tempo da tela não foram repetidos neste ramo.
 
 ### 26/12/2026, ramo `fecho-b5`
 
