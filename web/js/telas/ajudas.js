@@ -109,8 +109,8 @@ export const AJUDAS = {
     exemplo: '94 vagas, 2.000.000 de votos válidos. O quociente eleitoral fica em 21.277 votos.',
   },
   sobras: {
-    oque: 'Depois do quociente, as vagas que sobram vão às maiores médias: votos da lista divididos pelas cadeiras dela mais 1. Primeiro, só entram as listas com 80% do quociente eleitoral ou mais. Se ainda sobrar vaga, entram todas as listas.',
-    como: 'Compare os votos da sua lista com o corte. Abaixo dele, a lista só entra na última fase. A conta não confere o mínimo de votos de cada candidato.',
+    oque: 'Depois do quociente, as vagas que sobram vão às maiores médias: votos da lista divididos pelas cadeiras dela mais 1. Pela lei, entram primeiro as listas com 80% do quociente eleitoral ou mais. Na última fase, entram todas.',
+    como: 'Compare os votos da sua lista com o corte. Aqui, a última fase só acontece quando nenhuma lista chega ao corte. Pela lei, ela também acontece quando faltam candidatos com 20% do quociente. A conta não tem os votos de cada candidato.',
     exemplo: 'Quociente de 21.277 votos: o corte fica em 17.022 votos.',
     fontes: [['Código Eleitoral, art. 109, com a redação da Lei 14.211, de 2021', 'https://www.planalto.gov.br/ccivil_03/leis/l4737compilado.htm'],
       ['Supremo Tribunal Federal, 28/02/2024: todas as listas na última fase (ADIs 7228, 7263 e 7325)', 'https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=528283&ori=1']],
