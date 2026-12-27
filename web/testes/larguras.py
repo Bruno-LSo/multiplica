@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
 
-LARGURAS = {280: 800, 320: 800, 390: 844, 768: 1024, 1366: 768, 1920: 1080, 2560: 1440}
+LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 768: 1024, 1366: 768, 1920: 1080, 2560: 1440}
 CAPTURAR = {280, 390, 768, 1366, 1920}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
