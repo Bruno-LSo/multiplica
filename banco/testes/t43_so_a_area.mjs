@@ -2,6 +2,7 @@
 // A área é calculada aqui, sobre as linhas cruas de pessoa (quem indicou quem e a cidade), sem as funções do banco.
 // Cada função de leitura é chamada por perfil, a ficha e a árvore pessoa por pessoa, e a resposta inteira é varrida: id,
 // link pessoal, celular, e-mail e nome completo de quem está fora. A volta da 64 prova que a varredura acha o defeito antigo.
+// O Histórico (onda B7) entra com ações que citam pessoa de fora; a volta da 65 prova que a varredura acha o defeito nele.
 import { bancoCompleto, aplicar, placar, acessoDe, chamar, novoAcesso } from './base.mjs'
 
 const db = await bancoCompleto({ exemplo: true }), p = placar()
@@ -34,7 +35,7 @@ const PERFIS = [
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
 const FUNCOES = [['inicio($1)'], ['pessoas_listar($1, $2, 1)', [{}]], ['liderancas_listar($1, $2, 1)', [{}]], ['rede_abrir($1)'], ['rede_abrir($1, null, $2, true)', [{}]], [`planilha($1, 'pessoas')`],
   [`planilha($1, 'liderancas')`], [`planilha_pagina($1, 'pessoas')`], [`planilha_pagina($1, 'liderancas')`], ['link_listar($1)'], ['mapa_dados($1)'], ['regiao_listar($1)'], ['meta_listar($1)'], ['equipe_listar($1)'],
-  ['equipe_pedido_listar($1)'], ['titular_listar($1)'], ['gestao_resumo($1)'], ['planilhas_contar($1)'], ['campanha_abrir($1)'], ['aliado_listar($1)'], ['cenario_listar($1)'], ['historico_listar($1)']]
+  ['equipe_pedido_listar($1)'], ['titular_listar($1)'], ['gestao_resumo($1)'], ['planilhas_contar($1)'], ['campanha_abrir($1)'], ['aliado_listar($1)'], ['cenario_listar($1)'], ['historico_listar($1)'], [`planilha($1, 'historico')`]]
 
 async function varrer(a, naArea) {
   const c = a.id === daOrg ? daOrg : c1
@@ -52,7 +53,7 @@ async function varrer(a, naArea) {
     if (achou.length) { vazou.set(nome, (vazou.get(nome) || 0) + achou.length); amostra ||= `${nome}: ${achou[0]}` }
   }
   for (const [f, args] of FUNCOES) {
-    try { const r = await fn(a, f, args); abertas.add(f); olhar(f.split('(')[0], r) } catch (e) { if (e.message !== 'sem_permissao') throw e }
+    try { const r = await fn(a, f, args); abertas.add(f); olhar(f.includes("'historico'") ? 'planilha do histórico' : f.split('(')[0], r) } catch (e) { if (e.message !== 'sem_permissao') throw e }
   }
   // a ficha e a árvore: quem está no topo da área, quem tem alguém de fora logo acima e mais 60
   const vivas = dentro.filter((x) => !x.fora), beira = vivas.filter((x) => x.pai && idsFora.has(x.pai))
@@ -66,6 +67,19 @@ async function varrer(a, naArea) {
   const outras = alvos.map((x) => x.id).filter((i) => i !== pessoaDoLider && i !== deFora.id)
   try { olhar('pessoa_acao', await fn(a, `pessoa_acao($1, $2, 'baixar_planilha')`, [outras])) } catch (e) { if (e.message !== 'sem_permissao') throw e }
   return { vazou, amostra, abertas, fichas, alvos, beira, ids, fora }
+}
+
+// cada perfil restrito que abre o Histórico tem ações que citam 1 pessoa de dentro e 1 de fora: a pessoa saiu da área depois
+const RESTRITOS = PERFIS.slice(1, 4)
+for (const [, a, naArea] of RESTRITOS) {
+  const vivas = gente.filter((x) => x.c === c1 && !x.fora && x.papel !== 'candidato' && x.slug), dentro = vivas.find((x) => naArea(x)), sairam = vivas.filter((x) => !naArea(x)).slice(-3)
+  const linha = (acao, tipo, alvo, detalhe) => q(`insert into multiplica.auditoria (membro, campanha_id, acao, alvo_tipo, alvo_id, detalhe) values ($1, $2, $3, $4, $5, $6)`, [a.id, c1, acao, tipo, alvo, detalhe])
+  for (const f of sairam) {
+    await linha('pessoa_registrar_contato', 'pessoa', null, { pessoas: [dentro.id, f.id], afetadas: 2 })
+    await linha('pessoa_trocar_indicador', 'pessoa', f.id, { de: dentro.id, para: f.id })
+    await linha('link_mudar', 'link', f.slug, { antes: { dono: f.id, rotulo: f.nome }, depois: { dono: dentro.id } })
+    await linha('planilha', 'planilha', 'pessoas', { filtro: { link: f.slug, texto: f.nome, sub_rede_de: f.id }, linhas: 1 })
+  }
 }
 
 for (const [quem, a, naArea] of PERFIS) {
@@ -83,12 +97,19 @@ for (const [quem, a, naArea] of PERFIS) {
 }
 // quem vê a rede inteira recebe o mesmo de antes
 const comum = async () => JSON.stringify([await fn(coord, 'inicio($1)'), await fn(coord, 'pessoas_listar($1, $2, 1)', [{}]), await fn(coord, 'liderancas_listar($1, $2, 1)', [{}]), await fn(coord, 'pessoa_abrir($1, $2)', [deFora.id]),
-  await fn(coord, 'rede_abrir($1, $2)', [deFora.id]), await fn(coord, 'equipe_listar($1)')])
+  await fn(coord, 'rede_abrir($1, $2)', [deFora.id]), await fn(coord, 'equipe_listar($1)'), await fn(coord, `historico_listar($1, '{"acao": "link_mudar"}')`)])
 const depois = await comum()
 // as fontes do perfil preso à região: só as da área, com o número da própria lista
 const h = await fn(PERFIS[1][1], 'inicio($1)')
 for (const f of h.fontes || []) p.ok('fontes', daRegiao.has(porId.get(f.pessoa_id).m) && (await fn(PERFIS[1][1], 'pessoas_listar($1, $2, 1)', [f.filtro])).total === f.novos_14d, `${f.pessoa_id}: ${f.novos_14d}`)
 
+// sem a 65, a varredura acha o defeito do Histórico, e só ele
+await aplicar(db, 'voltas', ['202612300900_historico_so_a_area.sql'])
+for (const [quem, a, naArea] of RESTRITOS) {
+  const { vazou } = await varrer(a, naArea)
+  p.ok('a varredura acha o defeito', [...vazou.keys()].sort().join() === 'historico_listar,planilha do histórico', `${quem}: ${[...vazou.keys()]}`)
+  console.log(`  antes da 65, ${quem}: ${[...vazou].map(([f, n]) => `${f} ${n}`).join(', ')}`)
+}
 // sem a 64, a mesma varredura acha o vazamento
 await aplicar(db, 'voltas', ['202612290900_so_a_propria_area.sql'])
 for (const [i, espera] of [[0, ['pessoa_abrir', 'rede_abrir']], [1, ['inicio', 'liderancas_listar', 'pessoa_abrir', 'pessoa_acao', 'pessoas_listar', 'planilha', 'planilha_pagina', 'rede_abrir']]]) {
@@ -96,5 +117,5 @@ for (const [i, espera] of [[0, ['pessoa_abrir', 'rede_abrir']], [1, ['inicio', '
   p.ok('a varredura acha o defeito', espera.every((f) => vazou.has(f)), `${PERFIS[i][0]}: ${[...vazou.keys()].sort()}`)
   console.log(`  antes da 64, ${PERFIS[i][0]}: ${[...vazou].map(([f, n]) => `${f} ${n}`).join(', ')}`)
 }
-p.ok('rede inteira igual', (await comum()) === depois, 'Acesso total: as mesmas respostas antes e depois da 64')
+p.ok('rede inteira igual', (await comum()) === depois, 'Acesso total: as mesmas respostas antes e depois da 64 e da 65')
 process.exit(p.imprimir('Prova 43: a resposta para na área de quem pede') ? 1 : 0)
