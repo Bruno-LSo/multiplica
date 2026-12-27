@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 01. Documentação de Contexto | 1.4 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 01. Documentação de Contexto | 1.5 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.2 | 26/12/2026 | Bruno-LSO | Situação com a onda B4: web da B3 no ar, migrações 51 a 59 à espera |
 | 1.3 | 26/12/2026 | Bruno-LSO | Situação com a onda B5: web da B4 no ar, migrações 51 a 63 à espera |
 | 1.4 | 27/12/2026 | Bruno-LSO | Situação com a onda B6: web da B5 no ar, migrações 51 a 64 à espera |
+| 1.5 | 27/12/2026 | Bruno-LSO | Situação com a onda B7: web da B6 no ar, migrações 51 a 65 à espera |
 
 ## Introdução
 
@@ -128,14 +129,14 @@ flowchart TB
 | Apoiador | Entrar rápido e sair quando quiser | Autoriza, para as mensagens ou apaga o cadastro |
 | TSE e ANPD | Cumprimento da norma | Dão os limites do que se pode guardar |
 
-## Situação em 26/12/2026
+## Situação em 27/12/2026
 
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
 | Banco em produção | Migrações 1 a 50 aplicadas. As de 31 a 50 entraram em 25/12/2026 |
-| Web no ar | Versão `3e20fd6c`, publicada em 26/12/2026 a partir da `main` em `3574a1b` |
-| Pronto, à espera de liberação | Migrações 51 a 63, na `main` |
-| Em conferência | Ramo `fecho-b6`: migração 64, ajustes da web e estes documentos |
+| Web no ar | Versão `f4fd7b01`, a partir da `main` em `4a0acef` |
+| Pronto, à espera de liberação | Migrações 51 a 64, na `main` |
+| Em conferência | Ramo `fecho-b7`: migração 65, ajustes da web e estes documentos |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

@@ -102,7 +102,15 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 12 do banco, com 64 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8, 9, 10 e 11, com 50, com 55, com 59 e com 63 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 64. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 13 do banco, com 65 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8 a 12, com 50, com 55, com 59, com 63 e com 64 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 65. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 13 na tela:
+
+- **Histórico**: o perfil restrito vê as ações dele. Se a linha cita pessoa fora da área, a frase termina com "pessoa fora da sua área", ou com "N pessoas fora da sua área". O banco manda a quantidade em `fora_da_area`.
+- **Planilha de cenários**: 1 linha por número informado. As colunas são Cenário, Tipo, O que foi informado, Lista, candidatura ou cidade, Código IBGE da cidade, Número, Medida, Fonte, Criado em e Mudado em. "(valor de partida)" marca o que ninguém informou. A fonte que falta sai como "não informada". O cartão e o Histórico contam cenários; o aviso do download conta linhas do arquivo.
+- **Filtros da Rede**: até 1240 px, os filtros ligados e "Limpar filtros" ficam numa caixa que quebra linha (`.ligados`), e só os desligados rolam de lado (`.faixa`). A largura está em 2 lugares, `css/app.css` e `js/telas/rede.js`: mude os 2 juntos. No celular, com 2 filtros ou mais, o cabeçalho rola com a página, para não cobrir a lista.
+- **Pagamentos do gasto**: na janela, em tela estreita, cada pagamento é um item de lista.
+- **Modo exemplo**: o perfil preso à região vê só a região em todas as leituras, com a mesma regra de `na_area`. `testes/onda-b7.test.mjs` refaz cada contagem por outro caminho.
 
 Versão 12 na tela:
 
@@ -214,7 +222,7 @@ py -3.12 web/testes/numeros.py [bloco ...] [--saida <arquivo.json>]
 py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquivo.json>]
 ```
 
-`paralelo.py` divide a bateria em partes e usa 1 Chrome só. `navegador.py` e `larguras.py` também rodam sozinhos: `py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]`. Com `--servidor 127.0.0.1:8787`, `paralelo.py navegador` roda contra o `wrangler dev`, com a CSP ligada. Não rode `node --test publicacao/testes/` com o `wrangler dev` aberto: o teste monta o pacote de novo e o servidor passa a responder erro 500.
+`paralelo.py` divide a bateria em partes e usa 1 Chrome só. `navegador.py` e `larguras.py` também rodam sozinhos: `py -3.12 web/testes/larguras.py [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]`. `--telas` mede só as telas simples, sem as janelas e os estados. `larguras.py` serve as páginas do disco: `--servidor` não vale para ele. Com `--servidor 127.0.0.1:8787`, `paralelo.py navegador` roda contra o `wrangler dev`, com a CSP ligada. Não rode `node --test publicacao/testes/` com o `wrangler dev` aberto: o teste monta o pacote de novo e o servidor passa a responder erro 500.
 
 - `teste_axe_*`, do `navegador.py`, roda o axe-core em 67 telas e janelas, em 390 e 1366 px, nos 2 temas. Falha com problema grave ou sério. A biblioteca é a 4.14.1, só de desenvolvimento: rode `npm ci` em `publicacao/` antes. Ela não entra no pacote.
 - `teste_quatro_estados` confere os 4 estados em cada tela que os tem.

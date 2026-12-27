@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.4 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 07. Programação de Funcionalidades | 1.5 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: defeitos 12 e 13 e limite 17 resolvidos; pendências em dia |
 | 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato só com quem autorizou mensagens, prazo da meta, marca do gasto e fontes em Cenários |
 | 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: só a própria área, seleção da Lista, frase da meta e redes sociais da ficha |
+| 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: Histórico só da área, planilha de cenários, modo exemplo por região, pagamentos e filtros no celular |
 
 ## Como ler este documento
 
@@ -149,11 +150,23 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b6`
+## O que muda com o ramo `fecho-b7`
 
-Publique a web antes de aplicar as migrações 51 a 64. A web nova atende o banco com 50, com 55, com 59, com 63 e com 64 migrações.
+Publique a web antes de aplicar as migrações 51 a 65. A web nova atende o banco com 50, com 55, com 59, com 63, com 64 e com 65 migrações.
 
-| Requisito | No ar hoje | Com o ramo `fecho-b6` e a migração 64 |
+| Requisito | No ar hoje | Com o ramo `fecho-b7` e a migração 65 |
+|---|---|---|
+| RF-037 e RF-036 | O perfil restrito recebe, no Histórico e na planilha dele, o identificador de pessoa que saiu da área | A linha continua e diz "pessoa fora da sua área", sem nome e sem identificador |
+| RF-033 e RF-036 | A planilha de cenários traz nome, tipo e datas, sem os números | 1 linha por número informado, com a medida, a cidade e a fonte |
+| RF-035 | No celular, a tabela de pagamentos do gasto rola de lado | Em tela estreita, cada pagamento é um item de lista |
+| RF-018 | No celular, os filtros ligados e "Limpar filtros" saem da tela | Ficam sempre à vista, inteiros, até a largura em que tudo cabe |
+| Modo exemplo | O perfil preso à região vê a rede inteira | Vê só a região, com a regra do banco |
+
+## O que muda com a migração 64
+
+A web que a acompanha já está no ar.
+
+| Requisito | Antes | Com a web da onda B6 e a migração 64 |
 |---|---|---|
 | RF-014 e RF-032 | "0,13 pessoas por dia" e "chega à meta no prazo", sem dizer quando | Dia, semana ou mês, em quantos dias a rede chega e, se passa do prazo, quantos dias depois e quantas pessoas faltam |
 | RF-017 | A seleção continua depois de trocar o filtro, e a ação vale para quem não está à vista | A seleção acompanha a lista à vista |
@@ -209,9 +222,9 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-006 | Atendido | Provas t9 e t28 |
 | RNF-007 | Atendido | Prova t23: 387 casos |
 | RNF-008 | Atendido | Provas t2 e t3 |
-| RNF-009 | Atendido | Provas t4 e t43 e sonda |
+| RNF-009 | Atendido | Provas t4, t43 e t46 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 509 conferências, 0 diferença |
-| RNF-011 | Atendido | Navegador com a CSP: 1.859 casos, 0 violação |
+| RNF-011 | Atendido | Navegador com a CSP: 1.955 casos, 0 violação |
 | RNF-012 | Atendido | `larguras.py`: 2.016 telas, 0 problema |
 | RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
@@ -230,7 +243,7 @@ Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | Nº | Pendência | Quem libera |
 |---|---|---|
 | 1 | Integrar o PR e publicar a web | Coordenação |
-| 2 | Aplicar as migrações 51 a 64 na produção, juntas, depois da web | Dono do produto |
+| 2 | Aplicar as migrações 51 a 65 na produção, juntas, depois da web | Dono do produto |
 
 ### Espera o dono do produto
 

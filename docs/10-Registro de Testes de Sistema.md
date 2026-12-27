@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.4 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.5 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.2 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b4`: os 4 estados em cada tela, axe-core e larguras com texto de exemplo e valor em reais |
 | 1.3 | 26/12/2026 | Bruno-LSO | Ramo `fecho-b5`: contato por perfil, banco sem as migrações novas, ritmo, gastos e fontes |
 | 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: seleção da Lista, frase da meta em 280 px e redes sociais da ficha |
+| 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: filtros à vista, pagamentos em lista, planilha de cenários e largura de 360 px |
 
 ## Escopo
 
@@ -81,6 +82,9 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-102 | `navegador.py`, `teste_selecao_a_vista` | Filtro, busca, visão, página e Voltar limpam a seleção; nenhuma ação alcança pessoa fora da lista | RF-017 |
 | CT-103 | `navegador.py`, `teste_redes_da_ficha` | Rede social só com a conta ao lado | RF-023 |
 | CT-104 | `navegador.py`, `teste_frase_da_meta` | A frase inteira em 280 px, em 2 temas, igual em Hoje e em Metas | RF-014, RF-032 |
+| CT-105 | `navegador.py`, `teste_filtros_a_vista` | 1, 2 e 4 filtros ligados e "Limpar filtros" inteiros e à vista, nas 3 visões, de 280 a 1240 px | RF-018 |
+| CT-106 | `navegador.py`, `teste_pagamentos_no_celular` | Pagamentos do gasto em lista na tela estreita e em tabela na larga, sem rolar de lado | RF-035 |
+| CT-107 | `navegador.py`, `teste_planilha_cenarios` | A planilha de cenários aberta e conferida contra a tela, número a número | RF-033, RF-036 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
 | CT-88 | `larguras.py` | 7 larguras, 2 temas | RNF-012 |
@@ -91,9 +95,23 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-93 | `tempo.py` e `peso.py` | Tempo até a tela pronta, chamadas e tamanho | RNF-016 |
 | CT-94 | PWABuilder, no endereço publicado | Manifesto, ícones e service worker | RNF-014 |
 
-As larguras são 280, 320, 390, 768, 1366, 1920 e 2560 px.
+As larguras são 280, 320, 360, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 27/12/2026, ramo `fecho-b7`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 1.994 casos, 0 falha |
+| Navegador com a CSP ligada | Todos os grupos | 1.955 casos, 0 falha, 0 violação |
+| Navegador com a CSP ligada, depois do ajuste dos filtros no tablet | 21 grupos da Rede, dos estados e do axe-core | 702 casos, 0 falha, 0 violação |
+| axe-core 4.14.1 | 67 telas e janelas, 390 e 1366 px, 2 temas | 0 problema grave ou sério |
+| Larguras | Todas as telas, janelas e estados, 8 larguras, 2 temas | 2.704 medições, 0 problema |
+| Larguras com a CSP ligada, antes do ajuste dos filtros no tablet | As mesmas | 2.704 medições, 0 problema, 0 violação |
+| Números por 2 caminhos | Todos | 538 conferências, 0 diferença |
+
+As 168 capturas, em 280, 360, 390, 768, 1366 e 1920 px, nos 2 temas, foram abertas e olhadas. Elas mostraram, em 768 px, a 4ª etiqueta de filtro cortada e "Limpar filtros" fora da tela: corrigido, com caso novo em 768, 1024 e 1240 px. Aplicativo instalável, contraste e tempo da tela não foram repetidos neste ramo.
 
 ### 27/12/2026, ramo `fecho-b6`
 

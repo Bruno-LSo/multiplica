@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 06. Template Padrão da Aplicação | 1.0 | 24/12/2026 | Bruno-LSO |
+| Multiplica | 06. Template Padrão da Aplicação | 1.1 | 27/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 27/12/2026 | Bruno-LSO | Medida em 360 px; filtros ligados e tabela de janela em tela estreita |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço, sombra e tempo. Nenhuma tela escreve esses valores por conta própria.
 
@@ -97,7 +98,7 @@ Regras de composição:
 
 ## Responsividade
 
-As telas são medidas em 7 larguras: 280, 320, 390, 768, 1366, 1920 e 2560 px, nos 2 temas.
+As telas são medidas em 8 larguras: 280, 320, 360, 390, 768, 1366, 1920 e 2560 px, nos 2 temas.
 
 | Faixa | Comportamento |
 |---|---|
