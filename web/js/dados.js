@@ -33,6 +33,7 @@ export const PARAMS = {
   pessoa_acao: ['p_acesso', 'p_ids', 'p_acao', 'p_valor'],
   pessoa_trocar_indicador: ['p_acesso', 'p_pessoa', 'p_novo'],
   rede_abrir: ['p_acesso', 'p_pessoa', 'p_filtro', 'p_raizes'],
+  rede_de_fora: ['p_acesso', 'p_pessoa', 'p_filtro', 'p_pagina'],
   liderancas_listar: ['p_acesso', 'p_filtro', 'p_pagina'],
   mapa_dados: ['p_acesso', 'p_indicador', 'p_campanha', 'p_filtro'],
   regiao_listar: ['p_acesso'],

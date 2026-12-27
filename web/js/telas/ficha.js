@@ -10,7 +10,7 @@ import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO } from './filtros.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { escolherContato } from './lista-pessoas.js';
-import { celularVisivel, podeMensagem, REDES_DE_CONVERSA } from '../regras.js';
+import { celularVisivel, podeMensagem, quemTrouxe, REDES_DE_CONVERSA } from '../regras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { escolherPessoa } from './escolher-pessoa.js';
@@ -86,7 +86,7 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
       }
       ol.append(html(`<li aria-current="true"><b>${esc(p.nome || 'Esta pessoa')}</b></li>`));
       partes.push(bloco('Quem trouxe', ol));
-    }
+    } else if (quemTrouxe(p)) partes.push(bloco('Quem trouxe', html(`<p>${esc(quemTrouxe(p))}</p>`)));
     // rede sem conta para mostrar não sai: o rótulo sozinho não diz nada
     const redes = (p.redes || []).filter((r) => String(r.exibir ?? '').trim());
     if (redes.length) {

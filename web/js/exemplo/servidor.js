@@ -229,7 +229,8 @@ const numeros = (campanha, area, eu, contextoNome) => B.metricas
 
 // a resposta para na área de quem pede, como na_area do banco (migração 64): sem área, a rede inteira
 const naArea = (area, q) => !!q && (!area || q.id === area.eu || ((!area.raiz || q.id === area.raiz || q.acima.includes(area.raiz)) && (!area.muns || area.muns.has(q.municipio_cod))));
-const trilhaDe = (c, p) => p.acima.map((id) => B.porId.get(id)).filter((a) => naArea(c.area, a));
+// quem está acima, sem furo, até o topo da área, como trilha_na_area do banco: para na 1ª pessoa de fora
+const trilhaDe = (c, p) => { const l = p.acima.map((id) => B.porId.get(id)); return l.slice(l.findLastIndex((a) => !naArea(c.area, a)) + 1); };
 // o link de entrada com dono de fora da área não sai: o endereço costuma ter o nome do dono
 function linkDeEntrada(c, slug) {
   const dono = linkDe(slug)?.dono_pessoa;
@@ -539,6 +540,21 @@ const comSessao = {
     return { ...r, pessoa: pessoaJson(p, c.ver, c.area), meu_link: c.ver || p.id === c.eu ? linkPessoal(p.id) : null,
       numeros: { rede, novos_14d, diretas: diretasDe(p.id, c.area), novos_7d: dela.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(7)).length, cidades: new Set(dela.map((d) => d.municipio_cod)).size },
       trilha: trilhaDe(c, p).map((a) => JSON.parse(JSON.stringify({ id: a.id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel }))) };
+  },
+  // quem a árvore não mostra pelo caminho: a mais alta de cada caminho sem quem a trouxe à vista. total = fora de rede_abrir
+  rede_de_fora({ p_acesso, p_pessoa = null, p_filtro = null, p_pagina = 1 }, token) {
+    const c = contexto(token, p_acesso); exigir(c, 'campanha');
+    const f = filtroDo(c, p_filtro || {}), alvo = p_pessoa || (c.raiz ? c.eu : null);
+    const p = alvo && (alvo === c.eu ? B.porId.get(alvo) : escopo(c, alvo));
+    const conta = filtradas(c.campanha_id, c.area, c.eu, f), area = new Set(ativas(c.campanha_id).filter((x) => (!c.raiz || x.acima.includes(c.raiz)) && (!c.area?.muns || c.area.muns.has(x.municipio_cod))).map((x) => x.id));
+    const ramos = ativas(c.campanha_id).filter((x) => { const i = p ? x.acima.indexOf(p.id) : -1;
+      return area.has(x.id) && (!p || i >= 0) && x.acima.length > i + 1 && !x.acima.slice(i + 1).some((id) => area.has(id)); })
+      .map((x) => ({ x, ela: conta.includes(x), rede: conta.filter((d) => d.acima.includes(x.id)) })).filter((v) => v.ela || v.rede.length)
+      .sort((a, b) => t(a.x.entrada_em) - t(b.x.entrada_em) || (a.x.id < b.x.id ? -1 : 1));
+    const soma = (l) => l.reduce((s, v) => s + v.rede.length + (v.ela ? 1 : 0), 0), pg = Math.max(1, p_pagina || 1);
+    const saiu = ({ x }) => { const pai = B.porId.get(x.indicado_por); return !!pai.removido_em && naArea(c.area, pai); };
+    return { filtro: f, total: soma(ramos), sairam: soma(ramos.filter(saiu)), maior: Math.max(0, ...ramos.map((v) => v.rede.length)), ramos: ramos.length, pagina: pg, por_pagina: 50,
+      linhas: ramos.slice((pg - 1) * 50, pg * 50).map(({ x, ela, rede }) => ({ ...pessoaJson(x, c.ver, c.area), rede: rede.length, novos_14d: rede.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(14)).length, combina: ela })) };
   },
   mapa_dados({ p_acesso, p_indicador = 'rede_total', p_campanha, p_filtro = null }, token) {
     const c = contexto(token, p_acesso);
