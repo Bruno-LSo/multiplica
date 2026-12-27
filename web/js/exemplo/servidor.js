@@ -89,7 +89,7 @@ const org = (id) => B.organizacoes.find((o) => o.id === id);
 const linkDe = (slug) => B.links.find((l) => l.slug === slug);
 const linkPessoal = (pid) => B.links.find((l) => l.dono_pessoa === pid && l.tipo === 'pessoal')?.slug ?? null;
 const ativas = (campanha) => B.pessoas.filter((p) => p.campanha_id === campanha && !p.removido_em);
-const diretasDe = (id) => B.pessoas.filter((f) => f.indicado_por === id && !f.removido_em).length;
+const diretasDe = (id, area) => B.pessoas.filter((f) => f.indicado_por === id && !f.removido_em && (!area?.muns || area.muns.has(f.municipio_cod))).length;
 
 /* ---------- sessão ---------- */
 const senhas = () => JSON.parse(sessionStorage.getItem(SENHAS) || '{}');
@@ -120,9 +120,12 @@ function contexto(token, acesso) {
   const campanha_id = via ? acesso : m.campanha_id;
   if (campanha_id && camp(campanha_id).situacao === 'encerrada') erro('sem_permissao', 'Você não tem acesso a esta área.');
   if (m.organizacao_id && !via && org(m.organizacao_id).ativo === false) erro('sem_permissao', 'Você não tem acesso a esta área.');
-  const lider = pf.tipo === 'lideranca';
-  return { m, conta, destinos: via ? destinosPelaOrganizacao(pf, acesso) : pf.destinos, preso: pf.so_propria_rede || pf.preso_a_regiao, campanha_id, organizacao_id: via ? null : m.organizacao_id, via_organizacao: via ? m.organizacao_id : null, perfil: pf, tipo: pf.tipo,
-    ver: pf.ver_dados_pessoais, editar: pf.editar, financeiro: pf.financeiro, eu: via ? null : m.pessoa_id, raiz: lider ? m.pessoa_id : null };
+  // a área do perfil (migração 64): raiz para quem vê a própria rede, muns para quem é preso à região, null para a rede inteira
+  const eu = via ? null : m.pessoa_id, raiz = !via && pf.so_propria_rede ? eu : null;
+  if (!via && pf.so_propria_rede && (!raiz || B.porId.get(raiz).removido_em)) erro('sem_permissao', 'Seu acesso está ligado a uma pessoa que saiu da rede.');
+  const muns = !via && pf.preso_a_regiao && m.regiao_id ? municipiosDaRegiao(m.regiao_id) : null;
+  return { m, conta, destinos: via ? destinosPelaOrganizacao(pf, acesso) : pf.destinos, preso: !via && !!(pf.so_propria_rede || pf.preso_a_regiao), campanha_id, organizacao_id: via ? null : m.organizacao_id, via_organizacao: via ? m.organizacao_id : null, perfil: pf, tipo: pf.tipo,
+    ver: pf.ver_dados_pessoais, editar: pf.editar, financeiro: pf.financeiro, eu, raiz, area: raiz || muns ? { raiz, muns, eu } : null };
 }
 function exigir(c, o) {
   if (o === 'campanha' && !c.campanha_id) erro('sem_permissao', 'Esta área é da campanha.');
@@ -162,7 +165,7 @@ const diaBr = (ms) => formatoDia.format(new Date(ms));
 const diasAte = (dia) => (dia ? Math.round((Date.parse(dia) - Date.parse(diaBr(AGORA))) / DIA) : null);
 const desdeDias = (n) => diaBr(AGORA - (n - 1) * DIA); // dias do calendário, hoje incluso
 // a candidatura não conta. chave (1) e chaves (vários): a pessoa precisa estar em todos os grupos
-function filtradas(campanha, raiz, eu, f = {}) {
+function filtradas(campanha, area, eu, f = {}) {
   const grupos = [f.chave || 'rede_total', ...(f.chaves || [])];
   const reg = f.regiao ? municipiosDaRegiao(f.regiao) : null;
   const texto = semAcento(f.texto || '').toLowerCase().trim();
@@ -181,7 +184,7 @@ function filtradas(campanha, raiz, eu, f = {}) {
     liderancas_ativas: () => eLideranca(p) && recentes14.has(p.id),
     sem_contato: () => !p.contatos.length,
   })[g]?.() ?? false;
-  return ativas(campanha).filter((p) => p.papel !== 'candidato' && (!raiz || p.acima.includes(raiz))
+  return ativas(campanha).filter((p) => p.papel !== 'candidato' && (!area?.raiz || p.acima.includes(area.raiz)) && (!area?.muns || area.muns.has(p.municipio_cod))
     && (!reg || reg.has(p.municipio_cod))
     && (!f.municipio || p.municipio_cod === f.municipio) && (!f.uf || p.uf === f.uf)
     && (!f.papel || p.papel === f.papel) && (!f.situacao || p.situacao === f.situacao)
@@ -211,30 +214,32 @@ function filtroDo(c, f = {}) {
   if (!c.ver && (f.texto || (f.link && linkDe(f.link)?.dono_pessoa))) erro('sem_permissao', 'Seu perfil não vê dados pessoais.');
   return validarFiltro({ ...f });
 }
-function valor(campanha, raiz, eu, chave, extra = {}) {
-  if (chave === 'pedidos_abertos') return B.pedidos.filter((x) => x.campanha_id === campanha && !x.atendido_em).length;
-  const ps = filtradas(campanha, raiz, eu, { ...extra, chave });
+// pedidos_do_acesso: o pedido do titular que está na área de quem pede
+const pedidosDaArea = (campanha, area) => B.pedidos.filter((x) => x.campanha_id === campanha && !x.atendido_em && naArea(area, B.porId.get(x.pessoa_id))).sort((a, b) => t(a.prazo_em) - t(b.prazo_em));
+function valor(campanha, area, eu, chave, extra = {}) {
+  if (chave === 'pedidos_abertos') return pedidosDaArea(campanha, area).length;
+  const ps = filtradas(campanha, area, eu, { ...extra, chave });
   return chave === 'cidades' ? new Set(ps.map((p) => p.municipio_cod)).size : ps.length;
 }
-const numeros = (campanha, raiz, eu, contextoNome) => B.metricas
+const numeros = (campanha, area, eu, contextoNome) => B.metricas
   .filter((m) => m.contextos.includes(contextoNome) && (m.chave !== 'diretas' || eu))
-  .map((m) => ({ chave: m.chave, rotulo: m.rotulo, medida: m.medida, cor: m.cor, lista: m.lista, valor: valor(campanha, raiz, eu, m.chave),
+  .map((m) => ({ chave: m.chave, rotulo: m.rotulo, medida: m.medida, cor: m.cor, lista: m.lista, valor: valor(campanha, area, eu, m.chave),
     // fora da organização, os 2 números que viram ação de mensagem dizem quantas autorizaram
-    ...(contextoNome !== 'organizacao' && ['sem_contato', 'novos_7d'].includes(m.chave) ? { autorizaram: valor(campanha, raiz, eu, m.chave, { consentimento: 'mensagens' }) } : {}) }));
+    ...(contextoNome !== 'organizacao' && ['sem_contato', 'novos_7d'].includes(m.chave) ? { autorizaram: valor(campanha, area, eu, m.chave, { consentimento: 'mensagens' }) } : {}) }));
 
-// a resposta para na área de quem pede, como na_area do banco (migração 64): sem raiz, a rede inteira
-const vePessoa = (raiz, q) => !!q && (!raiz || q.id === raiz || q.acima.includes(raiz));
-const trilhaDe = (c, p) => p.acima.map((id) => B.porId.get(id)).filter((a) => vePessoa(c.raiz, a));
+// a resposta para na área de quem pede, como na_area do banco (migração 64): sem área, a rede inteira
+const naArea = (area, q) => !!q && (!area || q.id === area.eu || ((!area.raiz || q.id === area.raiz || q.acima.includes(area.raiz)) && (!area.muns || area.muns.has(q.municipio_cod))));
+const trilhaDe = (c, p) => p.acima.map((id) => B.porId.get(id)).filter((a) => naArea(c.area, a));
 // o link de entrada com dono de fora da área não sai: o endereço costuma ter o nome do dono
 function linkDeEntrada(c, slug) {
   const dono = linkDe(slug)?.dono_pessoa;
-  return !dono || (c.ver && vePessoa(c.raiz, B.porId.get(dono))) ? slug : undefined;
+  return !dono || (c.ver && naArea(c.area, B.porId.get(dono))) ? slug : undefined;
 }
-function pessoaJson(p, ver, raiz) {
-  const acima = B.porId.get(p.indicado_por), pai = vePessoa(raiz, acima) ? acima : undefined;
+function pessoaJson(p, ver, area) {
+  const acima = B.porId.get(p.indicado_por), pai = naArea(area, acima) ? acima : undefined;
   const o = { id: p.id, nome: ver ? nomeMostrar(p) : undefined, celular: ver ? p.celular : undefined, email: ver ? p.email : undefined,
     municipio_cod: p.municipio_cod, municipio: munNome(p.municipio_cod), uf: p.uf, papel: p.papel, situacao: p.situacao, nivel: p.nivel,
-    entrada_em: p.entrada_em, mensagens: podeMensagem(p), indicado_por: pai?.id, indicado_por_nome: ver && pai ? nomeMostrar(pai) : undefined, diretas: diretasDe(p.id) };
+    entrada_em: p.entrada_em, mensagens: podeMensagem(p), indicado_por: pai?.id, indicado_por_nome: ver && pai ? nomeMostrar(pai) : undefined, diretas: diretasDe(p.id, area) };
   return JSON.parse(JSON.stringify(o));
 }
 
@@ -420,36 +425,36 @@ const comSessao = {
     const c = contexto(token, p_acesso);
     if (c.organizacao_id) return { contexto: 'organizacao', ...comSessao.organizacao_resumo({ p_acesso }, token) };
     const ctx = c.tipo === 'lideranca' ? 'lideranca' : 'acesso_total';
-    let nums = numeros(c.campanha_id, c.raiz, c.eu, ctx);
+    let nums = numeros(c.campanha_id, c.area, c.eu, ctx);
     if (!podeArea(c, 'pedidos')) nums = nums.filter((n) => n.chave !== 'pedidos_abertos');
     const v = (k) => nums.find((n) => n.chave === k)?.valor || 0;
     const chamar = nums.find((n) => n.chave === 'sem_contato')?.autorizaram || 0, saudar = nums.find((n) => n.chave === 'novos_7d')?.autorizaram || 0;
     const pl = (n, um, varios) => (n === 1 ? um : varios);
     const acoes = [];
     if (v('pedidos_abertos') > 0) {
-      const p = B.pedidos.filter((x) => x.campanha_id === c.campanha_id && !x.atendido_em).sort((a, b) => t(a.prazo_em) - t(b.prazo_em))[0];
+      const p = pedidosDaArea(c.campanha_id, c.area)[0];
       const prazo = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(p.prazo_em)).replace(', ', ' às ');
       acoes.push({ texto: `Atenda o pedido de exclusão de um titular. Prazo até ${prazo}.`, chave: 'pedidos_abertos', valor: v('pedidos_abertos'), pedido: p.id, prazo_em: p.prazo_em });
     }
-    const acesso = podeArea(c, 'equipe') ? B.pedidos_acesso.filter((x) => x.campanha_id === c.campanha_id && x.situacao === 'aberto' && !B.porId.get(x.pessoa_id).removido_em).length : 0;
+    const acesso = podeArea(c, 'equipe') ? B.pedidos_acesso.filter((x) => x.campanha_id === c.campanha_id && x.situacao === 'aberto' && !B.porId.get(x.pessoa_id).removido_em && naArea(c.area, B.porId.get(x.pessoa_id))).length : 0;
     if (acesso) acoes.push({ texto: `${acesso} ${pl(acesso, 'pedido', 'pedidos')} de acesso à equipe ${pl(acesso, 'espera', 'esperam')} resposta.`, chave: 'pedidos_acesso', valor: acesso, destino: 'equipe' });
     if (chamar > 0) acoes.push({ texto: `Chame ${chamar} ${pl(chamar, 'pessoa', 'pessoas')} sem contato que ${pl(chamar, 'autorizou', 'autorizaram')} mensagens.`, chave: 'sem_contato', valor: chamar, filtro: { chave: 'sem_contato', consentimento: 'mensagens' } });
     if (v('pendentes') > 0) acoes.push({ texto: `Confirme o celular de ${v('pendentes')} ${pl(v('pendentes'), 'pessoa', 'pessoas')}.`, chave: 'pendentes', valor: v('pendentes') });
     if (saudar > 0) acoes.push({ texto: `Dê boas-vindas a ${saudar} ${pl(saudar, 'pessoa que entrou', 'pessoas que entraram')} em 7 dias e ${pl(saudar, 'autorizou', 'autorizaram')} mensagens.`, chave: 'novos_7d', valor: saudar, filtro: { chave: 'novos_7d', consentimento: 'mensagens' } });
-    const todas = filtradas(c.campanha_id, c.raiz, c.eu, {});
+    const todas = filtradas(c.campanha_id, c.area, c.eu, {});
     const hoje = new Date(new Date(AGORA).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
     const crescimento = Array.from({ length: 30 }, (_, i) => {
       const dia = diaBr(hoje.getTime() - (29 - i) * DIA + 3 * 3600000);
       return { dia, entradas: todas.filter((p) => diaBr(t(p.entrada_em)) === dia).length };
     });
-    const fontes = ctx === 'acesso_total' ? Object.entries(filtradas(c.campanha_id, c.raiz, c.eu, { chave: 'novos_14d' })
+    const fontes = ctx === 'acesso_total' ? Object.entries(filtradas(c.campanha_id, c.area, c.eu, { chave: 'novos_14d' })
       .filter((p) => p.fonte_inicial !== p.id).reduce((a, p) => ({ ...a, [p.fonte_inicial]: (a[p.fonte_inicial] || 0) + 1 }), {}))
-      .sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .filter(([id]) => naArea(c.area, B.porId.get(id))).sort((a, b) => b[1] - a[1]).slice(0, 5)
       .map(([id, n]) => ({ pessoa_id: id, nome: c.ver ? nomeMostrar(B.porId.get(id)) : undefined, novos_14d: n, filtro: { fonte: id, chave: 'novos_14d' } })) : undefined;
     const ca = camp(c.campanha_id);
     return { contexto: 'campanha', perfil: c.tipo, candidatura: apresentacao(null, c.campanha_id).candidatura, meu_link: linkPessoal(c.eu),
-      acoes: acoes.slice(0, 3), numeros: nums, meta: ctx === 'acesso_total' && !c.raiz ? { pessoas: ca.meta_pessoas, ate: ca.meta_ate || null, dias_restantes: diasAte(ca.meta_ate), entradas_7d: v('novos_7d'), valor: v('rede_total') } : undefined,
-      crescimento, ultimas: [...todas].sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).slice(0, 5).map((p) => pessoaJson(p, c.ver, c.raiz)), fontes };
+      acoes: acoes.slice(0, 3), numeros: nums, meta: ctx === 'acesso_total' && !c.area ? { pessoas: ca.meta_pessoas, ate: ca.meta_ate || null, dias_restantes: diasAte(ca.meta_ate), entradas_7d: v('novos_7d'), valor: v('rede_total') } : undefined,
+      crescimento, ultimas: [...todas].sort((a, b) => t(b.entrada_em) - t(a.entrada_em)).slice(0, 5).map((p) => pessoaJson(p, c.ver, c.area)), fontes };
   },
   pessoas_listar({ p_acesso, p_filtro = {}, p_pagina = 1 }, token) {
     const c = contexto(token, p_acesso);
@@ -457,16 +462,16 @@ const comSessao = {
     let campanha = c.campanha_id;
     if (c.organizacao_id) { campanha = f.campanha; if (!B.vinculos.some((v) => v.organizacao_id === c.organizacao_id && v.campanha_id === campanha)) erro('fora_do_escopo'); }
     delete f.campanha;
-    const todas = filtradas(campanha, c.raiz, c.eu, f).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1));
+    const todas = filtradas(campanha, c.area, c.eu, f).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1));
     const pg = Math.max(1, p_pagina || 1);
-    return { total: todas.length, pagina: pg, por_pagina: 50, filtro: f, linhas: todas.slice((pg - 1) * 50, pg * 50).map((p) => pessoaJson(p, c.ver || !!c.organizacao_id, c.raiz)) };
+    return { total: todas.length, pagina: pg, por_pagina: 50, filtro: f, linhas: todas.slice((pg - 1) * 50, pg * 50).map((p) => pessoaJson(p, c.ver || !!c.organizacao_id, c.area)) };
   },
   // as lideranças, das mais ativas para as menos; no empate, quem entrou por último
   liderancas_listar({ p_acesso, p_filtro = {}, p_pagina = 1 }, token) {
     const c = contexto(token, p_acesso);
     const f = filtroDo(c, p_filtro);
     f.chaves = [...new Set([...(f.chaves || []), 'liderancas'])];
-    const todas = filtradas(c.campanha_id, c.raiz, c.eu, f).map((p) => ({ ...pessoaJson(p, c.ver, c.raiz), ...daRede(p) }))
+    const todas = filtradas(c.campanha_id, c.area, c.eu, f).map((p) => ({ ...pessoaJson(p, c.ver, c.area), ...daRede(p, c.area) }))
       .sort((a, b) => b.novos_14d - a.novos_14d || t(b.entrada_em) - t(a.entrada_em));
     const pg = Math.max(1, p_pagina || 1);
     return { total: todas.length, pagina: pg, por_pagina: 50, filtro: f, linhas: todas.slice((pg - 1) * 50, pg * 50) };
@@ -475,13 +480,13 @@ const comSessao = {
     const c = contexto(token, p_acesso); exigir(c, 'campanha');
     const p = escopo(c, p_pessoa);
     const seg = LISTAS.segmentos.find((s) => s.chave === p.segmento)?.nome;
-    return JSON.parse(JSON.stringify({ ...pessoaJson(p, c.ver, c.raiz), nome_completo: c.ver ? p.nome : undefined, nome_exibicao: c.ver ? p.nome_exibicao || null : undefined,
+    return JSON.parse(JSON.stringify({ ...pessoaJson(p, c.ver, c.area), nome_completo: c.ver ? p.nome : undefined, nome_exibicao: c.ver ? p.nome_exibicao || null : undefined,
       nascimento: c.ver ? p.nascimento : undefined, segmento: seg,
-      canal: p.canal === 'qr' ? 'QR do convite' : 'Link de convite', entrou_pelo_link: linkDeEntrada(c, p.link_slug), meu_link: c.ver ? linkPessoal(p.id) : undefined, fonte_inicial: vePessoa(c.raiz, B.porId.get(p.fonte_inicial)) ? p.fonte_inicial : undefined,
+      canal: p.canal === 'qr' ? 'QR do convite' : 'Link de convite', entrou_pelo_link: linkDeEntrada(c, p.link_slug), meu_link: c.ver ? linkPessoal(p.id) : undefined, fonte_inicial: naArea(c.area, B.porId.get(p.fonte_inicial)) ? p.fonte_inicial : undefined,
       trilha: trilhaDe(c, p).map((a) => ({ id: a.id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel, papel: a.papel })),
       redes: c.ver && p.redes.length ? p.redes.map((r) => { const x = normRede(r.rede, r.identificador, LISTAS); return { rede: r.rede, identificador: r.identificador, exibir: x.rotulo, link: x.link }; }) : undefined,
       consentimentos: p.consentimentos, contatos: p.contatos.length ? [...p.contatos].sort((a, b) => t(b.quando) - t(a.quando)) : undefined,
-      rede: B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em).length }));
+      rede: daRede(p, c.area).rede }));
   },
   pessoa_acao({ p_acesso, p_ids = [], p_acao, p_valor = {} }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'campanha');
@@ -502,7 +507,7 @@ const comSessao = {
       exigir(c, 'acesso_total'); exigir(c, 'editar');
       if (!['lideranca', 'apoiador', 'coordenacao'].includes(p_valor.papel)) erro('papel_invalido');
       ps.filter((p) => p.papel !== 'candidato' && p.papel !== p_valor.papel).forEach((p) => { p.papel = p_valor.papel; n++; });
-    } else if (p_acao === 'baixar_planilha') { linhas = ps.map((p) => pessoaJson(p, c.ver, c.raiz)); n = ps.length; } else erro('acao_invalida');
+    } else if (p_acao === 'baixar_planilha') { linhas = ps.map((p) => pessoaJson(p, c.ver, c.area)); n = ps.length; } else erro('acao_invalida');
     return JSON.parse(JSON.stringify({ acao: p_acao, afetadas: n, linhas }));
   },
   pessoa_trocar_indicador({ p_acesso, p_pessoa, p_novo }, token) {
@@ -520,37 +525,37 @@ const comSessao = {
     const novo = p_filtro !== null || p_raizes;
     const alvo = p_pessoa || (c.raiz || !p_raizes ? c.eu : null);
     const p = alvo && (alvo === c.eu ? B.porId.get(alvo) : escopo(c, alvo));
-    const conta = filtradas(c.campanha_id, c.raiz, c.eu, f).filter((d) => !p || d.acima.includes(p.id));
+    const conta = filtradas(c.campanha_id, c.area, c.eu, f).filter((d) => !p || d.acima.includes(p.id));
     const abaixo = (x) => conta.filter((d) => d.acima.includes(x.id));
     const sem = Object.keys(f).length === 0;
-    const visiveis = ativas(c.campanha_id).filter((x) => (p ? x.indicado_por === p.id : x.nivel === 0)).sort((a, b) => t(a.entrada_em) - t(b.entrada_em))
+    const visiveis = ativas(c.campanha_id).filter((x) => (p ? x.indicado_por === p.id : x.nivel === 0) && (!c.area?.muns || c.area.muns.has(x.municipio_cod))).sort((a, b) => t(a.entrada_em) - t(b.entrada_em))
       .map((x) => ({ x, ela: conta.includes(x), rede: abaixo(x) })).filter((v) => sem || v.ela || v.rede.length);
     const visto = visiveis.reduce((s, v) => s + v.rede.length + (v.ela ? 1 : 0), 0);
-    const r = { pessoa: null, diretas: visiveis.map(({ x, ela, rede }) => ({ ...pessoaJson(x, c.ver, c.raiz), rede: rede.length, novos_14d: rede.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(14)).length, ...(novo ? { combina: ela } : {}) })),
+    const r = { pessoa: null, diretas: visiveis.map(({ x, ela, rede }) => ({ ...pessoaJson(x, c.ver, c.area), rede: rede.length, novos_14d: rede.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(14)).length, ...(novo ? { combina: ela } : {}) })),
       ...(novo ? { filtro: f, total: conta.length, fora: conta.length - visto } : {}) };
     if (!p) return r;
-    const { rede, novos_14d } = daRede(p);
-    const dela = filtradas(c.campanha_id, null, c.eu, { sub_rede_de: p.id });
-    return { ...r, pessoa: pessoaJson(p, c.ver, c.raiz), meu_link: c.ver || p.id === c.eu ? linkPessoal(p.id) : null,
-      numeros: { rede, novos_14d, diretas: diretasDe(p.id), novos_7d: dela.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(7)).length, cidades: new Set(dela.map((d) => d.municipio_cod)).size },
+    const { rede, novos_14d } = daRede(p, c.area);
+    const dela = filtradas(c.campanha_id, c.area, c.eu, { sub_rede_de: p.id });
+    return { ...r, pessoa: pessoaJson(p, c.ver, c.area), meu_link: c.ver || p.id === c.eu ? linkPessoal(p.id) : null,
+      numeros: { rede, novos_14d, diretas: diretasDe(p.id, c.area), novos_7d: dela.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(7)).length, cidades: new Set(dela.map((d) => d.municipio_cod)).size },
       trilha: trilhaDe(c, p).map((a) => JSON.parse(JSON.stringify({ id: a.id, nome: c.ver ? nomeMostrar(a) : undefined, nivel: a.nivel }))) };
   },
   mapa_dados({ p_acesso, p_indicador = 'rede_total', p_campanha, p_filtro = null }, token) {
     const c = contexto(token, p_acesso);
     validarFiltro({ chave: p_indicador });
     const f = filtroDo(c, p_filtro || {});
-    let campanha = c.campanha_id, raiz = c.raiz;
-    if (c.organizacao_id) { if (!B.vinculos.some((v) => v.organizacao_id === c.organizacao_id && v.campanha_id === p_campanha)) erro('fora_do_escopo'); campanha = p_campanha; raiz = null; }
+    let campanha = c.campanha_id;
+    if (c.organizacao_id) { if (!B.vinculos.some((v) => v.organizacao_id === c.organizacao_id && v.campanha_id === p_campanha)) erro('fora_do_escopo'); campanha = p_campanha; }
     const com = { ...f, chaves: [...(f.chaves || []), p_indicador] };
     const por = new Map();
-    for (const p of filtradas(campanha, raiz, c.eu, com)) por.set(p.municipio_cod, p_indicador === 'cidades' ? 1 : (por.get(p.municipio_cod) || 0) + 1);
+    for (const p of filtradas(campanha, c.area, c.eu, com)) por.set(p.municipio_cod, p_indicador === 'cidades' ? 1 : (por.get(p.municipio_cod) || 0) + 1);
     return { indicador: p_indicador, total: [...por.values()].reduce((s, v) => s + v, 0), ...(p_filtro ? { filtro: f } : {}),
       municipios: [...por].map(([cod, v]) => ({ cod, nome: munNome(cod), uf: MUN.get(cod).uf, valor: v })).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR')) };
   },
   regiao_listar({ p_acesso }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'campanha');
     return B.regioes.filter((r) => r.campanha_id === c.campanha_id).sort((a, b) => a.nivel - b.nivel || a.nome.localeCompare(b.nome, 'pt-BR'))
-      .map((r) => ({ id: r.id, nome: r.nome, nivel: r.nivel, pai: r.pai, cor: r.cor, municipios: r.municipios.map((cod) => ({ cod, excecao: false })), pessoas: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { regiao: r.id }) }));
+      .map((r) => ({ id: r.id, nome: r.nome, nivel: r.nivel, pai: r.pai, cor: r.cor, municipios: r.municipios.map((cod) => ({ cod, excecao: false })), pessoas: valor(c.campanha_id, c.area, c.eu, 'rede_total', { regiao: r.id }) }));
   },
   regiao_criar({ p_acesso, p_nome, p_nivel = 0, p_pai = null, p_cor = null }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'campanha'); exigir(c, 'acesso_total'); exigir(c, 'editar');
@@ -594,9 +599,9 @@ const comSessao = {
       .sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || t(a.criado_em) - t(b.criado_em))
       .map((l) => JSON.parse(JSON.stringify({ slug: l.slug, tipo: l.tipo, rotulo: l.rotulo, ativo: l.ativo, validade: l.validade, dono: l.dono_pessoa,
         dono_nome: c.ver ? nomeMostrar(B.porId.get(l.dono_pessoa)) : undefined, perfil: B.perfis.find((x) => x.id === l.perfil)?.nome ?? l.perfil, vencido: !!l.validade && t(l.validade) < AGORA, pode_mudar: conviteEdita(c, l),
-        visitas: soma(l.slug, 'visitas'), cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug }), filtro: { link: l.slug },
+        visitas: soma(l.slug, 'visitas'), cadastros: valor(c.campanha_id, c.area, c.eu, 'rede_total', { link: l.slug }), filtro: { link: l.slug },
         dias: B.link_dia.filter((d) => d.slug === l.slug && d.dia >= desde).map(({ dia, visitas }) => ({ dia, visitas,
-          cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', { link: l.slug, entrada_de: dia, entrada_ate: dia }), filtro: { link: l.slug, entrada_de: dia, entrada_ate: dia } })) })));
+          cadastros: valor(c.campanha_id, c.area, c.eu, 'rede_total', { link: l.slug, entrada_de: dia, entrada_ate: dia }), filtro: { link: l.slug, entrada_de: dia, entrada_ate: dia } })) })));
   },
   slug_livre({ p_slug }, token) {
     contaDe(token);
@@ -663,7 +668,7 @@ const comSessao = {
     if (n < 0 || n > 365) erro('periodo_invalido', 'Escolha um período de 1 a 366 dias, com o início antes do fim.');
     const dias = Array.from({ length: n + 1 }, (_, i) => {
       const dia = new Date(t(`${de}T12:00:00Z`) + i * DIA).toISOString().slice(0, 10), filtro = { link: l.slug, entrada_de: dia, entrada_ate: dia };
-      return { dia, visitas: B.link_dia.find((d) => d.slug === l.slug && d.dia === dia)?.visitas || 0, cadastros: valor(c.campanha_id, c.raiz, c.eu, 'rede_total', filtro), filtro };
+      return { dia, visitas: B.link_dia.find((d) => d.slug === l.slug && d.dia === dia)?.visitas || 0, cadastros: valor(c.campanha_id, c.area, c.eu, 'rede_total', filtro), filtro };
     });
     const soma = (k) => dias.reduce((s, d) => s + d[k], 0);
     return { slug: l.slug, de, ate, visitas: soma('visitas'), cadastros: soma('cadastros'), filtro: { link: l.slug, entrada_de: de, entrada_ate: ate }, dias };
@@ -671,7 +676,7 @@ const comSessao = {
 
   titular_listar({ p_acesso }, token) {
     const c = contexto(token, p_acesso); exigir(c, 'campanha'); exigirArea(c, 'pedidos');
-    const linhas = B.pedidos.filter((x) => x.campanha_id === c.campanha_id && !x.atendido_em).sort((a, b) => t(a.prazo_em) - t(b.prazo_em))
+    const linhas = pedidosDaArea(c.campanha_id, c.area)
       .map((x) => JSON.parse(JSON.stringify({ pedido: x.id, tipo: x.tipo, pessoa_id: x.pessoa_id, nome: c.ver ? nomeMostrar(B.porId.get(x.pessoa_id)) : undefined,
         nome_completo: c.ver ? B.porId.get(x.pessoa_id).nome : undefined,
         pedido_em: x.pedido_em, prazo_em: x.prazo_em, vencido: t(x.prazo_em) < AGORA })));
@@ -691,14 +696,14 @@ const comSessao = {
     return { pedido: x.id, tipo: x.tipo, atendido_em: x.atendido_em };
   },
 };
-// a rede abaixo da pessoa, sem ela
-function daRede(p) {
-  const dela = B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em);
+// a rede abaixo da pessoa, sem ela; para o preso à região, só quem está na região
+function daRede(p, area) {
+  const dela = B.pessoas.filter((d) => d.acima.includes(p.id) && !d.removido_em && (!area?.muns || area.muns.has(d.municipio_cod)));
   return { rede: dela.length, novos_14d: dela.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(14)).length };
 }
 function escopo(c, id) {
   const p = B.porId.get(id);
-  if (!p || p.removido_em || p.campanha_id !== c.campanha_id || (c.raiz && !p.acima.includes(c.raiz) && p.id !== c.eu)) erro('fora_do_escopo', 'Esta pessoa não está na sua área.');
+  if (!p || p.removido_em || p.campanha_id !== c.campanha_id || !naArea(c.area, p)) erro('fora_do_escopo', 'Esta pessoa não está na sua área.');
   return p;
 }
 function regiao(c, id) {
@@ -715,12 +720,12 @@ function livreDe(base) {
 // as funções das telas de Mais, Organização e Plataforma (gestao.js) usam a mesma base e as mesmas regras
 const S = {
   get B() { return B; }, get MUN() { return MUN; }, get AGORA() { return AGORA; },
-  erro, contexto, exigir, exigirArea, exigirDestino, podeArea, conviteVe, daRede, diaBr, diasAte, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar,
+  erro, contexto, exigir, exigirArea, exigirDestino, podeArea, conviteVe, naArea, linkDeEntrada, daRede, diaBr, diasAte, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar,
   municipiosDaRegiao, destinosPelaOrganizacao,
   organizacaoResumo: (p_acesso, token) => comSessao.organizacao_resumo({ p_acesso }, token),
-  pessoasDe: (campanha, raiz, eu, f, ver) => filtradas(campanha, raiz, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1)).map((p) => pessoaJson(p, ver, raiz)),
+  pessoasDe: (campanha, area, eu, f, ver) => filtradas(campanha, area, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1)).map((p) => pessoaJson(p, ver, area)),
   filtroDo,
-  numerosDe: (c) => numeros(c.campanha_id, c.raiz, c.eu, c.tipo === 'lideranca' ? 'lideranca' : 'acesso_total').filter((n) => podeArea(c, 'pedidos') || n.chave !== 'pedidos_abertos'),
+  numerosDe: (c) => numeros(c.campanha_id, c.area, c.eu, c.tipo === 'lideranca' ? 'lideranca' : 'acesso_total').filter((n) => podeArea(c, 'pedidos') || n.chave !== 'pedidos_abertos'),
   numerosOrg: (campanha) => numeros(campanha, null, null, 'organizacao'),
   chamar: (nome, args, token) => comSessao[nome](args, token),
 };

@@ -2,9 +2,10 @@
    Histórico (historico_listar): quem fez o quê e quando, em frase. Filtros: ação, tipo e período.
    Baixar planilha leva o filtro ligado; quando a lista passa do limite do arquivo, a tela diz e oferece o período.
    A mesma lista serve à candidatura, à organização e à plataforma (plataforma_historico).
+   fora_da_area (banco na 65): quantas pessoas da linha estão fora da área de quem pede.
    Sem detalhe (completo falso: a plataforma onde não é membro, ou o perfil que não vê nomes), a frase diz só a ação. */
 import dados from '../dados.js';
-import { fNum, fReais, diaDe, fDataHoraFrase } from '../formato.js';
+import { fNum, fReais, diaDe, fDataHoraFrase, plural } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { LIMITE_HISTORICO, gravarArquivo, janelaPeriodo } from './baixar-lista.js';
@@ -94,7 +95,7 @@ function acaoComDetalhe(l) {
       return typeof v === 'number' ? `${base}: valor combinado agora é ${fReais(v)}` : base;
     }
     case 'pagamento_incluir': return d.valor ? `${base} de ${fReais(d.valor)}` : base;
-    case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${fNum(d.linhas)} ${d.linhas === 1 ? 'linha' : 'linhas'}` : ''}${d.em_paginas ? ', em páginas' : ''}`.replace(' ,', ',');
+    case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${plural(d.linhas, ...(l.alvo_id === 'cenarios' ? ['cenário', 'cenários'] : ['linha', 'linhas']))}` : ''}${d.em_paginas ? ', em páginas' : ''}`.replace(' ,', ',');
     case 'link_criar': case 'link_desativar': case 'link_reativar': case 'link_mudar': return l.alvo_id && l.alvo_id !== APAGADO ? `${base}: ${l.alvo_id}` : base;
     case 'equipe_mudar':
       if (d.ativo === false) return 'desativou um acesso da equipe';
@@ -121,7 +122,9 @@ const quemFez = (l) => l.nome || l.quem || (l.completo === false ? 'Alguém' : '
 export function fraseHistorico(l) {
   // o nome que aparece, como o banco devolve; sem ele, o e-mail
   const quem = quemFez(l);
-  return `${quem} ${acaoComDetalhe(l)}.`;
+  const frase = `${quem} ${acaoComDetalhe(l)}`, n = l.fora_da_area;
+  // o perfil restrito: a ação continua, sem dizer quem saiu da área dele
+  return `${frase}${n && !frase.includes('fora da sua área') ? `: ${n === 1 ? 'pessoa' : `${fNum(n)} pessoas`} fora da sua área` : ''}.`;
 }
 
 // período relativo a hoje, calculado na hora (nunca data fixa)
