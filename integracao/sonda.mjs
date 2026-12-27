@@ -156,7 +156,7 @@ writeFileSync(join(saida, 'sonda.json'), JSON.stringify(linhas, null, 1));
 // A área é calculada aqui, sobre as linhas cruas de pessoa. O perfil preso à região nasce aqui: o roteiro não cria nenhum.
 const daRegiao = new Set(sql(`select municipio_cod from regiao_municipio where regiao_id = '${A.regiao}'`).split('\n').map((x) => x.trim()));
 const gravar = async (f, corpo) => { const r = await chamar(f, corpo, tokens.a, false); if (r.status >= 300) throw new Error(`área, ${f}: ${JSON.stringify(r.corpo)}`); return r.corpo; };
-const perfilPreso = await gravar('perfil_criar', { p_acesso: A.membro, p_dados: { nome: 'Região da Sonda', destinos: ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'planilhas', 'historico', 'ajustes', 'simular'], ver_dados_pessoais: true, preso_a_regiao: true } });
+const perfilPreso = await gravar('perfil_criar', { p_acesso: A.membro, p_dados: { nome: 'Região da Sonda', destinos: ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'planilhas', 'historico', 'ajustes', 'simular'], ver_dados_pessoais: true, editar: true, preso_a_regiao: true } });
 const contaPresa = await gravar('equipe_incluir', { p_acesso: A.membro, p_nome: 'Regional da Sonda', p_email: 'sonda.regiao@exemplo.com.br', p_perfil: perfilPreso, p_regiao: A.regiao });
 const abrirPresa = async (senha) => (await chamar('entrar', { p_email: 'sonda.regiao@exemplo.com.br', p_senha: senha }, null, false)).corpo.token;
 const trocou = await chamar('senha_trocar', { p_atual: contaPresa.senha_inicial, p_nova: 'regiao-da-sonda-2026' }, await abrirPresa(contaPresa.senha_inicial), false);
