@@ -4844,6 +4844,13 @@ def axe_em(b, tema, largura):
     for rota, botao in (("metas", "Incluir meta"), ("gastos", "Incluir gasto"), ("aliados", "Incluir aliado"), ("simular", "Novo cenário")):
         ir(pg, rota)
         janela(pg.get_by_role("button", name=botao).first, f"janela: {botao}")
+    ir(pg, "rede?visao=lista&mensagens=sem_mensagens"); medir("rede: não autorizou mensagens")
+    pg.locator(".conteudo .linha-abrir").first.click(); pg.locator("dialog[open] [data-sem-mensagem]").wait_for(); medir("janela: ficha de quem não autorizou")
+    pg.get_by_role("button", name="Registrar contato feito").click(); medir("janela: contato com quem não autorizou"); fechar()
+    ir(pg, "gastos"); janela(pg.locator(".conteudo .linha-abrir").first, "janela: gasto")
+    ir(pg, "simular"); janela(pg.locator(".resultado dt .bt-ajuda").first, "janela: corte das sobras")
+    pg.locator(".cenario-item", has_text="Alianças").get_by_role("button", name="Mudar cenário").click()
+    pg.locator("dialog[open] [data-passo='1']").click(); medir("janela: cenário de alianças"); fechar()
     for codigo, nome in (("servidor", "erro"), ("sem_permissao", "sem-permissao")):
         apoio.falhar(pg, historico_listar=codigo)
         pg.goto(apoio.BASE + f"app/app.html?x={codigo}#/historico"); pg.wait_for_selector(f"[data-estado={nome}]"); medir(f"estado: {nome}")
