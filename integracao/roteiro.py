@@ -211,7 +211,7 @@ def passo4_preparar(p):
             criar_perfil(p, pg, "Financeiro", ["gastos"], ["financeiro", "editar"])
             criar_perfil(p, pg, "Mobilização sem nomes", ["inicio", "pessoas", "mapa", "convites", "simular", "planilhas"], [])
             p.passo("Renata Alves: inclui 1 pessoa em cada perfil criado")
-            incluir_equipe(p, pg, "financeiro", "Fabio Caixa Teste", "financeiro@exemplo.com.br", "Financeiro")
+            incluir_equipe(p, pg, "financeiro", "Fabio Prado Teste", "fabio@exemplo.com.br", "Financeiro")
             criar_perfil(p, pg, "Consulta", ["inicio", "pessoas", "mapa", "convites", "simular", "equipe", "planilhas", "historico", "ajustes"], ["ver_dados_pessoais"])
             incluir_equipe(p, pg, "consulta", "Celso Olha Teste", "consulta@exemplo.com.br", "Consulta")
             incluir_equipe(p, pg, "semnomes", "Sonia Rua Teste", "semnomes@exemplo.com.br", "Mobilização sem nomes")
@@ -226,8 +226,8 @@ PESSOAS_A = [
     ("Beatriz Salles Rocha", "13990000104", "Santos", 3, {"email": "beatriz.salles@exemplo.com.br"}),
     ("Otávio Brandão Reis", "11990000105", "São Paulo", 4, {"exibicao": "Tavinho"}),
     ("Miguel Lisboa Couto", "912000106", "Campinas", 5, {"pais": "PT", "sem_mensagens": True}),
-    ("Helena Castro Nery", "19990000107", "Campinas", 6, {"cep": "13010111"}),
-    ("Diego Farias Lobo", "12990000108", "São José dos Campos", 7, {}),
+    ("Helena Castro Nery", "19990000107", "Campinas", 6, {"cep": "13010111", "area": "Saúde"}),
+    ("Diego Farias Lobo", "12990000108", "São José dos Campos", 7, {"area": "Saúde", "qr": True}),
     ("Paula Menezes Cruz", "16990000109", "Ribeirão Preto", 8, {"exibicao": "Paulinha"}),
     ("Igor Tavares Pinto", "19990000110", "Americana", 2, {"sem_mensagens": True}),
     ("Lívia Ramos Teles", "19990000111", "Campinas", 2, {}),
@@ -240,7 +240,7 @@ PESSOAS_C = [("Wagner Pires Melo", "11990000301", "São Paulo", 0, {}), ("Zilda 
 def cadastrar(p, slug, pessoa, rotulo, enviar=True):
     nome, celular, cidade, _, x = pessoa
     pg = p.aparelho(rotulo, 390, 844, cep="ok" if x.get("cep") else "fora")
-    pg.goto(WEB + slug)
+    pg.goto(WEB + slug + ("?canal=qr" if x.get("qr") else ""))
     pg.wait_for_selector("form.form-convite")
     pg.get_by_label("Nome completo").fill(nome)
     if x.get("pais"):
@@ -253,13 +253,16 @@ def cadastrar(p, slug, pessoa, rotulo, enviar=True):
         pg.get_by_label("E-mail").fill(x["email"])
     if x.get("rede"):
         pg.locator(".rede-linha input").first.fill(x["rede"])
+    if x.get("area"):
+        pg.get_by_label("Área de atuação").press_sequentially(x["area"])
+        pg.locator("[role=option]:visible", has_text=re.compile(f"^{x['area']}$")).first.click()
     pg.get_by_label("CEP da sua casa").press_sequentially(x.get("cep") or "13010000")
     if x.get("cep"):
         pg.wait_for_function("(c) => [...document.querySelectorAll('input')].some((i) => i.value.startsWith(c))", arg=cidade)
     else:
         pg.wait_for_function("document.querySelector('.form-convite').innerText.includes('não respondeu')")
         nv.escolher_cidade(pg, cidade, cidade)
-    pg.locator("[name=cons-cadastro]").check()
+    nv.aceitar(pg)
     if pg.locator("[name=cons-mensagens]").count() and not x.get("sem_mensagens"):
         pg.locator("[name=cons-mensagens]").check()
     pg.locator("form button[type=submit]").click()
@@ -267,6 +270,16 @@ def cadastrar(p, slug, pessoa, rotulo, enviar=True):
 
 
 def passo5_convite(p):
+    ida = p.e["ids"]["a"]
+    p.passo("Renata Alves: liga no convite a declaração de idade, a área de atuação e o CEP")
+    pg = p.aparelho("total a")
+    p.abrir(pg, "a")
+    p.ir(pg, "ajustes")
+    for campo in ("nascimento", "segmento", "endereco"):
+        pg.locator(f"[name=campo][value={campo}]").evaluate("(e) => { if (!e.checked) e.click(); }")
+    pg.get_by_role("button", name="Gravar os ajustes").last.click()
+    esperar_banco(p, pg, f"select cardinality(campos_cadastro) from campanha where id = '{ida}'", p.um(f"select count(distinct x) from campanha, unnest(campos_cadastro || array['nascimento', 'segmento', 'endereco']) x where id = '{ida}'"), "campos do convite gravados")
+    pg.context.close()
     for k, pessoas in (("a", PESSOAS_A), ("b", PESSOAS_B), ("c", PESSOAS_C)):
         urna, slugs = CANDIDATURAS[k][1], [p.e["slugs"][f"nomeado_{k}"]]
         p.passo(f"{urna}: {len(pessoas)} pessoas entram pelo convite, cada uma pelo link de quem chamou")
@@ -281,6 +294,8 @@ def passo5_convite(p):
         p.guardar()
         p.igual(f"{urna}: pessoas no banco pelo convite", p.um(f"select count(*) from pessoa where campanha_id = '{p.e['ids'][k]}' and link_slug is not null and removido_em is null"), len(pessoas))
     ida = p.e["ids"]["a"]
+    p.igual("convite: a data de nascimento e a rua não ficam no banco; o CEP e a área de atuação, sim", p.sql(f"select count(nascimento) || ' ' || count(logradouro) || ' ' || count(bairro) || ' ' || (count(cep) > 0)::text || ' ' || count(segmento) from pessoa where campanha_id = '{ida}'"), "0 0 0 true 2")
+    p.igual("convite: 1 entrada pelo QR", p.um(f"select count(*) from pessoa where campanha_id = '{ida}' and canal = 'qr'"), 1)
     p.igual("A: a cadeia chega ao nível 9", p.um(f"select max(nlevel(caminho)) - min(nlevel(caminho)) + 1 from pessoa where campanha_id = '{ida}' and link_slug is not null"), 9)
     p.igual("A: 3 nomes de exibição, 1 rede social e 1 celular de fora do Brasil", p.sql(f"select (select count(*) from pessoa where campanha_id = '{ida}' and nome_exibicao is not null) || ' ' || (select count(*) from pessoa_rede where campanha_id = '{ida}') || ' ' || (select count(*) from pessoa where campanha_id = '{ida}' and celular_e164 like '+351%')"), "3 1 1")
     p.passo("Convite: celular repetido com outro nome, com o mesmo nome, endereço que não existe")
@@ -326,6 +341,16 @@ def ids_de_pessoa(p, rotulo, desde=0):
     return todos & set(re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", texto))
 
 
+def como_inexistente(p, pg, rota):
+    """mesma página, mesmo endereço final e mesmo título de um endereço que não existe"""
+    vistos = []
+    for r in ("rota-que-nao-existe", rota):
+        pg.goto(WEB + "app/entrar.html#x")
+        p.ir(pg, r)
+        vistos.append((pg.locator(".conteudo").inner_text(), pg.url.replace(r, "?"), pg.title()))
+    return vistos[0] == vistos[1]
+
+
 def passo6_lideranca(p):
     abrir_longa(p)
     ida, slugs = p.e["ids"]["a"], p.e["slugs"]["pessoas_a"]
@@ -345,7 +370,8 @@ def passo6_lideranca(p):
     conferir.rede(p, pg, "Liderança", ida, joana)
     p.ver(pg, "Liderança", "convites")
     p.ver(pg, "Liderança", "planilhas")
-    for rota in ("equipe", "gastos", "historico", "ajustes"):
+    p.caso("Liderança: o endereço de Gastos responde como o que não existe", como_inexistente(p, pg, "gastos"))
+    for rota in ("equipe", "historico", "ajustes"):
         d = p.ver(pg, "Liderança", rota)
         p.caso(f"Liderança: {rota} não abre", "não abre" in d["texto"] or "sem permissão" in d["texto"].lower() or "acesso" in d["texto"].lower(), d["texto"][:200])
     fora = ids_de_pessoa(p, "lideranca") - ids_da_rede(p, joana) - {joana}
@@ -363,6 +389,34 @@ def marcar(pg, nome):
     pg.locator(".conteudo tbody tr", has=pg.locator(".linha-abrir", has_text=re.compile(f"^{nome}$"))).locator("input[type=checkbox]").check()
 
 
+def pediu_para_sair(p, pg, ida):
+    """a equipe grava "Pediu para sair": a autorização sai na mesma gravação (migração 67) e só volta pelo convite, por ato da pessoa"""
+    p.passo("Acesso total: grava Pediu para sair para 1 pessoa")
+    quem = "Paula Menezes Cruz"
+    vale = f"select count(*) from consentimento k join pessoa p on p.id = k.pessoa_id where p.campanha_id = '{ida}' and p.nome = '{quem}' and k.tipo = 'mensagens' and k.revogado_em is null"
+    p.igual("Pediu para sair: antes, a pessoa autoriza", p.um(vale), 1)
+    p.ir(pg, "rede?visao=lista")
+    marcar(pg, "Paulinha")  # a lista mostra o nome que aparece
+    pg.locator(".conteudo").get_by_role("button", name="Registrar contato feito").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Como foi o contato").select_option("ligacao")
+    d.get_by_label("Resultado").select_option("pediu_para_sair")
+    d.get_by_role("button", name="Registrar contato", exact=True).click()
+    esperar_banco(p, pg, f"select count(*) from contato_feito where campanha_id = '{ida}' and resultado = 'pediu_para_sair'", 1, "Pediu para sair registrado")
+    novo = p.banco >= 67
+    p.igual("Pediu para sair: autorizações de mensagens que valem", p.um(vale), 0 if novo else 1)
+    p.ir(pg, "rede?visao=lista")
+    linha = pg.locator(".conteudo tbody tr", has_text="Paulinha")
+    p.igual("Pediu para sair: a marca na linha", linha.locator(".sem-mensagem").count(), int(novo))
+    if novo:
+        s = p.e["slugs"]["pessoas_a"]
+        x = next(x for x in PESSOAS_A if x[0] == quem)
+        cv = cadastrar(p, s[0], x, "convite repetido")
+        cv.locator("#meu-link").wait_for()
+        cv.context.close()
+        p.igual("Pediu para sair: a pessoa volta a autorizar pelo convite, com 1 linha na auditoria", p.um(vale), p.um(f"select count(*) from auditoria where campanha_id = '{ida}' and acao = 'titular_autorizar_mensagens'"), 1)
+
+
 def passo7_total(p):
     ida = p.e["ids"]["a"]
     pg = p.aparelho("total a")
@@ -378,6 +432,7 @@ def passo7_total(p):
     d.get_by_label("Resultado").select_option("respondeu")
     d.get_by_role("button", name="Registrar contato", exact=True).click()
     esperar_banco(p, pg, f"select count(*) from contato_feito where campanha_id = '{ida}'", 2, "contato registrado 1 vez para cada pessoa")
+    pediu_para_sair(p, pg, ida)
     p.passo("Acesso total: marca 1 celular confirmado")
     p.ir(pg, "rede?visao=lista")
     marcar(pg, "Diego Farias Lobo")
@@ -816,7 +871,7 @@ def passo13_sessao(p):
     pg = p.aparelho("total a")
     p.abrir(pg, "a")
     p.ir(pg, "equipe")
-    pg.locator(".conteudo tbody tr", has_text="financeiro@exemplo.com.br").locator(".linha-abrir").click()
+    pg.locator(".conteudo tbody tr", has_text="fabio@exemplo.com.br").locator(".linha-abrir").click()
     d = pg.locator("dialog.janela[open]")
     d.get_by_role("button", name="Gerar senha nova").click()
     d.get_by_role("button", name="Gerar senha nova").last.click()
@@ -898,6 +953,9 @@ def passo14_longa(p):
         pg.context.close()
 
 
+ASSUNTO = re.compile(r"gasto|financeir|pagament|spce|prestação de contas|comprovante", re.I)
+
+
 def passo15_varreduras(p):
     p.passo("Varredura de todas as respostas, telas e planilhas do roteiro")
     # a Frente e as candidaturas dela: 0 partido e 0 número
@@ -929,6 +987,13 @@ def passo15_varreduras(p):
     iniciais = [c["inicial"] for c in p.e["contas"].values()]
     p.igual("senha inicial: fora de lista, histórico e qualquer outro campo", varrer(p, rotulos, iniciais), {})
     p.igual("senha inicial: em nenhuma tela", [(t["perfil"], t["rota"]) for t in p.telas for x in iniciais if x in t["texto"]], [])
+    # Gastos: nenhuma resposta, tela nem planilha de quem não tem a permissão fala do assunto
+    sem = {r for r in rotulos if r in ("lideranca", "semnomes", "equipe pedido", "equipe queda", "plataforma") or r.startswith(("convite", "titular"))}
+    if p.banco >= 69:
+        achados = [(x["rotulo"], x["funcao"], ASSUNTO.search(json.dumps(x["resposta"], ensure_ascii=False)).group()) for x in p.chamadas() if x["rotulo"] in sem and x["resposta"] and ASSUNTO.search(json.dumps(x["resposta"], ensure_ascii=False))]
+        p.igual(f"Gastos: 0 menção nas respostas de {len(sem)} aparelhos sem a permissão", achados, [])
+        p.igual("Gastos: 0 menção nas telas de quem não tem a permissão", [(t["perfil"], t["rota"]) for t in p.telas if t["perfil"].split(",")[0] in ("Liderança", "Sem nomes", "Consulta", "Plataforma") and ASSUNTO.search(t["texto"])], [])
+        p.igual("Gastos: 0 menção nas planilhas de quem não tem a permissão", [k for k, t in p.csvs.items() if k.startswith(("lideranca", "semnomes", "consulta", "plataforma")) and ASSUNTO.search(t)], [])
     c = p.chamadas()
     p.igual(f"0 resposta 5xx em {len(c)} chamadas", [(x["rotulo"], x["funcao"]) for x in c if x["status"] >= 500], [])
     recusas = {}
@@ -938,7 +1003,8 @@ def passo15_varreduras(p):
             recusas.setdefault(k, set()).add(x["rotulo"])
     p.e["recusas"] = {k: sorted(v) for k, v in recusas.items()}
     p.igual("0 violação de CSP", [e for e in p.erros if "csp-violacao" in e["texto"] or "Content Security Policy" in e["texto"]], [])
-    esperados = re.compile("ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|status of 400")  # CEP sem resposta, queda simulada e recusa do banco
+    # CEP sem resposta, queda simulada, recusa do banco e, antes da migração 71, a população que o banco não tem
+    esperados = re.compile("ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|status of 400" + ("|status of 404" if p.banco < 71 else ""))
     p.igual("0 erro no console fora do que o roteiro provoca", sorted({e["texto"][:120] for e in p.erros if not esperados.search(e["texto"])}), [])
     p.igual("0 pedido para fora do aparelho", sorted(k for k in p.enderecos if not re.search(r"127\.0\.0\.1|^(blob|data):", k)), ["https://viacep.com.br"])
 
@@ -1158,7 +1224,7 @@ def passo7b_pedidos(p):
         cv.get_by_label("Celular com WhatsApp").press_sequentially(celular)
         cv.get_by_label("E-mail").fill(email)
         nv.escolher_cidade(cv, "campinas", "Campinas")
-        cv.locator("[name=cons-cadastro]").check()
+        nv.aceitar(cv)
         cv.locator("form button[type=submit]").click()
         cv.locator("[data-espera]").wait_for()
         cv.context.close()

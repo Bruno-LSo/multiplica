@@ -80,6 +80,19 @@ def hoje(p, pg, perfil, campanha, raiz=None):
     return d
 
 
+def populacao(p, pg, perfil, campanha):
+    """a taxa por 1.000 habitantes sai da população que o banco guarda, com a fonte e o ano dela. Sem a função no banco, a medida sai"""
+    p.ir(pg, "rede?visao=mapa&cidade=3509502")
+    pg.locator(".mapa-info .foco-nome").wait_for()
+    texto, medida = pg.locator(".mapa-info").inner_text(), pg.locator(".indicadores .visao", has_text="Pessoas por 1.000").count()
+    if p.banco < 71:
+        p.igual(f"{perfil}, Mapa, banco sem a população por ano: sem a medida e sem o número", medida, texto.count("População"), 0)
+        return
+    pop, ano = p.um("select populacao from municipio where cod_ibge = '3509502'"), p.um("select max(ano) from populacao_base")
+    p.igual(f"{perfil}, Mapa: população de Campinas e ano da base = banco", re.search(r"População: ([\d.]+) \(.*, (\d{4})\)", texto).groups(), (f"{pop:,}".replace(",", "."), str(ano)))
+    p.igual(f"{perfil}, Mapa: a medida por 1.000 habitantes", medida, 1)
+
+
 def mensagens(p, pg, perfil, campanha, raiz=None):
     """quem não autorizou: a ficha não abre conversa e o registro de contato não oferece Mensagem"""
     nega = AUTORIZOU.replace("exists", "not exists")
@@ -140,6 +153,10 @@ def rede(p, pg, perfil, campanha, raiz=None):
             esperado = pelo_banco(p, campanha, chave, raiz, extra)
             p.igual(f"{perfil}, Rede, {q}: Mapa = árvore = banco", p.ver(pg, perfil, "rede?visao=mapa&" + q)["contagem"], p.ver(pg, perfil, "rede?visao=rede&" + q)["contagem"], esperado)
         p.igual(f"{perfil}, Rede, Mapa: municípios = banco", len([m for m in r["municipios"] if m["valor"]]), pelo_banco(p, campanha, "cidades", raiz))
+        populacao(p, pg, perfil, campanha)
+    if p.banco >= 73:
+        esperado = pelo_banco(p, campanha, "rede_total", raiz, " and p.segmento = 'saude'")
+        p.igual(f"{perfil}, Rede, Área de atuação: Lista = banco", p.ver(pg, perfil, "rede?visao=lista&area=saude")["contagem"], esperado)
     p.ir(pg, "rede?visao=lista")
     nome, csv = p.baixar(pg, lambda: pg.locator(".rede-topo [data-baixar]").click())
     linhas = nv.linhas_csv(csv)
@@ -153,6 +170,12 @@ def rede(p, pg, perfil, campanha, raiz=None):
 
 def convites(p, pg, perfil, campanha):
     d = p.ver(pg, perfil, "convites")
+    # as entradas por link e por QR somam o total do cartão. O banco antes da migração 73 não manda a divisão
+    for c in pg.locator("[data-link]").all():
+        slug, origem = c.get_attribute("data-link"), c.locator("[data-origem]")
+        por = p.sql(f"select count(*) filter (where canal is distinct from 'qr') || ' ' || count(*) filter (where canal = 'qr') from pessoa where link_slug = '{slug}' and removido_em is null and papel <> 'candidato'")
+        tela = " ".join(re.findall(r"\d+", origem.inner_text().replace(".", ""))) if origem.count() else ""
+        p.igual(f"{perfil}, Convites, {slug}: pelo link e pelo QR = banco", tela, por if p.banco >= 73 and por != "0 0" else "")
     p.igual(f"{perfil}, Convites: contagem = banco", d["contagem"], p.um(f"select count(*) from link where campanha_id = '{campanha}' and tipo <> 'pessoal'"))
     # o convite nomeado: visitas e quem entrou, e a lista que o número abre
     slug = p.e["slugs"]["nomeado_a"]

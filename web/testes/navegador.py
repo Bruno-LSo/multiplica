@@ -5869,6 +5869,21 @@ def teste_faixa_larga(b):
         ctx.close()
 
 
+def teste_ajustes_280(b):
+    # em 280 px, nada dos 3 passos de Ajustes entra na margem direita do cartão
+    ctx, pg = nova_pagina(b, 280, 800)
+    entrar(pg, "Acesso total")
+    ir(pg, "ajustes")
+    pg.locator("#aj-situacao").wait_for()
+    for passo in ("Candidatura", "Texto", "Campos"):
+        fora = pg.evaluate("""() => { const f = document.querySelector('.form-ajustes'), lim = f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight) + 0.5;
+          return [...f.querySelectorAll('*')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > lim).map((e) => e.tagName + '.' + e.className); }""")
+        caso(f"Ajustes em 280 px, passo {passo}: nada passa da margem do cartão", not fora, str(fora[:4]))
+        if passo != "Campos":
+            continuar(pg)
+    ctx.close()
+
+
 def teste_b9_telas(b):
     ctx, pg = nova_pagina(b, 1366, 900)
     entrar(pg, "Acesso total")
@@ -5924,7 +5939,7 @@ if __name__ == "__main__":
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
-                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_arvore_inteira, teste_arvore_banco_antigo, teste_quem_trouxe_de_fora, teste_rotulo_com_valor, teste_filtros_iguais, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_gastos_so_com_permissao, teste_gastos_so_com_permissao_celular, teste_perfil_com_gastos, teste_faixa_larga, teste_b9_telas, teste_axe_escuro_mesa)
+                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_arvore_inteira, teste_arvore_banco_antigo, teste_quem_trouxe_de_fora, teste_rotulo_com_valor, teste_filtros_iguais, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_gastos_so_com_permissao, teste_gastos_so_com_permissao_celular, teste_perfil_com_gastos, teste_faixa_larga, teste_ajustes_280, teste_b9_telas, teste_axe_escuro_mesa)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

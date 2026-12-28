@@ -72,7 +72,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .conta-cab > span:last-child, .busca-item > .txt, .no-aberto .cab > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .conta-acoes { display: grid; gap: var(--espaco-2); }
 .conta-acoes .bt { justify-content: flex-start; gap: var(--espaco-3); }
-.busca, .arvore-caixa, .mapa-esq, .passo-caixa, .campos-candidatura, .form-ajustes, .form-marca, .form-vinculo, .form-meta, .form-lancar, .form-equipe, .form-perfil, .form-org, .form-cenario, .form-candidatura, .form-acesso, .form-conta { display: grid; gap: var(--espaco-3); min-width: 0; }
+.busca, .arvore-caixa, .mapa-esq, .passo-caixa, .campos-candidatura, .form-ajustes, .form-marca, .form-vinculo, .form-meta, .form-lancar, .form-equipe, .form-perfil, .form-org, .form-cenario, .form-candidatura, .form-acesso, .form-conta { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-3); min-width: 0; }
 .busca-achados { display: grid; gap: var(--espaco-3); }
 .busca-achados:empty { display: none; }
 .busca-grupo { display: grid; gap: 2px; }
@@ -353,6 +353,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .mini-numeros div { display: grid; padding: var(--espaco-2) var(--espaco-3); border-radius: var(--raio); background: var(--cheio); }
 .mini-numeros dt, .resultado dt { font: var(--t-legenda); color: var(--tinta-2); }
 .mini-numeros dd { font: 600 20px/1.2 var(--sans); min-height: var(--alvo); display: flex; align-items: center; }
+.mini-numeros dd.apoio { min-height: 0; font: var(--t-legenda); }
 .mini-numeros dd .bt, .num-bt { padding: 0; justify-content: flex-start; font: inherit; }
 .arvore { display: grid; gap: var(--espaco-2); }
 .arvore .arvore { margin: var(--espaco-2) 0 0 21px; padding-left: var(--espaco-3); border-left: 1px solid var(--linha); }
@@ -531,7 +532,8 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 .perfil-cartao .acoes, .meta-item .acoes { margin-top: var(--espaco-1); }
 
 /* formulário em passos */
-.em-passos .passos-topo { display: grid; gap: var(--espaco-1); }
+.em-passos .passos-topo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-1); }
+@media (max-width: 339px) { .em-passos .visoes .visao { padding: 0 var(--espaco-1); } }
 .em-passos .passos-topo h3 { font: var(--t-subtitulo); }
 .passo-caixa[hidden] { display: none; }
 .passos-fim { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espaco-2); }

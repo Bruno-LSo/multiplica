@@ -36,6 +36,7 @@ details.completar[open] summary::after { content: "-"; }
 details.completar .opc { font-weight: 400; color: var(--tinta-3); }
 details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(--espaco-3) var(--espaco-3); }
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
+.consentimentos > :nth-child(n + 4) { margin-top: var(--espaco-1); }
 .consentimentos .caixa { align-items: center; padding: 0; min-height: var(--alvo); font-size: 14px; line-height: 18px; }
 /* a autorização e o "Ler o texto" na mesma linha: o texto ocupa o que sobra, o botão vem logo depois */
 .autorizacao > span { display: flex; align-items: center; gap: var(--espaco-2); }
