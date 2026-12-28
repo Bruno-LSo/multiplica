@@ -1,13 +1,11 @@
 /* web/js/campos/cidade.js
    CampoCidade: a cidade numa lista com busca sem acento, à vista; o CEP em outro campo (elCep), opcional.
-   O CEP consulta o ViaCEP (limite de 4 segundos e 1 nova tentativa) e preenche rua, bairro e cidade.
+   O CEP consulta o ViaCEP (limite de 4 segundos e 1 nova tentativa) e preenche a cidade.
    Se o ViaCEP não responde, a tela diz e a cidade vem da lista. Se o CEP não bate com a cidade escolhida, vale o CEP
    e a tela avisa. Cidade com nome repetido: "Bom Jesus, PI" busca só no estado.
-   comEndereco: devolve também o bloco de rua, número, complemento e bairro.
-   Rua e bairro só ficam editáveis quando o CEP não traz rua. */
+   Rua, número e bairro não são pedidos nem lidos da resposta. */
 import { montarCampo } from './campo.js';
 import { ligarCombo } from './combo.js';
-import { CampoNumeroEndereco } from './numero-endereco.js';
 import { normCep, mascaraCep, digitos } from '../regras.js';
 import { html } from '../util.js';
 
@@ -28,7 +26,7 @@ async function consultarCep(cep) {
   return { falhou: true };
 }
 
-export function CampoCidade({ listas, dados, comEndereco = false }) {
+export function CampoCidade({ listas, dados }) {
   const c = montarCampo({ rotulo: 'Cidade' });
   const cidInput = html('<input placeholder="Digite e escolha">');
   c.ligar(cidInput);
@@ -38,8 +36,8 @@ export function CampoCidade({ listas, dados, comEndereco = false }) {
   cc.ligar(cep);
   cc.el.querySelector('label').after(cep);
 
-  const st = { municipio: null, cep: null, logradouro: '', bairro: '', porCep: false, buscando: false };
-  const largarCep = () => { st.porCep = false; st.cep = null; st.logradouro = st.bairro = ''; preencherEndereco(); };
+  const st = { municipio: null, cep: null, porCep: false, buscando: false };
+  const largarCep = () => { st.porCep = false; st.cep = null; };
 
   ligarCombo({
     input: cidInput,
@@ -58,24 +56,6 @@ export function CampoCidade({ listas, dados, comEndereco = false }) {
     },
   });
 
-  // bloco de endereço (opcional)
-  let endereco = null, numero = null;
-  if (comEndereco) {
-    numero = CampoNumeroEndereco();
-    endereco = html(`<div class="endereco secao">
-      <div class="campo"><label for="${c.id}-rua">Rua</label><input id="${c.id}-rua" autocomplete="address-line1" maxlength="120"></div>
-      <div class="campo"><label for="${c.id}-comp">Complemento <span class="opc">(opcional)</span></label><input id="${c.id}-comp" maxlength="40" autocomplete="address-line2"></div>
-      <div class="campo"><label for="${c.id}-bairro">Bairro</label><input id="${c.id}-bairro" maxlength="80"></div></div>`);
-    endereco.querySelector('.campo').after(numero.el);
-  }
-  function preencherEndereco() {
-    if (!endereco) return;
-    const rua = endereco.querySelector(`#${c.id}-rua`), bairro = endereco.querySelector(`#${c.id}-bairro`);
-    rua.value = st.logradouro; bairro.value = st.bairro;
-    const travar = st.porCep && !!st.logradouro;
-    rua.readOnly = travar; bairro.readOnly = travar;
-  }
-
   let ultimo = '';
   cep.addEventListener('input', async () => {
     cep.value = mascaraCep(cep.value);
@@ -84,7 +64,7 @@ export function CampoCidade({ listas, dados, comEndereco = false }) {
     if (d === ultimo) return;
     ultimo = d;
     cc.retorno.className = 'retorno';
-    cc.retorno.textContent = 'Buscando o endereço do CEP.';
+    cc.retorno.textContent = 'Buscando a cidade do CEP.';
     const antes = st.municipio;
     st.buscando = true;
     const r = await consultarCep(d);
@@ -97,14 +77,11 @@ export function CampoCidade({ listas, dados, comEndereco = false }) {
     if (r.naoAchou) { cc.mostrar({ erro: 'CEP não encontrado. Confira os números ou deixe o CEP em branco.' }, cep); return; }
     st.porCep = true;
     st.cep = d;
-    st.logradouro = r.logradouro || '';
-    st.bairro = r.bairro || '';
     st.municipio = { cod_ibge: String(r.ibge), nome: r.localidade, uf: r.uf };
     cidInput.value = `${r.localidade} - ${r.uf}`;
-    preencherEndereco();
     const trocou = antes && antes.cod_ibge !== st.municipio.cod_ibge;
     c.mostrar(null, cidInput);
-    cc.mostrar({ rotulo: `${r.localidade} - ${r.uf}${st.logradouro ? `, ${st.logradouro}` : ''}` }, cep, trocou ? `O CEP é de outra cidade. Vale a do CEP:` : 'Fica gravado assim:');
+    cc.mostrar({ rotulo: `${r.localidade} - ${r.uf}` }, cep, trocou ? `O CEP é de outra cidade. Vale a do CEP:` : 'Fica gravado assim:');
   });
 
   // focar leva ao campo que barrou o envio
@@ -119,18 +96,7 @@ export function CampoCidade({ listas, dados, comEndereco = false }) {
     const d = digitos(cep.value);
     if (d && d.length !== 8) { comErro = cep; const r = normCep(cep.value); if (mostrar) cc.mostrar(r, cep); return { ...r, recolhido: 'Confira o CEP.' }; }
     if (st.buscando) { comErro = cep; return { erro: 'O CEP ainda está em busca.', recolhido: 'Espere a busca do CEP terminar.' }; }
-    const valor = { municipio_cod: st.municipio.cod_ibge, uf: st.municipio.uf, cep: st.porCep ? st.cep : null };
-    if (endereco) {
-      const n = numero.ler(mostrar);
-      if (n.erro) { comErro = numero.input; return { erro: n.erro, recolhido: 'Confira o número do endereço.' }; }
-      Object.assign(valor, {
-        logradouro: endereco.querySelector(`#${c.id}-rua`).value.trim().replace(/\s+/g, ' ') || null,
-        bairro: endereco.querySelector(`#${c.id}-bairro`).value.trim().replace(/\s+/g, ' ') || null,
-        complemento: endereco.querySelector(`#${c.id}-comp`).value.trim() || null,
-        numero: n.valor ?? null, sem_numero: !!n.sem_numero,
-      });
-    }
-    return { valor };
+    return { valor: { municipio_cod: st.municipio.cod_ibge, uf: st.municipio.uf, cep: st.porCep ? st.cep : null } };
   };
-  return { el: c.el, elCep: cc.el, endereco, input: cidInput, ler, focar: () => comErro.focus() };
+  return { el: c.el, elCep: cc.el, input: cidInput, ler, focar: () => comErro.focus() };
 }

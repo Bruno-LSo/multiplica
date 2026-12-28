@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | README | 1.1 | 26/12/2026 | Bruno-LSO |
+| Multiplica | README | 1.2 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Versão 8 no ar e ramo `fecho-b3` em conferência |
+| 1.2 | 28/12/2026 | Bruno-LSO | Banco de produção na migração 66 e ramo `fecho-b9` em conferência |
 
 Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador recebe um link próprio, chama quem conhece, e cada pessoa que entra fica ligada a quem a trouxe. A plataforma serve a qualquer cargo, estado e partido.
 
@@ -30,20 +31,19 @@ Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador rec
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 66 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 73 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
 | `docs/` | Documentação do projeto | seção "Documentação" |
 
-## Situação em 27/12/2026
+## Situação em 28/12/2026
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `7782952` |
-| Banco de produção | Migrações 1 a 50 aplicadas |
-| Migrações 51 a 65 | Na `main`. Esperam a liberação para entrar na produção |
-| Ramo `fecho-b8` | Migração 66 e ajustes da web. Em conferência |
+| Aplicação no ar | Commit `bb9902b`, versão `6572f3cd` |
+| Banco de produção | Migrações 1 a 66 aplicadas |
+| Ramo `fecho-b9` | Migrações 67 a 73 e ajustes da web. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 
@@ -102,7 +102,7 @@ Voltar à versão anterior, na pasta `publicacao`:
 npx wrangler rollback -m "volta à versão anterior" -y
 ```
 
-A web não atende banco com menos de 50 migrações. Para as migrações 51 a 66, publique a web antes e aplique o banco depois.
+A web não atende banco com menos de 50 migrações. Para as migrações 67 a 73, publique a web antes e aplique o banco depois.
 
 ## Documentação
 
@@ -132,7 +132,7 @@ Para abrir no próprio computador, rode `python -m http.server` na raiz.
 
 ## Dados
 
-Estados, municípios, códigos, malhas e população vêm do IBGE. A população é a do Censo 2022. Em Mato Grosso, 3 municípios usam a estimativa do IBGE para 2025: Boa Esperança do Norte, instalado depois do Censo, e Sorriso e Nova Ubiratã, que cederam área a ele. Os partidos vêm do TSE. Pessoas, telefones, contas, valores e candidaturas do protótipo e do modo exemplo são fictícios.
+Estados, municípios, códigos, malhas e população vêm do IBGE. Na aplicação, a população é a estimativa anual mais recente do IBGE, hoje a de 2026, em todos os municípios. O banco guarda o ano, e a tela o mostra. O protótipo usa o Censo 2022. Os partidos vêm do TSE. Pessoas, telefones, contas, valores e candidaturas do protótipo e do modo exemplo são fictícios.
 
 ## Autor
 

@@ -32,8 +32,9 @@ export function listar(pasta, base = pasta) {
   return saida.sort();
 }
 
-// O que o service worker guarda: o que as telas de /app/ usam. Fora: convite, modo exemplo, malha, imagens e licença.
-export const daCasca = (arquivos) => arquivos.filter((f) => /^\/(css|js|vendor|fontes)\/|^\/app\/.*\.html$/.test(f) && !/^\/js\/exemplo\/|^\/js\/convite\.js$|\.(txt|md)$/.test(f));
+// O que o service worker guarda: o que as telas de /app/ usam. Fora: convite, modo exemplo, malha, imagens, licença e js/total/,
+// que só alguns perfis pedem: guardar para todos mostraria a pasta a quem não a usa.
+export const daCasca = (arquivos) => arquivos.filter((f) => /^\/(css|js|vendor|fontes)\/|^\/app\/.*\.html$/.test(f) && !/^\/js\/(exemplo|total)\/|^\/js\/convite\.js$|\.(txt|md)$/.test(f));
 
 // Versão = resumo de todo o conteúdo do pacote. Pacote igual, versão igual: publicar de novo sem mudança não avisa ninguém.
 function carimbar(arquivos) {

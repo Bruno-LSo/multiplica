@@ -20,7 +20,6 @@ export const TELAS = {
   metas: { nome: 'Metas', precisa: ['ajustes'], texto: 'Quantas pessoas a rede precisa ter, e até quando.' },
   simular: { nome: 'Cenários', palavras: 'simular votos', precisa: ['simular'], texto: 'Contas de votos, para comparar de 2 em 2.' },
   aliados: { nome: 'Aliados', precisa: ['simular'], texto: 'Quem traz votos para a candidatura.' },
-  gastos: { nome: 'Gastos', precisa: ['gastos'], pode: 'gastos', texto: 'Combinado, pago e a pagar, em reais.' },
   planilhas: { nome: 'Planilhas', precisa: ['planilhas'], texto: 'As listas do seu perfil, para abrir no Excel.' },
   ajustes: { nome: 'Ajustes', precisa: ['ajustes'], texto: 'Nome, texto do convite, campos a mais e situação.' },
   frente: { nome: 'Frente', icone: 'marca', precisa: ['ajustes'], total: true, texto: 'Liga a candidatura a uma Frente ou a um Partido.' },
@@ -33,8 +32,8 @@ export const TELAS = {
 };
 
 // barra: destinos na ordem. gestao: cartões da tela Gestão, na ordem. soltas: telas sem lugar na barra nem em Gestão.
-const CASCA = {
-  total: { barra: ['hoje', 'rede', 'convites', 'gestao'], gestao: ['equipe', 'perfis', 'metas', 'simular', 'aliados', 'gastos', 'planilhas', 'historico', 'ajustes', 'frente'] },
+export const CASCA = {
+  total: { barra: ['hoje', 'rede', 'convites', 'gestao'], gestao: ['equipe', 'perfis', 'metas', 'simular', 'aliados', 'planilhas', 'historico', 'ajustes', 'frente'] },
   lideranca: { barra: ['hoje', 'rede', 'convites'], gestao: [], soltas: ['planilhas'] },
   organizacao: { barra: ['candidaturas', 'convites', 'gestao'], gestao: ['acessos', 'perfis', 'marca', 'historico'] },
   plataforma: { barra: ['organizacoes', 'gestao'], gestao: ['plataforma_admins', 'plataforma_acessos', 'plataforma_historico'] },
@@ -97,7 +96,6 @@ export const endereco = ({ chave, params }) => { const q = params?.toString(); r
 export const ACOES = [
   { nome: 'Convidar pessoas', tela: 'convites', so: ['total', 'lideranca'], palavras: 'link whatsapp qr chamar' },
   { nome: 'Criar convite', tela: 'convites', botao: 'criar-link', so: ['total', 'lideranca'], pode: 'criarConvite', palavras: 'link evento' },
-  { nome: 'Incluir gasto', tela: 'gastos', botao: 'incluir-gasto', palavras: 'pagamento despesa' },
   { nome: 'Incluir pessoa na equipe', tela: 'equipe', botao: 'incluir-pessoa', pode: 'equipe', palavras: 'acesso senha' },
   { nome: 'Criar perfil', tela: 'perfis', botao: 'criar-perfil', pode: 'equipe', palavras: 'permissão equipe' },
   { nome: 'Incluir meta', tela: 'metas', botao: 'incluir-meta', pode: 'ajustes', palavras: 'gravar região' },

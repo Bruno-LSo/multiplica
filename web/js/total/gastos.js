@@ -1,4 +1,4 @@
-/* web/js/telas/gastos.js
+/* web/js/total/gastos.js
    Gastos da candidatura (gasto_listar), só para perfil com financeiro. No alto, combinado, pago e a pagar:
    cada total abre a lista que soma o total. 2 visões: cada gasto e por pessoa. Cada gasto abre na janela:
    registrar pagamento, aprovar (quem registrou não aprova), corrigir antes da aprovação e marcar o lançamento na
@@ -11,13 +11,11 @@ import { Numero } from '../componentes/numero.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { avisar } from '../componentes/aviso.js';
-import { CampoDinheiro } from '../campos/dinheiro.js';
+import { CampoDinheiro } from './dinheiro.js';
 import { ligarCombo, buscarPessoa } from '../campos/combo.js';
-import { TIPOS_GASTO, FORMAS_PAGAMENTO } from '../referencias.js';
-import { baixadorLocal } from './baixar-lista.js';
-import { planilhaDe } from './planilhas.js';
-import { AJUDAS } from './ajudas.js';
-import { recarregador } from './recarregar.js';
+import { baixadorLocal } from '../telas/baixar-lista.js';
+import { recarregador } from '../telas/recarregar.js';
+import { AJUDAS_GASTOS, FORMAS_PAGAMENTO, PLANILHA_GASTOS, TIPOS_GASTO } from './partes.js';
 
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
@@ -80,7 +78,7 @@ export async function telaGastos(alvo, ctx, params) {
       visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']],
         aoEscolher: (v) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : {}); ctx.mudarEndereco?.(n); desenhar(n); alvo.querySelector(`[data-ver="${v}"]`)?.focus(); } } : null,
       botoes: [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] }; // quem abre Gastos lança: o banco pede só a permissão de gastos
-    alvo.replaceChildren(pessoa ? Painel({ ...comum, ajuda: AJUDAS.gastosPessoa, medida: ['pessoa', 'pessoas'], fixos: { por: 'pessoa' }, linhas: porPessoa,
+    alvo.replaceChildren(pessoa ? Painel({ ...comum, ajuda: AJUDAS_GASTOS.gastosPessoa, medida: ['pessoa', 'pessoas'], fixos: { por: 'pessoa' }, linhas: porPessoa,
       // a soma por pessoa só existe nesta tela: o banco não tem esta planilha
       baixar: baixadorLocal({ nome: 'gastos-por-pessoa', titulo: 'Gastos por pessoa', colunas: PLANILHA_PESSOA }),
       colunas: [{ campo: 'nome', nome: 'Pessoa', principal: true }, { campo: 'gastos', nome: 'Gastos', num: true },
@@ -88,9 +86,9 @@ export async function telaGastos(alvo, ctx, params) {
         { campo: 'pago', nome: 'Pago', num: true, formato: (l) => esc(fReais(l.pago)) }, { campo: 'a_pagar', nome: 'A pagar', num: true, formato: (l) => esc(fReais(l.a_pagar)) }],
       aoAbrir: (l, b) => abrirLista(`Gastos de ${l.nome}`, gastos.filter((g) => g.pessoa_id === l.id), b),
       vazio: { titulo: 'Nenhum gasto com pessoa', texto: 'Os gastos registrados não dizem quem recebe.' } })
-      : Painel({ ...comum, ajuda: AJUDAS.gastos, medida: ['gasto', 'gastos'], linhas: gastos,
+      : Painel({ ...comum, ajuda: AJUDAS_GASTOS.gastos, medida: ['gasto', 'gastos'], linhas: gastos,
         toques: SITUACAO.map(([valor, n]) => ({ campo: 'situacao', valor, nome: n === 'Aprovado' ? 'Aprovados' : n })), escolhas: [{ campo: 'tipo', nome: 'Tipo', opcoes: tiposEm(gastos) }],
-        baixar: baixadorLocal({ nome: 'gastos', titulo: 'Gastos', colunas: planilhaDe('gastos').colunas, ler: () => dados.planilha(ctx.acesso, 'gastos') }),
+        baixar: baixadorLocal({ nome: 'gastos', titulo: 'Gastos', colunas: PLANILHA_GASTOS.colunas, ler: () => dados.planilha(ctx.acesso, 'gastos') }),
         colunas: COLUNAS, aoAbrir: abrir, vazio: { titulo: 'Nenhum gasto ainda', texto: 'Inclua o primeiro gasto: quem recebe, o tipo e o valor combinado.' } }));
   }
   desenhar(params);
@@ -100,7 +98,7 @@ export async function telaGastos(alvo, ctx, params) {
 const opcoesTipo = (atual = '') => TIPOS_GASTO.map(([k, n]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${esc(n)}</option>`).join('');
 
 function janelaIncluir({ ctx, origem, depois }) {
-  const form = html(`<form class="secao form-gasto" novalidate>
+  const form = html(`<form class="secao form-lancar" novalidate>
     <div class="campo"><label for="gs-tipo">Tipo de gasto</label><select id="gs-tipo"><option value="">Escolha o tipo</option>${opcoesTipo()}</select></div></form>`);
   const pessoa = html('<div class="campo"><label for="gs-pessoa">Quem recebe <span class="opc">(opcional)</span></label><p class="dica" id="gs-pessoa-d">Digite o nome e toque na pessoa da rede.</p><input id="gs-pessoa" aria-describedby="gs-pessoa-d"><p class="retorno" aria-live="polite"></p></div>');
   let escolhida = null;
@@ -145,7 +143,7 @@ function janelaGasto({ ctx, gasto: g, mudaSpce, origem, depois }) {
       <div><dt>Pago</dt><dd>${esc(fReais(g.pago))}</dd></div><div><dt>A pagar</dt><dd>${esc(fReais(g.a_pagar))}</dd></div>
       <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fData(g.aprovado_em))}` : 'A aprovar'}</dd></div>
       <div><dt>Prestação de contas</dt><dd data-spce>${g.lancado_spce ? 'Lançado' : 'Não lançado'}</dd></div></dl>
-    <h3>Pagamentos</h3>${pagamentos.length ? `<div class="pagamentos"><table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
+    <h3>Pagamentos</h3>${pagamentos.length ? `<div class="parcelas"><table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
     <p class="retorno erro" role="alert"></p><div class="acoes"></div></div>`);
   const j = abrirJanela({ titulo: `Gasto: ${g.nome}`, conteudo: corpo, origem });
   const erro = corpo.querySelector('[role="alert"]');

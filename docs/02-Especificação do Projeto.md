@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 02. Especificação do Projeto | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 02. Especificação do Projeto | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Provas t43 a t45 e grupos novos do navegador na matriz |
 | 1.5 | 27/12/2026 | Bruno-LSO | Provas t46 a t48 e grupos novos do navegador na matriz |
 | 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50 e grupos novos do navegador na matriz |
+| 1.7 | 28/12/2026 | Bruno-LSO | Decisões de 27/12/2026: gastos só para quem tem a permissão (RF-035 e RNF-009), "Pediu para sair" (RF-023), base anual da população (RF-020), área de atuação (RF-018), entradas por link e por QR (RF-027) e campos do convite (RF-002). Provas t51 a t56 na matriz |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -27,7 +28,7 @@ As pessoas abaixo são fictícias. Elas representam os perfis reais do sistema.
 | Mari, 34 anos, comerciante | Apoiadora, pelo convite público. Não tem login | Abre o link no celular e se cadastra | Formulário longo e site pesado |
 | Paula, 41 anos, líder de bairro | Liderança | Chama pessoas e acompanha a própria rede | Não saber quem ainda falta chamar |
 | Lia, 38 anos, coordenadora | Acesso total da candidatura | Cuida da meta, da equipe e dos pedidos | Número diferente em cada tela |
-| Tavinho, 45 anos, financeiro | Perfil criado pela equipe | Registra gastos e pagamentos | Ver o que não é do trabalho dele |
+| Tavinho, 45 anos, financeiro | Perfil criado pelo Acesso total, com a permissão financeira | Registra gastos e pagamentos | Ver o que não é do trabalho dele |
 | Fernanda, 50 anos, direção partidária | Acesso total da organização, tipo Partido | Acompanha as candidaturas do partido | Juntar planilhas |
 | Marta, 47 anos, articuladora | Acesso total da organização, tipo Frente | Apoia candidaturas de vários partidos | Aparecer sem querer |
 | Ana, 36 anos, operação | Administradora da plataforma | Cria organizações e cuida dos acessos | Ver dado pessoal sem precisar |
@@ -44,7 +45,7 @@ As pessoas abaixo são fictícias. Elas representam os perfis reais do sistema.
 | Perfil criado | Os destinos marcados | O que a permissão marcada diz: ver dados pessoais, editar, financeiro |
 | Apoiador | O convite e os próprios pedidos | Cadastrar, receber o link, parar as mensagens, apagar o cadastro |
 
-O perfil criado pode ficar preso à própria rede ou a uma região. Ninguém dá a outro mais do que tem.
+O perfil criado pode ficar preso à própria rede ou a uma região. Ninguém dá a outro mais do que tem. Só o Acesso total dá a permissão financeira, e ela não combina com área restrita.
 
 ## Histórias de Usuários
 
@@ -86,7 +87,7 @@ A prioridade segue 3 níveis:
 | ID | Descrição | Prioridade | Origem |
 |---|---|---|---|
 | RF-001 | Abrir o convite por um endereço curto, no formato `endereço/<slug>`, com quem chamou e a candidatura. | Alta | Bruno, 06/12/2026 (D2) e Cérebro, 06/12/2026 (D11) |
-| RF-002 | Cadastrar o apoiador com nome completo, celular e cidade, e com os campos opcionais que a campanha ligou. | Alta | Bruno, 06/12/2026 (cadastro normalizado) |
+| RF-002 | Cadastrar o apoiador com nome completo, celular e cidade, e com os campos opcionais que a campanha ligou. Campo sem uso não é pedido nem guardado: do endereço, só o CEP; no lugar da data de nascimento, a declaração de 16 anos ou mais. | Alta | Bruno, 06/12/2026 (cadastro normalizado) e Cérebro, 27/12/2026 (campos sem uso) |
 | RF-003 | Dar ao apoiador o link próprio no fim do cadastro, com WhatsApp, copiar e QR. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 4.1) |
 | RF-004 | Registrar 1 autorização por finalidade, com a versão do texto, a data e o link de origem. | Alta | LGPD, art. 5º, e Resolução TSE nº 23.610/2019 |
 | RF-005 | Não dizer a quem preenche se um celular, e-mail, CPF ou rede social de outra pessoa já está na rede. | Alta | Cérebro, 06/12/2026 (D13), e Cérebro, 24/12/2026 |
@@ -117,12 +118,12 @@ A prioridade segue 3 níveis:
 | ID | Descrição | Prioridade | Origem |
 |---|---|---|---|
 | RF-017 | Listar as pessoas da rede, com busca, filtros e páginas. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.7) |
-| RF-018 | Aplicar os mesmos filtros na Lista, em Quem trouxe quem e no Mapa. | Alta | Bruno, 23/12/2026 (1 função por informação) |
+| RF-018 | Aplicar os mesmos filtros na Lista, em Quem trouxe quem e no Mapa, inclusive o de área de atuação. | Alta | Bruno, 23/12/2026 (1 função por informação) e Cérebro, 27/12/2026 (área de atuação) |
 | RF-019 | Mostrar quem trouxe quem, em árvore, da fonte inicial até cada pessoa. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 4.3) |
-| RF-020 | Mostrar as pessoas por município no mapa, em 4 medidas. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026), com 5 medidas. As 4 de hoje: Cérebro, 06/12/2026 (tarefa das telas da candidatura) |
+| RF-020 | Mostrar as pessoas por município no mapa, em 4 medidas. A taxa por 1.000 habitantes usa a estimativa anual mais recente do IBGE, a mesma em todos os municípios, até o próximo Censo. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026), com 5 medidas. As 4 de hoje: Cérebro, 06/12/2026 (tarefa das telas da candidatura). Base da população: Bruno, 27/12/2026 |
 | RF-021 | Listar as lideranças em ordem de atividade. | Alta | Bruno, 23/12/2026 (revisão dos números) |
 | RF-022 | Criar regiões e escolher os municípios de cada uma. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.7) |
-| RF-023 | Abrir a ficha da pessoa, com quem a trouxe, as autorizações e os contatos, e agir nela. Só quem autorizou mensagens tem o botão do WhatsApp. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Contatos feitos: Cérebro, 06/12/2026 (plano, seção 3.7) |
+| RF-023 | Abrir a ficha da pessoa, com quem a trouxe, as autorizações e os contatos, e agir nela. Só quem autorizou mensagens tem o botão do WhatsApp. "Pediu para sair" retira a autorização na mesma gravação. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Contatos feitos: Cérebro, 06/12/2026 (plano, seção 3.7) |
 | RF-024 | Atender os pedidos de exclusão, com o prazo de 48 horas à vista. | Alta | LGPD, art. 18, e Cérebro, 06/12/2026 (D14) |
 
 **Convites**
@@ -131,7 +132,7 @@ A prioridade segue 3 níveis:
 |---|---|---|---|
 | RF-025 | Criar convite com nome, endereço, dono e validade. | Alta | Cérebro, 06/12/2026 (D11) |
 | RF-026 | Mudar, pausar e religar um convite. | Média | Bruno, 23/12/2026 (revisão das ações) |
-| RF-027 | Mostrar as visitas e os cadastros de cada convite, por dia. | Média | Cérebro, 24/12/2026 |
+| RF-027 | Mostrar as visitas e os cadastros de cada convite, por dia, com as entradas divididas entre o link e o QR. | Média | Cérebro, 24/12/2026 e 27/12/2026 (link e QR) |
 
 **Gestão da candidatura**
 
@@ -144,7 +145,7 @@ A prioridade segue 3 níveis:
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança, com prazo, e dizer se o ritmo chega à meta. | Média | Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só tinha 1 meta calculada |
 | RF-033 | Calcular cenários de votos e comparar 2 de cada vez. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Comparar 2: Cérebro, 06/12/2026 (tarefa das telas de gestão) |
 | RF-034 | Registrar aliados, com a força do apoio. | Baixa | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.5) |
-| RF-035 | Registrar gastos e pagamentos, e marcar o lançamento na prestação de contas. Quem registra não aprova. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Quem registra não aprova: Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só avisava |
+| RF-035 | Registrar gastos e pagamentos, e marcar o lançamento na prestação de contas. Quem registra não aprova. Só o Acesso total e o perfil que recebeu dele a permissão veem gastos. Os outros não recebem sinal de que a seção existe. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Quem registra não aprova: Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só avisava Só quem tem a permissão: Bruno, 27/12/2026 |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.7) |
 | RF-037 | Mostrar quem fez o quê e quando. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.5) |
 | RF-038 | Mudar o nome de exibição, o texto do convite, os campos opcionais e a situação da candidatura. | Alta | Cérebro, 06/12/2026 (plano, seção 3.2) e Cérebro, 06/12/2026 (texto do convite). No protótipo, Ajustes mudava só o cargo e os estados |
@@ -363,7 +364,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | Requisito | Tela | Função do banco | Provas do banco | Grupos do navegador |
 |---|---|---|---|---|
 | RF-001 | Convite | `convite_abrir` | t3, t4, t5, t9, t12 | `convite`, `slug_inexistente`, `convite_cabe` |
-| RF-002 | Convite | `convite_cadastrar`, `listas_cadastro`, `municipios_buscar` | t3, t4, t12, t23, t27 | `convite`, `viacep_fora`, `acoes_convite` |
+| RF-002 | Convite | `convite_cadastrar`, `listas_cadastro`, `municipios_buscar` | t3, t4, t12, t23, t27, t54 | `convite`, `viacep_fora`, `acoes_convite`, `b9_telas` |
 | RF-003 | Convite pronto | `convite_cadastrar` | t3, t4, t5, t9, t10 | `convite`, `acoes_convite` |
 | RF-004 | Convite | `convite_abrir`, `convite_cadastrar` | t3, t4, t5, t9, t12 | `convite` |
 | RF-005 | Convite | `convite_cadastrar` | t3, t4, t5, t9, t28 | `celular_repetido`, `convite_repetido` |
@@ -379,27 +380,27 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-015 | Hoje | `inicio` | t4, t6, t7, t33, t40 | `inicio_total`, `pedidos_em_hoje`, `mensagens` |
 | RF-016 | Hoje | `inicio`, `pessoas_listar`, `metricas` | t4, t6, t14, t18, t21 | `inicio_total`, `numeros_e_rotulos`, `janela_atrasada` |
 | RF-017 | Rede, Lista | `pessoas_listar` | t4, t5, t6, t8, t43 | `pessoas`, `rede_grande`, `selecao_a_vista` |
-| RF-018 | Rede | `pessoas_listar`, `rede_abrir`, `rede_de_fora`, `mapa_dados` | t4, t5, t18, t22, t49 | `rede_filtros`, `rede_contas_toques`, `rede_contas_lugar`, `rede_contas_mais`, `filtros_a_vista`, `filtros_iguais`, `arvore_inteira`, `quem_trouxe_de_fora` |
+| RF-018 | Rede | `pessoas_listar`, `rede_abrir`, `rede_de_fora`, `mapa_dados` | t4, t5, t18, t22, t49, t54 | `rede_filtros`, `rede_contas_toques`, `rede_contas_lugar`, `rede_contas_mais`, `filtros_a_vista`, `filtros_iguais`, `arvore_inteira`, `quem_trouxe_de_fora`, `b9_telas`, `faixa_larga` |
 | RF-019 | Rede, Quem trouxe quem | `rede_abrir` | t4, t5, t7, t22, t43 | `pessoas`, `rede_filtros` |
-| RF-020 | Rede, Mapa | `mapa_dados` | t4, t5, t6, t8, t18 | `mapa`, `mapa_de_uma_pessoa`, `mapa_municipio_novo` |
+| RF-020 | Rede, Mapa | `mapa_dados`, `populacao_listar` | t4, t5, t6, t8, t18, t53 | `mapa`, `mapa_de_uma_pessoa`, `mapa_municipio_novo`, `b9_telas` |
 | RF-021 | Rede, Lista, filtro Lideranças | `liderancas_listar`, `pessoas_listar` | t4, t22, t23, t25, t28 | `rede_lideres` |
 | RF-022 | Rede, Mapa, janela Regiões | `regiao_listar`, `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | t5, t8, t14, t18, t34, t37 | `mapa`, `rede_janelas`, `erro_de_regiao` |
-| RF-023 | Ficha | `pessoa_abrir`, `pessoa_acao`, `pessoa_trocar_indicador` | t4, t9, t12, t23, t43 | `pessoas`, `trocar_celular`, `rede_janelas`, `redes_da_ficha` |
+| RF-023 | Ficha | `pessoa_abrir`, `pessoa_acao`, `pessoa_trocar_indicador` | t4, t9, t12, t23, t43, t51 | `pessoas`, `trocar_celular`, `rede_janelas`, `redes_da_ficha`, `b9_telas` |
 | RF-024 | Rede, Lista, Pedidos de exclusão | `titular_listar`, `titular_atender` | t5, t6, t9, t17, t23 | `pessoas`, `rede_perfis` |
 | RF-025 | Convites | `link_criar`, `slug_livre`, `link_listar` | t5, t21, t23, t24, t33 | `convites`, `acoes_convites` |
 | RF-026 | Convites | `link_mudar`, `link_desativar`, `link_reativar` | t15, t23, t24, t28 | `acoes_convites` |
-| RF-027 | Convites, janela Convite por dia | `link_dias` | t23, t24, t25, t28 | `acoes_convites` |
+| RF-027 | Convites, janela Convite por dia | `link_dias` | t23, t24, t25, t28, t54 | `acoes_convites`, `b9_telas` |
 | RF-028 | Gestão | `gestao_resumo` | t23, t28, t29, t31 | `gestao_cartoes` |
 | RF-029 | Equipe | `equipe_listar`, `equipe_incluir`, `equipe_mudar`, `equipe_senha_nova` | t4, t12, t17, t23, t24 | `equipe`, `acoes_equipe`, `senha_perdida` |
 | RF-030 | Equipe, Pedidos de acesso | `equipe_pedido_listar`, `equipe_pedido_aprovar`, `equipe_pedido_recusar` | t23, t31 | `pedidos_acesso`, `convite_equipe` |
-| RF-031 | Perfis | `perfil_listar`, `perfil_criar`, `perfil_mudar` | t4, t5, t12, t24, t33, t37 | `equipe`, `perfil_repetido`, `perfil_recusado`, `perfil_sem_nomes`, `permissao_do_banco` |
+| RF-031 | Perfis | `perfil_listar`, `perfil_criar`, `perfil_mudar` | t4, t5, t12, t24, t33, t37, t52 | `equipe`, `perfil_repetido`, `perfil_recusado`, `perfil_sem_nomes`, `permissao_do_banco`, `perfil_com_gastos` |
 | RF-032 | Metas | `meta_listar`, `meta_gravar`, `meta_tirar` | t14, t15, t16, t23, t40 | `ajustes`, `ritmo_e_fontes`, `frase_da_meta` |
 | RF-033 | Cenários | `cenario_listar`, `cenario_gravar`, `cenario_tirar`, `cenario_calcular` | t5, t14, t15, t16, t23 | `simular`, `simular_celular`, `acoes_cenarios`, `planilha_cenarios` |
 | RF-034 | Aliados | `aliado_listar`, `aliado_gravar`, `aliado_tirar` | t5, t14, t15, t16, t23 | `simular`, `acoes_cenarios` |
-| RF-035 | Gastos | `gasto_listar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir` | t4, t14, t23, t29, t40 | `gastos`, `acoes_gastos`, `ritmo_e_fontes`, `pagamentos_no_celular` |
+| RF-035 | Gastos | `gasto_listar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir` | t4, t14, t23, t29, t40, t52 | `gastos`, `acoes_gastos`, `ritmo_e_fontes`, `pagamentos_no_celular`, `gastos_so_com_permissao`, `perfil_com_gastos` |
 | RF-036 | Planilhas | `planilha`, `planilha_pagina`, `planilhas_contar` | t4, t23, t28, t29, t30 | `planilhas`, `rede_planilha`, `planilha_paginas`, `planilha_cenarios` |
-| RF-037 | Histórico | `historico_listar` | t4, t5, t12, t43, t46 | `historico`, `historico_cortado`, `historico_periodo` |
-| RF-038 | Ajustes | `campanha_abrir`, `campanha_ajustar` | t5, t15, t18, t23, t24 | `ajustes`, `acoes_ajustes` |
+| RF-037 | Histórico | `historico_listar` | t4, t5, t12, t43, t46, t52 | `historico`, `historico_cortado`, `historico_periodo` |
+| RF-038 | Ajustes | `campanha_abrir`, `campanha_ajustar` | t5, t15, t18, t23, t24, t54 | `ajustes`, `acoes_ajustes`, `ajustes_280` |
 | RF-039 | Frente | `organizacao_campanha_incluir`, `campanha_abrir` | t5, t18, t23, t24, t25 | `ajustes`, `acoes_ajustes` |
 | RF-040 | Candidaturas | `organizacao_resumo` | t4, t5, t6, t8, t12 | `organizacoes`, `organizacao_d` |
 | RF-041 | Candidaturas | `meus_acessos`, `organizacao_resumo` | t4, t5, t12, t18, t21 | `organizacoes`, `casca_organizacao` |
@@ -447,7 +448,7 @@ gantt
     Fecho do banco e da web :active, 2026-12-26, 2026-12-27
 ```
 
-Sem data marcada: publicar o fecho, aplicar as migrações 51 a 55 e fazer a página de homologação.
+Sem data marcada: publicar o ramo `fecho-b9`, aplicar as migrações 67 a 73 e fazer a página de homologação.
 
 ### Gerenciamento de Equipe
 

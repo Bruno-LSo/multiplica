@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 08. Registro de Testes Unitários | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 08. Registro de Testes Unitários | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Execução com a onda B6: 344 casos |
 | 1.5 | 27/12/2026 | Bruno-LSO | Execução com a onda B7: 356 casos |
 | 1.6 | 27/12/2026 | Bruno-LSO | Execução com a onda B8: 364 casos |
+| 1.7 | 28/12/2026 | Bruno-LSO | Execução com a onda B9: 370 casos |
 
 ## Escopo
 
@@ -41,7 +42,7 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 
 | ID | Arquivo | O que prova | Requisitos | Casos |
 |---|---|---|---|---:|
-| CT-01 | `web/testes/regras.test.mjs` | Formato de nome, celular, e-mail, CPF, CEP, data, número, rede social e slug | RF-002 | 104 |
+| CT-01 | `web/testes/regras.test.mjs` | Formato de nome, celular, e-mail, CPF, CEP, número, rede social e slug | RF-002 | 92 |
 | CT-02 | `web/testes/dados.test.mjs` | Chamada ao banco, nova tentativa, chave da gravação, mensagens de erro e contrato com as migrações | RF-054 | 38 |
 | CT-03 | `web/testes/exemplo.test.mjs` | O servidor de exemplo devolve o mesmo que o banco | RF-029 a RF-041 | 25 |
 | CT-04 | `web/testes/casca.test.mjs` | Destinos por perfil, permissões, busca, meta e regras do visual | RF-014, RF-031, RF-050 | 17 |
@@ -58,9 +59,10 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-15 | `web/testes/onda-b6.test.mjs` | Frase da meta em cada borda, período legível, cada dado de exemplo dentro da regra do cadastro, ficha sem rótulo vazio e Liderança só com a rede dela | RF-014, RF-017, RF-019, RF-023, RF-032 | 7 |
 | CT-16 | `web/testes/onda-b7.test.mjs` | Modo exemplo com o perfil preso à região em todas as leituras, Histórico sem quem está fora da área e planilha de cenários | RF-018, RF-033, RF-036, RF-037 | 12 |
 | CT-108 | `web/testes/onda-b8.test.mjs` | Modo exemplo: a árvore inteira de 3 perfis fecha com a Lista e com a conta refeita, com 2 filtros; Quem trouxe em 1 regra; faixa de filtros em 1 componente | RF-018, RF-019, RF-036 | 8 |
-| | **Total** | | | **364** |
+| CT-117 | `web/testes/onda-b9.test.mjs` | Decisões de 27/12/2026 na web e no modo exemplo: gastos sem sinal em cada perfil sem a permissão, "Pediu para sair", base da população, campos do convite, área de atuação, entradas por link e por QR, texto único | RF-002, RF-018, RF-020, RF-023, RF-027, RF-031, RF-035 | 18 |
+| | **Total** | | | **370** |
 
-O CT-01 soma 103 casos de formato e 1 caso que confere a contagem.
+O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
 ### Regras permanentes
 
@@ -77,10 +79,10 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 
 | Item | Valor |
 |---|---|
-| Data | 27/12/2026 |
-| Código | ramo `fecho-b8` |
+| Data | 28/12/2026 |
+| Código | ramo `fecho-b9` |
 | Node | 20.20.2 |
-| Resultado | 364 de 364, 0 falha |
+| Resultado | 370 de 370, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -93,3 +95,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 24/12/2026 | `main` em `cfe3e14` | 303 de 303 | Registro da operação |
 | 24/12/2026 | `web-contrato-8` em `eab747c` | 318 de 318 | Relatório da frente e conferência da coordenação |
 | 24/12/2026 | ramo `documentacao`, sobre `eab747c` | 318 de 318 | Execução feita para a versão 1.0 deste documento |
+| 27/12/2026 | ramo `fecho-b8` | 364 de 364 | Execução feita para a versão 1.6 deste documento |

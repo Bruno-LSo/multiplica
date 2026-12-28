@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 01. Documentação de Contexto | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 01. Documentação de Contexto | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Situação com a onda B6: web da B5 no ar, migrações 51 a 64 à espera |
 | 1.5 | 27/12/2026 | Bruno-LSO | Situação com a onda B7: web da B6 no ar, migrações 51 a 65 à espera |
 | 1.6 | 27/12/2026 | Bruno-LSO | Situação com a onda B8: web da B7 no ar, migrações 51 a 66 à espera |
+| 1.7 | 28/12/2026 | Bruno-LSO | Situação com a onda B9: web da B8 no ar, banco na migração 66, migrações 67 a 73 à espera |
 
 ## Introdução
 
@@ -112,7 +113,7 @@ flowchart TB
         CF[Cloudflare: hospedagem]
         SB[Supabase: banco]
         IB[IBGE: municípios e população]
-        VC[ViaCEP: endereço pelo CEP]
+        VC[ViaCEP: cidade pelo CEP]
     end
     PL --> OR --> EQ --> LI --> AP
     BR --> CO --> PL
@@ -130,14 +131,13 @@ flowchart TB
 | Apoiador | Entrar rápido e sair quando quiser | Autoriza, para as mensagens ou apaga o cadastro |
 | TSE e ANPD | Cumprimento da norma | Dão os limites do que se pode guardar |
 
-## Situação em 27/12/2026
+## Situação em 28/12/2026
 
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 50 aplicadas. As de 31 a 50 entraram em 25/12/2026 |
-| Web no ar | Versão `ace39b28`, a partir da `main` em `7782952` |
-| Pronto, à espera de liberação | Migrações 51 a 65, na `main` |
-| Em conferência | Ramo `fecho-b8`: migração 66, ajustes da web e estes documentos |
+| Banco em produção | Migrações 1 a 66 aplicadas. As de 51 a 66 entraram em 27/12/2026 |
+| Web no ar | Versão `6572f3cd`, a partir da `main` em `bb9902b` |
+| Em conferência | Ramo `fecho-b9`: migrações 67 a 73, ajustes da web e estes documentos |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

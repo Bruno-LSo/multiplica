@@ -45,11 +45,11 @@ for (const [nome, chama] of Object.entries(CHAMADAS)) {
 const confere = async (acao, detalhe, quem = coord) => { const u = await ultima(); return u.acao === acao && u.alvo_tipo === 'regiao' && u.alvo_id === nova && u.membro === quem.id && u.campanha_id === c1 && JSON.stringify(u.detalhe) === JSON.stringify(detalhe) }
 await fn(coord, 'regiao_mudar($1, $2, $3)', [nova, { nome: '  Prova Dois ' }])
 let r = (await q('select nome, cor, nivel from multiplica.regiao where id = $1', [nova]))[0]
-p.ok('caso válido', r.nome === 'Prova Dois' && r.cor === '#14b8a6', `muda só o nome, sem espaço nas pontas: ${JSON.stringify(r)}`)
+p.ok('caso válido', r.nome === 'Prova Dois' && r.cor === null, `muda só o nome, sem espaço nas pontas: ${JSON.stringify(r)}`)
 p.ok('histórico', await confere('regiao_mudar', { nome: '  Prova Dois ' }), 'regiao_mudar grava quem, onde e o que veio')
 await fn(coord, 'regiao_mudar($1, $2, $3)', [nova, { cor: '#ABCDEF', nivel: 2 }])
 r = (await q('select nome, cor, nivel from multiplica.regiao where id = $1', [nova]))[0]
-p.ok('caso válido', r.nome === 'Prova Dois' && r.cor === '#abcdef' && r.nivel === 0, `muda só a cor; o nível não muda por aqui: ${JSON.stringify(r)}`)
+p.ok('caso válido', r.nome === 'Prova Dois' && r.cor === null && r.nivel === 0, `a cor saiu de uso e não é guardada; o nível não muda por aqui: ${JSON.stringify(r)}`)
 const n1 = await fn(coord, 'regiao_municipio_incluir($1, $2, $3)', [nova, ['3550308', '3509502']])
 p.ok('caso válido', n1 === 2 && (await cidades()).join() === '3509502,3550308', `inclui 2 municípios: ${n1}`)
 p.ok('histórico', await confere('regiao_municipio_incluir', { municipios: ['3550308', '3509502'] }), 'regiao_municipio_incluir grava os municípios')
@@ -75,7 +75,7 @@ for (const [desc, sql, args, cod] of [['município que não existe', 'regiao_mun
   ['1 válido e 1 inválido: nada entra', 'regiao_municipio_incluir($1, $2, $3)', [nova, ['3548500', '3304557']], 'municipio_fora_da_campanha']]) {
   const e = await erroDe(fn(coord, sql, args)); p.ok('caso inválido', e === cod, `${desc}: ${e}`)
 }
-for (const [d, cod] of [[{ nome: 'x' }, 'regiao_nome_invalido'], [{ nome: '' }, 'regiao_nome_invalido'], [{ nome: 'n'.repeat(61) }, 'regiao_nome_invalido'], [{ cor: 'azul' }, 'regiao_cor_invalida']]) {
+for (const [d, cod] of [[{ nome: 'x' }, 'regiao_nome_invalido'], [{ nome: '' }, 'regiao_nome_invalido'], [{ nome: 'n'.repeat(61) }, 'regiao_nome_invalido']]) {
   const e = await erroDe(fn(coord, 'regiao_mudar($1, $2, $3)', [nova, d])); p.ok('caso inválido', e === cod, `regiao_mudar com ${JSON.stringify(d).slice(0, 40)}: ${e}`)
 }
 p.ok('recusa não grava', (await foto()) === antes, 'caso inválido: tudo igual')

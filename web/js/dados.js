@@ -35,6 +35,7 @@ export const PARAMS = {
   rede_abrir: ['p_acesso', 'p_pessoa', 'p_filtro', 'p_raizes'],
   rede_de_fora: ['p_acesso', 'p_pessoa', 'p_filtro', 'p_pagina'],
   liderancas_listar: ['p_acesso', 'p_filtro', 'p_pagina'],
+  populacao_listar: ['p_acesso', 'p_uf'],
   mapa_dados: ['p_acesso', 'p_indicador', 'p_campanha', 'p_filtro'],
   regiao_listar: ['p_acesso'],
   regiao_criar: ['p_acesso', 'p_nome', 'p_nivel', 'p_pai', 'p_cor'],
@@ -60,10 +61,6 @@ export const PARAMS = {
   equipe_pedido_recusar: ['p_acesso', 'p_pedido'],
   perfil_criar: ['p_acesso', 'p_dados'],
   perfil_mudar: ['p_acesso', 'p_perfil', 'p_dados'],
-  gasto_listar: ['p_acesso'],
-  gasto_incluir: ['p_acesso', 'p_dados'],
-  gasto_aprovar: ['p_acesso', 'p_gasto'],
-  pagamento_incluir: ['p_acesso', 'p_gasto', 'p_dados'],
   gestao_resumo: ['p_acesso'],
   planilhas_contar: ['p_acesso'],
   planilha: ['p_acesso', 'p_qual', 'p_filtro'],
@@ -100,7 +97,6 @@ export const PARAMS = {
   cenario_gravar: ['p_acesso', 'p_dados'],
   cenario_tirar: ['p_acesso', 'p_cenario'],
   cenario_calcular: ['p_acesso', 'p_dados'],
-  gasto_mudar: ['p_acesso', 'p_gasto', 'p_dados'],
   // versão 5 do banco (migrações 1800 a 1803)
   conta_nome_mudar: ['p_nome_exibicao'],
   organizacao_candidatura_ajustar: ['p_acesso', 'p_campanha', 'p_dados'],
@@ -156,6 +152,12 @@ async function rpc(nome, valores) {
 }
 
 const dados = Object.fromEntries(Object.keys(PARAMS).map((nome) => [nome, (...v) => rpc(nome, v)]));
+// funções que só alguns acessos chamam (total/partes.js); leituras: as que podem repetir sozinhas
+export function acrescentarFuncoes(params, leituras = []) {
+  Object.assign(PARAMS, params);
+  for (const nome of leituras) LEITURAS.add(nome);
+  for (const nome of Object.keys(params)) dados[nome] = (...v) => rpc(nome, v);
+}
 
 // entrar guarda o token; sair encerra no banco e limpa o aparelho mesmo sem resposta.
 dados.entrar = async (email, senha, manter = false) => {

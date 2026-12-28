@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 09. Registro de Testes de Integração | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 09. Registro de Testes de Integração | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Provas t43 a t45, varredura da área na sonda e prova real com 50, com 63 e com 64 migrações |
 | 1.5 | 27/12/2026 | Bruno-LSO | Provas t46 a t48, Histórico na varredura da área e prova real com 50, com 64 e com 65 migrações. As provas t40 a t42 passam de CT-60, CT-61 e CT-62, códigos repetidos, para CT-75, CT-76 e CT-77 |
 | 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50, árvore do perfil preso à região na prova real, com 50, com 65 e com 66 migrações |
+| 1.7 | 28/12/2026 | Bruno-LSO | Provas t51 a t56, varredura de Gastos na sonda, provas de tempo com a mediana e piora plantada, e prova real com 66 e com 73 migrações |
 
 ## Escopo
 
@@ -70,19 +71,19 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-30 | t11 | Login, sessão, espera e senha inicial | RF-009 a RF-011 | 68 |
 | CT-31 | t12 | Permissão com o login próprio, organização e plataforma | RF-012, RF-041, RF-046 a RF-049 | 87 |
 | CT-32 | t13 | Ida e volta da versão 3 sobre o estado da produção | R-02 | 18 |
-| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 216 |
+| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 215 |
 | CT-34 | t15 | Permissão das funções de gestão | RF-032 a RF-038 | 82 |
 | CT-35 | t16 | Ida e volta da versão 4 sobre o estado da produção | R-02 | 21 |
 | CT-36 | t17 | Nome que aparece | RF-013 | 90 |
 | CT-37 | t18 | Organização que aparece ou não, e dados da candidatura | RF-007, RF-043, RF-044 | 165 |
 | CT-38 | t19 | Ida e volta da versão 5 sobre o estado da produção | R-02 | 29 |
-| CT-39 | t20 | Tempo antes e depois da versão 5 | RNF-016 | 11 |
+| CT-39 | t20 | Tempo antes e depois da versão 5 | RNF-016 | 12 |
 | CT-40 | t21 | Sessão em leitura e regra das 12 horas | RNF-004 | 68 |
 | CT-41 | t22 | O mesmo filtro em 4 saídas, com o mesmo total | RF-018, RF-021 | 150 |
 | CT-42 | t23 | Dado pessoal: toda função liberada, com 6 perfis sem a permissão | RNF-007 | 399 |
 | CT-43 | t24 | Perfis criados, teto, planilhas e convites | RF-026, RF-031, RF-036 | 115 |
 | CT-44 | t25 | Da produção para a versão 7, migração por migração | R-02 | 106 |
-| CT-45 | t26 | Tempo antes e depois da versão 7 | RNF-016 | 26 |
+| CT-45 | t26 | Tempo antes e depois da versão 7 | RNF-016 | 27 |
 | CT-46 | t27 | Chave da gravação | RF-054 | 39 |
 | CT-47 | t28 | Origem, espera, destinos, convite sem aviso e exclusão no Histórico | RF-005, RF-011, RNF-005, RNF-006 | 107 |
 | CT-48 | t29 | Contrato das telas e contagens | RF-028, RF-036 | 97 |
@@ -90,10 +91,10 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-50 | t31 | Pedido de acesso pelo link de equipe | RF-030 | 35 |
 | CT-51 | t32 | Volta e nova ida de cada migração da versão 8 | R-02 | 43 |
 | CT-53 | t33 | Nome de perfil repetido, pedidos em "Fazer agora", limites do perfil, palavras reservadas e município novo | RF-015, RF-020, RF-025, RF-031 | 50 |
-| CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 56 |
+| CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 55 |
 | CT-55 | t35 | Volta e nova ida de cada migração da versão 9 | R-02 | 20 |
 | CT-56 | t36 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | RNF-016 | 11 |
-| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 84 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 229 |
+| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 85 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 222 |
 | CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
 | CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
 | CT-75 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
@@ -101,13 +102,19 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-77 | t42 | Tempo das leituras tocadas, antes e depois da versão 11 | RNF-016 | 10 |
 | CT-72 | t43 | Só a própria área: resposta inteira de cada leitura, em 7 perfis | RF-019, RF-023, RNF-009 | 1.026 |
 | CT-73 | t44 | Volta e nova ida da migração 64 | R-02 | 9 |
-| CT-74 | t45 | Tempo das leituras tocadas, antes e depois da versão 12 | RNF-016 | 20 |
-| CT-78 | t46 | O Histórico e a planilha dele param na área de quem pede, em cada tipo de ação | RF-036, RF-037, RNF-009 | 93 |
+| CT-74 | t45 | Tempo das leituras tocadas, antes e depois da versão 12 | RNF-016 | 21 |
+| CT-78 | t46 | O Histórico e a planilha dele param na área de quem pede, em cada tipo de ação | RF-036, RF-037, RNF-009 | 89 |
 | CT-79 | t47 | Volta e nova ida da migração 65 | R-02 | 9 |
 | CT-80 | t48 | Tempo do Histórico, das contagens e do resumo, antes e depois da versão 13 | RNF-016 | 13 |
 | CT-109 | t49 | A árvore inteira: alto, soma dos ramos e Lista com o mesmo total, em cada perfil, sem nome nem identificador de quem está fora | RF-018, RNF-009 | 103 |
 | CT-110 | t50 | Volta e nova ida da migração 66 | R-02 | 9 |
-| | **Total** | | | **4.393** |
+| CT-118 | t51 | "Pediu para sair" retira a autorização em cada ponto de contato, e só a pessoa a devolve | RF-006, RF-015, RF-023 | 21 |
+| CT-119 | t52 | Gastos só com a permissão: quem dá, área restrita, perfil que perde e varredura de cada função em cada perfil sem a permissão | RF-031, RF-035, RF-037, RNF-002 | 52 |
+| CT-120 | t53 | Base da população: 1 ano para o país, soma do Brasil e das UFs | RF-020 | 15 |
+| CT-121 | t54 | Campos do convite, termo, área de atuação e entradas por link e por QR contra o total | RF-002, RF-004, RF-018, RF-027, RF-036 | 28 |
+| CT-122 | t55 | Volta e nova ida de cada migração da versão 15 | R-02 | 12 |
+| CT-123 | t56 | Tempo das funções tocadas, antes e depois da versão 15 | RNF-016 | 30 |
+| | **Total** | | | **4.541** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -125,13 +132,27 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 | CT-67 | 12 | Organização e candidatura aberta por ela | RF-040, RF-041 |
 | CT-68 | 13 a 14 | Sessão, espera na entrada e sessão aberta por mais de 15 minutos | RF-011, RNF-004 |
 | CT-69 | 15 a 17 | Varredura das telas, mudança de dia e capturas | RNF-010 |
-| CT-70 | sonda | Cada função com cada perfil, na própria candidatura e em outra. A resposta inteira de cada leitura, em 5 perfis, sem pessoa de fora da área | RNF-002, RNF-009 |
+| CT-70 | sonda | Cada função com cada perfil, na própria candidatura e em outra. A resposta inteira de cada leitura, em 5 perfis, sem pessoa de fora da área. A de cada função, em 6 perfis sem a permissão financeira, sem dado, contagem ou palavra de gasto | RNF-002, RNF-009, RF-035 |
 | CT-111 | arvore | Perfil preso à região, na tela: árvore ramo a ramo, Lista e "Quem trouxe", contra o banco | RF-018, RF-019 |
 | CT-71 | tempo | Telas e planilha com 3.000 e 30.000 pessoas | RNF-016 |
 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b9`, 28/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 56 provas | `fecho-b9` | 4.540 de 4.541 |
+| Roteiro, banco com 66 migrações | `fecho-b9` | 713 de 713 |
+| Árvore, banco com 66 migrações | `fecho-b9` | 8 de 8 |
+| Sonda, banco com 66 migrações | `fecho-b9` | 1.800 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 750 respostas, 48 com o assunto, o defeito que a 68 e a 69 corrigem |
+| Roteiro, banco com 73 migrações | `fecho-b9` | 725 de 725 |
+| Árvore, banco com 73 migrações | `fecho-b9` | 8 de 8 |
+| Sonda, banco com 73 migrações | `fecho-b9` | 1.824 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 756 respostas, 0 com o assunto |
+
+A falha da bateria do banco é de tempo, na t42: `planilha_pagina`, 68,3 ms antes e 82,5 ms depois, com limite de 20%. A t42 compara as migrações 59 e 63 e desfaz as seguintes antes de medir. Em 10 rodadas neste ramo, falhou em 3, cada vez em função diferente. Em 11 rodadas na `main`, não falhou. A causa não está provada. As provas t20, t26 e t45, que oscilavam, usam agora a mediana de várias rodadas.
 
 ### Ramo `fecho-b8`, 27/12/2026
 

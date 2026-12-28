@@ -19,14 +19,14 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 - **Hoje** (`#/hoje`): a rede e a meta, Fazer agora, os outros números de `inicio` (no celular, numa faixa que desliza de lado), entradas por dia, quem entrou agora e as fontes que mais cresceram.
 - **Rede** (`#/rede?visao=`): 1 cabeçalho fixo e 3 visões, `lista`, `rede` (Quem trouxe quem) e `mapa`, com os mesmos filtros. Detalhe em "Tela Rede".
 - **Convites** (`#/convites`): 1 tela com o cabeçalho fixo. Detalhe em "Convites por dentro".
-- **Gestão** (`#/gestao`): 1 cartão por assunto, com 1 número ou 1 situação. Candidatura: Equipe, Perfis, Metas, Cenários, Aliados, Gastos, Planilhas, Histórico, Ajustes e Frente. Organização: Acessos, Perfis, Marca e Histórico. Plataforma: Administradores, Acessos e Histórico. Cada assunto tem endereço próprio e "Voltar para Gestão". Detalhe em "Gestão por dentro". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
+- **Gestão** (`#/gestao`): 1 cartão por assunto, com 1 número ou 1 situação. Candidatura: Equipe, Perfis, Metas, Cenários, Aliados, Planilhas, Histórico, Ajustes e Frente. O acesso com a permissão financeira tem também Gastos. Organização: Acessos, Perfis, Marca e Histórico. Plataforma: Administradores, Acessos e Histórico. Cada assunto tem endereço próprio e "Voltar para Gestão". Detalhe em "Gestão por dentro". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
 - **Conta**: o botão com o nome abre Minha conta, tema, Trocar de acesso, Instalar o aplicativo (só quando o navegador deixa) e Sair.
 - **Busca** (`js/componentes/busca.js`): telas, visões, ações, pessoas e cidades. Pessoa só aparece para quem abre a Lista. Cidade vem da lista de municípios do filtro e abre a Rede com ele; a malha do mapa não é baixada. A ação abre a tela e aciona o botão com o `data-acao` dela.
 - **Endereços antigos**: `#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa` abrem o lugar novo, com os parâmetros. Na Rede, `visao=liderancas`, `visao=pedidos`, `visao=regioes`, `pessoa=` e `indicador=` viram o filtro ou a janela de hoje.
 
 ## Convite
 
-`js/convite.js` é 1 tela: quem chamou, nome, celular, cidade, autorizações e 1 botão. "Mais sobre você" fica recolhido e guarda como a pessoa quer aparecer, o CEP e os opcionais que a campanha ligou. A cidade vem da lista com busca; "Bom Jesus, PI" busca só no estado. Em 390x844 o botão fica à vista sem rolar, também com o maior texto que o banco aceita (140 caracteres).
+`js/convite.js` é 1 tela: quem chamou, nome, celular, cidade, autorizações e 1 botão. "Mais sobre você" fica recolhido e guarda como a pessoa quer aparecer, o CEP e os opcionais que a campanha ligou. Do endereço, a tela pede só o CEP, e a cidade vem dele. No lugar da data de nascimento, a pessoa marca "Tenho 16 anos ou mais". A cidade vem da lista com busca; "Bom Jesus, PI" busca só no estado. Em 390x844 o botão fica à vista sem rolar, também com o maior texto que o banco aceita (140 caracteres).
 
 O link de candidatura não é convite de pessoa. A página mostra só o aviso: o endereço se cola em Gestão, Frente.
 
@@ -37,7 +37,7 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 `js/telas/convites.js` junta o seu link, os convites da campanha e os de equipe. Cada cartão mostra o link, o dono, as visitas, quantas pessoas entraram e as ações: WhatsApp, copiar, QR e pausar (com Desfazer). O número de pessoas abre a Rede com o filtro daquele convite. Criar convite abre 1 janela.
 
 - **Mudar**: nome, dono e validade, por `link_mudar`. O botão só aparece com `pode_mudar`.
-- **Por dia**: visitas e cadastros de cada dia, com período, por `link_dias`.
+- **Por dia**: visitas e cadastros de cada dia, com período, por `link_dias`. As entradas saem divididas pelo link e pelo QR, no cartão e no período.
 - **Link de equipe**: quem se cadastra por ele vira pedido de acesso. A equipe aprova ou recusa em Gestão, Equipe.
 
 ## Gestão por dentro
@@ -50,7 +50,7 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 | Metas | `metas.js` |
 | Cenários | `simular.js` (endereço `#/simular`) |
 | Aliados | `aliados.js` |
-| Gastos | `gastos.js`, com as visões Cada gasto e Por pessoa |
+| Gastos | `../total/gastos.js`, com as visões Cada gasto e Por pessoa. Só chega ao navegador de quem tem a permissão |
 | Ajustes e Frente | `ajustes.js` |
 | Planilhas | `planilhas.js` |
 | Histórico | `historico.js` |
@@ -60,7 +60,7 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 - **Números dos cartões**: `gestao_resumo`, 1 chamada. Os de Planilhas vêm de `planilhas_contar`, também 1 chamada.
 - **Pedidos de acesso** (`equipe.js`): a lista fica na tela Equipe. Aprovar e recusar só aparecem com `pode_decidir`. A senha inicial aparece 1 vez, na janela, com "Copiar".
 - **Perfil criado pela equipe**: abre as telas que o perfil marca, também Equipe, Perfis, Ajustes e Histórico. Frente segue só com o Acesso total. O banco recusa dar perfil maior que o próprio (`perfil_acima_do_seu`); a lista de perfis já não o oferece.
-- **Quem não edita**: vê a tela sem os botões de gravar. Ajustes, Frente e Marca abrem só para ler. Gastos segue a permissão própria de gastos.
+- **Quem não edita**: vê a tela sem os botões de gravar. Ajustes, Frente e Marca abrem só para ler. Gastos segue a permissão própria.
 - **Baixar planilha** (`baixar-lista.js`): o arquivo vem do banco, com registro no Histórico. Pessoas e lideranças vêm em páginas de 10.000 linhas, com o progresso e "Cancelar". Se a soma das linhas não é igual a `total`, a tela avisa e não entrega o arquivo. "Gastos por pessoa" e "Organizações" saem da tela, sem registro: o banco não tem essas 2.
 - **Planilha do Histórico**: tem período. O banco para em 20.000 linhas e diz isso em `cortada` e `total`. A tela avisa e o nome do arquivo diz "cortado". A da plataforma vai até 2.000 linhas.
 - **Soma da plataforma**: a candidatura ligada a 2 organizações conta 1 vez.
@@ -69,7 +69,7 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 
 `js/telas/rede.js` tem o cabeçalho: contagem, visão, busca, filtros e Baixar planilha. O estado inteiro mora em `js/telas/rede-estado.js` e vai no endereço. Cada mudança é 1 passo do Voltar do navegador.
 
-- **Filtros**: as 3 visões aceitam o mesmo filtro inteiro: grupos, Celular, Cidade, Região, Papel, Rede social, busca, Minha rede, Rede de, Fonte, Link, Indicada por e datas.
+- **Filtros**: as 3 visões aceitam o mesmo filtro inteiro: grupos, Celular, Cidade, Região, Papel, Rede social, Área de atuação, busca, Minha rede, Rede de, Fonte, Link, Indicada por e datas.
 - **Grupos**: Lideranças, Entraram em 7 dias, Sem contato e os de Mais filtros somam. A pessoa precisa estar em todos os ligados.
 - **Pedidos de exclusão**: fila só da Lista, sem outro filtro. Trocar de visão ou ligar um filtro sai dela.
 - **Lista** (`pessoas.js`): `pessoas_listar` com o filtro. Com Lideranças, a tabela vem de `liderancas_listar`, com a rede de cada uma (`liderancas.js`).
@@ -102,7 +102,18 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 14 do banco, com 66 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende as versões 8 a 13, com 50, com 55, com 59, com 63, com 64 e com 65 migrações, e não atende banco anterior. Publique a web antes de aplicar as migrações 51 a 66. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 15 do banco, com 73 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 14, com 66 migrações, que está em produção. Publique a web antes de aplicar as migrações 67 a 73. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 15 na tela:
+
+- **Gastos**: só o acesso com a permissão financeira recebe a seção. `js/app.js` pede `js/total/partes.js` só para ele, e esse arquivo põe em `js/extras.js` a tela, o cartão, a busca, a planilha, as frases do Histórico, a opção do perfil e a ajuda. Para os outros, `#/gastos` abre o mesmo lugar que um endereço que não existe. O service worker não guarda `js/total/`: sem internet, Gastos não abre. Limite: os arquivos do site são públicos. Quem souber o endereço de `js/total/` lê o código, sem nenhum dado.
+- **Perfil**: a opção de gastos só aparece para o Acesso total e sai da tela quando o perfil é preso à própria rede ou à região.
+- **"Pediu para sair"**: a ficha relê a pessoa depois da gravação e tira os botões de mensagem.
+- **População**: `populacao_listar` traz o ano, a fonte e a população. O Mapa escreve os 3 na legenda e no município. Nenhum ano fica escrito no código. Com 66 migrações, a medida por 1.000 habitantes não aparece.
+- **Área de atuação**: filtro em Mais filtros e coluna na planilha. O filtro só aparece com `filtra_segmento` em `listas_cadastro`. Com 66 migrações, a coluna sai vazia.
+- **Convites**: cada cartão divide as entradas em "pelo link" e "pelo QR", com a mesma soma do total.
+- **Convite e Ajustes**: o ano da eleição aparece nos 2. O nome completo de quem concorre aparece em "quem guarda o seu cadastro".
+- **Texto único**: "Pessoa de fora da sua área" em toda tela, também no Histórico.
 
 Versão 14 na tela:
 
@@ -113,7 +124,7 @@ Versão 14 na tela:
 
 Versão 13 na tela:
 
-- **Histórico**: o perfil restrito vê as ações dele. Se a linha cita pessoa fora da área, a frase termina com "pessoa fora da sua área", ou com "N pessoas fora da sua área". O banco manda a quantidade em `fora_da_area`.
+- **Histórico**: o perfil restrito vê as ações dele. Se a linha cita pessoa fora da área, a frase diz isso com o texto único da versão 15. O banco manda a quantidade em `fora_da_area`.
 - **Planilha de cenários**: 1 linha por número informado. As colunas são Cenário, Tipo, O que foi informado, Lista, candidatura ou cidade, Código IBGE da cidade, Número, Medida, Fonte, Criado em e Mudado em. "(valor de partida)" marca o que ninguém informou. A fonte que falta sai como "não informada". O cartão e o Histórico contam cenários; o aviso do download conta linhas do arquivo.
 - **Filtros da Rede**: até 1240 px, os filtros ligados e "Limpar filtros" ficam numa caixa que quebra linha (`.ligados`), e só os desligados rolam de lado (`.faixa`). Na versão 14, vale em toda tela com filtro. No celular, com 2 filtros ou mais, o cabeçalho rola com a página, para não cobrir a lista.
 - **Pagamentos do gasto**: na janela, em tela estreita, cada pagamento é um item de lista.
@@ -180,7 +191,7 @@ Desde a versão 5:
 - Aparecer ou não (D21, D23): o que aparece da organização no convite fica em `js/apresentacao.js`; as escolhas da Marca e do Criar ficam em `js/exibicao.js`, que o convite não baixa. A Frente nasce com "Nada"; o Partido, com a marca. Com "Nada", nenhuma tela da candidatura e nenhum convite mostram a organização. A faixa "Você está em" continua para quem entrou pela organização.
 - Dados da candidatura: "Mudar dados" (`js/telas/mudar-dados.js`, campos em `js/campos/candidatura.js`) chama `organizacao_candidatura_ajustar` ou `plataforma_candidatura_mudar` e manda só o que mudou. Na Frente, a organização não vê partido nem número; a plataforma muda os 2. Em Ajustes, esses dados ficam só para ler.
 
-No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: Acesso total, Liderança, Partido, Frente, Financeiro, Plataforma e Primeiro acesso. O exemplo das telas de gestão fica em `exemplo/gestao.json` e `js/exemplo/gestao.js`. No exemplo, as mudanças de nome, de exibição e de dados da candidatura ficam guardadas na aba, como a troca de senha.
+No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: Acesso total, Liderança, Partido, Frente, Coordenação regional, Plataforma e Primeiro acesso. O exemplo das telas de gestão fica em `exemplo/gestao.json` e `js/exemplo/gestao.js`. No exemplo, as mudanças de nome, de exibição e de dados da candidatura ficam guardadas na aba, como a troca de senha.
 
 ## Pastas
 
@@ -194,17 +205,19 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/permissoes.js` | O que o acesso pode fazer, num lugar só, pela resposta de `meus_acessos`: dado pessoal, editar, financeiro e limite à rede ou à região. Nenhuma tela decide pelo nome do perfil. |
 | `js/formato.js` | O único lugar que escreve número, percentual, reais, data e hora, no fuso de Brasília, e que lê número digitado. Tem as máscaras de reais e de inteiro. O valor em reais sai com espaço que não quebra entre "R$" e o número (`colarReais`). `testes/formato.test.mjs` falha se outro arquivo formatar por conta própria. |
 | `js/regras.js` | Normalização dos campos, regra da senha nova e palavras reservadas, iguais às do banco. Parte da meta (1 casa, por corte), previsão e ritmo da meta até o prazo. Quem pode receber mensagem (`podeMensagem`). |
-| `js/referencias.js` | Cargos, tipos de gasto, partidos e formas de pagamento, iguais às cargas do banco (o teste confere). |
+| `js/referencias.js` | Cargos e partidos, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. |
 | `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Prévia, Seção com o "?", Copiar e Endereço pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
+| `js/total/` | A seção Gastos inteira: tela, campo de reais, listas, textos e ajuda. Só o acesso com a permissão financeira pede a pasta. |
+| `js/extras.js` | O que `js/total/` acrescenta às telas comuns. Nasce vazio. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
 | `app/` | As páginas do aplicativo e o `versao.json`, que liga e desliga o service worker. |
 | `sw.js` e `js/servico.js` | Service worker e o lado dele na página. Ver "Aplicativo instalável". |
 | `manifest.webmanifest`, `imagens/`, `favicon.svg` e `favicon.ico` | Manifesto, ícones, telas do manifesto e ícone da aba. |
 | `ferramentas/icones/` | Os 3 desenhos do ícone, em SVG: `icone.svg` (com volume), `simples.svg` (24 px) e `monocromatico.svg`. |
-| `dados/geo/` | Malha dos municípios, 1 arquivo por UF, com nome e população do Censo 2022. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. Mato Grosso usa a malha do IBGE em `ferramentas/malha_ibge/MT.json`, com 142 municípios. Boa Esperança do Norte, Sorriso e Nova Ubiratã trazem `ano`: a população é a estimativa do IBGE para 2025, e a tela diz isso. |
-| `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. |
+| `dados/geo/` | Malha dos municípios, 1 arquivo por UF, só com a forma e o nome. A população vem do banco. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. Mato Grosso usa a malha do IBGE em `ferramentas/malha_ibge/MT.json`, com 142 municípios. |
+| `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. `populacao.json` é a cópia da base do IBGE, gerada por `banco/cargas/populacao_anual.py`. |
 | `vendor/` e `fontes/` | Cópias locais das bibliotecas e das fontes. Ver `vendor/LEIA-ME.md`. |
 | `testes/` | Testes de regra, de navegador e de largura. |
 

@@ -1,7 +1,7 @@
 /* web/js/telas/geo.js
    Malha dos municípios: carrega web/dados/geo/<UF>.json só quando o mapa pede, e desenha em SVG
-   com uma projeção de Mercator simples (sem biblioteca). Cada município tem nome e população: do Censo 2022,
-   ou da estimativa do IBGE quando a malha traz o ano (município criado depois do Censo e os que cederam área a ele).
+   com uma projeção de Mercator simples (sem biblioteca). Cada município tem código, nome e forma; a população vem do banco
+   (populacao_listar), com o ano da base.
    As contas de escala e de faixas não dependem da tela: os testes do Node importam este arquivo. */
 
 // os 2 primeiros dígitos do código IBGE dizem a UF

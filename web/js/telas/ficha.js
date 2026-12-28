@@ -3,14 +3,14 @@
    autorizações, contatos feitos, "Abrir no WhatsApp" (só para quem autorizou mensagens), "Registrar contato feito" e "Trocar quem indicou".
    Cada ação só aparece para quem pode (permissoes.js); o banco confere a permissão de novo. */
 import dados from '../dados.js';
-import { fData, fDataHora, plural } from '../formato.js';
+import { fDataHora, plural } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
 import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO } from './filtros.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { escolherContato } from './lista-pessoas.js';
-import { celularVisivel, podeMensagem, quemTrouxe, REDES_DE_CONVERSA } from '../regras.js';
+import { celularVisivel, mascaraCep, podeMensagem, quemTrouxe, REDES_DE_CONVERSA } from '../regras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { escolherPessoa } from './escolher-pessoa.js';
@@ -43,7 +43,6 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
   function desenhar(p) {
     j.titulo(p.nome || 'Ficha da pessoa');
     const celular = p.celular ? p.celular.replace(/\D/g, '') : '';
-    const end = p.endereco ? [p.endereco.logradouro, p.endereco.sem_numero ? 'sem número' : p.endereco.numero, p.endereco.complemento, p.endereco.bairro, p.endereco.cep].filter(Boolean).join(', ') : '';
     const topo = html(`<div class="ficha-topo"><span class="situacao ${esc(p.situacao)}">${esc(nomeDe(SITUACOES, p.situacao))}</span><span class="apoio">${esc(nomeDe(PAPEIS, p.papel))}. ${esc(p.municipio)} - ${esc(p.uf)}</span></div>`);
     const acoes = html('<div class="acoes"></div>');
     const conversa = podeMensagem(p) === true;
@@ -63,9 +62,8 @@ export function abrirFicha({ ctx, id, origem = null, aoMudar = null, voltar = 'V
     }
 
     const dl = html(`<dl class="ficha-dados">${[
-      linhaNomeCompleto(p), item('Celular', esc(celularVisivel(p.celular, LISTAS.paises || []))), item('E-mail', esc(p.email)), item('Nascimento', p.nascimento ? esc(fData(p.nascimento)) : ''),
-      item('Segmento', esc(p.segmento)), item('Endereço', esc(end)),
-      item('Título de eleitor', p.titulo ? esc(`${p.titulo.numero}, zona ${p.titulo.zona}, seção ${p.titulo.secao}`) : ''),
+      linhaNomeCompleto(p), item('Celular', esc(celularVisivel(p.celular, LISTAS.paises || []))), item('E-mail', esc(p.email)),
+      item('Área de atuação', esc(p.segmento)), item('CEP', p.endereco?.cep ? esc(mascaraCep(p.endereco.cep)) : ''),
       item('Entrada', `${esc(fDataHora(p.entrada_em))}${p.canal ? `, por ${esc(p.canal)}` : ''}`),
       // o endereço costuma sair do nome de quem convidou: sem ver nomes, a ficha não mostra
       item('Entrou pelo link', p.nome && p.entrou_pelo_link ? esc(p.entrou_pelo_link) : ''),

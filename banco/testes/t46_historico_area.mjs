@@ -5,7 +5,7 @@
 // 3. Quem vê a rede inteira, quem não vê dado pessoal e a organização recebem o mesmo de antes da migração 65.
 import { bancoCompleto, aplicar, placar, acessoDe, chamar, novoAcesso } from './base.mjs'
 
-const FORA = 'pessoa fora da sua área', M65 = ['202612300900_historico_so_a_area.sql']
+const FORA = 'Pessoa de fora da sua área', M65 = ['202612300900_historico_so_a_area.sql']
 const db = await bancoCompleto({ exemplo: true }), p = placar()
 const q = async (sql, args) => (await db.query(sql, args)).rows
 const fn = (a, sql, args = []) => chamar(db, a, `select multiplica.${sql} r`, args)
@@ -67,7 +67,7 @@ const ACOES = (d, f, g) => [
   ['planilha', 'planilha', 'pessoas', { filtro: { texto: f.nome }, linhas: 1 }],
   ['planilha', 'planilha', 'pessoas', { filtro: { link: d.slug }, linhas: 1 }],
   ['planilha', 'planilha', 'historico', { filtro: {}, linhas: 9 }],
-  ['gasto_mudar', 'gasto', OUTRO, { nota: `de ${f.id} para ${d.id}, em 2 vezes` }], // o identificador no meio de um texto
+  ['equipe_mudar', 'membro', OUTRO, { nota: `de ${f.id} para ${d.id}, em 2 vezes` }], // o identificador no meio de um texto
 ]
 // a resposta certa, escrita por outro caminho: [alvo, detalhe, quantas fora], na mesma ordem
 const CERTO = (d) => [
@@ -78,7 +78,6 @@ const CERTO = (d) => [
   [OUTRO, { tipo: 'excluir', pessoa: FORA }, 1],
   [OUTRO, { pessoa: FORA, perfil: OUTRO, membro: OUTRO }, 1],
   [OUTRO, { pessoa: FORA }, 1],
-  [OUTRO, { pessoa: FORA, valor_combinado: 80.5, lancado_spce: false }, 1],
   [OUTRO, { alvo_tipo: 'pessoa', alvo_id: FORA, pessoas: 20, antes: null }, 1],
   [FORA, {}, 1],
   [FORA, { antes: { dono: FORA, rotulo: FORA }, depois: { dono: FORA, rotulo: FORA } }, 1],
@@ -91,12 +90,13 @@ const CERTO = (d) => [
   [OUTRO, { nota: `de ${FORA} para ${d.id}, em 2 vezes` }, 1],
 ]
 for (const [quem, x, naArea] of [['preso à região', preso, (y) => daRegiao.has(y.m)], ['só a própria rede', daRede, abaixo]]) {
-  const d = gente.find((y) => naArea(y) && y.id !== pessoaDoLider), [f, g] = gente.filter((y) => !naArea(y)), feitas = ACOES(d, f, g), certo = CERTO(d)
+  const d = gente.find((y) => naArea(y) && y.id !== pessoaDoLider), [f, g] = gente.filter((y) => !naArea(y)), todas = ACOES(d, f, g), certo = CERTO(d)
+  const feitas = todas.filter((l) => l[1] !== 'gasto') // o gasto não aparece a quem não tem a permissão financeira (onda B9)
   const base = (await lista(x)).total
-  for (const l of feitas) await gravar(x, ...l)
+  for (const l of todas) await gravar(x, ...l)
   for (const [saida, r] of [['historico_listar', await lista(x)], ['planilha', await fn(x, `planilha($1, 'historico')`)]]) {
     const linhas = r.linhas.slice(0, feitas.length).reverse()
-    p.ok('nenhuma linha some', r.total === base + feitas.length, `${quem}, ${saida}: ${r.total}`)
+    p.ok('nenhuma linha some, salvo a de gasto', todas.length === feitas.length + 1 && r.total === base + feitas.length, `${quem}, ${saida}: ${r.total}`)
     for (const [i, [alvo, detalhe, n]] of certo.entries()) {
       const l = linhas[i]
       p.ok('por tipo de ação', l.acao === feitas[i][0] && l.alvo_id === alvo && igual(l.detalhe, detalhe) && l.fora_da_area === n, `${quem}, ${saida}, ${feitas[i][0]}: ${JSON.stringify(l)}`)

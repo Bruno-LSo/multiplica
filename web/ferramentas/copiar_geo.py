@@ -1,6 +1,6 @@
 # web/ferramentas/copiar_geo.py
 # Copia a malha dos municípios de app/dados/geo/ para web/dados/geo/, um arquivo por UF,
-# com o nome e a população (Censo 2022) de cada município, de app/dados/municipios.json.
+# com o nome de cada município, de app/dados/municipios.json. A população não vai aqui: a tela lê do banco, com o ano da base.
 # A UF com município mais novo que a malha do protótipo sai inteira de malha_ibge/<UF>.json, a malha atual do IBGE: os
 # vizinhos cederam área, e misturar as 2 deixaria um por cima do outro. Hoje, só MT (Boa Esperança do Norte, de 2025).
 # O mapa da web carrega só a UF que a campanha usa, na hora em que a pessoa abre o Mapa.
@@ -17,8 +17,6 @@ ORIGEM = RAIZ / "app" / "dados" / "geo"
 NOVA = pathlib.Path(__file__).resolve().parent / "malha_ibge"
 DESTINO = RAIZ / "web" / "dados" / "geo"
 IBGE = "https://servicodados.ibge.gov.br/api/v4/malhas/estados/{}?formato=application/vnd.geo%2Bjson&qualidade=minima&intrarregiao=municipio"
-# município sem Censo 2022, e os que cederam área a ele: (população, ano da estimativa do IBGE). Igual a POPULACAO_ESTIMADA, em banco/cargas/gerar_cargas.py
-ESTIMADA = {"5101837": (5877, 2025), "5106240": (9760, 2025), "5107925": (124665, 2025)}
 
 
 def baixar(uf):
@@ -60,7 +58,7 @@ def malha(arq):
 def main():
     base = json.loads((RAIZ / "app" / "dados" / "municipios.json").read_text(encoding="utf-8"))
     # municipios: { UF: [[cod, nome, populacao, ...], ...] }
-    info = {str(m[0]): (m[1], m[2]) for lista in base["municipios"].values() for m in lista}
+    info = {str(m[0]): m[1] for lista in base["municipios"].values() for m in lista}
     DESTINO.mkdir(parents=True, exist_ok=True)
     total, sem = 0, []
     for arq in sorted(ORIGEM.glob("*.json")):
@@ -69,18 +67,14 @@ def main():
             if cod not in info:
                 sem.append(cod)
                 continue
-            nome, pop = info[cod]
-            dados = {"nome": nome, "pop": pop}
-            if cod in ESTIMADA:
-                dados["pop"], dados["ano"] = ESTIMADA[cod]
-            saida.append({"type": "Feature", "id": cod, "properties": dados, "geometry": geometria})
+            saida.append({"type": "Feature", "id": cod, "properties": {"nome": info[cod]}, "geometry": geometria})
         (DESTINO / arq.name).write_text(json.dumps({"type": "FeatureCollection", "uf": arq.stem, "features": saida},
                                                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
         total += len(saida)
         print(f"{arq.stem}: {len(saida)} municípios")
     print(f"Total: {total} municípios em {len(list(DESTINO.glob('*.json')))} arquivos.")
     if sem:
-        print(f"Sem nome ou população: {len(sem)} ({', '.join(sem[:10])})")
+        print(f"Sem nome: {len(sem)} ({', '.join(sem[:10])})")
 
 
 if __name__ == "__main__":

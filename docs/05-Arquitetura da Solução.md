@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 05. Arquitetura da Solução | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 05. Arquitetura da Solução | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Migração 64: a resposta para na área de quem pede |
 | 1.5 | 27/12/2026 | Bruno-LSO | Migração 65: o Histórico para na área de quem pede |
 | 1.6 | 27/12/2026 | Bruno-LSO | Migração 66: `rede_de_fora`, a 84ª função da tela |
+| 1.7 | 28/12/2026 | Bruno-LSO | Migrações 51 a 66 na produção; migrações 67 a 73: gastos só com a permissão, base da população com ano e fonte, campos sem uso fora; contagem do catálogo com 66 e com 73 |
 
 ## Visão geral
 
@@ -42,9 +43,9 @@ flowchart LR
     subgraph supabase["Supabase"]
         API[API: só o schema exposto]
         subgraph pg["Postgres, schema multiplica"]
-            FN[84 funções liberadas]
-            FI[130 funções internas]
-            TB[(42 tabelas fechadas)]
+            FN[85 funções liberadas]
+            FI[140 funções internas]
+            TB[(43 tabelas fechadas)]
         end
         CO[Cofre: chave do CPF]
     end
@@ -154,23 +155,23 @@ classDiagram
 
 ## Documentação do Banco de Dados
 
-Os números abaixo são da migração 50, medidos em 24/12/2026 no catálogo de um banco montado do zero com os arquivos do repositório. A produção está na migração 50 desde 25/12/2026.
+Os números abaixo saem do catálogo de um banco montado do zero com os arquivos do repositório. As colunas 30 e 50 foram medidas em 24/12/2026, e as colunas 66 e 73, em 28/12/2026. A produção está na migração 66 desde 27/12/2026.
 
-| Item | Migração 30 | Migração 50 (produção) |
-|---|---:|---:|
-| Tabelas | 39 | 42 |
-| Tabelas com RLS ligado | 39 | 42 |
-| Tabelas com leitura para o público | 0 | 0 |
-| Colunas | 294 | 316 |
-| Chaves estrangeiras | 71 | 77 |
-| Funções | 158 | 211 |
-| Funções que a tela pode chamar | 73 | 83 |
-| Índices | 86 | 101 |
-| Gatilhos | 22 | 21 |
+| Item | Migração 30 | Migração 50 | Migração 66 (produção) | Migração 73 |
+|---|---:|---:|---:|---:|
+| Tabelas | 39 | 42 | 42 | 43 |
+| Tabelas com RLS ligado | 39 | 42 | 42 | 43 |
+| Tabelas com leitura para o público | 0 | 0 | 0 | 0 |
+| Colunas | 294 | 316 | 316 | 322 |
+| Chaves estrangeiras | 71 | 77 | 77 | 77 |
+| Funções | 158 | 211 | 218 | 225 |
+| Funções que a tela pode chamar | 73 | 83 | 84 | 85 |
+| Índices | 86 | 101 | 102 | 104 |
+| Gatilhos | 22 | 21 | 21 | 22 |
 
-As 3 tabelas novas são `entrada_espera`, `gravacao_chave` e `pedido_acesso`.
+As 3 tabelas novas da 31 à 50 são `entrada_espera`, `gravacao_chave` e `pedido_acesso`. A da 73 é `populacao_base`.
 
-As migrações 51 a 55 estão prontas e aguardam aplicação. Elas não criam tabela, coluna, índice nem função: continuam 42 tabelas e 211 funções. Elas mudam 5 pontos:
+As migrações 51 a 66 estão na produção desde 27/12/2026. As de 51 a 55 não criam tabela, coluna, índice nem função: continuam 42 tabelas e 211 funções. Elas mudam 5 pontos:
 
 | Migração | O que muda |
 |---|---|
@@ -180,7 +181,7 @@ As migrações 51 a 55 estão prontas e aguardam aplicação. Elas não criam ta
 | 54 | 8 palavras reservadas a mais. A lista passa de 42 para 50 |
 | 55 | População de Boa Esperança do Norte (MT): de 0 para 5.877 pessoas, na estimativa do IBGE para 2025 |
 
-As migrações 56 a 59 também aguardam aplicação. Elas criam 1 função interna, `erro_de_gravacao`: são 212 funções, e a tela continua com 83.
+As migrações 56 a 59 criam 1 função interna, `erro_de_gravacao`: são 212 funções, e a tela continua com 83.
 
 | Migração | O que muda |
 |---|---|
@@ -189,7 +190,7 @@ As migrações 56 a 59 também aguardam aplicação. Elas criam 1 função inter
 | 58 | Gasto, pagamento, link e organização passam pela mesma regra |
 | 59 | População de Sorriso e de Nova Ubiratã (MT) pela estimativa do IBGE para 2025 |
 
-As migrações 60 a 63 também aguardam aplicação. Elas criam 1 função interna, `autorizam_mensagens`, e 1 índice: são 213 funções, e a tela continua com 83.
+As migrações 60 a 63 criam 1 função interna, `autorizam_mensagens`, e 1 índice: são 213 funções, e a tela continua com 83.
 
 | Migração | O que muda |
 |---|---|
@@ -198,23 +199,35 @@ As migrações 60 a 63 também aguardam aplicação. Elas criam 1 função inter
 | 62 | A marca da prestação de contas muda depois da aprovação, com registro no Histórico |
 | 63 | O cenário guarda a fonte das vagas e dos votos |
 
-A migração 64 também aguarda aplicação. Ela cria 3 funções internas: são 216 funções, e a tela continua com 83.
+A migração 64 cria 3 funções internas: são 216 funções, e a tela continua com 83.
 
 | Migração | O que muda |
 |---|---|
 | 64 | A resposta para na área de quem pede. `na_area` é a regra única, e 9 funções passam por ela |
 
-A migração 65 também aguarda aplicação. Ela cria 1 função interna, `historico_fora`: são 217 funções, e a tela continua com 83.
+A migração 65 cria 1 função interna, `historico_fora`: são 217 funções, e a tela continua com 83.
 
 | Migração | O que muda |
 |---|---|
 | 65 | O Histórico e a planilha dele passam pela mesma `na_area`. A linha continua, e no lugar de quem está fora vai "pessoa fora da sua área" |
 
-A migração 66 também aguarda aplicação. Ela cria 1 função da tela, `rede_de_fora`: são 218 funções, e a tela passa a ter 84.
+A migração 66 cria 1 função da tela, `rede_de_fora`: são 218 funções, e a tela passa a ter 84.
 
 | Migração | O que muda |
 |---|---|
 | 66 | Quem trouxe quem mostra toda pessoa da área. Quem veio por pessoa de fora, ou por quem saiu da rede, vem num grupo no alto do ramo, sem dizer quem trouxe |
+
+As migrações 67 a 73 aguardam aplicação. Elas criam 1 tabela, 1 função da tela, `populacao_listar`, e 6 funções internas: são 225 funções, e a tela passa a ter 85.
+
+| Migração | O que muda |
+|---|---|
+| 67 | "Pediu para sair" retira a autorização de mensagens na mesma gravação. Só a pessoa a devolve, pelo convite |
+| 68 | Gastos só para o Acesso total e para o perfil que recebeu a permissão dele. A permissão não combina com área restrita |
+| 69 | O Histórico não fala de gastos a quem não tem a permissão |
+| 70 | `populacao_base`: o ano, a fonte e a soma da população, num lugar só |
+| 71 | População dos 5.571 municípios pela estimativa do IBGE para 2026 |
+| 72 | Campo sem uso deixa de ser aceito. As colunas ficam, vazias |
+| 73 | Filtro e coluna da área de atuação. Entradas divididas entre link e QR |
 
 Convenções:
 
@@ -226,7 +239,7 @@ Convenções:
 
 ### Modelo ER: relações entre todas as tabelas
 
-As 42 tabelas, com as 77 chaves estrangeiras. Relações iguais entre as mesmas 2 tabelas aparecem 1 vez. As tabelas sem linha não têm chave estrangeira.
+As 43 tabelas, com as 77 chaves estrangeiras. Relações iguais entre as mesmas 2 tabelas aparecem 1 vez. As tabelas sem linha não têm chave estrangeira.
 
 ```mermaid
 erDiagram
@@ -310,6 +323,7 @@ erDiagram
     metrica
     palavra_reservada
     palavra_senha
+    populacao_base
     tentativa
 ```
 
@@ -319,7 +333,8 @@ erDiagram
 |---|---|---|---|
 | `uf` | 27 unidades da federação | 4 | 0 |
 | `ddd` | 67 códigos de área, com o estado | 2 | 1 |
-| `municipio` | 5.571 municípios do IBGE, com a população | 7 | 1 |
+| `municipio` | 5.571 municípios do IBGE, com a população da base em uso | 7 | 1 |
+| `populacao_base` | Ano, fonte, endereço, data e soma de cada base da população. A de maior ano está em uso (migração 70) | 6 | 0 |
 | `pais` | 33 países, com o código do telefone | 4 | 0 |
 | `partido` | 30 partidos do TSE | 3 | 0 |
 | `cargo` | 9 cargos, com a abrangência | 4 | 0 |
@@ -352,6 +367,14 @@ erDiagram
         inteiro populacao
         texto regiao_imediata
         texto regiao_intermediaria
+    }
+    populacao_base {
+        inteiro ano PK
+        data publicada_em
+        texto fonte
+        texto endereco
+        inteiro municipios
+        inteiro soma
     }
     pais {
         texto iso2 PK
@@ -620,7 +643,7 @@ erDiagram
 
 | Tabela | Para que serve | Colunas | Chaves estrangeiras |
 |---|---|---|---|
-| `pessoa` | Cadastro por candidatura, com o lugar na rede | 35 | 9 |
+| `pessoa` | Cadastro por candidatura, com o lugar na rede. Desde a migração 72, a data de nascimento, a rua, o número, o complemento, o bairro, o título, a zona e a seção ficam vazios | 35 | 9 |
 | `pessoa_rede` | Redes sociais da pessoa | 6 | 3 |
 | `consentimento` | Autorizações, com a versão do texto e as datas | 8 | 3 |
 | `contato_feito` | Contatos registrados pela equipe | 7 | 3 |
@@ -874,31 +897,31 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 66 migrações, em ordem |
-| `banco/voltas` | 63 voltas, 1 por migração |
+| `banco/migracoes` | 73 migrações, em ordem |
+| `banco/voltas` | 73 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 14. O contrato na produção é a versão 8. A web deste ramo atende as versões 8 a 14.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 15. O contrato na produção é a versão 14. A web deste ramo atende as 2.
 
 ## Funções do banco, por área
 
-A tela só chama estas 84 funções. Uma função usada em mais de 1 área aparece na primeira.
+A tela só chama estas 85 funções. Uma função usada em mais de 1 área aparece na primeira.
 
 | Área | Lê | Registra | Grava |
 |---|---|---|---|
 | Convite público | `listas_cadastro`, `municipios_buscar` | `convite_abrir` | `convite_cadastrar`, `titular_pedir` |
 | Entrada e conta | `conta_minha`, `meus_acessos` | `entrar`, `sair` | `senha_trocar`, `conta_nome_mudar` |
 | Hoje | `inicio`, `pessoas_listar`, `metricas` | nenhuma | nenhuma |
-| Rede | `rede_abrir`, `rede_de_fora`, `mapa_dados`, `liderancas_listar`, `regiao_listar`, `pessoa_abrir` | `titular_listar` | `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar`, `pessoa_acao`, `pessoa_trocar_indicador`, `titular_atender` |
+| Rede | `rede_abrir`, `rede_de_fora`, `mapa_dados`, `populacao_listar`, `liderancas_listar`, `regiao_listar`, `pessoa_abrir` | `titular_listar` | `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar`, `pessoa_acao`, `pessoa_trocar_indicador`, `titular_atender` |
 | Convites | `slug_livre`, `link_listar`, `link_dias` | nenhuma | `link_criar`, `link_mudar`, `link_desativar`, `link_reativar` |
 | Gestão da candidatura | `gestao_resumo`, `equipe_listar`, `equipe_pedido_listar`, `perfil_listar`, `meta_listar`, `cenario_listar`, `cenario_calcular`, `aliado_listar`, `gasto_listar`, `planilhas_contar`, `historico_listar`, `campanha_abrir` | `planilha`, `planilha_pagina` | `equipe_incluir`, `equipe_mudar`, `equipe_senha_nova`, `equipe_pedido_aprovar`, `equipe_pedido_recusar`, `perfil_criar`, `perfil_mudar`, `meta_gravar`, `meta_tirar`, `cenario_gravar`, `cenario_tirar`, `aliado_gravar`, `aliado_tirar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir`, `campanha_ajustar`, `organizacao_campanha_incluir` |
 | Organização: Partido e Frente | `organizacao_resumo` | nenhuma | `organizacao_candidatura_criar`, `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `organizacao_ajustar` |
 | Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_historico` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
 
-Soma: 32 leem, 7 leem e registram a chamada, e 45 gravam. São 84 funções.
+Soma: 33 leem, 7 leem e registram a chamada, e 45 gravam. São 85 funções.
 
-As outras 134 funções são internas, com `erro_de_gravacao` da migração 56, `autorizam_mensagens` da 60, as 3 da 64 e `historico_fora` da 65: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
+As outras 140 funções são internas: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
 
 7 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar` e `sair`.
 
@@ -920,9 +943,11 @@ A espera é do par origem e e-mail, desde a migração 44.
 ### Permissão por perfil, no banco
 
 1. Toda função com login confere a sessão, o acesso e o perfil antes de responder.
-2. O perfil marca os destinos e 3 permissões: ver dados pessoais, editar e financeiro. A partir da migração 53, `meus_acessos` devolve as 3 e diz se o perfil é preso à própria rede ou à região. A tela lê a resposta em 1 lugar só, `web/js/permissoes.js`.
+2. O perfil marca os destinos e 3 permissões: ver dados pessoais, editar e financeiro. A partir da migração 53, `meus_acessos` devolve as 3 e diz se o perfil é preso à própria rede ou à região. A tela lê a resposta em 1 lugar só, `web/js/permissoes.js`. A partir da migração 68, `financeiro` só vem para quem tem a permissão.
 3. Quem não é Acesso total não dá perfil maior que o próprio.
 4. O perfil preso à própria rede ou a uma região só recebe a parte dele.
+5. Só o Acesso total dá a permissão financeira. Ela não combina com área restrita: o banco recusa. Quem não a tem não recebe campo, contagem, nome de perfil, linha do Histórico nem texto de erro que diga que gastos existem (migrações 68 e 69).
+6. O código da tela Gastos fica em `web/js/total/`. Só o acesso com a permissão o pede ao servidor. O arquivo é público para quem souber o endereço, como todo arquivo do site, e não traz dado.
 5. A organização abre as candidaturas dela. O administrador da plataforma vê números e histórico, mas não vê ficha de apoiador onde não é membro.
 
 ### Chave única por gravação
@@ -954,7 +979,8 @@ A coordenação provou em produção, em 26/12/2026, que uma origem inventada n�
 | Direito ou dever | Como o sistema atende |
 |---|---|
 | Autorização por finalidade | 1 caixa por finalidade, nunca já marcada, com a versão do texto e a data |
-| Parar as mensagens | Vale na hora, pelo link da própria pessoa |
+| Parar as mensagens | Vale na hora, pelo link da própria pessoa. Vale também quando a equipe grava "Pediu para sair" (migração 67) |
+| Guardar só o que se usa | Desde a migração 72, o convite não pede nem guarda data de nascimento, rua, número, bairro nem título de eleitor |
 | Apagar o cadastro | Pedido com prazo de 48 horas. O banco apaga nome, celular, e-mail, CPF, nascimento, endereço, título e redes |
 | Rede preservada | O lugar da pessoa removida continua, sem dado que a identifique |
 | Quem vê o cadastro | O convite diz o nome de quem guarda e vê. Com a exibição em "nada", diz "a coordenação da candidatura" |
@@ -995,7 +1021,7 @@ A coordenação provou em produção, em 26/12/2026, que uma origem inventada n�
 | Extensões `pgcrypto`, `ltree`, `pg_trgm` e `unaccent` | as do Supabase | Hash e cifra, caminho da rede, busca por parte do nome, busca sem acento |
 | Cloudflare Workers | plano grátis | Hospedagem e rotas |
 | Wrangler | 4.86.0 | Publicação |
-| ViaCEP | serviço público | Rua, bairro e cidade pelo CEP |
+| ViaCEP | serviço público | Cidade pelo CEP |
 
 As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias locais. A página não usa CDN.
 
@@ -1053,5 +1079,7 @@ Mediana em milissegundos, em Postgres 17 local, com 30.000 pessoas fictícias e 
 Com as migrações 51 a 55, em medição própria de 26/12/2026 e sem pedido aberto, `inicio` leva 140,9 ms, contra 139,7 ms na migração 50. `meus_acessos` leva 3,0 ms, contra 2,7 ms. A conta nova, dos pedidos de acesso, leva de 1,14 a 2,20 ms.
 
 As 8 funções mudadas pelas migrações 56 a 58 levam de 0,8 a 1,2 ms, antes e depois. A maior diferença é de 0,138 ms.
+
+Com as migrações 67 a 73 e 31.500 pessoas, `inicio` leva 114,1 ms, contra 117,2 ms na migração 66. `pessoas_listar` leva 10,7 ms nas 2. A planilha de pessoas inteira leva 1.050,8 ms, contra 1.033,3 ms. A medida é de 28/12/2026, em outra sessão da máquina: compare só os 2 lados entre si.
 
 Com 100.000 pessoas, a planilha inteira leva 5.496,7 ms e passa do teto de 3 segundos. Por isso a tela baixa em páginas de 10.000 linhas. A 1ª página de pessoas leva 696,2 ms.

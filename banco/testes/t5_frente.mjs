@@ -41,13 +41,15 @@ guardar('convite_abrir frente-exemplo', await anon(`select multiplica.convite_ab
 for (const s of ['frente-convite-c2', 'frente-convite-c3']) {
   guardar('convite_abrir ' + s, await anon(`select multiplica.convite_abrir($1) r`, [s]))
   const cad = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [s, { nome: 'Pessoa Frente ' + (s.endsWith('c2') ? 'Bruno' : 'Carla') + ' Teste',
-    celular: s.endsWith('c2') ? '11900099901' : '11900099902', municipio: '3550308', consentimentos: { cadastro: true, organizacao: true } }])
+    celular: s.endsWith('c2') ? '11900099901' : '11900099902', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true, organizacao: true } }])
+  if (!cad.ok) throw new Error(`cadastro recusado em ${s}: ${cad.erro}`) // sem ele, as saídas seguintes não provariam nada
   guardar('convite_cadastrar ' + s, cad)
   frentePessoas.push([cad.slug, s.endsWith('c2') ? '11900099901' : '11900099902', s.endsWith('c2') ? 'c2' : 'c3'])
   // O link pessoal de quem entrou pela Frente herda o contexto da Frente.
   guardar('convite_abrir link pessoal ' + cad.slug, await anon(`select multiplica.convite_abrir($1) r`, [cad.slug]))
   const cad2 = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [cad.slug, { nome: 'Segundo Nivel ' + (s.endsWith('c2') ? 'Bruno' : 'Carla') + ' Teste',
-    celular: s.endsWith('c2') ? '11900099903' : '11900099904', municipio: '3550308', consentimentos: { cadastro: true } }])
+    celular: s.endsWith('c2') ? '11900099903' : '11900099904', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }])
+  if (!cad2.ok) throw new Error(`2º nível recusado em ${s}: ${cad2.erro}`)
   guardar('convite_abrir 2º nível ' + cad2.slug, await anon(`select multiplica.convite_abrir($1) r`, [cad2.slug]))
 }
 

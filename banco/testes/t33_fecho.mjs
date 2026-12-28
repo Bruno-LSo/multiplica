@@ -96,7 +96,7 @@ for (const [nome, a] of [...acessos, ['organização', org], ['perfil com financ
   for (const l of linhas) {
     // segundo caminho: o contexto que o banco usa para decidir
     const ctx = await como(db, 'postgres', a.usuario, async (tx) => (await tx.query('select (c).so_rede, (c).preso_regiao, (c).financeiro, (c).editar, (c).ver_dados from (select multiplica.acesso_contexto($1) c) x', [l.acesso])).rows[0])
-    if (l.so_propria_rede !== ctx.so_rede || l.preso_a_regiao !== ctx.preso_regiao || l.financeiro !== ctx.financeiro || l.editar !== ctx.editar || l.dado_pessoal !== ctx.ver_dados) ruins.push(l.nome)
+    if (l.so_propria_rede !== ctx.so_rede || l.preso_a_regiao !== ctx.preso_regiao || ('financeiro' in l) !== ctx.financeiro || (l.financeiro ?? false) !== ctx.financeiro || l.editar !== ctx.editar || l.dado_pessoal !== ctx.ver_dados) ruins.push(l.nome)
     if (!CAMPOS.every((k) => k in l)) ruins.push(`${l.nome}: falta campo antigo`)
   }
   p.ok('meus_acessos', linhas.length > 0 && !ruins.length, `${nome}: ${linhas.length} acessos iguais ao contexto do banco (${ruins})`)
@@ -122,8 +122,9 @@ for (const w of NOVAS) {
   p.ok('palavras reservadas', livre.livre === false && livre.motivo === 'slug_reservado' && todos.every((e) => e === 'slug_reservado') && nasce === `${w}-2`, `${w}: slug_livre ${livre.motivo}; ${todos}; do nome nasce ${nasce}`)
 }
 
-// ---------- 6. Boa Esperança do Norte ----------
-p.ok('município novo', Number(await um(`select populacao from multiplica.municipio where cod_ibge = '5101837'`)) === 5877 && Number(await um('select count(*) from multiplica.municipio where coalesce(populacao, 0) = 0')) === 0, 'nenhum dos 5.571 municípios fica com população 0')
+// ---------- 6. Boa Esperança do Norte: a estimativa do IBGE em uso (cargas/populacao.json) ----------
+const POP_BOA = JSON.parse(readFileSync(new URL('../cargas/populacao.json', import.meta.url), 'utf8')).municipios['5101837']
+p.ok('município novo', Number(await um(`select populacao from multiplica.municipio where cod_ibge = '5101837'`)) === POP_BOA && Number(await um('select count(*) from multiplica.municipio where coalesce(populacao, 0) = 0')) === 0, 'nenhum dos 5.571 municípios fica com população 0')
 const busca = (await como(db, 'anon', null, async (tx) => (await tx.query(`select multiplica.municipios_buscar('boa esperança') r`)).rows[0].r)).municipios
 p.ok('município novo', busca.some((m) => m.cod === '5101837' && m.uf === 'MT'), 'a busca do convite acha o município')
 process.exit(p.imprimir('Prova 33: fecho do banco (onda B3)') ? 1 : 0)

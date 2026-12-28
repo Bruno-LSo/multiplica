@@ -4,11 +4,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CARGOS, TIPOS_GASTO, PARTIDOS, FORMAS_PAGAMENTO, buscarPartido } from '../js/referencias.js';
+import { CARGOS, PARTIDOS, buscarPartido } from '../js/referencias.js';
+import { TIPOS_GASTO, FORMAS_PAGAMENTO, ligar } from '../js/total/partes.js';
 import { celula, cabecalhoCsv, linhasCsv } from '../js/csv.js';
 import { mascaraReais, normReais, mascaraInteiro, lerInteiro } from '../js/formato.js';
 import { fReais } from '../js/formato.js';
 
+ligar();
 const carga = (arquivo) => readFileSync(new URL(`../../banco/cargas/${arquivo}`, import.meta.url), 'utf8');
 // linhas de um insert: ('a', 'b', 'c'), uma por linha, até o ponto e vírgula
 function valoresDe(sql, tabela) {
@@ -93,7 +95,8 @@ test('histórico: frase humana com quem e a ação; sem detalhe, só a ação', 
 });
 
 test('histórico: toda ação que o banco grava tem frase própria', async () => {
-  const { ACOES } = await import('../js/telas/historico.js');
+  const { EXTRAS } = await import('../js/extras.js');
+  const ACOES = { ...(await import('../js/telas/historico.js')).ACOES, ...EXTRAS.historico.acoes };
   const { readdirSync } = await import('node:fs');
   const pasta = new URL('../../banco/migracoes/', import.meta.url);
   const acoes = new Set();

@@ -19,6 +19,8 @@
 .form-convite h2 { font: var(--t-subtitulo); }
 .form-convite.cartao { padding-block: var(--espaco-3); }
 .form-convite .retorno:empty { display: none; }
+/* no celular, o cartão de cima já chama para a rede: o título fica só para o leitor de tela, e o botão cabe sem rolar */
+@media (max-width: 699px) { .form-convite .convite-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (min-width: 900px) {
   .pagina-convite { padding-top: var(--espaco-6); }
   .convite:has(.convite-grade) { max-width: 980px; }
@@ -34,6 +36,7 @@ details.completar[open] summary::after { content: "-"; }
 details.completar .opc { font-weight: 400; color: var(--tinta-3); }
 details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(--espaco-3) var(--espaco-3); }
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
+.consentimentos > :nth-child(n + 4) { margin-top: var(--espaco-1); }
 .consentimentos .caixa { align-items: center; padding: 0; min-height: var(--alvo); font-size: 14px; line-height: 18px; }
 /* a autorização e o "Ler o texto" na mesma linha: o texto ocupa o que sobra, o botão vem logo depois */
 .autorizacao > span { display: flex; align-items: center; gap: var(--espaco-2); }

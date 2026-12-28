@@ -22,7 +22,7 @@ import navegador as nav  # noqa: E402
 RAIZ = Path(__file__).resolve().parents[1]
 B = json.loads((RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))
 G = json.loads((RAIZ / "exemplo" / "gestao.json").read_text(encoding="utf-8"))
-POP = {f["id"]: f["properties"].get("pop") for f in json.loads((RAIZ / "dados" / "geo" / "SP.json").read_text(encoding="utf-8"))["features"]}
+POP = json.loads((RAIZ / "exemplo" / "populacao.json").read_text(encoding="utf-8"))["municipios"]
 CIDADE = {cod: nome for cod, nome, _ in json.loads((RAIZ / "exemplo" / "municipios.json").read_text(encoding="utf-8"))}
 FUSO = timezone(timedelta(hours=-3))
 AGORA = datetime.fromisoformat(B["agora"])
@@ -388,7 +388,7 @@ def mapa(pg, perfil, rede):
     conferir("mapa.foco.pessoas", perfil, "Cidade em foco: N pessoas", num(re.search(r"([\d.]+) pessoas?,", t).group(1)), n, nav.contagem(pg)[0])
     conferir("mapa.foco.parte", perfil, "Cidade em foco: % das pessoas da rede", re.search(r"[\d,]+%", t).group(), perc(n / len(rede.todas) * 100))
     conferir("mapa.foco.taxa", perfil, "Cidade em foco: por 1.000 habitantes", re.search(r"([\d,]+) pessoas por 1\.000", t).group(1), taxa(n / POP[cod] * 1000))
-    conferir("mapa.foco.populacao", perfil, "População do Censo 2022", re.search(r"População: ([\d.]+)", t).group(1), inteiro(POP[cod]))
+    conferir("mapa.foco.populacao", perfil, "População do município", re.search(r"População: ([\d.]+)", t).group(1), inteiro(POP[cod]))
     conferir("mapa.foco.botao", perfil, "Ver as N pessoas", num(info.locator("[data-ver]").inner_text()), n)
     # regiões
     pg.locator("[data-acao=regioes]").click()
@@ -419,8 +419,8 @@ def convites(pg, perfil, rede):
     seus = [x for x in todos if x["slug"] in slugs]
     conferir("convites.contagem", perfil, "Convites: N convites", nav.contagem(pg)[0], len(todos) if rede.raiz else len(slugs))
     ate = AGORA.astimezone(FUSO).date()
-    vis, ent, dias_tela, dias_conta = {}, {}, {}, {}
-    lidos = cards.evaluate_all("""(l) => l.map((e) => [e.dataset.link, ...[...e.querySelectorAll('.mini-numeros dd')].map((d) => d.textContent)])""")
+    vis, ent, dias_tela, dias_conta, origem_tela, origem_conta = {}, {}, {}, {}, {}, {}
+    lidos = cards.evaluate_all("""(l) => l.map((e) => [e.dataset.link, ...[...e.querySelectorAll('.mini-numeros dd:not([data-origem])')].map((d) => d.textContent), e.querySelector('[data-origem]')?.textContent || ''])""")
 
     def por_dia_na_tela(slug):
         """abre a janela Ver por dia e lê a tabela dos últimos 30 dias"""
@@ -430,7 +430,11 @@ def convites(pg, perfil, rede):
         return d, d.locator("tbody tr").evaluate_all("(l) => l.map((t) => [...t.children].map((c) => c.textContent))")
     entrou = Counter(p.get("link_slug") for p in B["pessoas"] if p["id"] in ids or not (rede.raiz or rede.cidades))
     por_dia = Counter((p.get("link_slug"), p["dia"]) for p in B["pessoas"] if p["id"] in ids or not (rede.raiz or rede.cidades))
-    for slug, v, c in lidos:
+    # quem entrou pelo QR do link entra na conta do QR; as 2 partes somam o total do cartão
+    qr = Counter(p.get("link_slug") for p in B["pessoas"] if (p["id"] in ids or not (rede.raiz or rede.cidades)) and str(p.get("canal")).startswith("qr"))
+    for slug, v, c, origem in lidos:
+        origem_tela[slug] = [int(x) for x in re.findall(r"\d+", origem.replace(".", ""))]
+        origem_conta[slug] = [entrou[slug] - qr[slug], qr[slug]] if entrou[slug] else []
         reg = [d for d in B["link_dia"] if d["slug"] == slug]
         vis[slug] = (num(v), sum(d["visitas"] for d in reg))
         ent[slug] = (num(c), entrou[slug])
@@ -445,6 +449,8 @@ def convites(pg, perfil, rede):
         dias_conta[slug] = conta
     conferir("convites.visitas", perfil, "Visitas ao link, cada convite", {k: a for k, (a, _) in vis.items()}, {k: b for k, (_, b) in vis.items()})
     conferir("convites.entraram", perfil, "Pessoas que entraram, cada convite", {k: a for k, (a, _) in ent.items()}, {k: b for k, (_, b) in ent.items()})
+    conferir("convites.origem", perfil, "Entradas pelo link e pelo QR, cada convite", origem_tela, origem_conta)
+    conferir("convites.origem_soma", perfil, "Link mais QR dá o total do convite", {k: sum(v) for k, v in origem_tela.items()}, {k: a for k, (a, _) in ent.items()})
     conferir("convites.dias", perfil, "Visitas e Entraram, por dia", dias_tela, dias_conta)
     com = next((s for s in slugs if ent[s][1]), None)
     if com:
@@ -745,7 +751,7 @@ def bloco_lideranca(b):
 
 def bloco_criados(b):
     """perfis criados: Financeiro e Coordenação regional"""
-    for email, nome in (("financeiro@exemplo.com.br", "Financeiro"), ("regiao@exemplo.com.br", "Coordenação regional")):
+    for email, nome in (("otavio@exemplo.com.br", "Financeiro"), ("regiao@exemplo.com.br", "Coordenação regional")):
         ctx, pg = nav.nova_pagina(b, 1366, 900)
         presa = nome == "Coordenação regional"  # vê só a região dela, sem a meta da candidatura
         rede = Rede("c-renata", **({"regiao": "r-campinas", "eu": "c-renata-2"} if presa else {}))

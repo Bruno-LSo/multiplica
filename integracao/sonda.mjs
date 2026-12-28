@@ -3,7 +3,9 @@
    Usa as pessoas e os ids que o roteiro criou. Toda chamada leva Prefer: tx=rollback: nada fica gravado.
    Depois varre a resposta inteira de cada leitura, por perfil: nenhum id, link, celular, e-mail ou nome de pessoa fora da
    área dele (a rede da Liderança, a região de quem é preso a ela, a candidatura dos outros).
-   Uso: node integracao/sonda.mjs --banco 50 --saida <pasta>. Grava sonda.json, permissoes.md e area.md.
+   Por fim, a varredura de Gastos: cada função com cada perfil sem a permissão. Nenhuma resposta traz dado, contagem, nome de
+   perfil nem palavra do assunto. Vale da migração 69 em diante; antes, conta como defeito conhecido.
+   Uso: node integracao/sonda.mjs --banco 50 --saida <pasta>. Grava sonda.json, permissoes.md, area.md e gastos.md.
    Falha se uma função não tiver prova aqui, se um perfil ler ou mudar candidatura alheia, se uma resposta trouxer pessoa de
    fora da área (antes da migração 64, e da 65 no Histórico, isso conta como defeito conhecido, à vista) ou se houver resposta 5xx. */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -37,7 +39,7 @@ function mundo(k) {
   const org = um(`select organizacao_id from organizacao_campanha where campanha_id = '${c}'`);
   const uma = (t, extra = '') => um(`select id from ${t} where campanha_id = '${c}' ${extra} limit 1`) || '00000000-0000-4000-8000-000000000000';
   return { campanha: c, membro, org, orgMembro: um(`select id from membro where organizacao_id = '${org}' limit 1`), pessoa: uma('pessoa', "and removido_em is null and indicado_por is not null order by nivel desc"), outra: uma('pessoa', 'and indicado_por is null and removido_em is null'),
-    regiao: uma('regiao'), gasto: uma('gasto', 'and aprovado_em is null'), perfil: uma('perfil', 'and not fixo'), fixo: uma('perfil', "and tipo = 'lideranca'"), aliado: uma('aliado'), cenario: uma('cenario'), meta: uma('meta'), pedido: uma('pedido_titular', 'and atendido_em is null'), alvo: uma('membro', `and id <> '${membro}'`).replace(/^0{8}.*/, membro), acesso: uma('pedido_acesso', "and situacao = 'aberto'"), orgPerfil: um(`select id from perfil where organizacao_id = '${org}' and tipo = 'acesso_total'`),
+    regiao: uma('regiao'), gasto: uma('gasto', 'and aprovado_em is null'), perfil: uma('perfil', 'and not fixo'), fixo: uma('perfil', "and tipo = 'acesso_total'"), aliado: uma('aliado'), cenario: uma('cenario'), meta: uma('meta'), pedido: uma('pedido_titular', 'and atendido_em is null'), alvo: uma('membro', `and id <> '${membro}'`).replace(/^0{8}.*/, membro), acesso: uma('pedido_acesso', "and situacao = 'aberto'"), orgPerfil: um(`select id from perfil where organizacao_id = '${org}' and tipo = 'acesso_total'`),
     slug: e.slugs[`nomeado_${k}`], conta: um(`select usuario from membro where id = '${membro}'`) };
 }
 const cen = { tipo: 'quociente', nome: 'Sonda', parametros: { vagas: 10, nossa: 0, listas: [{ nome: 'Um', votos: 5000 }, { nome: 'Dois', votos: 3000 }] } };
@@ -56,7 +58,7 @@ for (const k of ['a', 'b', 'c']) {
     ['cenario_gravar', { p_acesso: ac, p_dados: cen }], ['gasto_incluir', { p_acesso: ac, p_dados: { tipo_gasto: 'outros', valor_combinado: 80 } }], ['perfil_criar', { p_acesso: ac, p_dados: { nome: 'Perfil da Sonda', destinos: ['convites'] } }],
     ['titular_pedir', { p_slug: slug, p_pais: 'BR', p_celular: cel, p_tipo: 'excluir' }],
     ['link_criar', { p_acesso: ac, p_slug: `sonda-equipe-${k}`, p_tipo: 'equipe', p_rotulo: 'Equipe da Sonda', p_perfil: um(`select id from perfil where campanha_id = '${e.ids[k]}' and tipo = 'acesso_total'`) }],
-    ['convite_cadastrar', { p_slug: `sonda-equipe-${k}`, p_dados: { nome: 'Pedido da Sonda', celular: `1199000950${'abc'.indexOf(k)}`, email: `pedido.${k}@exemplo.com.br`, municipio: '3550308', canal: 'link', consentimentos: { cadastro: true } } }]]) {
+    ['convite_cadastrar', { p_slug: `sonda-equipe-${k}`, p_dados: { nome: 'Pedido da Sonda', celular: `1199000950${'abc'.indexOf(k)}`, email: `pedido.${k}@exemplo.com.br`, municipio: '3550308', canal: 'link', tem_16_anos: true, consentimentos: { cadastro: true } } }]]) {
     const x = await chamar(f, corpo, tokens[k], false);
     if (x.status >= 300 || x.corpo?.ok === false) throw new Error(`preparar ${k}, ${f}: ${JSON.stringify(x.corpo)}`);
   }
@@ -70,12 +72,12 @@ const daOrganizacao = (k) => k === 'frente' || k === 'partido';
 const novoSlug = 'sonda-de-permissao', email = 'sonda@exemplo.com.br';
 // função -> argumentos. ac: o acesso de quem chama; m: a candidatura alvo
 const ARGS = {
-  convite_abrir: (ac, m) => ({ p_slug: m.slug }), convite_cadastrar: (ac, m) => ({ p_slug: m.slug, p_dados: { nome: 'Sonda de Teste', celular: '11990009999', municipio: '3550308', canal: 'link', consentimentos: { cadastro: true } } }),
+  convite_abrir: (ac, m) => ({ p_slug: m.slug }), convite_cadastrar: (ac, m) => ({ p_slug: m.slug, p_dados: { nome: 'Sonda de Teste', celular: '11990009999', municipio: '3550308', canal: 'link', tem_16_anos: true, consentimentos: { cadastro: true } } }),
   listas_cadastro: () => ({}), municipios_buscar: () => ({ p_texto: 'campinas' }), titular_pedir: (ac, m) => ({ p_slug: m.slug, p_pais: 'BR', p_celular: '11990009999', p_tipo: 'excluir' }), entrar: () => ({ p_email: email, p_senha: 'senha-que-nao-existe-1' }),
   sair: () => ({}), conta_minha: () => ({}), senha_trocar: (ac, m, k) => ({ p_atual: e.contas[k]?.senha || 'senha-errada-1', p_nova: 'senha-qualquer-22' }), meus_acessos: () => ({}), metricas: () => ({}), conta_nome_mudar: () => ({ p_nome_exibicao: 'Sonda' }),
   inicio: (ac) => ({ p_acesso: ac }), organizacao_resumo: (ac) => ({ p_acesso: ac }), pessoas_listar: (ac) => ({ p_acesso: ac, p_filtro: {}, p_pagina: 1 }), liderancas_listar: (ac) => ({ p_acesso: ac, p_filtro: {}, p_pagina: 1 }),
   pessoa_abrir: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), pessoa_acao: (ac, m) => ({ p_acesso: ac, p_ids: [m.pessoa], p_acao: 'registrar_contato', p_valor: { tipo: 'mensagem', resultado: 'respondeu' } }),
-  pessoa_trocar_indicador: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa, p_novo: m.outra }), rede_abrir: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), rede_de_fora: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), mapa_dados: (ac) => ({ p_acesso: ac, p_indicador: 'rede_total' }),
+  pessoa_trocar_indicador: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa, p_novo: m.outra }), rede_abrir: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), rede_de_fora: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), mapa_dados: (ac) => ({ p_acesso: ac, p_indicador: 'rede_total' }), populacao_listar: (ac) => ({ p_acesso: ac, p_uf: 'SP' }),
   regiao_listar: (ac) => ({ p_acesso: ac }), regiao_criar: (ac) => ({ p_acesso: ac, p_nome: 'Sonda', p_nivel: 0 }), regiao_mudar: (ac, m) => ({ p_acesso: ac, p_regiao: m.regiao, p_dados: { nome: 'Sonda' } }),
   regiao_municipio_incluir: (ac, m) => ({ p_acesso: ac, p_regiao: m.regiao, p_municipios: ['3548500'] }), regiao_municipio_tirar: (ac, m) => ({ p_acesso: ac, p_regiao: m.regiao, p_municipios: ['3509502'] }),
   link_listar: (ac) => ({ p_acesso: ac }), link_criar: (ac) => ({ p_acesso: ac, p_slug: novoSlug, p_tipo: 'nomeado', p_rotulo: 'Sonda' }), link_desativar: (ac, m) => ({ p_acesso: ac, p_slug: m.slug }), link_reativar: (ac, m) => ({ p_acesso: ac, p_slug: m.slug }),
@@ -91,7 +93,7 @@ const ARGS = {
   organizacao_campanha_incluir: (ac) => ({ p_acesso: ac, p_slug_organizacao: um("select slug from organizacao where tipo = 'partido'") }), organizacao_ajustar: (ac) => ({ p_acesso: ac, p_dados: { exibicao: 'nada' } }),
   organizacao_candidatura_criar: (ac) => ({ p_acesso: ac, p_dados: { nome: 'Sonda de Teste', nome_urna: 'Sonda', cargo: 'depest', ufs: ['SP'], slug: novoSlug }, p_admin_nome: 'Sonda de Teste', p_admin_email: email }), organizacao_candidatura_ajustar: (ac, m) => ({ p_acesso: ac, p_campanha: m.campanha, p_dados: { cargo: 'depest' } }),
   plataforma_resumo: () => ({}), plataforma_organizacao_criar: () => ({ p_dados: { tipo: 'frente', nome: 'Sonda Frente', slug: novoSlug, exibicao: 'nada' }, p_admin_nome: 'Sonda de Teste', p_admin_email: email }), plataforma_organizacao_mudar: (ac, m) => ({ p_organizacao: m.org, p_dados: { ativo: true } }),
-  plataforma_candidatura_mudar: (ac, m) => ({ p_campanha: m.campanha, p_dados: { situacao: 'ativa' } }), plataforma_acessos: (ac, m) => ({ p_alvo: m.campanha }), plataforma_acesso_incluir: (ac, m) => ({ p_alvo: m.campanha, p_nome: 'Sonda de Teste', p_email: email, p_perfil: m.perfil }), plataforma_acesso_tirar: (ac, m) => ({ p_membro: m.membro }),
+  plataforma_candidatura_mudar: (ac, m) => ({ p_campanha: m.campanha, p_dados: { situacao: 'ativa' } }), plataforma_acessos: (ac, m) => ({ p_alvo: m.campanha }), plataforma_acesso_incluir: (ac, m) => ({ p_alvo: m.campanha, p_nome: 'Sonda de Teste', p_email: email, p_perfil: m.fixo }), plataforma_acesso_tirar: (ac, m) => ({ p_membro: m.membro }),
   plataforma_senha_nova: (ac, m) => ({ p_conta: m.conta }), plataforma_admin_incluir: () => ({ p_nome: 'Sonda de Teste', p_email: email }), plataforma_admin_tirar: () => ({ p_conta: admin }), plataforma_historico: () => ({ p_filtro: {}, p_pagina: 1 }), plataforma_planilha: (ac, m) => ({ p_qual: 'acessos', p_alvo: m.campanha }),
   gestao_resumo: (ac) => ({ p_acesso: ac }), planilhas_contar: (ac) => ({ p_acesso: ac }), planilha_pagina: (ac) => ({ p_acesso: ac, p_qual: 'pessoas', p_filtro: {}, p_depois: null }),
   equipe_pedido_listar: (ac) => ({ p_acesso: ac }), equipe_pedido_aprovar: (ac, m) => ({ p_acesso: ac, p_pedido: m.acesso, p_dados: {} }), equipe_pedido_recusar: (ac, m) => ({ p_acesso: ac, p_pedido: m.acesso }),
@@ -219,6 +221,41 @@ const doHistorico = (x) => ['historico_listar', 'planilha do histórico'].includ
 const conhecido = (x) => banco < (doHistorico(x) ? 65 : 64) && ['Liderança', 'Preso à região'].includes(x.perfil);
 writeFileSync(join(saida, 'area.md'), `| Função | ${AREAS.map(([p]) => p).join(' | ')} |\n|${'---|'.repeat(AREAS.length + 1)}\n` + [...new Set(area.map((x) => x.funcao))].sort().map((f) => `| \`${f}\` | ${AREAS.map(([p]) => { const x = area.find((y) => y.perfil === p && y.funcao === f); return !x ? 'não existe' : x.fora.length ? `${x.fora.length} valores de fora` : x.lidas ? 'nada de fora' : 'recusa'; }).join(' | ')} |`).join('\n') + '\n');
 
+/* ---------- Gastos ---------- */
+// Quem não tem a permissão não recebe sinal de que o assunto existe. As marcas saem das tabelas: ids e valores de gasto, e os perfis que têm a permissão.
+await gravar('perfil_criar', { p_acesso: A.membro, p_dados: { nome: 'Tesouro da Sonda', destinos: ['inicio', 'gastos'], editar: true, financeiro: true } });
+const marcasGasto = sql(`select id::text from gasto union select id::text from pagamento union select valor_combinado::text from gasto where valor_combinado >= 1000 union select id::text from perfil where financeiro and tipo = 'personalizado' union select nome from perfil where financeiro and tipo = 'personalizado'`).split('\n').map((x) => x.trim()).filter(Boolean);
+const ASSUNTO = /gast[oa]|financeir|pagament|despesa|spce|prestação de contas|comprovante/i;
+const comPermissao = new Set(JSON.parse(sql(`select coalesce(json_agg(m.id), '[]') from membro m join perfil p on p.id = m.perfil_id where p.financeiro and m.campanha_id is not null`)));
+const SEM_GASTOS = [['Liderança', tokens.lideranca, acessos('lideranca'), 'lideranca'], ['Sem dados pessoais', tokens.semnomes, acessos('semnomes'), 'semnomes'], ['Só leitura', tokens.consulta, acessos('consulta'), 'consulta'], ['Preso à região', tokens.preso, contaPresa.acesso, 'preso'], ['Plataforma', tokens.plataforma, A.membro, 'plataforma'], ['Sem sessão', null, A.membro, null]];
+const QUAIS = ['pessoas', 'liderancas', 'numeros', 'links', 'gastos', 'equipe', 'perfis', 'metas', 'cenarios', 'aliados', 'historico', 'nao_existe'];
+const gastos = [], lerGastos = async (perfil, token, ac, funcao, corpo) => {
+  if (!funcoes.includes(funcao)) return null;
+  const r = await chamar(funcao, corpo, token), texto = JSON.stringify(r.corpo) || '';
+  gastos.push({ perfil, funcao, status: r.status, texto, achado: texto.match(ASSUNTO)?.[0] || marcasGasto.find((m) => texto.includes(m)) || null });
+  return gastos.at(-1);
+};
+const varrerGastos = async (perfil, token, ac, k) => {
+  for (const f of funcoes.filter((x) => x in ARGS && x !== 'sair')) await lerGastos(perfil, token, ac, f, ARGS[f](ac, A, k));
+  for (const p_qual of QUAIS) for (const f of ['planilha', 'planilha_pagina', 'plataforma_planilha']) await lerGastos(perfil, token, ac, f, f === 'plataforma_planilha' ? { p_qual, p_alvo: A.campanha } : { p_acesso: ac, p_qual, p_filtro: {}, ...(f === 'planilha_pagina' ? { p_depois: null } : {}) });
+  for (const p_filtro of [{ acao: 'gasto_incluir' }, { alvo_tipo: 'gasto' }, { alvo_tipo: 'perfil' }]) { await lerGastos(perfil, token, ac, 'historico_listar', { p_acesso: ac, p_filtro, p_pagina: 1 }); await lerGastos(perfil, token, ac, 'plataforma_historico', { p_filtro, p_pagina: 1 }); }
+};
+for (const [perfil, token, ac, k] of SEM_GASTOS) await varrerGastos(perfil, token, ac, k);
+const achadosGastos = gastos.filter((x) => x.achado), lidosGastos = gastos.length;
+if (SEM_GASTOS.some(([, , ac, k]) => k && k !== 'plataforma' && comPermissao.has(ac))) semAlcance.push('Gastos: um dos perfis da varredura tem a permissão');
+// a recusa é igual à de qualquer área fechada, e a planilha de gastos responde como a que não existe
+const recusaDe = (perfil, funcao) => gastos.find((x) => x.perfil === perfil && x.funcao === funcao)?.texto;
+const recusaDiferente = SEM_GASTOS.filter(([p]) => p === 'Liderança' && recusaDe(p, 'gasto_listar') !== recusaDe(p, 'campanha_abrir')).map(([p]) => p);
+const planilhaDe = async (p_qual) => JSON.stringify((await chamar('planilha', { p_acesso: contaPresa.acesso, p_qual, p_filtro: {} }, tokens.preso)).corpo);
+if (await planilhaDe('gastos') !== await planilhaDe('nao_existe')) recusaDiferente.push('Preso à região, planilha');
+// a mesma varredura com quem tem a permissão precisa achar: sem isso, 0 não provaria nada
+gastos.length = 0;
+await varrerGastos('Candidatura, Acesso total', tokens.a, A.membro, 'a');
+const comAchado = new Set(gastos.filter((x) => x.achado).map((x) => x.funcao));
+if (comAchado.size < 6) semAlcance.push(`Gastos: com a permissão, só ${comAchado.size} funções trazem o assunto`);
+const gastosNovo = banco >= 69;
+writeFileSync(join(saida, 'gastos.md'), `| Perfil | Função | Achado |\n|---|---|---|\n${achadosGastos.map((x) => `| ${x.perfil} | \`${x.funcao}\` | ${x.achado} |`).join('\n')}\n`);
+
 const nomes = ['Sem sessão', ...PERFIS.map(([, n]) => n)];
 const cel = (f, n) => { const l = linhas.find((x) => x.funcao === f && x.perfil === n && x.alvo === 'própria'); return !l ? 'igual a sem sessão' : l.codigo === 'devolveu' ? 'devolveu' : `\`${l.codigo}\``; };
 writeFileSync(join(saida, 'permissoes.md'), `| Função | ${nomes.join(' | ')} | Candidatura alheia |\n|${'---|'.repeat(nomes.length + 2)}\n` + funcoes.filter((f) => f in ARGS).map((f) => {
@@ -233,7 +270,10 @@ for (const l of lidas) console.log(`  FALHA ${l.perfil}, ${l.funcao}, ${l.alvo}:
 for (const l of gravou) console.log(`  FALHA ${l.perfil} gravou sem a permissão de editar: ${l.funcao}`);
 for (const l of cinco) console.log(`  FALHA ${l.perfil}, ${l.funcao}: resposta ${l.status} ${l.codigo}`);
 console.log(`Área de cada perfil: ${area.reduce((n, x) => n + x.lidas, 0)} respostas varridas em ${AREAS.length} perfis, ${vazou.length} pares de função e perfil com pessoa de fora.`);
+console.log(`Gastos: ${lidosGastos} respostas lidas em ${SEM_GASTOS.length} perfis sem a permissão, ${achadosGastos.length} com dado, contagem ou palavra do assunto. Com a permissão, ${comAchado.size} funções trazem.`);
+for (const x of achadosGastos.slice(0, 40)) console.log(`  ${gastosNovo ? 'FALHA' : 'DEFEITO CONHECIDO, corrigido na migração 69:'} ${x.perfil}, ${x.funcao}: ${x.achado}`);
+if (gastosNovo) for (const x of recusaDiferente) console.log(`  FALHA Gastos: a recusa não é a genérica: ${x}`);
 for (const x of semAlcance) console.log(`  FALHA a varredura não prova nada: ${x}`);
 for (const x of errou) console.log(`  FALHA ${x.perfil}, ${x.funcao}: ${[...new Set(x.outros)].join(', ')}`);
 for (const x of vazou) console.log(`  ${conhecido(x) ? `DEFEITO CONHECIDO, corrigido na migração ${doHistorico(x) ? 65 : 64}:` : 'FALHA'} ${x.perfil}, ${x.funcao}: ${x.fora.length} valores de pessoa fora da área`);
-process.exit(semProva.length || nunca.length || lidas.length || cinco.length || gravou.length || semAlcance.length || errou.length || vazou.some((x) => !conhecido(x)) ? 1 : 0);
+process.exit(semProva.length || nunca.length || lidas.length || cinco.length || gravou.length || semAlcance.length || errou.length || (gastosNovo && (achadosGastos.length || recusaDiferente.length)) || vazou.some((x) => !conhecido(x)) ? 1 : 0);

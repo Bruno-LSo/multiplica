@@ -1,6 +1,6 @@
 # web/testes/larguras.py
 # Mede rolagem lateral, sobreposição, palavra quebrada e texto cortado em cada tela, de 280 a 2560 px, nos 2 temas.
-# Com --capturas <pasta>, salva as capturas em 280, 390, 768, 1366 e 1920 px.
+# Com --capturas <pasta>, salva as capturas em 280, 360, 390, 768, 1366 e 1920 px.
 # A medição inteira, mais rápida: py -3.12 web/testes/paralelo.py larguras. Uma parte:
 # Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
 import json
@@ -12,9 +12,10 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
+import navegador as nav  # noqa: E402
 
 LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 768: 1024, 1366: 768, 1920: 1080, 2560: 1440}
-CAPTURAR = {280, 390, 768, 1366, 1920}
+CAPTURAR = {280, 360, 390, 768, 1366, 1920}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
 PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"
@@ -162,6 +163,7 @@ def main():
                     pg.evaluate("localStorage.removeItem('multiplica.sessao'); sessionStorage.clear()")
                     apoio.falhar(pg)
                     pg.goto(apoio.BASE + "app/entrar.html")
+                    email = email or nav.FORA_DA_LISTA.get(perfil)
                     if email:
                         pg.get_by_label("E-mail").fill(email); pg.locator("#senha").fill("exemplo-2026")
                     else:
@@ -186,7 +188,7 @@ def main():
                 pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567")
                 pg.get_by_label("CEP da sua casa").press_sequentially("13010111")
                 pg.wait_for_function("document.querySelector('.form-convite').innerText.includes('Campinas - SP')")
-                pg.locator("[name=cons-cadastro]").check()
+                nav.aceitar(pg)
                 pg.locator("form button[type=submit]").click()
                 pg.wait_for_selector(".qr svg")
                 registrar("convite-pronto", longa=True)
@@ -205,7 +207,7 @@ def main():
                 pg.get_by_label("E-mail").fill("joana.larguras@exemplo.com.br")
                 pg.get_by_label("Cidade", exact=True).press_sequentially("campinas")
                 pg.locator("[role=option]", has_text=re.compile("^Campinas")).first.click()
-                pg.locator("[name=cons-cadastro]").check()
+                nav.aceitar(pg)
                 pg.locator("form button[type=submit]").click()
                 pg.locator("[data-espera]").wait_for()
                 registrar("convite-equipe-pronto", longa=True)
@@ -447,7 +449,7 @@ def main():
                 tela_app("gastos", ".conteudo .numeros button.numero", "gastos")
                 janela(pg.locator(".conteudo .numeros button.numero").first, "gastos-total", campo="[data-soma]")
                 janela(pg.locator(".conteudo .linha-abrir").first, "gastos-gasto")
-                janela(pg.locator(".conteudo tr", has_text="Paula Souza").locator(".linha-abrir").first, "gastos-pagamentos", campo=".pagamentos")
+                janela(pg.locator(".conteudo tr", has_text="Paula Souza").locator(".linha-abrir").first, "gastos-pagamentos", campo=".parcelas")
                 janela("Incluir gasto", "gastos-incluir", campo="#gs-tipo")
                 pg.locator("[data-ver=pessoa]").click()
                 pg.locator("[data-sem-pessoa]").wait_for()
@@ -500,7 +502,7 @@ def main():
                 tela_app("rede", topo, "rede-lista-lideranca")
                 tela_app("rede?visao=rede", ".no-aberto", "rede-lideranca")
                 tela_app("convites", ".link-cartao", "convites-lideranca")
-                pg.goto(apoio.BASE + "app/app.html#/gastos")
+                pg.goto(apoio.BASE + "app/app.html#/equipe")
                 pg.wait_for_selector("[data-estado=sem-permissao]")
                 registrar("estado-sem-permissao")
 
@@ -610,7 +612,7 @@ def main():
                 tela_app("gestao", "[data-negadas]", "gestao-perfil-criado")
                 ctx.close()
 
-                # 2 pedidos de acesso, com nome longo, e pessoas num município criado depois do Censo
+                # 2 pedidos de acesso, com nome longo, e pessoas num município instalado em 2025
                 g = json.loads((apoio.RAIZ / "exemplo" / "gestao.json").read_text(encoding="utf-8"))
                 g["pedidos_acesso"].append({**g["pedidos_acesso"][0], "id": "pa-2", "pessoa_id": "c-renata-10"})
                 base = json.loads((apoio.RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))

@@ -24,7 +24,7 @@ await chamar(db, coord, `select multiplica.pessoa_acao($1, $2::uuid[], 'remover'
 const linkCand = (await q(`select l.slug from multiplica.link l join multiplica.pessoa p on p.id = l.dono_pessoa
   where p.campanha_id = $1 and p.papel = 'candidato' and l.tipo = 'pessoal'`, [camp.ana]))[0].slug
 const cad = async (slug, nome, cel, i) => anon(`select multiplica.convite_cadastrar($1, $2) r`,
-  [slug, { nome, celular: cel, municipio: '3550308', consentimentos: { cadastro: true } }], `198.51.100.${i}`)
+  [slug, { nome, celular: cel, municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }], `198.51.100.${i}`)
 const f1 = await cad(linkCand, 'Fonte Nova Teste', '11988877001', 1)
 await cad(f1.slug, 'Primeira Indicada Teste', '11988877002', 2)
 await cad(f1.slug, 'Segunda Indicada Teste', '11988877003', 3)

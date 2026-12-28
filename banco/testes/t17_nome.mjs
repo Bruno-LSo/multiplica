@@ -53,20 +53,20 @@ const coord = await acessoDe(db, 'coordenacao.c1@example.com')
 const lid = await acessoDe(db, 'lideranca1.c1@example.com')
 const slugC1 = 'ana-ribeiro-exemplo'
 const cad = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [slugC1, { nome: 'Gertrudes Valadares Nunes', nome_exibicao: '  Tia   Gê ',
-  celular: '11900088801', municipio: '3550308', consentimentos: { cadastro: true } }])
+  celular: '11900088801', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }])
 const novaP = (await q(`select id, nome, nome_exibicao, nome_busca from multiplica.pessoa where campanha_id = $1 and celular_e164 = '+5511900088801'`, [camp.ana]))[0]
 p.ok('entrada', cad.ok && cad.nome === 'Tia Gê' && novaP.nome === 'Gertrudes Valadares Nunes' && novaP.nome_exibicao === 'Tia Gê',
   `convite_cadastrar grava o nome de exibição normalizado e devolve nome = nome que aparece (${JSON.stringify(cad)})`)
 p.ok('busca', novaP.nome_busca === 'gertrudes valadares nunes | tia ge', `nome_busca guarda os 2 nomes (${novaP.nome_busca})`)
 const cadRuim = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [slugC1, { nome: 'Gertrudes Outra Pessoa', nome_exibicao: 'Tia@Gê',
-  celular: '11900088802', municipio: '3550308', consentimentos: { cadastro: true } }])
+  celular: '11900088802', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }])
 p.ok('entrada', cadRuim.ok === false && cadRuim.erro === 'nome_exibicao_invalido', `convite_cadastrar recusa nome de exibição fora da regra (${cadRuim.erro})`)
 const cadSemNome = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [slugC1, { nome: 'Gertrudes', nome_exibicao: 'Tia Gê',
-  celular: '11900088803', municipio: '3550308', consentimentos: { cadastro: true } }])
+  celular: '11900088803', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }])
 p.ok('entrada', cadSemNome.erro === 'nome_incompleto', `o nome de exibição não substitui o nome completo (${cadSemNome.erro})`)
 // D13: o link de quem já está só volta com o primeiro nome do nome completo.
-const d13a = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [slugC1, { nome: 'Tia Gê', celular: '11900088801', municipio: '3550308', consentimentos: { cadastro: true } }])
-const d13b = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [slugC1, { nome: 'Gertrudes Qualquer', celular: '11900088801', municipio: '3550308', consentimentos: { cadastro: true } }])
+const d13a = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [slugC1, { nome: 'Tia Gê', celular: '11900088801', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }])
+const d13b = await anon(`select multiplica.convite_cadastrar($1, $2) r`, [slugC1, { nome: 'Gertrudes Qualquer', celular: '11900088801', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }])
 p.ok('D13', d13a.erro === 'celular_ja_na_rede' && d13a.link === undefined && d13b.link === cad.slug,
   'celular repetido: o nome de exibição não devolve o link; o primeiro nome do nome completo devolve')
 

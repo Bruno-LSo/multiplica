@@ -1,10 +1,11 @@
 // Roda todas as provas em sequência, uma por processo, e resume o resultado.
-// Uso: cd banco/testes && npm install && node rodar.mjs
+// Uso: cd banco/testes && npm install && node rodar.mjs [da prova] [até a prova]. Exemplo de um trecho: node rodar.mjs 1 19
 import { spawnSync } from 'node:child_process'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
+const [de, ate] = [Number(process.argv[2] || 1), Number(process.argv[3] || 999)]
 const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs', 't4_permissao.mjs',
   't5_frente.mjs', 't6_numeros.mjs', 't7_rede.mjs', 't8_medicao.mjs', 't9_titular.mjs', 't10_referencia.mjs',
   't11_login.mjs', 't12_contas_permissao.mjs', 't13_producao.mjs', 't14_telas_numeros.mjs', 't15_telas_permissao.mjs',
@@ -17,7 +18,9 @@ const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs
   't40_mensagens_metas.mjs', 't41_volta_b5.mjs', 't42_medicao_b5.mjs',
   't43_so_a_area.mjs', 't44_volta_b6.mjs', 't45_medicao_b6.mjs',
   't46_historico_area.mjs', 't47_volta_b7.mjs', 't48_medicao_b7.mjs',
-  't49_arvore_inteira.mjs', 't50_volta_b8.mjs']
+  't49_arvore_inteira.mjs', 't50_volta_b8.mjs',
+  't51_pediu_para_sair.mjs', 't52_financeiro.mjs', 't53_populacao.mjs', 't54_campos_e_origem.mjs',
+  't55_volta_b9.mjs', 't56_medicao_b9.mjs'].filter((f) => { const n = parseInt(f.slice(1)); return n >= de && n <= ate })
 const resumo = []
 for (const f of provas) {
   const t0 = Date.now()

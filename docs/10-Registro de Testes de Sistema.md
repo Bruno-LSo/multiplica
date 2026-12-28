@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: seleção da Lista, frase da meta em 280 px e redes sociais da ficha |
 | 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: filtros à vista, pagamentos em lista, planilha de cenários e largura de 360 px |
 | 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore inteira, Quem trouxe, rótulo com valor e filtros iguais |
+| 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: gastos só com a permissão, campos do convite, área de atuação, entradas por link e por QR e Ajustes em 280 px |
 
 ## Escopo
 
@@ -91,6 +92,11 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-114 | `navegador.py`, `teste_quem_trouxe_de_fora` | "Pessoa de fora da sua área" na Lista, na ficha e nas planilhas | RF-018, RF-019, RF-036 |
 | CT-115 | `navegador.py`, `teste_rotulo_com_valor` | Nenhum rótulo sem valor nas listas do celular, em 5 perfis | RNF-012 |
 | CT-116 | `navegador.py`, `teste_filtros_iguais` | Filtros ligados e "Limpar filtros" à vista e com respiro em 15 telas, de 280 a 1240 px | RF-025 a RF-049 |
+| CT-124 | `navegador.py`, `teste_gastos_so_com_permissao` e `teste_gastos_so_com_permissao_celular` | Cada perfil sem a permissão: nenhuma menção a gastos na tela, no endereço direto nem nos arquivos pedidos ao servidor | RF-035 |
+| CT-125 | `navegador.py`, `teste_perfil_com_gastos` | Só o Acesso total dá a permissão, e ela sai com área restrita | RF-031, RF-035 |
+| CT-126 | `navegador.py`, `teste_b9_telas` | Área de atuação e entradas por link e por QR | RF-018, RF-027 |
+| CT-127 | `navegador.py`, `teste_faixa_larga` | Filtros da Rede de 1241 a 1366 px, sem rolar de lado nem cortar | RF-018 |
+| CT-128 | `navegador.py`, `teste_ajustes_280` | Ajustes em 280 px dentro da margem do cartão | RF-038 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
 | CT-88 | `larguras.py` | 8 larguras, 2 temas | RNF-012 |
@@ -104,6 +110,19 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 28/12/2026, ramo `fecho-b9`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 2.398 casos, 0 falha |
+| Navegador com a CSP ligada, depois do último ajuste | Todos os grupos | 2.398 casos, 0 falha, 0 violação |
+| axe-core 4.14.1 | 67 telas e janelas, 390 e 1366 px, 2 temas | 0 problema grave ou sério |
+| Larguras | Todas as telas, janelas e estados, 8 larguras, 2 temas | 2.704 medições, 0 problema |
+| Larguras com a CSP ligada | As mesmas | 2.704 medições, 0 problema, 0 violação |
+| Números por 2 caminhos | Todos | 544 conferências, 0 diferença |
+
+As 300 capturas, em 280, 360, 390, 768, 1366 e 1920 px, nos 2 temas, foram abertas e olhadas. Elas mostraram 5 defeitos, já corrigidos: texto das entradas grande demais em Convites, Ajustes 18 px além da margem em 280 px, autorizações do convite coladas de 280 a 390 px, a data "Até" sob o ícone em 360 px e a prévia de Ajustes, que punha a declaração de 16 anos em "Mais sobre você". Aplicativo instalável, contraste e tempo da tela não foram repetidos neste ramo.
 
 ### 27/12/2026, ramo `fecho-b8`
 

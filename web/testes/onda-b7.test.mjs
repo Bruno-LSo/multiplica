@@ -106,7 +106,7 @@ for (const [nome, a] of Object.entries(AREAS)) {
     assert.equal(lidas, 22 + 2 * permitida(a).size);
     const h = (await c('historico_listar')).linhas.filter((l) => l.fora_da_area);
     assert.equal(h.length, 2, 'as 2 ações continuam na lista');
-    assert.ok(h.every((l) => l.fora_da_area === 1 && JSON.stringify(l.detalhe).includes('pessoa fora da sua área')));
+    assert.ok(h.every((l) => l.fora_da_area === 1 && JSON.stringify(l.detalhe).includes('Pessoa de fora da sua área')));
     // a varredura acha: a mesma leitura do Acesso total traz gente de fora
     assert.ok(deFora(a, await chamar('pessoas_listar', { p_acesso: 'm-total-c1' }, TOTAL)).length > 0);
   });
@@ -132,9 +132,11 @@ test('histórico: a linha diz quantas pessoas estão fora da área, 1 vez, e nad
   const { fraseHistorico: frase } = await import('../js/telas/historico.js');
   const l = { nome: 'Equipe', acao: 'pessoa_registrar_contato', alvo_tipo: 'pessoa', detalhe: { pessoas: ['x'] } };
   assert.equal(frase(l), 'Equipe registrou um contato.');
-  assert.equal(frase({ ...l, fora_da_area: 1 }), 'Equipe registrou um contato: pessoa fora da sua área.');
-  assert.equal(frase({ ...l, fora_da_area: 2 }), 'Equipe registrou um contato: 2 pessoas fora da sua área.');
-  assert.equal(frase({ nome: 'Equipe', acao: 'link_mudar', alvo_tipo: 'link', alvo_id: 'pessoa fora da sua área', detalhe: {}, fora_da_area: 1 }), 'Equipe mudou um convite: pessoa fora da sua área.');
+  assert.equal(frase({ ...l, fora_da_area: 1 }), 'Equipe registrou um contato: pessoa de fora da sua área.');
+  assert.equal(frase({ ...l, fora_da_area: 2 }), 'Equipe registrou um contato: 2 pessoas de fora da sua área.');
+  assert.equal(frase({ nome: 'Equipe', acao: 'link_mudar', alvo_tipo: 'link', alvo_id: 'Pessoa de fora da sua área', detalhe: {}, fora_da_area: 1 }), 'Equipe mudou um convite: pessoa de fora da sua área.');
+  // o banco com 66 migrações manda o termo antigo: a tela escreve o de hoje
+  assert.equal(frase({ nome: 'Equipe', acao: 'link_mudar', alvo_tipo: 'link', alvo_id: 'pessoa fora da sua área', detalhe: {}, fora_da_area: 1 }), 'Equipe mudou um convite: pessoa de fora da sua área.');
   assert.equal(frase({ nome: 'Equipe', acao: 'planilha', alvo_id: 'cenarios', detalhe: { linhas: 1 } }), 'Equipe baixou a planilha de cenários, com 1 cenário.');
   assert.equal(frase({ nome: 'Equipe', acao: 'planilha', alvo_id: 'metas', detalhe: { linhas: 5 } }), 'Equipe baixou a planilha de metas, com 5 linhas.');
 });

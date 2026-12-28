@@ -8,9 +8,11 @@ import { MENSAGENS, mensagemDe, SESSAO_TERMINOU, GERAL, ErroDados, semResposta }
 import { montarChamada, lerResposta, chamar, criarChaves } from '../js/rpc.js';
 import { LEITURAS, REGISTRAM, grava, ficouSemResposta } from '../js/gravacao.js';
 import { PARAMS, PUBLICAS, argumentos } from '../js/dados.js';
+import { ligar } from '../js/total/partes.js';
 import * as F from '../js/telas/filtros.js';
 import { textoQuemVe, linhaCandidatura, textoOrganizacao } from '../js/apresentacao.js';
 
+ligar(); // as funções e os textos de quem tem a permissão financeira
 const MIGRACOES = new URL('../../banco/migracoes/', import.meta.url);
 const sql = readdirSync(MIGRACOES).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, MIGRACOES), 'utf8')).join('\n');
 
@@ -225,7 +227,7 @@ test('gravação sem resposta: só a que grava ganha o aviso; planilha e leitura
 /* ---------- contrato contra as migrações ---------- */
 // a última definição vale (a migração mais nova troca a assinatura)
 const parametrosNoBanco = (nome) => {
-  const m = [...sql.matchAll(new RegExp(`create or replace function multiplica\\.${nome}\\(([^)]*)\\)`, 'gi'))].at(-1);
+  const m = [...sql.matchAll(new RegExp(`create (?:or replace )?function multiplica\\.${nome}\\(([^)]*)\\)`, 'gi'))].at(-1);
   return m ? [...m[1].matchAll(/(p_[a-z_]+)/g)].map((x) => x[1]) : null;
 };
 test('contrato: cada função de dados.js tem o mesmo nome e os mesmos parâmetros nas migrações', () => {

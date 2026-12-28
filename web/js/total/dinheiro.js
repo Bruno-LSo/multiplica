@@ -1,7 +1,7 @@
-/* web/js/campos/dinheiro.js
+/* web/js/total/dinheiro.js
    CampoDinheiro: valor em reais com máscara. A pessoa digita só números; o campo mostra 1.250,50 depois de "R$".
    Grava o número (1250.5). zero: aceita 0 (apoio político sem valor). */
-import { campoTexto } from './campo.js';
+import { campoTexto } from '../campos/campo.js';
 import { mascaraReais, normReais } from '../formato.js';
 
 export function CampoDinheiro({ rotulo, opcional = false, zero = false, dica = '' }) {

@@ -13,6 +13,7 @@ import { Estado, faltaPermissao } from './componentes/estado.js';
 import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js';
 import { permissoesDe } from './permissoes.js';
 import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
+import { EXTRAS } from './extras.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { voltarFechaJanela } from './componentes/instalar.js';
@@ -34,7 +35,6 @@ const ARQUIVOS = {
   metas: { formato: 'cartoes', abrir: modulo('metas', 'telaMetas') },
   aliados: { formato: 'lista', abrir: modulo('aliados', 'telaAliados') },
   frente: { formato: 'cartoes', abrir: modulo('ajustes', 'telaFrente') },
-  gastos: { formato: 'inicio', abrir: modulo('gastos', 'telaGastos') },
   simular: { formato: 'cartoes', abrir: modulo('simular', 'telaSimular') },
   historico: { formato: 'lista', abrir: modulo('historico', 'telaHistorico') },
   ajustes: { formato: 'cartoes', abrir: modulo('ajustes', 'telaAjustes') },
@@ -106,7 +106,7 @@ async function irPara({ chave, params }, focar = true) {
   if (!abre(casca, chave)) {
     await mostrar(() => novaTela(...semPermissao(nome, chave)));
   } else {
-    const { formato, abrir } = ARQUIVOS[chave];
+    const { formato, abrir } = EXTRAS.arquivos[chave] || ARQUIVOS[chave];
     const alvo = novaTela(Estado.carregando(formato));
     await mostrar(() => alvo);
     const tentar = async () => {
@@ -214,6 +214,10 @@ async function iniciar() {
 
   const tipo = tipoDe(escolhido);
   const pode = permissoesDe(escolhido);
+  // as partes que só este acesso tem chegam antes da casca; sem elas, nenhuma tela diz que existem
+  if (pode.financeiro) {
+    try { (await import('./total/partes.js')).ligar(); } catch (e) { conteudo.replaceChildren(Estado.falha(e, () => location.reload(), 'as telas do seu perfil')); return; }
+  }
   const casca = cascaDe(tipo, escolhido.destinos, pode);
   const ctx = { acesso: escolhido.acesso, tipo, casca, pode, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,
     perfil: escolhido.perfil, destinos: escolhido.destinos, nome: escolhido.nome,

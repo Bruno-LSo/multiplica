@@ -5,11 +5,12 @@
    fora_da_area (banco na 65): quantas pessoas da linha estão fora da área de quem pede.
    Sem detalhe (completo falso: a plataforma onde não é membro, ou o perfil que não vê nomes), a frase diz só a ação. */
 import dados from '../dados.js';
-import { fNum, fReais, diaDe, fDataHoraFrase, plural } from '../formato.js';
+import { fNum, diaDe, fDataHoraFrase, plural } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { LIMITE_HISTORICO, gravarArquivo, janelaPeriodo } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
+import { EXTRAS, comExtras } from '../extras.js';
 
 // o que cada ação do banco quer dizer, em frase
 export const ACOES = {
@@ -26,10 +27,6 @@ export const ACOES = {
   cadastro_dado_repetido: 'se cadastrou com um dado que outra pessoa da rede já tem',
   perfil_criar: 'criou um perfil',
   perfil_mudar: 'mudou um perfil',
-  gasto_incluir: 'incluiu um gasto',
-  gasto_mudar: 'corrigiu um gasto',
-  gasto_aprovar: 'aprovou um gasto',
-  pagamento_incluir: 'registrou um pagamento',
   link_criar: 'criou um convite',
   link_desativar: 'pausou um convite',
   link_reativar: 'reativou um convite',
@@ -50,6 +47,7 @@ export const ACOES = {
   titular_atender: 'atendeu um pedido de exclusão',
   titular_listar: 'abriu os pedidos de exclusão',
   titular_pedir: 'recebeu um pedido do titular',
+  titular_autorizar_mensagens: 'autorizou mensagens de novo, pelo convite',
   titular_pedir_sem_par: 'recebeu um pedido do titular que não confere',
   organizacao_ajustar: 'mudou o que aparece no convite',
   organizacao_campanha_incluir: 'ligou uma candidatura à organização',
@@ -72,10 +70,11 @@ export const ACOES = {
   plataforma_admin_incluir: 'incluiu um administrador da plataforma',
   plataforma_admin_tirar: 'tirou um administrador da plataforma',
 };
-export const TIPOS = [['membro', 'Acesso da equipe'], ['pedido_acesso', 'Pedido de acesso'], ['perfil', 'Perfil'], ['gasto', 'Gasto'], ['link', 'Link'], ['planilha', 'Planilha'], ['pessoa', 'Pessoa'],
+const TIPOS_COMUNS = [['membro', 'Acesso da equipe'], ['pedido_acesso', 'Pedido de acesso'], ['perfil', 'Perfil'], ['link', 'Link'], ['planilha', 'Planilha'], ['pessoa', 'Pessoa'],
   ['regiao', 'Região'], ['pedido_titular', 'Pedido do titular'], ['meta', 'Meta'], ['aliado', 'Aliado'], ['cenario', 'Cenário'],
   ['organizacao', 'Organização'], ['campanha', 'Candidatura'], ['conta', 'Conta']];
-const PLANILHAS = { pessoas: 'de pessoas', numeros: 'de números', liderancas: 'de lideranças', links: 'de links', gastos: 'de gastos', equipe: 'da equipe', acessos: 'de acessos', perfis: 'de perfis', metas: 'de metas', cenarios: 'de cenários', aliados: 'de aliados', administradores: 'de administradores', historico: 'do histórico' };
+const PLANILHAS = { pessoas: 'de pessoas', numeros: 'de números', liderancas: 'de lideranças', links: 'de links', equipe: 'da equipe', acessos: 'de acessos', perfis: 'de perfis', metas: 'de metas', cenarios: 'de cenários', aliados: 'de aliados', administradores: 'de administradores', historico: 'do histórico' };
+const tipos = () => comExtras(TIPOS_COMUNS, EXTRAS.historico.tipos);
 const APAGADO = '[apagado]'; // o que a exclusão do titular tirou da trilha
 const EXIBICAO = { marca: 'a marca', responsavel: 'o nome do responsável', nada: 'nada' };
 // versão 5: o banco grava antes e depois só do que mudou; na Frente, sem partido nem número
@@ -85,17 +84,11 @@ const mudados = (d) => Object.keys(d.depois || {}).map((k) => DADOS_CANDIDATURA[
 // a ação com o detalhe que ajuda a entender; sem detalhe, só a ação
 function acaoComDetalhe(l) {
   const d = l.detalhe && typeof l.detalhe === 'object' ? Object.fromEntries(Object.entries(l.detalhe).filter(([, v]) => v !== APAGADO)) : null;
-  const base = ACOES[l.acao] || `fez a ação ${String(l.acao || '').replace(/_/g, ' ')}`;
+  const base = EXTRAS.historico.acoes[l.acao] || ACOES[l.acao] || `fez a ação ${String(l.acao || '').replace(/_/g, ' ')}`;
   if (!d) return base;
+  if (EXTRAS.historico.frases[l.acao]) return EXTRAS.historico.frases[l.acao](d, base);
   switch (l.acao) {
-    case 'gasto_incluir': return d.valor_combinado ? `${base} de ${fReais(d.valor_combinado)}` : base;
-    case 'gasto_mudar': { // versão 4: o banco grava antes e depois
-      if (d.antes && d.depois && d.antes.lancado_spce !== d.depois.lancado_spce) return d.depois.lancado_spce ? 'marcou um gasto como lançado na prestação de contas' : 'desmarcou o lançamento de um gasto na prestação de contas';
-      const v = d.depois ? d.depois.valor_combinado : d.valor_combinado;
-      return typeof v === 'number' ? `${base}: valor combinado agora é ${fReais(v)}` : base;
-    }
-    case 'pagamento_incluir': return d.valor ? `${base} de ${fReais(d.valor)}` : base;
-    case 'planilha': return `baixou a planilha ${PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${plural(d.linhas, ...(l.alvo_id === 'cenarios' ? ['cenário', 'cenários'] : ['linha', 'linhas']))}` : ''}${d.em_paginas ? ', em páginas' : ''}`.replace(' ,', ',');
+    case 'planilha': return `baixou a planilha ${EXTRAS.historico.planilhas[l.alvo_id] || PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${plural(d.linhas, ...(l.alvo_id === 'cenarios' ? ['cenário', 'cenários'] : ['linha', 'linhas']))}` : ''}${d.em_paginas ? ', em páginas' : ''}`.replace(' ,', ',');
     case 'link_criar': case 'link_desativar': case 'link_reativar': case 'link_mudar': return l.alvo_id && l.alvo_id !== APAGADO ? `${base}: ${l.alvo_id}` : base;
     case 'equipe_mudar':
       if (d.ativo === false) return 'desativou um acesso da equipe';
@@ -122,9 +115,9 @@ const quemFez = (l) => l.nome || l.quem || (l.completo === false ? 'Alguém' : '
 export function fraseHistorico(l) {
   // o nome que aparece, como o banco devolve; sem ele, o e-mail
   const quem = quemFez(l);
-  const frase = `${quem} ${acaoComDetalhe(l)}`, n = l.fora_da_area;
-  // o perfil restrito: a ação continua, sem dizer quem saiu da área dele
-  return `${frase}${n && !frase.includes('fora da sua área') ? `: ${n === 1 ? 'pessoa' : `${fNum(n)} pessoas`} fora da sua área` : ''}.`;
+  const frase = `${quem} ${acaoComDetalhe(l)}`.replace(/pessoa (de )?fora da sua área/i, 'pessoa de fora da sua área'), n = l.fora_da_area;
+  // o perfil restrito: a ação continua, sem dizer quem saiu da área dele. "Pessoa de fora da sua área" é o termo de todas as telas
+  return `${frase}${n && !frase.includes('de fora da sua área') ? `: ${n === 1 ? 'pessoa' : `${fNum(n)} pessoas`} de fora da sua área` : ''}.`;
 }
 
 // período relativo a hoje, calculado na hora (nunca data fixa)
@@ -132,7 +125,7 @@ const PERIODOS = [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 d
 const desdeDe = (dias) => diaDe(Date.now() - (Number(dias) - 1) * 86400000);
 
 // a planilha traz a frase da tela e as partes dela, para filtrar no Excel
-export const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: quemFez }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(TIPOS, l.alvo_tipo || '') }];
+export const COLUNAS = [{ nome: 'Quando', valor: (l) => fDataHoraFrase(l.quando) }, { nome: 'Quem', valor: quemFez }, { nome: 'O que aconteceu', valor: fraseHistorico }, { nome: 'Tipo', valor: (l) => nomeDe(tipos(), l.alvo_tipo || '') }];
 
 // o Histórico da candidatura, da organização e da plataforma. buscar(filtro, pagina) chama historico_listar ou
 // plataforma_historico. ler(filtro) traz { linhas, total } da planilha, até o limite. extras: filtros a mais.
@@ -159,8 +152,8 @@ export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extra
       linhas: r.linhas.map((l, i) => ({ ...l, id: `${l.quando}-${i}` })) };
   };
   return Painel({ ctx, params, nome: 'Histórico', ajuda, medida: ['registro', 'registros'], fonte, antes: nota, oQue: 'o Histórico',
-    escolhas: [{ campo: 'acao', nome: 'Ação', opcoes: Object.entries(ACOES).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
-      { campo: 'alvo_tipo', nome: 'Tipo', opcoes: TIPOS }, { campo: 'periodo', nome: 'Período', opcoes: PERIODOS }, ...extras],
+    escolhas: [{ campo: 'acao', nome: 'Ação', opcoes: Object.entries({ ...ACOES, ...EXTRAS.historico.acoes }).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
+      { campo: 'alvo_tipo', nome: 'Tipo', opcoes: tipos() }, { campo: 'periodo', nome: 'Período', opcoes: PERIODOS }, ...extras],
     baixar: (f) => baixar(paraBanco(f)),
     colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(fDataHoraFrase(l.quando)) },
       // endereço (palavras com hífen) desce inteiro para a linha de baixo, em vez de quebrar no hífen

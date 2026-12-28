@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 13. Referências | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 13. Referências | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Contrato do banco na versão 12 |
 | 1.5 | 27/12/2026 | Bruno-LSO | Contrato do banco na versão 13 |
 | 1.6 | 27/12/2026 | Bruno-LSO | Contrato do banco na versão 14 |
+| 1.7 | 28/12/2026 | Bruno-LSO | Estimativa da população de 2026 em todos os municípios; contrato do banco na versão 15 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -37,8 +38,9 @@ A edição do guia da ANPD e da ISO/IEC 25010 consultada está **a confirmar**.
 
 | Referência | Onde |
 |---|---|
-| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo Demográfico 2022**: população dos municípios. Rio de Janeiro: IBGE. | `app/dados` e carga do banco |
-| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Estimativas da população**: tabela 6579, 2025. Rio de Janeiro: IBGE. Disponível em: <https://sidra.ibge.gov.br/tabela/6579>. Acesso em: 26 dez. 2026. | População de Boa Esperança do Norte (MT) |
+| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo Demográfico 2022**: população dos municípios. Rio de Janeiro: IBGE. | `app/dados`, só no protótipo |
+| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Estimativas da população**: tabela 6579, 2026, com data de referência em 1º de julho. Rio de Janeiro: IBGE, 28 ago. 2026. Disponível em: <https://sidra.ibge.gov.br/tabela/6579>. Acesso em: 27 dez. 2026. | População dos 5.571 municípios: `banco/migracoes/202701010940_populacao_2026.sql` e Mapa |
+| INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Estimativas de população 2026**: planilha por município, revisão de 29 out. 2026. Rio de Janeiro: IBGE. Disponível em: <https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2026/>. Acesso em: 27 dez. 2026. | Conferência da tabela 6579 por um segundo caminho |
 | INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Malha municipal**. Rio de Janeiro: IBGE. | `web/dados/geo` |
 | INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **API de malhas geográficas**, versão 4: Mato Grosso, com 142 municípios. Disponível em: <https://servicodados.ibge.gov.br/api/docs/malhas?versao=4>. Acesso em: 26 dez. 2026. | `web/dados/geo/MT.json` |
 | BRASIL. Tribunal Superior Eleitoral. **Portal de Dados Abertos**: candidatos, 2026. Disponível em: <https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip>. Acesso em: 6 dez. 2026. | Carga dos partidos |
@@ -74,6 +76,6 @@ PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação d
 | Documento | Conteúdo |
 |---|---|
 | `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
-| `banco/LEIA-ME.md` | Contrato do banco, versão 14 |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 15 |
 | `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
 | `integracao/LEIA-ME.md` | Prova real local |

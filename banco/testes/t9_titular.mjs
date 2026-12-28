@@ -19,38 +19,38 @@ const MSG_SEM_LINK = 'Este celular já está na rede. Confira o nome ou fale com
 
 // ---------- celular já cadastrado ----------
 const joana = await cadastrar(slugC1, { nome: 'Joana Teixeira Lima', celular: '11900077701', municipio: '3550308',
-  consentimentos: { cadastro: true, mensagens: true, organizacao: true } }, '198.51.100.1')
+  tem_16_anos: true, consentimentos: { cadastro: true, mensagens: true, organizacao: true } }, '198.51.100.1')
 p.ok('celular repetido', joana.ok === true, `cadastro de referência (${JSON.stringify(joana)})`)
 const antes = await pessoas()
-const c1 = await cadastrar(slugC1, { nome: 'Joana Souza', celular: '(11) 90007-7701', municipio: '3550308', consentimentos: { cadastro: true } }, '198.51.100.1')
+const c1 = await cadastrar(slugC1, { nome: 'Joana Souza', celular: '(11) 90007-7701', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.1')
 p.ok('celular repetido', c1.erro === 'celular_ja_na_rede' && c1.link === joana.slug, `celular e primeiro nome batem: devolve o link (${JSON.stringify(c1)})`)
-const c2 = await cadastrar(slugC1, { nome: '  JOÁNA  lima', celular: '+55 11 90007-7701', municipio: '3550308', consentimentos: { cadastro: true } }, '198.51.100.1')
+const c2 = await cadastrar(slugC1, { nome: '  JOÁNA  lima', celular: '+55 11 90007-7701', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.1')
 p.ok('celular repetido', c2.link === joana.slug, `primeiro nome comparado sem acento, sem maiúscula e sem espaço sobrando (${JSON.stringify(c2)})`)
-const c3 = await cadastrar(slugC1, { nome: 'Maria Teixeira Lima', celular: '11900077701', municipio: '3550308', consentimentos: { cadastro: true } }, '198.51.100.1')
+const c3 = await cadastrar(slugC1, { nome: 'Maria Teixeira Lima', celular: '11900077701', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.1')
 p.ok('celular repetido', c3.erro === 'celular_ja_na_rede' && c3.mensagem === MSG_SEM_LINK && c3.link === undefined,
   `só o celular bate: código e mensagem, sem link (${JSON.stringify(c3)})`)
 const chaves = Object.keys(c3).sort().join()
 const txt = JSON.stringify(c3).toLowerCase()
 p.ok('celular repetido', chaves === 'erro,mensagem,ok' && !txt.includes('joana') && !txt.includes(joana.slug) && !txt.includes('90007'),
   `nada vaza: só ok, erro e mensagem; sem nome, slug nem número (${chaves})`)
-const c4 = await cadastrar(slugC1, { nome: '', celular: '11900077701', municipio: '3550308', consentimentos: { cadastro: true } }, '198.51.100.1')
-const c5 = await cadastrar(slugC1, { celular: '11900077701', municipio: '3550308', consentimentos: { cadastro: true } }, '198.51.100.1')
+const c4 = await cadastrar(slugC1, { nome: '', celular: '11900077701', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.1')
+const c5 = await cadastrar(slugC1, { celular: '11900077701', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.1')
 p.ok('celular repetido', c4.link === undefined && c5.link === undefined && c4.erro === 'celular_ja_na_rede' && c5.erro === 'celular_ja_na_rede',
   'nome vazio ou ausente não devolve o link')
 p.ok('celular repetido', (await pessoas()) === antes, 'nenhuma tentativa repetida cria pessoa')
 // Pessoa removida pela coordenação: nome e celular batem, mas o link não volta.
 const coord = await acessoDe(db, 'coordenacao.c1@example.com')
-const outra = await cadastrar(slugC1, { nome: 'Rita Moraes Duarte', celular: '11900077702', municipio: '3550308', consentimentos: { cadastro: true } }, '198.51.100.1')
+const outra = await cadastrar(slugC1, { nome: 'Rita Moraes Duarte', celular: '11900077702', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.1')
 const ritaId = (await q(`select dono_pessoa from multiplica.link where slug = $1`, [outra.slug]))[0].dono_pessoa
 await chamar(db, coord, `select multiplica.pessoa_acao($1, $2::uuid[], 'remover') r`, [[ritaId]])
-const c6 = await cadastrar(slugC1, { nome: 'Rita Moraes', celular: '11900077702', municipio: '3550308', consentimentos: { cadastro: true } }, '198.51.100.1')
+const c6 = await cadastrar(slugC1, { nome: 'Rita Moraes', celular: '11900077702', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.1')
 p.ok('celular repetido', c6.erro === 'celular_ja_na_rede' && c6.link === undefined, `pessoa removida não devolve o link (${JSON.stringify(c6)})`)
 
 // ---------- pedido do titular: preparo ----------
 // X entra com os 3 consentimentos; Y entra pelo link de X; Z pelo link de Y. X recebe os dados opcionais por SQL.
 const xId = (await q(`select dono_pessoa from multiplica.link where slug = $1`, [joana.slug]))[0].dono_pessoa
-const y = await cadastrar(joana.slug, { nome: 'Yara Campos Neves', celular: '11900077703', municipio: '3509502', consentimentos: { cadastro: true } }, '198.51.100.2')
-const z = await cadastrar(y.slug, { nome: 'Zeca Prado Alves', celular: '11900077704', municipio: '3509502', consentimentos: { cadastro: true } }, '198.51.100.2')
+const y = await cadastrar(joana.slug, { nome: 'Yara Campos Neves', celular: '11900077703', municipio: '3509502', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.2')
+const z = await cadastrar(y.slug, { nome: 'Zeca Prado Alves', celular: '11900077704', municipio: '3509502', tem_16_anos: true, consentimentos: { cadastro: true } }, '198.51.100.2')
 const yId = (await q(`select dono_pessoa from multiplica.link where slug = $1`, [y.slug]))[0].dono_pessoa
 const zId = (await q(`select dono_pessoa from multiplica.link where slug = $1`, [z.slug]))[0].dono_pessoa
 await db.query(`update multiplica.pessoa set email = 'joana.teixeira@example.com', nascimento = '1980-05-10', cep = '01310100',

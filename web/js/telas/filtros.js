@@ -12,6 +12,7 @@ export const CAMPOS = [
   { campo: 'papel', nome: 'Papel', url: 'papel' },
   { campo: 'situacao', nome: 'Celular', url: 'celular' },
   { campo: 'rede', nome: 'Rede social', url: 'rede' },
+  { campo: 'segmento', nome: 'Área de atuação', url: 'area' },
   { campo: 'consentimento', nome: 'Autorização de mensagens', url: 'mensagens' },
   { campo: 'chaves', nome: 'Grupo', url: 'grupo' }, // lista de grupos; no endereço, separados por vírgula
   { campo: 'fonte', nome: 'Fonte inicial', url: 'fonte' },

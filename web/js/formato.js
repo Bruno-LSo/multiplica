@@ -50,7 +50,7 @@ export const fDataHoraPlanilha = (quando) => (quando ? comAno(quando).replace(',
 
 /* ---------- lista e ordem ---------- */
 const emLista = new Intl.ListFormat('pt-BR');
-export const fLista = (nomes) => emLista.format(nomes); // "Equipe, Gastos e Perfis"
+export const fLista = (nomes) => emLista.format(nomes); // "Equipe, Metas e Perfis"
 const alfabeto = new Intl.Collator('pt-BR');
 export const compararNomes = (a, b) => alfabeto.compare(a || '', b || '');
 

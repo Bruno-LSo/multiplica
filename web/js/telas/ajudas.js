@@ -64,7 +64,7 @@ export const AJUDAS = {
     exemplo: 'Rafael Campos pediu a exclusão em 05/12. Prazo até 07/12 às 23h.',
   },
   mapa: {
-    oque: 'O mapa mostra quantas pessoas a rede tem em cada município, com os filtros do alto. A cor mais forte tem o maior valor.',
+    oque: 'O mapa mostra quantas pessoas a rede tem em cada município, com os filtros do alto. A cor mais forte tem o maior valor. Na medida por 1.000 habitantes, a população é a do IBGE, com o ano na legenda.',
     como: 'Escolha a medida acima do mapa. Toque em um município para ligar o filtro Cidade nas 3 visões. Toque de novo para desligar. Regiões abre a gestão das regiões.',
     exemplo: 'Toque em Campinas: 48 pessoas. A Lista e Quem trouxe quem passam a mostrar só Campinas.',
   },
@@ -75,13 +75,13 @@ export const AJUDAS = {
   },
   links: {
     oque: 'Os seus convites. O nomeado serve a um evento, um lugar ou uma pessoa. O de equipe cadastra quem vai trabalhar na campanha e abre um pedido de acesso.',
-    como: 'Toque em Criar convite e dê um nome curto. Copie o link, mande no WhatsApp ou mostre o QR. Pausar tira o link do ar e tem Desfazer. Mudar convite troca o nome, o dono e o prazo. Ver por dia mostra visitas e entradas no período que você escolher. Quem pediu acesso espera em Gestão, Equipe.',
+    como: 'Toque em Criar convite e dê um nome curto. Copie o link, mande no WhatsApp ou mostre o QR. Pausar tira o link do ar e tem Desfazer. Mudar convite troca o nome, o dono e o prazo. Ver por dia mostra visitas e entradas no período que você escolher. As entradas saem divididas: pelo link e pelo QR. Quem pediu acesso espera em Gestão, Equipe.',
     exemplo: 'festa-do-peao: 120 visitas e 18 pessoas que entraram. Ver quem entrou abre as 18 pessoas na Rede.',
   },
   equipe: {
     oque: 'Quem entra no app da candidatura, com o perfil de cada pessoa. A senha não aparece aqui.',
     como: 'Toque em Incluir pessoa. A senha inicial aparece 1 vez, para você copiar e repassar. Toque no nome para mudar o perfil, gerar senha nova ou desativar.',
-    exemplo: 'Lia Martins, Acesso total. Otávio Reis, Financeiro.',
+    exemplo: 'Lia Martins, Acesso total. Otávio Reis, Coordenação regional.',
   },
   pedidosDeAcesso: {
     oque: 'Quem se cadastrou pelo convite de equipe e espera a confirmação. Nenhum acesso nasce sozinho.',
@@ -91,17 +91,7 @@ export const AJUDAS = {
   perfis: {
     oque: 'Cada perfil diz as telas que a pessoa abre e o que ela pode fazer.',
     como: 'Toque em Criar perfil. Marque as telas e as permissões. Quem não tem Acesso total só cria perfil com o mesmo que o seu, ou menos. Toque no ? de cada permissão para ler o que ela libera.',
-    exemplo: 'Financeiro: abre Hoje, Gastos e Planilhas. Não vê celular nem e-mail das pessoas.',
-  },
-  gastos: {
-    oque: 'Cada gasto da campanha, com o tipo, quem recebe e o que falta pagar.',
-    como: 'Toque em Incluir gasto. Toque no gasto para registrar um pagamento, aprovar, corrigir ou marcar o lançamento na prestação de contas.',
-    exemplo: 'Impressão de santinhos, Gráfica Exemplo, R$\u00a03.000,00, a pagar R$\u00a01.000,00.',
-  },
-  gastosPessoa: {
-    oque: 'Os gastos somados por quem recebe.',
-    como: 'Toque em uma linha para ver os gastos que formam o total.',
-    exemplo: 'Gráfica Exemplo: 2 gastos, R$\u00a05.000,00 combinados.',
+    exemplo: 'Coordenação regional: abre Hoje, Rede e Convites. Vê só as cidades da região do acesso.',
   },
   cenarios: {
     oque: 'Uma conta de votos. Há 4 tipos: quociente eleitoral, alianças, dobradinha e meta de votos. O quociente reparte as cadeiras entre as listas. Ele não confere o mínimo de votos de cada candidato.',
@@ -144,7 +134,7 @@ export const AJUDAS = {
   planilhas: {
     oque: 'As planilhas que o seu perfil pode baixar, com o que cada uma traz e quantas linhas tem.',
     como: 'Toque em Baixar. O arquivo abre no Excel com acento, separado por ponto e vírgula, e mantém o zero à esquerda.',
-    exemplo: 'Gastos: 12 linhas. O arquivo traz os mesmos 12 gastos da tela.',
+    exemplo: 'Metas: 12 linhas. O arquivo traz as mesmas 12 metas da tela.',
   },
   historico: {
     oque: 'Quem fez o quê e quando, do mais novo ao mais antigo. Senha nunca aparece aqui.',

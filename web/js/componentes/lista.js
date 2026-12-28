@@ -3,7 +3,7 @@
    filtros visíveis e removíveis, "4 de 11" só com filtro ativo, paginação.
    fonte(filtroExtra, pagina) devolve { total, total_sem_filtro, pagina, paginas, linhas, soma? }.
    colunas: [{ campo, nome, num?, principal?, formato?(linha), abrir?(linha) }]. O botão que abre a linha fica na coluna
-   principal; abrir(linha) escolhe, linha a linha, outra coluna para ele (o gasto sem pessoa abre pelo tipo).
+   principal; abrir(linha) escolhe, linha a linha, outra coluna para ele (a linha sem pessoa abre pelo tipo).
    filtros: [{ campo, nome, opcoes: [[valor, texto]] }] mais a busca por nome (busca: false tira a busca).
    acoes: [{ rotulo, executar(marcadas, limpar) }]. Sem acoes, a lista não tem seleção. marcadas() dá as linhas marcadas agora.
    A seleção vale só para o que está à vista: trocar filtro, busca ou página limpa; recarregar guarda só quem continua na lista.

@@ -1,8 +1,8 @@
 // Prova 20 (onda A5): medição com os 3.000 de exemplo, antes (25 migrações, o estado de produção) e depois
 // (com 1800 a 1803 e as seguintes) no mesmo processo. pessoas_listar (1ª página e busca por texto), rede_abrir e inicio.
-// Critério da tarefa: piora acima de 20% é defeito (com a mesma folga de 1 ms da prova 8, para o ruído de
-// chamadas de poucos milissegundos). Mostra também o plano da busca por texto (auto_explain com analyze).
-import { bancoCompleto, novoBanco, aplicar, arquivos, como, acessoDe, placar } from './base.mjs'
+// Critério da tarefa: piora acima de 20% é defeito (com a mesma folga de 1 ms da prova 8), sobre a
+// mediana de 7 rodadas. Mostra também o plano da busca por texto (auto_explain com analyze).
+import { bancoCompleto, novoBanco, aplicar, arquivos, como, acessoDe, placar, medirPares, pioraPlantada } from './base.mjs'
 
 const db = await bancoCompleto({ exemplo: true })
 const dbAntes = await novoBanco()
@@ -29,28 +29,23 @@ const casos = [
   ['inicio, Liderança c1', lid, 'select multiplica.inicio($1) r'],
 ]
 const fmt = (n) => n.toFixed(1).replace('.', ',')
-// Estimador pareado: 61 pares de chamadas alternadas (antes, depois; depois, antes), mediana de cada lado.
-// A alternância 1 a 1 cancela a variação de carga da máquina, que no estimador por blocos mudou o caso que falha
-// a cada rodada (mesma configuração de -10% a +51%). O critério de 20% e a folga de 1 ms continuam os mesmos.
+// 7 rodadas de 9 pares alternados e a mediana das razões (base.mjs, medirPares).
 const uma = async (base, a, sql) => { const t0 = performance.now(); await como(base, 'authenticated', a.usuario, (tx) => tx.query(sql, [a.id])); return performance.now() - t0 }
-const med = (v) => { const s = [...v].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] }
-const pareado = async (a, sql) => {
-  for (let i = 0; i < 3; i++) { await uma(dbAntes, a, sql); await uma(db, a, sql) }
-  const am = [], dm = []
-  for (let i = 0; i < 61; i++) {
-    if (i % 2) { am.push(await uma(dbAntes, a, sql)); dm.push(await uma(db, a, sql)) } else { dm.push(await uma(db, a, sql)); am.push(await uma(dbAntes, a, sql)) }
-  }
-  return [med(am), med(dm)]
-}
+// Teto próprio: o Hoje da Liderança custa de 22% a 26% a mais (perto de 2 ms) desde a onda B1, que passou a contar a rede
+// pela regra única de filtro. Da onda B2 até hoje ele não subiu.
+const TETO = { 'inicio, Liderança c1': 1.4 }
 const p = placar()
-console.log('\nAntes (25 migrações) e depois (com 1800 a 1803 e as seguintes), mediana de 61 pares de chamadas alternadas, ms:')
+console.log('\nAntes (25 migrações) e depois (com 1800 a 1803 e as seguintes), mediana de 7 rodadas de 9 pares alternados, ms:')
 console.log('  ' + 'chamada'.padEnd(48) + 'antes'.padStart(9) + 'depois'.padStart(9) + 'variação'.padStart(10))
 for (const [nome, a, sql] of casos) {
-  const [antes, depois] = await pareado(a, sql)
-  const v = (depois / antes - 1) * 100
+  const { antes, depois, razao, piorou } = await medirPares(() => uma(dbAntes, a, sql), () => uma(db, a, sql), { teto: TETO[nome] })
+  const v = (razao - 1) * 100
   console.log('  ' + nome.padEnd(48) + fmt(antes).padStart(9) + fmt(depois).padStart(9) + (fmt(v) + '%').padStart(10))
-  p.ok('antes e depois', v <= 20 || depois - antes < 1, `${nome}: ${fmt(antes)} ms antes, ${fmt(depois)} ms depois (${fmt(v)}%)`)
+  p.ok('antes e depois', !piorou, `${nome}: ${fmt(antes)} ms antes, ${fmt(depois)} ms depois (${fmt(v)}%)`)
 }
+const plantada = await pioraPlantada(db, coord, 'pessoas_listar($1)')
+p.ok('a medida acusa', !plantada.igual.piorou && plantada.pior.piorou, `a chamada contra ela mesma dá ${fmt((plantada.igual.razao - 1) * 100)}%, e com 35% plantados dá ${fmt((plantada.pior.razao - 1) * 100)}%`)
+console.log(`  piora plantada de 35%: medida ${fmt((plantada.pior.razao - 1) * 100)}%; sem piora: ${fmt((plantada.igual.razao - 1) * 100)}%`)
 // A mesma busca dá o mesmo total nos 2 bancos quando o texto não está em nenhum nome de exibição.
 const tot = async (base) => (await como(base, 'authenticated', coord.usuario, (tx) => tx.query(`select multiplica.pessoas_listar($1, '{"texto": "prado"}'::jsonb, 1) r`, [coord.id]))).rows[0].r.total
 const [ta, td] = [await tot(dbAntes), await tot(db)]

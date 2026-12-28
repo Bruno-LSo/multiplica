@@ -69,7 +69,8 @@ const pessoa3 = (await q(`select p.id, p.celular_e164, l.slug from multiplica.pe
   where p.campanha_id = $1 and p.papel = 'apoiador' and p.removido_em is null order by p.seq limit 1`, [camp.carla]))[0]
 // Público.
 for (const s of ['carla-mendes-exemplo', pessoa3.slug]) guardar(`convite_abrir ${s}`, await anon('select multiplica.convite_abrir($1) r', [s]))
-const cad = await anon('select multiplica.convite_cadastrar($1, $2) r', [pessoa3.slug, { nome: 'Pessoa Discreta Teste', celular: '11900066601', municipio: '3550308', consentimentos: { cadastro: true } }])
+const cad = await anon('select multiplica.convite_cadastrar($1, $2) r', [pessoa3.slug, { nome: 'Pessoa Discreta Teste', celular: '11900066601', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } }])
+if (!cad.ok) throw new Error(`cadastro recusado: ${cad.erro}`) // sem ele, as saídas seguintes não provariam nada
 guardar('convite_cadastrar', cad)
 guardar('convite_abrir link novo', await anon('select multiplica.convite_abrir($1) r', [cad.slug]))
 for (const t of ['parar_mensagens', 'excluir', 'revogar_organizacao']) guardar(`titular_pedir ${t}`, await anon(`select multiplica.titular_pedir($1, 'BR', '11900066601', $2) r`, [cad.slug, t]))
