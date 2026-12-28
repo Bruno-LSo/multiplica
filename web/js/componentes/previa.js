@@ -14,10 +14,12 @@ export function PreviaConvite() {
   el.mostrar = ({ a = {}, texto = '', campos = [], quem = 'Paula' }) => {
     const c = a.candidatura || {};
     const org = textoOrganizacao(a);
+    // no convite, a declaração de idade fica junto das autorizações; os outros campos, em "Mais sobre você"
+    const idade = campos.includes('nascimento'), recolhidos = campos.filter((k) => k !== 'nascimento');
     corpo.innerHTML = `<p class="chamou">${esc(quem)} te chamou</p>
       <div class="candidatura"><span class="nome-c">${esc(c.nome_urna || c.nome || '')}</span><span class="cargo">${esc(linhaCandidatura(c))}</span></div>
       ${org ? `<p class="organizacao">${esc(org)}</p>` : ''}${texto ? `<p class="apoio">${esc(texto)}</p>` : ''}
-      <p class="t-legenda">Pede nome, celular e cidade${campos.length ? `. Em "Mais sobre você": ${campos.map((k) => `<span class="palavra">${esc(NOMES_CAMPOS[k] || k)}</span>`).join(', ')}` : ''}.</p>`;
+      <p class="t-legenda">Pede nome, celular${idade ? ', cidade e a declaração de 16 anos ou mais' : ' e cidade'}${recolhidos.length ? `. Em "Mais sobre você": ${recolhidos.map((k) => `<span class="palavra">${esc(NOMES_CAMPOS[k] || k)}</span>`).join(', ')}` : ''}.</p>`;
   };
   return el;
 }

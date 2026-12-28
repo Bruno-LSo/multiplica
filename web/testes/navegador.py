@@ -5919,6 +5919,14 @@ def teste_b9_telas(b):
     _, csv = baixar_do_topo(pg)
     dela = [l for l in linhas_csv(csv) if "Conta sem mexer" in l]
     caso("Cenário gravado sem mexer nas taxas: a marca (valor de partida) continua na planilha", sum("(valor de partida)" in l for l in dela) == 3, str(dela))
+    # Ajustes: a prévia põe cada campo no lugar em que o convite o mostra
+    ir(pg, "ajustes")
+    previa = pg.locator(".previa-convite .t-legenda").inner_text()
+    pg.goto(apoio.BASE + "paula-souza"); pg.wait_for_selector("h1.chamou")
+    dentro = pg.locator("details.completar [name=cons-idade]").count()
+    junto = pg.locator(".consentimentos [name=cons-idade]").count()
+    recolhidos = previa.split("Mais sobre você")[1]
+    caso("Ajustes: a prévia diz a declaração de 16 anos fora de Mais sobre você, como no convite", junto == 1 and dentro == 0 and "a declaração de 16 anos" in previa.split("Mais sobre você")[0] and "16 anos" not in recolhidos and "CEP" in recolhidos, previa)
     caso("Telas da B9 sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 
