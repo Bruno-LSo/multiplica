@@ -190,7 +190,7 @@ export const RESERVADAS = [
 export function normSlug(entrada) {
   const v = String(entrada ?? '').trim().toLowerCase();
   if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v) || v.includes('--')) return { erro: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.' };
-  if (RESERVADAS.includes(v)) return { erro: 'Este endereço é reservado. Escolha outro.' };
+  if (RESERVADAS.includes(v)) return { erro: 'Este final do link é reservado. Escolha outro.' };
   return { valor: v, rotulo: v };
 }
 // Slug a partir do nome, como slug_de_nome do banco: "Paula Souza" vira "paula-souza". Até 34 caracteres, cortado na palavra.

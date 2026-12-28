@@ -35,6 +35,10 @@ export const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+// Fora dos buscadores: o convite traz o nome de alguém no endereço. O mesmo texto está na meta robots de cada página
+// (o montar.mjs recusa página sem ela). O robots.txt não bloqueia nada: página bloqueada não tem esta regra lida.
+export const ROBOS = 'noindex, nofollow, noarchive';
+
 export const SEGURANCA = {
   'Content-Security-Policy': CSP,
   'X-Content-Type-Options': 'nosniff',
@@ -43,6 +47,7 @@ export const SEGURANCA = {
   'Strict-Transport-Security': 'max-age=31536000',
   'Cross-Origin-Opener-Policy': 'same-origin', // outro site que abrir a Multiplica não alcança a janela dela
   'Cross-Origin-Resource-Policy': 'same-origin', // outro site não carrega os arquivos daqui
+  'X-Robots-Tag': ROBOS,
 };
 
 // Página HTML: sem cache. Arquivo: validação pelo ETag que a Cloudflare já manda, ou cache longo onde o arquivo não muda.
@@ -57,6 +62,7 @@ export const CACHE = [
   ['/imagens/*', 'public, max-age=86400'],
   ['/favicon.ico', 'public, max-age=86400'],
   ['/favicon.svg', 'public, max-age=86400'],
+  ['/robots.txt', 'public, max-age=86400'],
   // o navegador confere a cada abertura: é por eles que a versão nova chega
   ['/sw.js', 'no-cache'],
   ['/manifest.webmanifest', 'no-cache'],

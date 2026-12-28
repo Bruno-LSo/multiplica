@@ -1,6 +1,6 @@
 /* web/js/entrar.js
    Entrada com o login próprio (PROJETO.md, 8.4, item 1): e-mail e senha, "Manter neste aparelho",
-   troca obrigatória da senha inicial com a regra à vista, "Esqueci a senha" e a mensagem de sessão terminada.
+   troca obrigatória da senha inicial com a regra à vista, "Esqueci a senha" por código, no mesmo cartão, e a mensagem de sessão terminada.
    Com mais de um acesso, a pessoa escolhe numa janela no centro; quem administra a plataforma vê a Plataforma.
    Depois de vários erros, o banco pede espera (espere_segundos): a tela conta e libera o botão no fim.
    ?ligar=<slug>: veio do convite de candidatura; o endereço vai junto até a tela Frente.
@@ -27,24 +27,38 @@ function topo() {
   return t;
 }
 
-function telaLogin() {
+// inicial e nota: a volta do "Esqueci a senha", com a senha nova já gravada
+function telaLogin({ inicial = '', nota = '' } = {}) {
   const form = html(`<form class="cartao form-entrar" novalidate>
       <h1>Entrar</h1><p class="apoio">Use o <span class="nw">e-mail</span> e a senha do seu login na ${NOME_PRODUTO}.</p></form>`);
   if (pedido.get('sessao') === 'terminou') form.append(html('<p class="nota" role="status">A sua sessão terminou. Entre de novo.</p>'));
+  if (nota) form.append(html(`<p class="nota" role="status">${esc(nota)}</p>`));
   const email = campoTexto({ rotulo: 'E-mail', regra: normEmail, tipo: 'email', inputmode: 'email', autocomplete: 'username', mostrarGravado: false });
+  email.input.value = inicial;
   const senha = campoSenha({ id: 'senha', rotulo: 'Senha', autocomplete: 'current-password' });
   const manter = html('<label class="caixa"><input type="checkbox" id="manter"><span>Manter neste aparelho</span></label>');
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio" id="entrar-ok">Entrar</button>');
-  const esqueci = html('<button type="button" class="bt link" aria-expanded="false" aria-controls="esqueci-t">Esqueci a senha</button>');
-  const esqueciTexto = html('<p class="nota" id="esqueci-t" hidden>Peça uma senha nova a quem administra a sua equipe.</p>');
+  const esqueci = html('<button type="button" class="bt link">Esqueci a senha</button>');
   const espera = html('<p class="nota" role="status" data-espera hidden></p>');
-  form.append(email.el, senha.el, manter, erro, espera, ok, esqueci, esqueciTexto, botaoInstalar());
+  form.append(email.el, senha.el, manter, erro, espera, ok, esqueci, botaoInstalar());
 
-  esqueci.addEventListener('click', () => {
-    const abrir = esqueciTexto.hidden;
-    esqueciTexto.hidden = !abrir;
-    esqueci.setAttribute('aria-expanded', String(abrir));
+  // o cartão troca de conteúdo no mesmo lugar; Voltar devolve o formulário como estava
+  esqueci.addEventListener('click', async () => {
+    erro.textContent = '';
+    let m;
+    try { m = await import('./componentes/senha-codigo.js'); } catch { erro.textContent = mensagemDe('rede'); return; }
+    if (!form.isConnected) return; // 2 toques: o 1º já trocou
+    const codigo = m.formSenhaCodigo({ inicial: email.input.value.trim(),
+      aoVoltar: () => { codigo.el.replaceWith(form); esqueci.focus(); },
+      aoGravar: async (quem, nova) => {
+        try {
+          await dados.entrar(quem, nova, manter.querySelector('input').checked);
+          await depoisDeEntrar();
+        } catch (ex) { telaLogin({ inicial: quem, nota: `Senha nova gravada. ${ex.message}` }); }
+      } });
+    form.replaceWith(codigo.el);
+    codigo.focar();
   });
 
   form.addEventListener('submit', async (e) => {

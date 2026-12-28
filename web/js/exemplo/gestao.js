@@ -339,7 +339,7 @@ export function funcoesGestao(S) {
         regiao_id: p_regiao || null, pessoa_id: p_pessoa || null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
       auditar(c, 'equipe_incluir', 'membro', m.id, { perfil: pf.id, conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined }));
+      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
     },
     equipe_senha_nova({ p_acesso, p_membro }, token) {
       const c = contexto(token, p_acesso); exigirArea(c, 'equipe', true);
@@ -352,7 +352,7 @@ export function funcoesGestao(S) {
       co.senha_inicial = senhaInicial(); co.trocar_senha = true;
       S.esquecerSenha(co.email);
       auditar(c, 'senha_nova', 'conta', co.email, {});
-      return { conta: co.email, senha_inicial: co.senha_inicial };
+      return { conta: co.email, senha_inicial: co.senha_inicial, aviso_email: 'pedido' };
     },
     equipe_mudar({ p_acesso, p_membro, p_dados = {} }, token) {
       const c = contexto(token, p_acesso); exigirArea(c, 'equipe', true);
@@ -385,7 +385,7 @@ export function funcoesGestao(S) {
       B().membros.push(m);
       x.situacao = 'aprovado';
       auditar(c, 'equipe_pedido_aprovar', 'pedido_acesso', x.id, { perfil: pf.id, conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ pedido: x.id, situacao: 'aprovado', acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined }));
+      return JSON.parse(JSON.stringify({ pedido: x.id, situacao: 'aprovado', acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
     },
     equipe_pedido_recusar({ p_acesso, p_pedido }, token) {
       const c = contexto(token, p_acesso), x = pedidoDe(c, p_pedido);
@@ -776,7 +776,7 @@ export function funcoesGestao(S) {
       const m = { id: novoId('m'), conta: g.conta.email, campanha_id: id, organizacao_id: null, perfil_id: pf.id, pessoa_id: null, regiao_id: null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
       auditar(c, 'organizacao_candidatura_criar', 'campanha', id, { nome_urna: d.nome_urna, cargo: cargo[0], conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ campanha_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined }));
+      return JSON.parse(JSON.stringify({ campanha_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
     },
 
     // versão 5: a organização muda partido, cargo, UF, município e número; a Frente não vê nem muda partido e número
@@ -828,7 +828,7 @@ export function funcoesGestao(S) {
       const m = { id: novoId('m'), conta: g.conta.email, campanha_id: null, organizacao_id: id, perfil_id: pf.id, pessoa_id: null, regiao_id: null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
       auditar({ conta: pc.conta }, 'plataforma_organizacao_criar', 'conta', g.conta.email, { tipo: d.tipo, nome, conta_nova: !!g.senha }, { organizacao_id: id });
-      return JSON.parse(JSON.stringify({ organizacao_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined }));
+      return JSON.parse(JSON.stringify({ organizacao_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
     },
     plataforma_organizacao_mudar({ p_organizacao, p_dados: d = {} }, token) {
       const pc = exigirPlataforma(token);
@@ -869,7 +869,7 @@ export function funcoesGestao(S) {
       const m = { id: novoId('m'), conta: g.conta.email, campanha_id: pf.campanha_id || null, organizacao_id: pf.organizacao_id || null, perfil_id: pf.id, pessoa_id: null, regiao_id: null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
       auditar({ conta: pc.conta }, 'plataforma_acesso_incluir', 'conta', g.conta.email, { acesso: m.id, perfil: pf.id, conta_nova: !!g.senha }, { campanha_id: m.campanha_id, organizacao_id: m.organizacao_id });
-      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined }));
+      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
     },
     plataforma_acesso_tirar({ p_membro }, token) {
       const pc = exigirPlataforma(token);
@@ -887,7 +887,7 @@ export function funcoesGestao(S) {
       co.senha_inicial = senhaInicial(); co.trocar_senha = true;
       S.esquecerSenha(co.email);
       auditar({ conta: pc.conta }, 'senha_nova', 'conta', co.email, {});
-      return { conta: co.email, senha_inicial: co.senha_inicial };
+      return { conta: co.email, senha_inicial: co.senha_inicial, aviso_email: 'pedido' };
     },
     plataforma_admin_incluir({ p_nome, p_email }, token) {
       const pc = exigirPlataforma(token);
@@ -896,7 +896,7 @@ export function funcoesGestao(S) {
       const a = B().admins.find((x) => x.conta === g.conta.email);
       if (a) a.ativo = true; else B().admins.push({ conta: g.conta.email, desde: agoraIso(), ativo: true });
       auditar({ conta: pc.conta }, 'plataforma_admin_incluir', 'conta', g.conta.email, { conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined }));
+      return JSON.parse(JSON.stringify({ conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
     },
     plataforma_admin_tirar({ p_conta }, token) {
       const pc = exigirPlataforma(token);

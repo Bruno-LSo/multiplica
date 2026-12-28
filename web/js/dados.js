@@ -20,6 +20,8 @@ export const PARAMS = {
   municipios_buscar: ['p_texto', 'p_uf'],
   titular_pedir: ['p_slug', 'p_pais', 'p_celular', 'p_tipo'],
   entrar: ['p_email', 'p_senha'],
+  senha_codigo_pedir: ['p_email'],
+  senha_codigo_usar: ['p_email', 'p_codigo', 'p_nova'],
   sair: [],
   // com sessão
   conta_minha: [],
@@ -101,7 +103,7 @@ export const PARAMS = {
   conta_nome_mudar: ['p_nome_exibicao'],
   organizacao_candidatura_ajustar: ['p_acesso', 'p_campanha', 'p_dados'],
 };
-export const PUBLICAS = new Set(['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir', 'entrar']);
+export const PUBLICAS = new Set(['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir', 'entrar', 'senha_codigo_pedir', 'senha_codigo_usar']);
 
 // Argumento sem valor fica de fora: o banco usa o padrão do parâmetro.
 export const argumentos = (nome, valores) => Object.fromEntries(PARAMS[nome].map((k, i) => [k, valores[i]]).filter(([, v]) => v !== undefined && v !== null));

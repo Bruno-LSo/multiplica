@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 13. Referências | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 13. Referências | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,6 +17,7 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Contrato do banco na versão 14 |
 | 1.7 | 28/12/2026 | Bruno-LSO | Estimativa da população de 2026 em todos os municípios; contrato do banco na versão 15 |
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Documentação da Cloudflare sobre domínio próprio |
+| 1.9 | 28/12/2026 | Bruno-LSO | Fontes sobre `noindex`, envio de e-mail e `pg_net`; contrato do banco na versão 16 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -54,6 +55,11 @@ A edição do guia da ANPD e da ISO/IEC 25010 consultada está **a confirmar**.
 | CLOUDFLARE. **Workers**: limits. Disponível em: <https://developers.cloudflare.com/workers/platform/limits/>. Acesso em: 7 dez. 2026. | 02, 05 |
 | CLOUDFLARE. **Workers**: custom domains. Disponível em: <https://developers.cloudflare.com/workers/configuration/routing/custom-domains/>. Acesso em: 28 dez. 2026. | 05, `publicacao/LEIA-ME.md` |
 | CLOUDFLARE. **Static assets**: billing and limitations. Disponível em: <https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/>. Acesso em: 7 dez. 2026. | 05 |
+| BING. **Webmaster Tools**: robots meta tags and attributes that Bing supports. Disponível em: <https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240>. Acesso em: 28 dez. 2026. | 05, `publicacao/LEIA-ME.md` |
+| GOOGLE. **Search Central**: block search indexing with noindex. Disponível em: <https://developers.google.com/search/docs/crawling-indexing/block-indexing>. Acesso em: 28 dez. 2026. | 05, `publicacao/LEIA-ME.md` |
+| RESEND. **Account quotas and limits**. Disponível em: <https://resend.com/docs/knowledge-base/account-quotas-and-limits>. Acesso em: 28 dez. 2026. | 05, `banco/LEIA-ME.md` |
+| RESEND. **API reference**: introduction. Disponível em: <https://resend.com/docs/api-reference/introduction>. Acesso em: 28 dez. 2026. | `banco/LEIA-ME.md` |
+| SUPABASE. **pg_net**: async networking. Disponível em: <https://supabase.com/docs/guides/database/extensions/pg_net>. Acesso em: 28 dez. 2026. | 05, `banco/LEIA-ME.md` |
 | SUPABASE. **PostgREST**: release v17.2. Disponível em: <https://github.com/supabase/postgrest/releases/tag/v17.2>. | `integracao/LEIA-ME.md` |
 | MICROSOFT. **PWABuilder**. Disponível em: <https://www.pwabuilder.com>. Acesso em: 24 dez. 2026. | 05, 10 |
 | GOOGLE. **Play Console Help**: get started. Disponível em: <https://support.google.com/googleplay/android-developer/answer/6112435>. Acesso em: 23 dez. 2026. | 07, custo da loja |
@@ -78,6 +84,6 @@ PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação d
 | Documento | Conteúdo |
 |---|---|
 | `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
-| `banco/LEIA-ME.md` | Contrato do banco, versão 15 |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 16 |
 | `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
 | `integracao/LEIA-ME.md` | Prova real local |

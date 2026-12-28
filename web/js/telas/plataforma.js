@@ -169,7 +169,7 @@ function janelaCriarOrg({ tipo, origem, depois }) {
     try {
       const r = await dados.plataforma_organizacao_criar(d, admNome, email);
       j.fechar();
-      mostrarSenhaInicial({ titulo: `${TIPOS_ORG[tipo]} ${nome} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aoFechar: depois,
+      mostrarSenhaInicial({ titulo: `${TIPOS_ORG[tipo]} ${nome} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aviso: r.aviso_email, aoFechar: depois,
         gerar: async () => gerarPelaLista((await dados.plataforma_resumo()).organizacoes.find((o) => o.slug === d.slug || o.nome === nome).organizacao_id, email.toLowerCase()) });
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; if (/^slug_/.test(ex.codigo)) link.abrir(); }
   });

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 1.9 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 2.0 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -18,6 +18,7 @@
 | 1.7 | 28/12/2026 | Bruno-LSO | Migrações 51 a 66 na produção; migrações 67 a 73: gastos só com a permissão, base da população com ano e fonte, campos sem uso fora; contagem do catálogo com 66 e com 73 |
 | 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" do convite; o nome da coluna no banco não muda |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio, `www` com 301 e páginas que passam pelo Worker |
+| 2.0 | 28/12/2026 | Bruno-LSO | Senha por código, envio de e-mail, migrações 74 a 77 e site fora dos buscadores |
 
 ## Visão geral
 
@@ -219,7 +220,7 @@ A migração 66 cria 1 função da tela, `rede_de_fora`: são 218 funções, e a
 |---|---|
 | 66 | Quem trouxe quem mostra toda pessoa da área. Quem veio por pessoa de fora, ou por quem saiu da rede, vem num grupo no alto do ramo, sem dizer quem trouxe |
 
-As migrações 67 a 73 aguardam aplicação. Elas criam 1 tabela, 1 função da tela, `populacao_listar`, e 6 funções internas: são 225 funções, e a tela passa a ter 85.
+As migrações 67 a 73 estão na produção desde 28/12/2026. Elas criam 1 tabela, 1 função da tela, `populacao_listar`, e 6 funções internas: são 225 funções, e a tela passa a ter 85.
 
 | Migração | O que muda |
 |---|---|
@@ -238,6 +239,15 @@ Convenções:
 3. Data e hora com fuso. Os dias seguem o calendário de São Paulo.
 4. Cadastro não se apaga: a linha fica inativa ou anonimizada.
 5. Cada regra de formato é 1 função. O gatilho da tabela chama a função.
+
+As migrações 74 a 77 aguardam aplicação. Elas criam 3 tabelas, 3 funções da tela e 8 funções internas: são 236 funções. A tela chama 87. `plataforma_emails` ainda não tem tela.
+
+| Migração | O que muda |
+|---|---|
+| 74 | As mensagens dizem "final do link" no lugar de "endereço" |
+| 75 | Envio de e-mail num lugar só, `email_enviar`, com limite e registro só de inclusão. Tabelas `email_parametro` e `email_envio` |
+| 76 | Quem ganha conta ou senha nova recebe 1 aviso por e-mail, sem a senha |
+| 77 | "Esqueci a senha" por código. Tabela `senha_codigo`, com 1 linha por conta |
 
 ### Modelo ER: relações entre todas as tabelas
 
@@ -899,21 +909,21 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 73 migrações, em ordem |
-| `banco/voltas` | 73 voltas, 1 por migração |
+| `banco/migracoes` | 77 migrações, em ordem |
+| `banco/voltas` | 77 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 15. O contrato na produção é a versão 14. A web deste ramo atende as 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 16. O contrato na produção é a versão 15. A web deste ramo atende as 2.
 
 ## Funções do banco, por área
 
-A tela só chama estas 85 funções. Uma função usada em mais de 1 área aparece na primeira.
+A tela só chama estas 87 funções. Uma função usada em mais de 1 área aparece na primeira.
 
 | Área | Lê | Registra | Grava |
 |---|---|---|---|
 | Convite público | `listas_cadastro`, `municipios_buscar` | `convite_abrir` | `convite_cadastrar`, `titular_pedir` |
-| Entrada e conta | `conta_minha`, `meus_acessos` | `entrar`, `sair` | `senha_trocar`, `conta_nome_mudar` |
+| Entrada e conta | `conta_minha`, `meus_acessos` | `entrar`, `sair` | `senha_trocar`, `conta_nome_mudar`, `senha_codigo_pedir`, `senha_codigo_usar` |
 | Hoje | `inicio`, `pessoas_listar`, `metricas` | nenhuma | nenhuma |
 | Rede | `rede_abrir`, `rede_de_fora`, `mapa_dados`, `populacao_listar`, `liderancas_listar`, `regiao_listar`, `pessoa_abrir` | `titular_listar` | `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar`, `pessoa_acao`, `pessoa_trocar_indicador`, `titular_atender` |
 | Convites | `slug_livre`, `link_listar`, `link_dias` | nenhuma | `link_criar`, `link_mudar`, `link_desativar`, `link_reativar` |
@@ -921,11 +931,13 @@ A tela só chama estas 85 funções. Uma função usada em mais de 1 área apare
 | Organização: Partido e Frente | `organizacao_resumo` | nenhuma | `organizacao_candidatura_criar`, `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `organizacao_ajustar` |
 | Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_historico` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
 
-Soma: 33 leem, 7 leem e registram a chamada, e 45 gravam. São 85 funções.
+Soma: 33 leem, 7 leem e registram a chamada, e 47 gravam. São 87 funções.
 
-As outras 140 funções são internas: regra de formato, conta de números, permissão, gatilho e registro no Histórico. O público não consegue chamá-las.
+`plataforma_emails` está liberada e não tem tela: só responde ao administrador da plataforma.
 
-7 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar` e `sair`.
+As outras 148 funções são internas: regra de formato, conta de números, permissão, gatilho, envio de e-mail e registro no Histórico. O público não consegue chamá-las.
+
+9 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar`, `sair`, `senha_codigo_pedir` e `senha_codigo_usar`.
 
 ## Segurança
 
@@ -941,6 +953,28 @@ As outras 140 funções são internas: regra de formato, conta de números, perm
 | Resposta | A mesma para e-mail que não existe, senha errada e conta desligada |
 
 A espera é do par origem e e-mail, desde a migração 44.
+
+### Senha por código
+
+| Item | Regra |
+|---|---|
+| Código | 6 números sorteados no banco. Vale 15 minutos, serve 1 vez e aceita 5 tentativas. Vale só o último pedido |
+| O que o banco guarda | O hash bcrypt do código, nunca o código |
+| Resposta ao pedido | A mesma, e no mesmo tempo mínimo de 0,6 segundo, para e-mail com e sem conta |
+| Senha gravada | Todas as sessões da conta terminam. O Histórico registra o pedido, a falha e o uso |
+
+### Envio de e-mail
+
+| Item | Regra |
+|---|---|
+| Quem envia | `email_enviar`, a única função que chama o Resend. O pedido sai pelo `pg_net`, depois que a gravação termina |
+| Chave | No cofre do banco (Vault). Nenhuma função aberta a devolve, e a web não a conhece |
+| Destino | O banco só aceita o endereço do Resend ou o deste computador, para a prova local |
+| Limites | 3 por hora e 6 por dia para cada destinatário; 80 por dia no total. O plano grátis aceita 100 por dia |
+| Registro | `email_envio`, só de inclusão, com o hash do destinatário. Não guarda corpo, código nem e-mail |
+| Conferência da resposta | A cada 30 minutos, por tarefa do `pg_cron`, e quando o administrador consulta `plataforma_emails` |
+| Conteúdo | Sem senha, sem imagem, e sem nome de candidatura, Frente, partido ou pessoa |
+| Sem a chave | A tela manda pedir a senha nova à equipe, como antes |
 
 ### Permissão por perfil, no banco
 
@@ -968,6 +1002,8 @@ A origem é o endereço que a Cloudflare informa em `cf-connecting-ip`. O banco 
 | `listas_cadastro` | 60 |
 | `municipios_buscar` | 300 |
 | `titular_pedir` | 10 |
+| `senha_codigo_pedir` | 10 |
+| `senha_codigo_usar` | 30 |
 
 A coordenação provou em produção, em 26/12/2026, que uma origem inventada não vale:
 
@@ -1000,6 +1036,9 @@ A coordenação provou em produção, em 26/12/2026, que uma origem inventada n�
 | `Referrer-Policy` | Outro site não recebe o caminho completo |
 | `Permissions-Policy` | Câmera, microfone, localização, pagamento e USB desligados |
 | `Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy` | Outro site não alcança a janela nem os arquivos |
+| `X-Robots-Tag` | O buscador não guarda nem mostra a página. Cada página repete a regra em `<meta name="robots">` |
+
+O `robots.txt` não bloqueia nada. O buscador só obedece ao `noindex` se puder ler a página.
 
 ## Aplicativo instalável
 
@@ -1023,6 +1062,8 @@ A coordenação provou em produção, em 26/12/2026, que uma origem inventada n�
 | Extensões `pgcrypto`, `ltree`, `pg_trgm` e `unaccent` | as do Supabase | Hash e cifra, caminho da rede, busca por parte do nome, busca sem acento |
 | Cloudflare Workers | plano grátis | Hospedagem e rotas |
 | Wrangler | 4.86.0 | Publicação |
+| Resend | plano grátis | Envio de e-mail |
+| Extensões `pg_net`, `pg_cron` e `supabase_vault` | as do Supabase | Pedido de envio, conferência da resposta e cofre da chave |
 | ViaCEP | serviço público | Cidade pelo CEP |
 
 As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias locais. A página não usa CDN.
@@ -1031,16 +1072,16 @@ As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias lo
 
 | Item | Valor |
 |---|---|
-| Endereço principal | <https://multipliqueai.com.br>, a partir da publicação do ramo `fecho-b11` |
+| Endereço principal | <https://multipliqueai.com.br> |
 | Endereço com `www` | 301 para o principal, com o mesmo caminho e a mesma consulta |
 | Endereço antigo | <https://multiplica.bruno-ls.workers.dev>. Continua no ar e não redireciona |
-| Versão no ar em 28/12/2026 | `a0e70594-6380-4f21-a6e0-b6b16edc92c6`, commit `f0b5640` |
-| Versão anterior | `4346a989-1307-45db-9d22-2ff48cd08257` |
-| Pacote do ramo `fecho-b11` | 181 arquivos, 6.828 KB |
+| Versão no ar em 28/12/2026 | Commit `932f00d` |
+| Versão anterior | `a0e70594-6380-4f21-a6e0-b6b16edc92c6`, commit `f0b5640` |
+| Pacote do ramo `fecho-b12` | 184 arquivos, 6.856,6 KB |
 | Limite do servidor de rotas | 100.000 chamadas por dia. Arquivo estático não conta |
 | O que gasta chamada | 1 por convite aberto, 1 por endereço curto e 1 por página aberta (entrada e app). CSS, JS, imagem, fonte e dado não gastam |
 | Ao passar do limite | O convite, a entrada e o app param até as 21h de Brasília. Não há cobrança |
-| Domínio próprio | Pronto no código do ramo `fecho-b11`. Vai ao ar quando a zona ficar ativa na Cloudflare |
+| Domínio próprio | No ar desde 28/12/2026 |
 | O que pertence a cada endereço | Sessão, tema e aplicativo instalado. Quem passa ao endereço novo entra e instala de novo |
 
 Publicação e volta em `publicacao/LEIA-ME.md`.
@@ -1051,7 +1092,7 @@ A avaliação segue as características da ISO/IEC 25010. Cada linha traz uma me
 
 | Característica | Métrica | Meta | Medido | Fonte |
 |---|---|---|---|---|
-| Adequação funcional | Requisitos funcionais com código pronto | 57 de 57 | 55 de 57 | Documento 07 |
+| Adequação funcional | Requisitos funcionais com código pronto | 60 de 60 | 58 de 60 | Documento 07 |
 | Adequação funcional | Números da tela iguais à conta feita por outro caminho | 0 diferença | 0 em 509 conferências | `numeros.py`, 26/12/2026 |
 | Desempenho | Tempo até a tela Hoje ficar pronta, com rede e CPU reduzidas e dados de exemplo | sem meta fixada | 2.326 ms | `tempo.py`, 24/12/2026 |
 | Desempenho | Tempo da função `inicio` com 30.000 pessoas, em Postgres local | teto de 3.000 ms do banco | 149,4 ms, mediana | `banco/LEIA-ME.md`, 11.2 |

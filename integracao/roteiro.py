@@ -17,6 +17,7 @@ import conferir
 from comum import BANCO, PG, RAIZ, Prova, WEB, nv
 from playwright.sync_api import sync_playwright
 
+CORREIO = "http://127.0.0.1:8794"  # banco/testes/correio.mjs, aberto por pilha.mjs
 ELENCO = {  # tudo fictício
     "plataforma": ("Pessoa Plataforma Teste", "plataforma@exemplo.com.br"),
     "frente": ("Fernanda Prado Teste", "frente@exemplo.com.br"),
@@ -1007,7 +1008,9 @@ def passo15_varreduras(p):
     p.igual("0 violação de CSP", [e for e in p.erros if "csp-violacao" in e["texto"] or "Content Security Policy" in e["texto"]], [])
     # CEP sem resposta, queda simulada, recusa do banco e, antes da migração 70, a população que o banco não tem
     esperados = re.compile("ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|status of 400" + ("|status of 404" if p.banco < 70 else ""))
-    p.igual("0 erro no console fora do que o roteiro provoca", sorted({e["texto"][:120] for e in p.erros if not esperados.search(e["texto"])}), [])
+    # e, antes da 77, 1 resposta 404 ao pedir o código da senha: a função não existe
+    sem_codigo = next((e for e in p.erros if p.banco < 77 and e["aparelho"] == "esqueci" and "status of 404" in e["texto"] and e["url"].endswith("/rpc/senha_codigo_pedir")), None)
+    p.igual("0 erro no console fora do que o roteiro provoca", sorted({e["texto"][:120] for e in p.erros if not esperados.search(e["texto"]) and e is not sem_codigo}), [])
     p.igual("0 pedido para fora do aparelho", sorted(k for k in p.enderecos if not re.search(r"127\.0\.0\.1|^(blob|data):", k)), ["https://viacep.com.br"])
 
 
@@ -1188,7 +1191,7 @@ GRAVAM = {"convite_cadastrar", "titular_pedir", "conta_nome_mudar", "senha_troca
           "link_criar", "link_mudar", "link_desativar", "link_reativar", "perfil_criar", "perfil_mudar", "equipe_incluir", "equipe_mudar", "equipe_senha_nova", "equipe_pedido_aprovar", "equipe_pedido_recusar", "gasto_incluir", "gasto_mudar",
           "gasto_aprovar", "pagamento_incluir", "meta_gravar", "meta_tirar", "campanha_ajustar", "aliado_gravar", "aliado_tirar", "cenario_gravar", "cenario_tirar", "organizacao_campanha_incluir", "organizacao_ajustar",
           "organizacao_candidatura_criar", "organizacao_candidatura_ajustar", "plataforma_organizacao_criar", "plataforma_organizacao_mudar", "plataforma_candidatura_mudar", "plataforma_acesso_incluir", "plataforma_acesso_tirar",
-          "plataforma_senha_nova", "plataforma_admin_incluir", "plataforma_admin_tirar"}
+          "plataforma_senha_nova", "plataforma_admin_incluir", "plataforma_admin_tirar", "senha_codigo_pedir", "senha_codigo_usar"}
 
 
 def passo7b_pedidos(p):
@@ -1260,6 +1263,63 @@ def passo7b_pedidos(p):
     pg.context.close()
 
 
+def caixa():
+    """o que chegou ao correio de prova, depois de levar a fila do banco"""
+    with urllib.request.urlopen(CORREIO + "/caixa") as r:
+        return json.loads(r.read())
+
+
+def passo7c_senha_por_codigo(p):
+    """Esqueci a senha: o código chega por e-mail, vale 1 vez, grava a senha nova e encerra as sessões"""
+    c = p.e["contas"]["rosa"]
+    antiga = p.aparelho("equipe pedido antiga")
+    p.abrir(antiga, "rosa")
+    p.passo("Rosa: esquece a senha e pede o código")
+    pg = p.aparelho("esqueci", 390, 844)
+    pg.goto(WEB + "app/entrar.html")
+    pg.get_by_label("E-mail").fill(c["email"])
+    pg.get_by_role("button", name="Esqueci a senha").click()
+    form = pg.locator("[data-senha-codigo]")
+    form.get_by_role("button", name="Enviar código").click()
+    if p.banco < 77:  # a web nova no banco que ainda não tem a função
+        pg.wait_for_function("document.querySelector('[data-senha-codigo] [role=alert]').textContent.length > 0")
+        p.igual("banco antigo: a tela manda falar com a equipe", form.locator("[role=alert]").inner_text(), "Peça uma senha nova a quem administra a sua equipe.")
+        pg.context.close()
+        antiga.context.close()
+        return
+    campo = form.get_by_label("Código de 6 números")
+    campo.wait_for()
+    p.caso("código: a tela não traz a nota do exemplo", "000000" not in form.inner_text())
+    chegou = caixa()
+    dela = [x for x in chegou if x["to"] == [c["email"]]]
+    p.igual("e-mail: Rosa recebeu 1 aviso de conta e 1 código", len(dela), 2)
+    p.caso("e-mail: a senha inicial não vai em nenhum", not any(k["inicial"] in json.dumps(chegou, ensure_ascii=False) for k in p.e["contas"].values()))
+    nomes = [FRENTE, PARTIDO, *(x for v in CANDIDATURAS.values() for x in v[:2]), "Rosa Equipe"]
+    p.igual("e-mail: nenhum cita candidatura, Frente, partido nem pessoa", [n for n in nomes if n in json.dumps(chegou, ensure_ascii=False)], [])
+    codigo = re.search(r"\b\d{6}\b", dela[-1]["text"]).group()
+    nova = p.senha_nova("rosa")
+    campo.fill(f"{(int(codigo) + 1) % 1000000:06d}")
+    form.locator("input[autocomplete=new-password]").fill(nova)
+    form.get_by_role("button", name="Gravar a senha nova").click()
+    pg.wait_for_function("document.querySelector('[data-senha-codigo] [role=alert]').textContent.length > 0")
+    p.caso("código errado: recusado, e a senha antiga continua", "código" in form.locator("[role=alert]").inner_text().lower() and p.um("select count(*) from sessao s join conta c on c.id = s.conta_id where c.email = 'rosa@exemplo.com.br' and s.encerrada_em is null") > 0)
+    campo.fill(codigo)
+    form.get_by_role("button", name="Gravar a senha nova").click()
+    nv.esperar_tela(pg)
+    c["senha"] = nova
+    p.guardar()
+    p.igual("código certo: grava a senha e entra", nv.titulo(pg), "Hoje")
+    p.igual("código usado: não sobra código guardado que valha", p.um("select count(*) from senha_codigo where usado_em is null"), 0)
+    p.passo("Rosa: a sessão aberta com a senha antiga termina")
+    antiga.goto(WEB + "app/app.html#/hoje")
+    antiga.reload()
+    antiga.wait_for_url(re.compile(r"entrar\.html\?sessao=terminou"))
+    p.caso("senha nova: as sessões antigas terminam", True)
+    p.caso("registro das chamadas: o código e a senha não ficam escritos", codigo not in "".join(json.dumps(x["args"]) for x in p.chamadas(funcao="senha_codigo_usar")) and len(p.chamadas(funcao="senha_codigo_usar")) == 2)
+    antiga.context.close()
+    pg.context.close()
+
+
 def passo11b_consulta(p):
     """perfil que vê os dados e não edita: nenhum botão de gravar, e o banco recusa a gravação"""
     p.passo("Perfil Consulta: vê os nomes e não acha botão que grave")
@@ -1295,7 +1355,7 @@ def passo13b_espera(p):
     pg.context.close()
 
 
-BLOCOS = [passo1_plataforma, passo2_organizacoes, passo3_partidos, passo4_preparar, passo5_convite, passo6_lideranca, passo7_total, passo7b_pedidos, passo8_perfis, passo9_titular, passo10_queda,
+BLOCOS = [passo1_plataforma, passo2_organizacoes, passo3_partidos, passo4_preparar, passo5_convite, passo6_lideranca, passo7_total, passo7b_pedidos, passo7c_senha_por_codigo, passo8_perfis, passo9_titular, passo10_queda,
           passo11_semnomes, passo11b_consulta, passo12_organizacao, passo13_sessao, passo13b_espera, passo14_longa, passo15_varreduras, passo16_relogio, passo17_capturas]
 A_PARTE = [arvore, tempo]  # só quando chamado pelo nome
 

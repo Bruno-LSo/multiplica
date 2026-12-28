@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 08. Registro de Testes Unitários | 1.9 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 08. Registro de Testes Unitários | 2.0 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -18,6 +18,7 @@
 | 1.7 | 28/12/2026 | Bruno-LSO | Execução com a onda B9: 370 casos |
 | 1.8 | 28/12/2026 | Bruno-LSO | Execução com a onda B10: 375 casos |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Execução com a onda B11: 385 casos |
+| 2.0 | 28/12/2026 | Bruno-LSO | Execução com a onda B12: 401 casos |
 
 ## Escopo
 
@@ -64,7 +65,9 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-117 | `web/testes/onda-b9.test.mjs` | Decisões de 27/12/2026 na web e no modo exemplo: gastos sem sinal em cada perfil sem a permissão, "Pediu para sair", base da população, campos do convite, área de atuação, entradas por link e por QR, texto único | RF-002, RF-018, RF-020, RF-023, RF-027, RF-031, RF-035 | 18 |
 | CT-129 | `web/testes/onda-b10.test.mjs` | O link pronto segue o nome e a edição, o erro abre o campo com o foco, e nenhuma tela diz "endereço do convite" | RF-038, RF-039, RF-042, RF-046 | 5 |
 | CT-131 | `web/testes/onda-b11.test.mjs` | 1 nome só: nenhuma tela com o nome antigo ou com outra grafia, página e manifesto iguais a `NOME_PRODUTO`; logo com o nome certo e sem fonte externa; link de convite sempre no domínio próprio | RF-025, RF-052, RF-056 | 6 |
-| | **Total** | | | **385** |
+| CT-133 | `publicacao/testes/buscadores.test.mjs` | `noindex` em toda rota, nos 3 endereços, em toda página e na resposta de erro; `robots.txt`; prévia igual em todo convite; figura de 1200 por 630 px até 100 KB | RF-060, RNF-020 | 10 |
+| CT-134 | `web/testes/onda-b12.test.mjs` | Código no modo exemplo, aviso na janela da senha, banco antigo, textos do final do link e nenhum sinal do serviço de envio na web | RF-058, RF-059, RNF-021 | 7 |
+| | **Total** | | | **401** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -79,15 +82,16 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 - Função da tela com parâmetro diferente do que está nas migrações.
 - Nome do produto com outra grafia, ou diferente do que está em `config.js`.
 - Página que chama fonte, script ou imagem de fora.
+- Página ou resposta sem `noindex`.
 
 ## Resultado da última execução
 
 | Item | Valor |
 |---|---|
 | Data | 28/12/2026 |
-| Código | ramo `fecho-b11` |
+| Código | ramo `fecho-b12` |
 | Node | 20.20.2 |
-| Resultado | 385 de 385, 0 falha |
+| Resultado | 401 de 401, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -103,3 +107,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 27/12/2026 | ramo `fecho-b8` | 364 de 364 | Execução feita para a versão 1.6 deste documento |
 | 28/12/2026 | ramo `fecho-b9` | 370 de 370 | Execução feita para a versão 1.7 deste documento |
 | 28/12/2026 | ramo `fecho-b10` | 375 de 375 | Execução feita para a versão 1.8 deste documento |
+| 28/12/2026 | ramo `fecho-b11` | 385 de 385 | Execução feita para a versão 1.9 deste documento |

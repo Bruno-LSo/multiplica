@@ -4,7 +4,8 @@
    No endereço principal, confere também o www e o http sem segurança. No teste local, o www é outro servidor:
    npx wrangler dev --port 8788 --ip 127.0.0.1 --host www.multipliqueai.com.br
    Uso: node publicacao/testes/conferir_rotas.mjs [http://127.0.0.1:8787] [--www http://127.0.0.1:8788] */
-import { SEGURANCA } from '../cabecalhos.mjs';
+import { ROBOS, SEGURANCA } from '../cabecalhos.mjs';
+import { readFileSync } from 'node:fs';
 import { WWW } from '../rotas.mjs';
 import { ENDERECO_PUBLICO } from '../../web/js/config.js';
 
@@ -34,6 +35,8 @@ const CASOS = [
   ['/manifest.webmanifest', 200, 'application/manifest+json', ARQ, 'no-cache'],
   ['/favicon.ico', 200, 'image/', ARQ, 'public, max-age=86400'],
   ['/favicon.svg', 200, 'image/svg+xml', ARQ, 'public, max-age=86400'],
+  ['/robots.txt', 200, 'text/plain', ARQ, 'public, max-age=86400'],
+  ['/imagens/compartilhar.png', 200, 'image/png', ARQ, 'public, max-age=86400'],
   ['/imagens/icone-512.png', 200, 'image/png', ARQ, 'public, max-age=86400'],
   ['/app/paula-souza', 404, 'Página não encontrada | MultipliqueAi', 'nao-existe', 'no-store'],
   ['/convite.html?c=paula-souza', 200, 'Convite para a rede | MultipliqueAi', 'pagina', 'no-store'],
@@ -82,6 +85,11 @@ for (const [caminho, codigo, esperado, quem, cache] of CASOS) {
   if (r.status === 200 || r.status === 404) {
     for (const [k, v] of Object.entries(SEGURANCA)) if (r.headers.get(k) !== v) erros.push(`sem ${k}`);
   }
+  if (r.headers.get('x-robots-tag') !== ROBOS) erros.push(`x-robots-tag ${r.headers.get('x-robots-tag')}`);
+  if (titulo && !corpo.includes(`<meta name="robots" content="${ROBOS}">`)) erros.push('sem a meta robots');
+  // robots.txt: sem bloqueio, senão o buscador não lê o noindex. Falha também se a Cloudflare acrescentar o dela
+  if (caminho === '/robots.txt' && corpo !== readFileSync(new URL('../../web/robots.txt', import.meta.url), 'utf8').replace(/\r/g, '')) erros.push('conteúdo diferente do repositório');
+  if (quem === 'convite' && !corpo.includes(`<meta property="og:url" content="${ENDERECO_PUBLICO}/paula-souza">`)) erros.push('og:url não é o do convite');
   if (erros.length) falhas++;
   linhas.push(`${erros.length ? 'FALHA' : 'ok   '} ${String(r.status).padEnd(3)} ${caminho.padEnd(30)} ${(marca === ARQ ? 'arquivo' : 'Worker:' + marca).padEnd(20)} ${obtido}${erros.length ? '  <- ' + erros.join('; ') : ''}`);
 }
@@ -91,7 +99,8 @@ let total = CASOS.length;
 async function leva(base, caminho, destino) {
   total++;
   const r = await fetch(base + caminho, { redirect: 'manual' });
-  const ok = r.status === 301 && r.headers.get('location') === destino;
+  // a passagem de http para https é da Cloudflare, antes do Worker: só ela sai sem o x-robots-tag
+  const ok = r.status === 301 && r.headers.get('location') === destino && (base.startsWith('http:') && NO_AR || r.headers.get('x-robots-tag') === ROBOS);
   if (!ok) falhas++;
   linhas.push(`${ok ? 'ok   ' : 'FALHA'} ${String(r.status).padEnd(3)} ${base}${caminho} -> ${r.headers.get('location')}`);
 }

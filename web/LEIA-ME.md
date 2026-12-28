@@ -7,7 +7,7 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 | Página | Para quê |
 |---|---|
 | `convite.html` | Link de convite em 1 tela e a tela Meus dados (pedido do titular). Em produção, `endereco/<slug>`. Em teste local, `convite.html?c=<slug>`. |
-| `app/entrar.html` | Login próprio: e-mail e senha, "Manter neste aparelho", troca obrigatória da senha inicial, "Esqueci a senha" e escolha do acesso numa janela no centro. |
+| `app/entrar.html` | Login próprio: e-mail e senha, "Manter neste aparelho", troca obrigatória da senha inicial, "Esqueci a senha" por código (`js/componentes/senha-codigo.js`) e escolha do acesso numa janela no centro. |
 | `app/app.html` | Casca do app com até 4 destinos. Candidatura: Hoje, Rede, Convites e Gestão. Liderança: Hoje, Rede (só a rede dela) e Convites. Organização: Candidaturas, Convites e Gestão. Plataforma: Organizações e Gestão. A busca (Ctrl K) e a conta ficam no topo. |
 | `app/sem-conexao.html` | Tela do aplicativo sem internet, com "Tentar de novo". Não mostra número guardado. |
 
@@ -102,7 +102,13 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 15 do banco, com 73 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 14, com 66 migrações, que está em produção. Publique a web antes de aplicar as migrações 67 a 73. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 16 do banco, com 77 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 15, com 73 migrações, que está em produção. Publique a web e, logo depois, aplique as migrações 74 a 77. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 16 na tela:
+
+- **Esqueci a senha**: no mesmo cartão de Entrar, a pessoa digita o e-mail, recebe 1 código de 6 números e cria a senha. Ao gravar, ela já entra. A tela nunca diz se o e-mail tem conta. Com 73 migrações, ou sem a chave do envio, a tela diz: "Peça uma senha nova a quem administra a sua equipe."
+- **Senha inicial**: a janela diz se o e-mail de aviso saiu (`aviso_email`). Sem o envio configurado, ela fica como antes.
+- **Modo exemplo**: nenhum e-mail sai. O código é 000000, e a tela avisa.
 
 Versão 15 na tela:
 
@@ -208,13 +214,14 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/referencias.js` | Cargos e partidos, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. `final-do-link.js` mostra o link de convite pronto em Criar Frente, Criar Partido e Nova candidatura; "Mudar o final do link" abre o campo, e todo erro do link também. |
-| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Prévia, Seção com o "?", Copiar e Final do link pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
+| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Senha por código, Prévia, Seção com o "?", Copiar e Final do link pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/total/` | A seção Gastos inteira: tela, campo de reais, listas, textos e ajuda. Só o acesso com a permissão financeira pede a pasta. |
 | `js/extras.js` | O que `js/total/` acrescenta às telas comuns. Nasce vazio. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
 | `app/` | As páginas do aplicativo e o `versao.json`, que liga e desliga o service worker. |
 | `sw.js` e `js/servico.js` | Service worker e o lado dele na página. Ver "Aplicativo instalável". |
-| `manifest.webmanifest`, `imagens/`, `favicon.svg` e `favicon.ico` | Manifesto, ícones, telas do manifesto e ícone da aba. |
+| `manifest.webmanifest`, `imagens/`, `favicon.svg` e `favicon.ico` | Manifesto, ícones, telas do manifesto, ícone da aba e a figura da prévia do link (`compartilhar.png`). |
+| `robots.txt` | Deixa o buscador ler as páginas, para ele achar o `noindex`. Motivo em `publicacao/LEIA-ME.md`, "Fora dos buscadores". |
 | `ferramentas/icones/` | Os 3 desenhos do ícone, em SVG: `icone.svg` (com volume), `simples.svg` (24 px) e `monocromatico.svg`. E `nome.svg`, o contorno do nome para a logo. |
 | `dados/geo/` | Malha dos municípios, 1 arquivo por UF, só com a forma e o nome. A população vem do banco. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. Mato Grosso usa a malha do IBGE em `ferramentas/malha_ibge/MT.json`, com 142 municípios. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. `populacao.json` é a cópia da base do IBGE, gerada por `banco/cargas/populacao_anual.py`. |
@@ -225,7 +232,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 
 Sirva a pasta `web/` por HTTP. Módulo ES não abre por `file://`.
 
-A web fica em https://multipliqueai.com.br, o endereço principal a partir da publicação do ramo `fecho-b11`, e em https://multiplica.bruno-ls.workers.dev, o antigo. Os 2 são o mesmo Worker da Cloudflare. O convite abre por `endereco/<slug>`; a entrada, por `/` ou `/entrar`; o app, por `/app`. A entrada e o app moram em `/app/`; os endereços antigos (`/entrar.html` e `/app.html`) levam para lá. Esta pasta não vai inteira ao ar: `testes/`, `ferramentas/` e os LEIA-ME ficam fora. Publicação, rotas, cabeçalhos e palavras reservadas em `publicacao/LEIA-ME.md`.
+A web fica em https://multipliqueai.com.br, o endereço principal, e em https://multiplica.bruno-ls.workers.dev, o antigo. Os 2 são o mesmo Worker da Cloudflare. O convite abre por `endereco/<slug>`; a entrada, por `/` ou `/entrar`; o app, por `/app`. A entrada e o app moram em `/app/`; os endereços antigos (`/entrar.html` e `/app.html`) levam para lá. Esta pasta não vai inteira ao ar: `testes/`, `ferramentas/` e os LEIA-ME ficam fora. Publicação, rotas, cabeçalhos e palavras reservadas em `publicacao/LEIA-ME.md`.
 
 `js/config.js`: o modo padrão é `supabase`. `ENDERECO_PUBLICO` é o domínio próprio: o link copiado, o do WhatsApp e o do QR saem sempre com ele. `NOME_PRODUTO` é o nome que a pessoa vê. As páginas HTML e o manifesto não leem módulo e repetem o nome; `testes/onda-b11.test.mjs` falha se ficar diferente.
 
@@ -382,4 +389,4 @@ py -3.12 web/ferramentas/gerar_icones.py [--provas <pasta>]
 py -3.12 web/ferramentas/tirar_telas.py
 ```
 
-Edite só os SVG de `ferramentas/icones/`. O primeiro comando gera todos os PNG, os 2 ícones da aba e as 4 logos (`imagens/logo-*.svg`). Rodar de novo dá os mesmos arquivos. Se o nome ou a fonte mudar, rode antes `py -3.12 web/ferramentas/desenhar_nome.py`, que precisa de `fonttools` e `brotli`. O segundo refaz as 5 telas do manifesto com o modo exemplo.
+Edite só os SVG de `ferramentas/icones/`. O primeiro comando gera todos os PNG, os 2 ícones da aba, as 4 logos (`imagens/logo-*.svg`) e a figura da prévia do link (`imagens/compartilhar.png`, 1200 por 630 px, até 100 KB). Rodar de novo dá os mesmos arquivos. Se o nome ou a fonte mudar, rode antes `py -3.12 web/ferramentas/desenhar_nome.py`, que precisa de `fonttools` e `brotli`. O segundo refaz as 5 telas do manifesto com o modo exemplo.

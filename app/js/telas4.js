@@ -27,7 +27,7 @@ T.entrar = (main) => {
   const linha = (k, id, nome, perfil, ve, login) => `<button type="button" class="perfil-teste" data-camp="${k}" data-id="${id}" data-login="${esc(login)}"><span class="pt-perfil">${esc(perfil)}</span><span class="pt-nome">${esc(nome)}</span><span class="pt-ve">${esc(ve)}</span></button>`;
   main.innerHTML = `<div class="login">
     <section class="login-form" aria-labelledby="t-entrar">
-      <div class="marca-cad">${CIC.SIMBOLO}<b>Multiplica</b></div>
+      <div class="marca-cad">${CIC.SIMBOLO}<b>MultipliqueAi</b></div>
       <button type="button" class="aviso-demo" id="e-ver-perfis">Versão de exemplo: escolha um perfil para testar</button>
       <h1 id="t-entrar">Entrar</h1>
       <p class="login-sub">Use o login e a senha que você recebeu da sua campanha.</p>

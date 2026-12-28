@@ -109,7 +109,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
       const email = $('#nc-adm-email').value.trim();
       const r = await dados.organizacao_candidatura_criar(ctx.acesso, d, $('#nc-adm-nome').value.trim(), email);
       j.fechar();
-      mostrarSenhaInicial({ titulo: `Candidatura de ${d.nome_urna} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aoFechar: depois,
+      mostrarSenhaInicial({ titulo: `Candidatura de ${d.nome_urna} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aviso: r.aviso_email, aoFechar: depois,
         gerar: async () => { // a organização entra na candidatura como Acesso total: o acesso é o id da campanha
           const c = (await dados.organizacao_resumo(ctx.acesso)).candidaturas.find((x) => x.apresentacao?.nome_urna === d.nome_urna);
           return dados.equipe_senha_nova(c.campanha_id, (await dados.equipe_listar(c.campanha_id)).find((m) => m.email === email.toLowerCase()).id);

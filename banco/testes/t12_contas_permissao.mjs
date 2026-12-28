@@ -24,7 +24,7 @@ const pessoaDe = async (campanha) => (await q(`select id from multiplica.pessoa 
   and papel = 'apoiador' order by seq limit 1`, [campanha]))[0].id
 
 // ---------- 1. Sem cabeçalho e com cabeçalho forjado: toda função liberada que não é pública ----------
-const PUBLICAS = ['convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'sair', 'titular_pedir']
+const PUBLICAS = ['convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'sair', 'senha_codigo_pedir', 'senha_codigo_usar', 'titular_pedir']
 const funcs = await q(`select p.proname, array(select format_type(t, null) from unnest(p.proargtypes) t) tipos
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'multiplica' and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1`)

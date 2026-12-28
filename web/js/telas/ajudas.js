@@ -5,6 +5,11 @@
 import { NOME_PRODUTO } from '../config.js';
 
 export const AJUDAS = {
+  senhaCodigo: {
+    oque: 'O jeito de criar uma senha nova sem falar com a equipe. Um código de 6 números chega no e-mail do seu login.',
+    como: 'Digite o e-mail e toque em Enviar código. Digite o código e a senha nova. O código vale por 15 minutos, serve 1 vez e aceita 5 tentativas. Se você pedir mais de um, vale o último. A senha antiga vale até você gravar a nova. Ao gravar, a sua conta sai dos outros aparelhos. O e-mail não chegou? Olhe a caixa de spam. Se não estiver lá, peça uma senha nova a quem administra a sua equipe.',
+    exemplo: 'Lia Martins pediu o código às 9h. Ela tem até as 9h15 para usar.',
+  },
   fazer: {
     oque: 'Até 3 tarefas, da mais urgente para a menos urgente. Pedido de exclusão de um titular vem sempre primeiro, com o prazo. Chamar e dar boas-vindas contam só quem autorizou mensagens.',
     como: 'Toque no botão da tarefa. A lista abre já filtrada com as pessoas da tarefa.',
@@ -82,12 +87,12 @@ export const AJUDAS = {
   },
   equipe: {
     oque: 'Quem entra no app da candidatura, com o perfil de cada pessoa. A senha não aparece aqui.',
-    como: 'Toque em Incluir pessoa. A senha inicial aparece 1 vez, para você copiar e repassar. Toque no nome para mudar o perfil, gerar senha nova ou desativar.',
+    como: 'Toque em Incluir pessoa. A senha inicial aparece 1 vez, para você copiar e repassar. A pessoa também recebe um e-mail, sem a senha, com o passo para criar a própria. A janela da senha diz se esse e-mail saiu. Toque no nome para mudar o perfil, gerar senha nova ou desativar.',
     exemplo: 'Lia Martins, Acesso total. Otávio Reis, Coordenação regional.',
   },
   pedidosDeAcesso: {
     oque: 'Quem se cadastrou pelo convite de equipe e espera a confirmação. Nenhum acesso nasce sozinho.',
-    como: 'Toque em Aprovar, confira o e-mail e o perfil. A senha inicial aparece 1 vez, para você copiar e repassar. Recusar tem Desfazer.',
+    como: 'Toque em Aprovar, confira o e-mail e o perfil. A senha inicial aparece 1 vez, para você copiar e repassar. A pessoa também recebe um e-mail, sem a senha. Recusar tem Desfazer.',
     exemplo: 'Ana Prado pediu o perfil Liderança em 24/12. Depois de aprovada, ela entra com o e-mail e a senha inicial.',
   },
   perfis: {

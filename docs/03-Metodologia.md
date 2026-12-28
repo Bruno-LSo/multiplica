@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 03. Metodologia | 1.2 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 03. Metodologia | 1.3 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Ramos e ordem entre web e banco em 26/12/2026 |
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio no ambiente de produção |
+| 1.3 | 28/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b12` entre web e banco e serviço de envio de e-mail na produção |
 
 ## Relação de Ambientes de Trabalho
 
@@ -20,7 +21,7 @@
 | Modo exemplo | Ver as telas sem banco | Qualquer página da aplicação com `?modo=exemplo` | Fictícios, na aba |
 | Banco de teste | Provar as migrações e as funções | PGlite, em `banco/testes` | Fictícios, em memória |
 | Prova real local | Web de verdade contra banco de verdade | `integracao/`, só em `127.0.0.1` | Fictícios, apagados no fim |
-| Produção | Uso real | <https://multipliqueai.com.br>, a partir da publicação do ramo `fecho-b11`; <https://multiplica.bruno-ls.workers.dev>, no ar; e projeto Supabase | Reais. Nenhum dado de demonstração entra |
+| Produção | Uso real | <https://multipliqueai.com.br>; <https://multiplica.bruno-ls.workers.dev>, o antigo; projeto Supabase; e serviço de envio de e-mail (Resend) | Reais. Nenhum dado de demonstração entra |
 
 Não há ambiente de homologação separado. A página de homologação está **não iniciada**.
 
@@ -90,6 +91,7 @@ flowchart LR
 2. A web depende do banco novo: aplique a migração, integre o PR e publique a web, nessa ordem.
 3. A web da versão 8 esteve no caso 2: as migrações 31 a 50 entraram em 25/12/2026, e a web em 26/12/2026.
 4. O ramo `fecho-b3` está no caso 1: publique a web e depois aplique as migrações 51 a 55.
+5. O ramo `fecho-b12` também está no caso 1: publique a web e, logo depois, aplique as migrações 74 a 77. O e-mail de aviso manda usar "Esqueci a senha", que só a web nova tem.
 
 **Conferência de cada entrega.**
 

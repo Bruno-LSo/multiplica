@@ -146,7 +146,9 @@ test('visual: cor só em tokens.css; animação só em efeitos.js, fora o giro d
 });
 
 test('visual: nenhuma página chama fonte, script ou imagem de fora', () => {
-  for (const f of ['app/app.html', 'app/entrar.html', 'app/sem-conexao.html', 'convite.html', 'css/aplicativo.css', 'css/tokens.css', 'css/base.css', 'css/telas.css', 'css/app.css']) assert.ok(!/https?:\/\//.test(ler(f)), f);
+  // og:url e og:image não são pedidos pela página: quem lê é quem monta a prévia do link. Só valem com o endereço próprio.
+  const semPrevia = (t) => t.replace(/<meta property="og:(url|image)" content="https:\/\/multipliqueai\.com\.br\/[a-z./]*">/g, '');
+  for (const f of ['app/app.html', 'app/entrar.html', 'app/sem-conexao.html', 'convite.html', 'css/aplicativo.css', 'css/tokens.css', 'css/base.css', 'css/telas.css', 'css/app.css']) assert.ok(!/https?:\/\//.test(semPrevia(ler(f))), f);
   assert.ok(!ler('css/tokens.css').includes('Geist Mono'));
 });
 

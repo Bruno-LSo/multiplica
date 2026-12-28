@@ -238,8 +238,8 @@ test('contrato: cada função de dados.js tem o mesmo nome e os mesmos parâmetr
   }
   assert.deepEqual(diferentes, []);
 });
-test('contrato: as públicas da tela são as públicas do banco, mais entrar', () => {
-  assert.deepEqual([...PUBLICAS].sort(), ['convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir']);
+test('contrato: as públicas da tela são as públicas do banco, mais entrar e o código da senha', () => {
+  assert.deepEqual([...PUBLICAS].sort(), ['convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'senha_codigo_pedir', 'senha_codigo_usar', 'titular_pedir']);
 });
 
 /* ---------- filtros ---------- */

@@ -138,7 +138,7 @@ T.cadastro = (main, r) => {
   const ini = ref.papel === 'candidato' ? 'C' : CIC.iniciais(ref.nome);
   const redes = []; let cidade = null;
   const refMun = ref.papel === 'candidato' ? null : CIC.munBR().porCod.get(ref.mun);
-  main.innerHTML = `<div class="cad"><header class="cad-topo"><div class="marca-cad">${CIC.SIMBOLO}<b>Multiplica</b></div><span class="quem"><span class="av">${esc(ini)}</span>${esc(quemCurto)} te chamou</span><h1>Faça parte da rede</h1>
+  main.innerHTML = `<div class="cad"><header class="cad-topo"><div class="marca-cad">${CIC.SIMBOLO}<b>MultipliqueAi</b></div><span class="quem"><span class="av">${esc(ini)}</span>${esc(quemCurto)} te chamou</span><h1>Faça parte da rede</h1>
     <p>Entre na rede de apoio de <b>${esc(CIC.campAtual().nome)}</b> (${esc(CIC.CARGOS[CIC.s.cargo].nome)}). Só 3 campos são obrigatórios: nome, celular e cidade.</p></header>
     <form id="cad" class="form" novalidate autocomplete="on">
       <label for="c-nome">Nome completo <em>obrigatório</em></label>
@@ -239,7 +239,7 @@ T.cadastro = (main, r) => {
       redes: [{ rede: 'whatsapp', id: cel.e164, url: 'https://wa.me/' + cel.e164.slice(1), verif: false }, ...redes], consContato: true, consPartido: !!e.target.c2.checked, acoes: 0, acoesOk: 0, sim: false, real: true };
     CIC.s.extras.push(p); CIC.indexar(); CIC.audit('Novo cadastro pelo link', ref.cod, `celular ${cel.e164}`); CIC.gravar();
     const link = CIC.linkPessoal(p);
-    main.innerHTML = `<div class="cad"><header class="cad-topo"><div class="marca-cad">${CIC.SIMBOLO}<b>Multiplica</b></div><p class="rotulo">Cadastro feito</p><h1>Agora é sua vez, ${esc(nome.valor.split(' ')[0])}.</h1>
+    main.innerHTML = `<div class="cad"><header class="cad-topo"><div class="marca-cad">${CIC.SIMBOLO}<b>MultipliqueAi</b></div><p class="rotulo">Cadastro feito</p><h1>Agora é sua vez, ${esc(nome.valor.split(' ')[0])}.</h1>
       <p>Você entrou pelo convite de ${esc(quem)}. Mande o seu link para quem você conhece. Cada pessoa que entrar por ele fica ligada a você.</p></header>
       <div class="cartao link-pessoal"><div><p class="rotulo">Seu link</p><span class="link-marca">${esc(CIC.linkMarca(p))}</span><p class="link-nota">No exemplo, o botão copia o link desta demonstração.</p>
       <div class="pilha-h" style="margin-top:10px"><a class="bt" href="https://wa.me/?text=${encodeURIComponent(CIC.textoConvite(link))}" target="_blank" rel="noopener">Multiplique aí</a><button class="bt sec" data-copiar="${esc(link)}">Copiar link</button></div></div><div class="qr">${CIC.qr(link)}</div></div>

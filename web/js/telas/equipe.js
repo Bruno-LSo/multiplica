@@ -119,7 +119,7 @@ function janelaAprovar({ ctx, pedido: p, nome, perfis, regioes, origem, depois }
     try {
       const r = await dados.equipe_pedido_aprovar(ctx.acesso, p.pedido, { ...(email && email !== p.email ? { email } : {}), perfil: form.querySelector('#pa-perfil').value, regiao: form.querySelector('#pa-regiao')?.value || null });
       j.fechar();
-      mostrarSenhaInicial({ titulo: 'Acesso aprovado', email: email || nome, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, gerar: senhaPeloEmail(ctx, email), aoFechar: depois });
+      mostrarSenhaInicial({ titulo: 'Acesso aprovado', email: email || nome, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aviso: r.aviso_email, gerar: senhaPeloEmail(ctx, email), aoFechar: depois });
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
 }
@@ -195,7 +195,7 @@ export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, inclu
       const perfil = form.querySelector('#eq-perfil').value;
       const r = incluir ? await incluir({ nome, email, perfil }) : await dados.equipe_incluir(ctx.acesso, nome, email, perfil, form.querySelector('#eq-regiao')?.value || null, lerPessoa());
       j.fechar();
-      mostrarSenhaInicial({ titulo: 'Acesso incluído', email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, gerar: gerar ? () => gerar(email.toLowerCase()) : senhaPeloEmail(ctx, email), aoFechar: depois });
+      mostrarSenhaInicial({ titulo: 'Acesso incluído', email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aviso: r.aviso_email, gerar: gerar ? () => gerar(email.toLowerCase()) : senhaPeloEmail(ctx, email), aoFechar: depois });
     } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
   });
   form.querySelector('#eq-nome').focus();
@@ -250,7 +250,7 @@ export function confirmarSenhaNova({ nome, email, origem, gerar }) {
     try {
       const r = await gerar();
       j.fechar();
-      mostrarSenhaInicial({ titulo: 'Senha nova', email, senha: r.senha_inicial, conta_nova: true, repetida: r.repetida, gerar });
+      mostrarSenhaInicial({ titulo: 'Senha nova', email, senha: r.senha_inicial, conta_nova: true, repetida: r.repetida, aviso: r.aviso_email, gerar });
     } catch (ex) { ok.disabled = false; corpo.querySelector('[role="alert"]').textContent = ex.message; }
   });
 }

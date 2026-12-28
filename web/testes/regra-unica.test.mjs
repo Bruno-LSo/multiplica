@@ -28,9 +28,10 @@ test('nome de perfil e de região: a medida da tela é a da tabela do banco', ()
 });
 
 test('mensagens: a tela diz o mesmo que erro_de_gravacao, no banco', () => {
-  const pares = [...migracao('erro_de_gravacao').matchAll(/perform erro\('(\w+)', '([^']+)'\)/g)].map((m) => [m[1], m[2]]);
+  // o texto que vale é o da última migração que grava a função (74)
+  const pares = [...migracao('final_do_link').matchAll(/perform erro\('(\w+)', '([^']+)'\)/g)].map((m) => [m[1], m[2]]);
   const vale = pares.slice(0, pares.findIndex(([c]) => c === 'dados_invalidos') + 1);
-  assert.equal(vale.length, 17);
+  assert.equal(vale.length, 18);
   // "rotulo_invalido" e "valor_invalido" servem a 2 casos: vale o texto que o banco manda
   for (const [codigo, texto] of vale) assert.equal(mensagemDe(codigo, texto), texto, codigo);
   assert.equal(NOME_PERFIL.regra, MENSAGENS.perfil_nome_invalido);

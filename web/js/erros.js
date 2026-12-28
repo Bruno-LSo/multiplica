@@ -34,6 +34,10 @@ export const MENSAGENS = {
   senha_sem_letra: 'A senha nova precisa de pelo menos 1 letra.',
   senha_sem_numero: 'A senha nova precisa de pelo menos 1 número.',
   senha_igual_email: 'A senha nova não pode ser igual ao e-mail.',
+  // "Esqueci a senha" e e-mail
+  codigo_invalido: 'O código não confere ou venceu. Confira os 6 números ou peça outro código.',
+  email_nao_configurado: 'Peça uma senha nova a quem administra a sua equipe.',
+  email_so_inclusao: 'O registro de e-mails só aceita linha nova.',
   // permissão
   sem_permissao: 'O seu perfil não faz isso. Peça o acesso a quem coordena a campanha.',
   fora_do_escopo: 'Este item não está na sua área.',
@@ -114,8 +118,8 @@ export const MENSAGENS = {
   municipio_fora_da_campanha: 'Uma ou mais cidades ficam fora da área da candidatura.',
   // links
   slug_invalido: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.',
-  slug_reservado: 'Este endereço é reservado. Escolha outro.',
-  slug_em_uso: 'Este endereço já está em uso. Escolha outro.',
+  slug_reservado: 'Este final do link é reservado. Escolha outro.',
+  slug_em_uso: 'Este final do link já está em uso. Escolha outro.',
   rotulo_invalido: doBanco('O nome do convite tem de 2 a 60 caracteres, sem os sinais < e >.'),
   validade_invalida: 'O prazo do convite fica no futuro. Para parar agora, pause o convite.',
   periodo_invalido: 'Escolha um período de 1 a 366 dias, com o início antes do fim.',

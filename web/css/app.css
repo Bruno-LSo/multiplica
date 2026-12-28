@@ -517,6 +517,7 @@ dialog .avisos { --fundo-livre: 0px; }
 
 /* senha inicial: aparece 1 vez, grande e copiável */
 .senha-inicial { display: grid; gap: var(--espaco-3); }
+.senha-inicial .de-quem { min-width: 0; overflow-wrap: anywhere; }
 .senha-caixa { padding: var(--espaco-3) var(--espaco-4); border-radius: var(--raio); background: var(--cheio); border: 1px solid var(--linha-forte); }
 .senha-caixa code { font: 600 clamp(15px, 5vw, 20px)/28px var(--sans); letter-spacing: 0.02em; overflow-wrap: anywhere; user-select: all; }
 

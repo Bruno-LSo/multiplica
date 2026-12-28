@@ -61,6 +61,17 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 /* sem espaço vazio entre Senha e Entrar: o retorno só ocupa lugar quando tem texto */
 .form-entrar .retorno:empty { display: none; }
 .form-entrar .caixa { padding: 4px 0; }
+/* "Esqueci a senha": os passos no mesmo cartão */
+.form-entrar .titulo-ajuda { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); }
+.form-entrar .passo { display: grid; gap: var(--espaco-3); }
+.form-entrar .saidas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--espaco-4); }
+.form-entrar .nota p { margin: 0; }
+/* na tela mais estreita, o passo do código cabe inteiro */
+@media (max-width: 320px) {
+  .form-entrar[data-senha-codigo] { padding: var(--espaco-4); gap: var(--espaco-2); }
+  .form-entrar[data-senha-codigo] h1 { font: var(--t-subtitulo); }
+  .form-entrar .passo { gap: var(--espaco-1); }
+}
 .nota { padding: var(--espaco-2) var(--espaco-3); border-radius: var(--raio); background: var(--cheio); color: var(--tinta); }
 .senha-linha { display: flex; gap: var(--espaco-2); }
 .senha-linha input { flex: 1; }

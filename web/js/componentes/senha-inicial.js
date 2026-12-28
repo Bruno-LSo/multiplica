@@ -2,20 +2,28 @@
    Mostra a senha inicial 1 vez, na janela de quem criou o acesso: a senha, "Copiar" e o aviso de repassar.
    A senha não fica em lista, histórico nem planilha: ao fechar a janela, ela some da tela.
    Conta que já existia não ganha senha: a janela diz que a pessoa entra com a senha que já tem.
+   aviso: o que houve com o e-mail que o sistema manda à pessoa (aviso_email do banco). Sem valor, a janela não fala dele.
    repetida: a gravação entrou e a resposta com a senha se perdeu. gerar() traz uma senha nova, no mesmo lugar. */
 import { NOME_PRODUTO } from '../config.js';
 import { esc, html } from '../util.js';
 import { abrirJanela } from './janela.js';
 import { ligarCopiar } from './copiar.js';
 
-export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, conta_nova = !!senha, repetida = false, gerar = null, origem = null, aoFechar = null }) {
+const AVISOS = {
+  pedido: 'O sistema também mandou um <span class="nw">e-mail</span> à pessoa, com o passo para criar a própria senha.',
+  recusado_limite: 'O <span class="nw">e-mail</span> de aviso não saiu: o limite de envios foi atingido. Repasse a senha.',
+  falhou: 'O <span class="nw">e-mail</span> de aviso não saiu. Repasse a senha.',
+};
+
+export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, conta_nova = !!senha, repetida = false, aviso = '', gerar = null, origem = null, aoFechar = null }) {
   const corpo = html('<div class="secao senha-inicial"></div>');
   const ok = html('<button type="button" class="bt sec">Concluir</button>');
-  const mostrar = (s) => {
-    corpo.innerHTML = `<p>Senha inicial de <b>${esc(email)}</b>:</p>
+  const mostrar = (s, avisado) => {
+    corpo.innerHTML = `<p class="de-quem">Senha inicial de <b>${esc(email)}</b>:</p>
       <p class="senha-caixa"><code>${esc(s)}</code></p>
       <div class="acoes"><button type="button" class="bt" data-copiar>Copiar a senha</button></div>
-      <p class="nota" role="note">Repasse a senha à pessoa por um canal seguro. Ela aparece só agora. No primeiro acesso, a pessoa troca a senha.</p>`;
+      <p class="nota" role="note">Repasse a senha à pessoa por um canal seguro. Ela aparece só agora. No primeiro acesso, a pessoa troca a senha.</p>
+      ${AVISOS[avisado] ? `<p class="apoio" data-aviso>${AVISOS[avisado]}</p>` : ''}`;
     ligarCopiar(corpo.querySelector('[data-copiar]'), s, { feito: 'Senha copiada', senao: 'Copie a senha acima' });
     corpo.append(ok);
   };
@@ -29,13 +37,13 @@ export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, co
       erro.textContent = '';
       try {
         const r = await gerar();
-        if (r.senha_inicial) { mostrar(r.senha_inicial); return; }
+        if (r.senha_inicial) { mostrar(r.senha_inicial, r.aviso_email); return; }
         erro.textContent = 'A internet caiu de novo antes de a senha chegar. Gere outra.';
       } catch (ex) { erro.textContent = ex.message; }
       b.disabled = false;
     });
     corpo.append(ok);
-  } else if (conta_nova && senha) mostrar(senha);
+  } else if (conta_nova && senha) mostrar(senha, aviso);
   else {
     corpo.innerHTML = `<p><b>${esc(email)}</b> já tem login na ${NOME_PRODUTO}.</p><p class="apoio">A pessoa entra com a senha que já tem. Não há senha nova para repassar.</p>`;
     corpo.append(ok);

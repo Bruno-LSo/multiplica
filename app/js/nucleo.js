@@ -1,4 +1,4 @@
-/* Multiplica (multipliqueai.com.br), protótipo navegável.
+/* MultipliqueAi (multipliqueai.com.br), protótipo navegável.
    nucleo.js: formatos, estado, dados de demonstração, rede, índices, regras de alerta e perfis.
    Todos os nomes de pessoas, telefones, contas e valores são fictícios.
    Geografia e população: IBGE (malhas municipais e Censo 2022). */

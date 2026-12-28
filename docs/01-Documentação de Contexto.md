@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,6 +17,7 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Situação com a onda B8: web da B7 no ar, migrações 51 a 66 à espera |
 | 1.7 | 28/12/2026 | Bruno-LSO | Situação com a onda B9: web da B8 no ar, banco na migração 66, migrações 67 a 73 à espera |
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Situação com a onda B11: web da B10 no ar, banco na migração 73, domínio próprio à espera da publicação |
+| 1.9 | 28/12/2026 | Bruno-LSO | Situação com a onda B12: web da B11 no ar no domínio próprio, banco na migração 73, migrações 74 a 77 à espera |
 
 ## Introdução
 
@@ -138,8 +139,8 @@ flowchart TB
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
 | Banco em produção | Migrações 1 a 73 aplicadas. As de 67 a 73 entraram em 28/12/2026 |
-| Web no ar | Versão `a0e70594`, a partir da `main` em `f0b5640` |
-| Endereço | No ar em <https://multiplica.bruno-ls.workers.dev>. O domínio <https://multipliqueai.com.br> passa a ser o principal com a publicação do ramo `fecho-b11` |
-| Em conferência | Ramo `fecho-b11`: nome MultipliqueAi, logo, domínio próprio e estes documentos. Não há migração |
+| Web no ar | `main` em `932f00d`, com o ramo `fecho-b11` |
+| Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
+| Em conferência | Ramo `fecho-b12`: "Esqueci a senha" por código, aviso por e-mail da conta nova, site fora dos buscadores e prévia do link. Migrações 74 a 77 |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

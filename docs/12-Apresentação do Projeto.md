@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 12. Apresentação do Projeto | 1.1 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 12. Apresentação do Projeto | 1.2 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi e domínio próprio |
+| 1.2 | 28/12/2026 | Bruno-LSO | Domínio próprio no ar e 2 capturas novas |
 
 ## Título do Projeto
 
@@ -40,7 +41,7 @@ Capturas para os slides em [04. Projeto de Interface](04-Projeto%20de%20Interfac
 
 ### Demonstração ao vivo
 
-1. Abra <https://multipliqueai.com.br/app/entrar.html?modo=exemplo>. Antes da publicação do ramo `fecho-b11`, use <https://multiplica.bruno-ls.workers.dev/app/entrar.html?modo=exemplo>.
+1. Abra <https://multipliqueai.com.br/app/entrar.html?modo=exemplo>.
 2. Escolha "Acesso total" e entre.
 3. Mostre Hoje e toque em um número.
 4. Na Rede, ligue um filtro e troque de visão.
@@ -57,6 +58,6 @@ O modo exemplo usa só dados fictícios e não grava no banco.
 | Vídeo de demonstração | Não iniciado |
 | Protótipo navegável | Pronto: <https://bruno-lso.github.io/multiplica/> |
 | Aplicação com modo exemplo | No ar |
-| Capturas de tela | 40 imagens em `docs/img` |
+| Capturas de tela | 42 imagens em `docs/img` |
 
 Os arquivos da apresentação entram em `presentation/`. Os vídeos entram em `videos/`.

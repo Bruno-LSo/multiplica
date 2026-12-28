@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { novoBanco, aplicar, arquivos, placar, acessoDe, chamar, como, sessaoDe } from './base.mjs'
+import { LIGAR, NET_MINIMO } from './correio.mjs'
 
 const p = placar()
 const db = await novoBanco()
@@ -87,6 +88,7 @@ const BASES = {
   rede_abrir: [coord, { p_acesso: A, p_pessoa: pessoa, p_filtro: filtro, p_raizes: false }],
   regiao_criar: [coord, { p_acesso: A, p_nome: 'Região Nova', p_nivel: 1, p_pai: regiao, p_cor: '#0a7d8c' }], regiao_listar: [coord, { p_acesso: A }], regiao_mudar: [coord, { p_acesso: A, p_regiao: regiao, p_dados: { nome: 'Região Dois', cor: '#0a7d8c' } }],
   regiao_municipio_incluir: [coord, { p_acesso: A, p_regiao: regiao, p_municipios: [municipio], p_excecao: false }], regiao_municipio_tirar: [coord, { p_acesso: A, p_regiao: regiao, p_municipios: [municipio] }],
+  plataforma_emails: [plat, { p_email: 'rui.prova@example.com' }], senha_codigo_pedir: [null, { p_email: 'rui.prova@example.com' }], senha_codigo_usar: [null, { p_email: 'rui.prova@example.com', p_codigo: '123456', p_nova: 'senha-nova-2026' }],
   sair: [coord, {}], senha_trocar: [coord, { p_atual: 'x', p_nova: 'senha-nova-2026' }], slug_livre: [coord, { p_slug: 'livre' }],
   titular_atender: [coord, { p_acesso: A, p_pedido: titular }], titular_listar: [coord, { p_acesso: A }], titular_pedir: [null, { p_slug: linkPessoal, p_pais: 'BR', p_celular: '11900004444', p_tipo: 'excluir' }],
 }
@@ -101,6 +103,12 @@ const EXTRAS = [
   ...['marcar_confirmado', 'marcar_pendente', 'mudar_papel', 'remover', 'nome_exibicao'].map((p_acao) => ['pessoa_acao', coord, { p_acesso: A, p_ids: [pessoa], p_acao, p_valor: { papel: 'lideranca', nome_exibicao: 'Ana' } }]),
   ['titular_pedir', null, { p_slug: linkPessoal, p_pais: 'BR', p_celular: '11900004444', p_tipo: 'parar_mensagens' }],
 ]
+
+// Senha por código: o envio ligado, sem servidor (o pedido fica na fila), e o código 123456 pronto para usar.
+if (process.argv[2] !== '55') {
+  await db.exec(NET_MINIMO + LIGAR(9))
+  await q(`insert into multiplica.senha_codigo (conta_id, codigo_hash) select id, extensions.crypt('123456', extensions.gen_salt('bf', 4)) from multiplica.conta where email = 'rui.prova@example.com'`)
+}
 
 // ---------- entradas inválidas previstas ----------
 const TEXTOS = [null, '', '   ', 'x', '<b>', 'é'.repeat(41), 'a'.repeat(400), 'fora_da_lista', '-1', '99999999999999']
@@ -182,7 +190,7 @@ const ESPERADO = [
   ...[null, -1].map((valor_combinado) => ['gasto e pagamento', ...gastar({ valor_combinado }), 'valor_invalido', 'Informe o valor combinado em reais, 0 ou mais.']), ...[null, 0, -5].map((valor) => ['gasto e pagamento', ...pagar({ valor }), 'valor_invalido', 'Informe o valor do pagamento em reais, maior que 0.']),
   ['gasto e pagamento', ...gastar({ valor_combinado: 1e12 }), 'dados_invalidos', 'Um campo veio fora do formato. Confira os dados.'], ['gasto e pagamento', ...pagar({ data: 'ontem' }), 'dados_invalidos', 'Um campo veio fora do formato. Confira os dados.'],
   ...['x', 'n'.repeat(61)].map((n) => ['convite', ...link('nomeado', n), 'rotulo_invalido', 'O nome do convite tem de 2 a 60 caracteres.']), ['convite', ...link(null, 'Convite'), 'tipo_de_link_invalido', 'Escolha o tipo de link: nomeado ou de equipe.'],
-  ['convite', ...link('equipe', 'Equipe'), 'perfil_obrigatorio', 'Escolha o perfil de quem entra por este convite.'], ['convite', ...link('nomeado', 'Convite', null, 'link-da-prova'), 'slug_em_uso', 'Este endereço já está em uso. Escolha outro.'],
+  ['convite', ...link('equipe', 'Equipe'), 'perfil_obrigatorio', 'Escolha o perfil de quem entra por este convite.'], ['convite', ...link('nomeado', 'Convite', null, 'link-da-prova'), 'slug_em_uso', 'Este final do link já está em uso. Escolha outro.'],
   ...[null, '', 'x', 'n'.repeat(81)].map((marca_nome) => ['organização', ...marca({ exibicao: 'marca', marca_nome }), 'marca_nome_invalido', 'O nome da marca tem de 2 a 80 caracteres.']),
 ]
 for (const [grupo, a, sql, args, cod, texto] of ESPERADO) {

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 06. Template Padrão da Aplicação | 1.3 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 06. Template Padrão da Aplicação | 1.4 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -12,6 +12,7 @@
 | 1.1 | 27/12/2026 | Bruno-LSO | Medida em 360 px; filtros ligados e tabela de janela em tela estreita |
 | 1.2 | 27/12/2026 | Bruno-LSO | Faixa de filtros num componente só |
 | 1.3 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi e a logo: composições, cores e tamanhos |
+| 1.4 | 28/12/2026 | Bruno-LSO | Figura da prévia do link |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço, sombra e tempo. Nenhuma tela escreve esses valores por conta própria.
 
@@ -120,6 +121,7 @@ O símbolo é o do ícone do aplicativo: 2 faixas cruzadas, turquesa e coral, so
 | Horizontal | `logo-claro.svg` e `logo-escuro.svg` | Fora da tela: documento, apresentação e rede social |
 | Empilhada | `logo-empilhada-claro.svg` e `logo-empilhada-escuro.svg` | Espaço quadrado ou estreito |
 | Símbolo | `icone-*.png` e `favicon.svg` | Ícone do aplicativo e da aba |
+| Figura da prévia do link | `compartilhar.png`, 1200 por 630 px | Prévia do convite e da entrada no WhatsApp e em rede social. É a mesma em todo link |
 
 Regras:
 
