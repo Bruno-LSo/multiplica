@@ -25,8 +25,8 @@ export async function telaAjustes(alvo, ctx) {
   const LIMITE_TEXTO = c.convite_texto_max || 140;
   // só os campos que o convite pede hoje; um campo já ligado que o convite não pede fica como está
   const opcionais = (c.campos_opcionais || []).filter((o) => NOMES_CAMPOS[o.chave]);
-  const guardados = (c.campos_cadastro || []).filter((k) => !NOMES_CAMPOS[k]);
-  const fixos = [['Cargo', cand.cargo], ['Onde', cand.municipio || (cand.ufs || []).join(', ')], ['Número de urna', cand.numero], ['Partido', cand.partido?.sigla], ['Endereço do convite', c.slug]].filter(([, v]) => v);
+  const guardados = (c.campos_cadastro || []).filter((k) => !NOMES_CAMPOS[k] && k !== 'titulo');
+  const fixos = [['Cargo', cand.cargo], ['Ano da eleição', c.eleicao_ano], ['Onde', cand.municipio || (cand.ufs || []).join(', ')], ['Número de urna', cand.numero], ['Partido', cand.partido?.sigla], ['Endereço do convite', c.slug]].filter(([, v]) => v);
   const form = html('<form class="form-ajustes" novalidate></form>');
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const dadosFixos = html(`<div class="campo"><dl class="ficha-dados">${fixos.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p class="dica">${esc(quemMudaDados(organizacaoVisivel({ acesso: ctx })))}</p></div>`);
@@ -44,7 +44,7 @@ export async function telaAjustes(alvo, ctx) {
   const camposMarcados = () => [...form.querySelectorAll('[name="campo"]:checked')].map((x) => x.value).concat(guardados);
   const atualizar = () => {
     contador.textContent = `${texto.value.length} de ${LIMITE_TEXTO} caracteres.`;
-    previa.mostrar({ a: { contexto: 'campanha', candidatura: { ...cand, nome_urna: form.querySelector('#aj-nome').value } },
+    previa.mostrar({ a: { contexto: 'campanha', candidatura: { eleicao_ano: c.eleicao_ano, ...cand, nome_urna: form.querySelector('#aj-nome').value } },
       texto: texto.value.trim(), campos: camposMarcados() });
   };
   form.addEventListener('input', atualizar);

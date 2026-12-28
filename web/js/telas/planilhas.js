@@ -9,13 +9,14 @@ import { parteDaMeta } from '../regras.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { baixarDoBanco, LIMITE_HISTORICO, notaDoCorte } from './baixar-lista.js';
 import { AJUDAS } from './ajudas.js';
+import { EXTRAS, comExtras } from '../extras.js';
 
 const DE_META = [['campanha', 'Candidatura'], ['regiao', 'Região'], ['municipio', 'Cidade'], ['pessoa', 'Rede de uma pessoa']];
 
 // cada planilha: o que traz e as colunas. colunas em função: lidas só na hora de baixar.
 // arrumar(linhas): as linhas do banco viram as do arquivo, quando não é 1 para 1; medida: o que o banco conta nela.
 // cartao: a chave de gestao_resumo que diz se o perfil abre o assunto. Sem ela, basta abrir a tela Planilhas.
-export const PLANILHAS = [
+const COMUNS = [
   { qual: 'pessoas', daRede: true, nome: 'Pessoas', traz: 'Cada pessoa da rede que o seu perfil vê, com cidade, papel e quem trouxe.' },
   { qual: 'liderancas', daRede: true, nome: 'Lideranças', traz: 'As lideranças da rede: quem tem 3 indicações diretas ou mais, ou foi marcado.' },
   { qual: 'numeros', nome: 'Números', traz: 'Os números da tela Hoje, com a medida de cada um.',
@@ -23,10 +24,6 @@ export const PLANILHAS = [
   { qual: 'links', nome: 'Links de convite', traz: 'Cada link com o endereço, o dono, as visitas ao link e as pessoas que entraram.',
     colunas: [{ campo: 'rotulo', nome: 'Nome do link' }, { campo: 'slug', nome: 'Endereço', tipo: 'id' }, { campo: 'tipo', nome: 'Tipo' }, { campo: 'dono_nome', nome: 'Dono' },
       { campo: 'ativo', nome: 'Ativo' }, { campo: 'visitas', nome: 'Visitas ao link', tipo: 'numero' }, { campo: 'cadastros', nome: 'Pessoas que entraram', tipo: 'numero' }] },
-  { qual: 'gastos', cartao: 'gastos', nome: 'Gastos', traz: 'Cada gasto com o tipo, quem recebe, o combinado, o pago e o que falta pagar.',
-    colunas: [{ campo: 'tipo_nome', nome: 'Tipo' }, { campo: 'pessoa', nome: 'Quem recebe' }, { campo: 'valor_combinado', nome: 'Combinado (R$)', tipo: 'reais' },
-      { campo: 'pago', nome: 'Pago (R$)', tipo: 'reais' }, { campo: 'saldo', nome: 'A pagar (R$)', tipo: 'reais' },
-      { campo: 'lancado_spce', nome: 'Lançado no SPCE' }, { campo: 'aprovado_em', nome: 'Aprovado em', tipo: 'data' }, { campo: 'criado_em', nome: 'Incluído em', tipo: 'data' }] },
   { qual: 'metas', cartao: 'metas', nome: 'Metas', traz: 'Cada meta com as pessoas de hoje, a meta e o prazo.',
     colunas: [{ nome: 'Meta de', valor: (m) => (m.alvo_tipo === 'campanha' ? 'Candidatura inteira' : m.alvo_nome || 'Pessoa da rede') }, { nome: 'Tipo', valor: (m) => nomeDe(DE_META, m.alvo_tipo) },
       { campo: 'atual', nome: 'Pessoas hoje', tipo: 'numero' }, { campo: 'pessoas', nome: 'Meta em pessoas', tipo: 'numero' },
@@ -42,11 +39,12 @@ export const PLANILHAS = [
   { qual: 'historico', cartao: 'historico', nome: 'Histórico', traz: 'Quem fez o quê e quando, do mais novo ao mais antigo.',
     colunas: async () => (await import('./historico.js')).COLUNAS },
 ];
-export const planilhaDe = (qual) => PLANILHAS.find((p) => p.qual === qual);
+export const planilhas = () => comExtras(COMUNS, EXTRAS.planilhas, (p) => p.qual);
+export const planilhaDe = (qual) => planilhas().find((p) => p.qual === qual);
 
 // A de pessoas e a de lideranças saem da Rede, com os filtros; aqui ficam só para o perfil que não abre a Lista.
 const temLista = (ctx) => ctx.casca.visoes.some((v) => v.chave === 'lista');
-export const planilhasDoPerfil = (ctx, baixa) => PLANILHAS.filter((p) => baixa(p) && !(p.daRede && temLista(ctx)));
+export const planilhasDoPerfil = (ctx, baixa) => planilhas().filter((p) => baixa(p) && !(p.daRede && temLista(ctx)));
 
 export async function telaPlanilhas(alvo, ctx, params) {
   const linhas = await dados.planilhas_contar(ctx.acesso);

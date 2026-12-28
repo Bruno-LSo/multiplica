@@ -138,34 +138,6 @@ export function normCep(entrada) {
 }
 export const mascaraCep = (entrada) => { const d = digitos(entrada).slice(0, 8); return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d; };
 
-/* ---------- data de nascimento ---------- */
-// Entrada dd/mm/aaaa. Grava aaaa-mm-dd. Menor de 16 anos não se cadastra (PROJETO.md, seção 7).
-export function normData(entrada, hoje = new Date()) {
-  const d = digitos(entrada);
-  if (!d) return { erro: 'Digite a data de nascimento.' };
-  if (d.length !== 8) return { erro: 'Use dia, mês e ano: 25/03/1990.' };
-  const dia = +d.slice(0, 2), mes = +d.slice(2, 4), ano = +d.slice(4);
-  const data = new Date(Date.UTC(ano, mes - 1, dia));
-  if (data.getUTCFullYear() !== ano || data.getUTCMonth() !== mes - 1 || data.getUTCDate() !== dia) return { erro: 'Esta data não existe.' };
-  const ref = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-  if (data.getTime() > ref) return { erro: 'A data está no futuro.' };
-  const idade = hoje.getFullYear() - ano - ((hoje.getMonth() + 1 < mes || (hoje.getMonth() + 1 === mes && hoje.getDate() < dia)) ? 1 : 0);
-  if (idade < 16) return { erro: 'O cadastro pede 16 anos ou mais.' };
-  if (idade > 120) return { erro: 'Confira o ano de nascimento.' };
-  const iso = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-  return { valor: iso, rotulo: `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}` };
-}
-export const mascaraData = (entrada) => { const d = digitos(entrada).slice(0, 8); return d.replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2})\/(\d{2})(\d)/, '$1/$2/$3'); };
-
-/* ---------- número do endereço ---------- */
-export function normNumeroEndereco(entrada, semNumero) {
-  if (semNumero) return { valor: null, sem_numero: true, rotulo: 'Sem número' };
-  const v = String(entrada ?? '').trim();
-  if (!v) return { erro: 'Digite o número ou marque "Sem número".' };
-  if (!/^\d{1,6}$/.test(v)) return { erro: 'Use só números, até 6.' };
-  return { valor: String(+v), sem_numero: false, rotulo: String(+v) };
-}
-
 /* ---------- rede social ---------- */
 // Cópia do formato de rede_social do banco (migração 01), só para avisar na hora. listas_cadastro() não manda o padrão.
 const FORMATO_REDE = {

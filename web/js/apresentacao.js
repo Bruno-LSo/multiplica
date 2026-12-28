@@ -6,10 +6,10 @@
    pode, nome_completo (D22). A web não monta nome.
    O que só as telas internas usam fica em exibicao.js, para não pesar no convite.
    Sem dependência de tela: os testes do Node importam este arquivo. */
-// "Deputada Estadual · SP · 99123 · PEX"
+// "Deputada Estadual · 2026 · SP · 99123 · PEX"
 export function linhaCandidatura(c = {}) {
   const lugar = c.municipio || (c.ufs || []).join(', ');
-  return [c.cargo, lugar, c.numero, c.partido?.sigla].filter(Boolean).join(' · ');
+  return [c.cargo, c.eleicao_ano, lugar, c.numero, c.partido?.sigla].filter(Boolean).join(' · ');
 }
 
 // Nome da organização que esta tela pode mostrar, ou nulo. a: saída de apresentacao(); acesso: linha de meus_acessos.
@@ -20,7 +20,8 @@ export const organizacaoVisivel = ({ a = null, acesso = null } = {}) => a?.organ
 export function textoQuemVe(conv = {}) {
   if (conv.quem_ve) return conv.quem_ve;
   const a = conv.apresentacao || {};
-  const nome = a.candidatura?.nome_urna || a.candidatura?.nome || 'esta candidatura';
+  const { nome_urna: urna, nome: completo } = a.candidatura || {};
+  const nome = (completo && urna && completo.toLowerCase() !== urna.toLowerCase() ? `${completo} (${urna})` : completo || urna) || 'esta candidatura';
   const base = `Quem guarda e quem vê o seu cadastro: a candidatura de ${nome}`;
   const org = organizacaoVisivel({ a });
   if (a.contexto === 'partido' && org) return `${base} e o ${org}, que coordena a candidatura.`;

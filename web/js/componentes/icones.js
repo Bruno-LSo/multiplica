@@ -1,6 +1,7 @@
 /* web/js/componentes/icones.js
    Ícones de traço feitos à mão, 1 por destino do menu, mais os da casca (busca, tema, conta, trocar, sair) e o do ramo da árvore. Grade de 24, traço de 1,75, ponta e canto redondos,
    cor do texto (currentColor). Sempre com aria-hidden: o nome do destino vem escrito ao lado. */
+import { EXTRAS } from '../extras.js';
 
 const TRACOS = {
   hoje: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -14,7 +15,6 @@ const TRACOS = {
   equipe: '<circle cx="10" cy="8" r="3.2"/><path d="M4 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M18 7v6M15 10h6"/>',
   metas: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
   aliados: '<path d="M8.5 12.5 11 15a1.8 1.8 0 0 0 2.6-2.5"/><path d="M3 8.5 7 6l5 1.5L17 6l4 2.5v6l-3 1.5-4.5 3.5L6 15l-3-1Z"/>',
-  gastos: '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17"/><circle cx="16" cy="14.5" r="1.3"/>',
   simular: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
   historico: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   ajustes: '<path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
@@ -32,4 +32,4 @@ const TRACOS = {
   sair: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
 };
 
-export const icone = (nome) => `<svg class="icone" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${TRACOS[nome] || ''}</svg>`;
+export const icone = (nome) => `<svg class="icone" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${EXTRAS.icones[nome] || TRACOS[nome] || ''}</svg>`;

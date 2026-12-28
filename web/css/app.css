@@ -72,7 +72,7 @@ dialog .avisos { --fundo-livre: 0px; }
 .conta-cab > span:last-child, .busca-item > .txt, .no-aberto .cab > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .conta-acoes { display: grid; gap: var(--espaco-2); }
 .conta-acoes .bt { justify-content: flex-start; gap: var(--espaco-3); }
-.busca, .arvore-caixa, .mapa-esq, .passo-caixa, .campos-candidatura, .form-ajustes, .form-marca, .form-vinculo, .form-meta, .form-gasto, .form-equipe, .form-perfil, .form-org, .form-cenario, .form-candidatura, .form-acesso, .form-conta { display: grid; gap: var(--espaco-3); min-width: 0; }
+.busca, .arvore-caixa, .mapa-esq, .passo-caixa, .campos-candidatura, .form-ajustes, .form-marca, .form-vinculo, .form-meta, .form-lancar, .form-equipe, .form-perfil, .form-org, .form-cenario, .form-candidatura, .form-acesso, .form-conta { display: grid; gap: var(--espaco-3); min-width: 0; }
 .busca-achados { display: grid; gap: var(--espaco-3); }
 .busca-achados:empty { display: none; }
 .busca-grupo { display: grid; gap: 2px; }
@@ -245,8 +245,10 @@ dialog .avisos { --fundo-livre: 0px; }
 .tirar { display: grid; place-items: center; width: var(--alvo); padding: 0; min-height: var(--alvo); border: 0; background: none; color: inherit; font-size: 16px; cursor: pointer; }
 .ligados, .faixa { display: contents; }
 .rede-filtros .chips { flex-wrap: nowrap; }
-.rede-filtros .chip { min-height: var(--alvo); padding-right: 0; white-space: nowrap; }
-.rede-filtros .chip button { min-width: var(--alvo); min-height: var(--alvo); font-size: 16px; }
+/* a etiqueta tem o desenho do filtro ligado (.toque-duplo.ligado) */
+.rede-filtros .chip { gap: 0; min-height: var(--alvo); padding: 0 0 0 11px; box-shadow: inset 0 0 0 1px var(--multiplica); color: var(--multiplica); font-size: inherit; font-weight: 600; white-space: nowrap; }
+.rede-filtros .chip button::after { inset: 0; }
+.rede-filtros .chip button { min-width: var(--alvo); min-height: var(--alvo); padding: 0; color: inherit; font-size: 16px; font-weight: 400; }
 @media (max-width: 1240px) {
   .rede-linha-1 { grid-template-columns: minmax(0, 1fr) auto; }
   .rede-busca { grid-column: 1 / -1; order: 3; }
@@ -569,7 +571,7 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 .comparar { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 @media (min-width: 900px) { .lado-a-lado:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 /* no celular, a tabela do cenário não alarga o cartão: cada linha vira lista, com o rótulo ao lado do número */
-@media (max-width: 767px) { .resultado { grid-template-columns: minmax(0, 1fr); } .resultado > details { container-type: inline-size; min-width: 0; } .pagamentos { container-type: inline-size; min-width: 0; } }
+@media (max-width: 767px) { .resultado { grid-template-columns: minmax(0, 1fr); } .resultado > details { container-type: inline-size; min-width: 0; } .parcelas { container-type: inline-size; min-width: 0; } }
 .resultado .grandes { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
 .resultado .grandes > div { display: grid; gap: 2px; min-width: 0; padding: var(--espaco-3); border-radius: var(--raio); background: var(--cheio); }
 .resultado dd { display: grid; min-width: 0; }

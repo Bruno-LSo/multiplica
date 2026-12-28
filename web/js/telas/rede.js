@@ -37,7 +37,7 @@ export async function telaRede(alvo, ctx, params) {
   if (!permitido(params)) throw semAcesso();
   let st = lerEstado(params, visoes);
   let eu = null; // a pessoa do login, para o filtro Minha rede
-  const nomes = { municipio: {}, regiao: {}, rede: {}, chaves: Object.fromEntries(Object.values(await metricas()).map((m) => [m.chave, m.rotulo])), fonte: {}, indicado_por: {}, sub_rede_de: {}, link: {} };
+  const nomes = { municipio: {}, regiao: {}, rede: {}, segmento: {}, chaves: Object.fromEntries(Object.values(await metricas()).map((m) => [m.chave, m.rotulo])), fonte: {}, indicado_por: {}, sub_rede_de: {}, link: {} };
 
   /* ---------- cabeçalho ---------- */
   const toque = (id, nome) => `<button type="button" class="toque" data-toque="${id}" aria-pressed="false">${esc(nome)}</button>`;
@@ -195,6 +195,7 @@ export async function telaRede(alvo, ctx, params) {
     });
     if (!lider) pares('regiao', async () => (await regioesDaRede(ctx)).map((r) => [r.id, r.nome]));
     pares('rede', async () => ((await dados.listas_cadastro()).redes || []).map((r) => [r.chave, r.nome]));
+    pares('segmento', async () => ((await dados.listas_cadastro()).segmentos || []).map((s) => [s.chave, s.nome]));
     for (const c of ['fonte', 'indicado_por', 'sub_rede_de']) pares(c, async () => [[f[c], (await dados.pessoa_abrir(ctx.acesso, f[c])).nome || 'pessoa escolhida']]);
     if (!faltam.length) return;
     await Promise.allSettled(faltam);

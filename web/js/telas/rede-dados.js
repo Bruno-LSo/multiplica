@@ -28,6 +28,15 @@ export function metricas() {
 
 // mapa_dados de todas as pessoas do perfil: base do mapa, do filtro Cidade e da busca
 export const mapaBase = (ctx) => uma(`mapa:${ctx.acesso}`, () => dados.mapa_dados(ctx.acesso, 'rede_total'));
+// { ano, fonte, endereco, municipios: { código: população } } de 1 UF, ou nulo no banco sem a função. Não muda durante o uso.
+const populacoes = new Map();
+export function populacaoDe(ctx, uf) {
+  if (!populacoes.has(uf)) {
+    const p = dados.populacao_listar(ctx.acesso, uf).catch((e) => { populacoes.delete(uf); if (e.codigo === 'funcao_ausente') return null; throw e; });
+    populacoes.set(uf, p);
+  }
+  return populacoes.get(uf);
+}
 export const cidadesDaRede = async (ctx) => [...(await mapaBase(ctx)).municipios].sort((a, b) => compararNomes(a.nome, b.nome)).map((m) => [m.cod, `${m.nome} - ${m.uf}`]);
 export const regioesDaRede = (ctx) => uma(`regioes:${ctx.acesso}`, () => dados.regiao_listar(ctx.acesso));
 

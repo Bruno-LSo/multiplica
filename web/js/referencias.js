@@ -1,6 +1,6 @@
 /* web/js/referencias.js
-   Listas de referência do banco que nenhuma função devolve: cargos, tipos de gasto, partidos com candidatura
-   em 2026 (TSE) e formas de pagamento. Iguais às cargas banco/cargas/0200_referencia.sql e 0300_partido.sql;
+   Listas de referência do banco que nenhuma função devolve: cargos e partidos com candidatura
+   em 2026 (TSE). Iguais às cargas banco/cargas/0200_referencia.sql e 0300_partido.sql;
    o teste testes/onda-d.test.mjs confere item por item. */
 import { paraBusca } from './regras.js';
 
@@ -15,18 +15,6 @@ export const CARGOS = [
   ['vereador', 'Vereador', 'municipio'],
   ['conselho', 'Conselho profissional (CREA, CONFEA, OAB, CRM e outros)', 'entidade'],
   ['interna', 'Eleição interna (partido, sindicato, associação)', 'entidade'],
-];
-// [chave, nome]
-export const TIPOS_GASTO = [
-  ['coordenacao', 'Coordenação de militância contratada (pessoal de campanha)'],
-  ['mobilizacao', 'Mobilização de rua contratada (pessoal de campanha)'],
-  ['espaco', 'Aluguel de espaço para comitê ou evento'],
-  ['impulsionamento', 'Impulsionamento nas redes sociais'],
-  ['transporte', 'Transporte e combustível para agenda'],
-  ['material', 'Produção ou distribuição de material de campanha'],
-  ['evento', 'Estrutura de evento (som, palco, alimentação)'],
-  ['apoio', 'Apoio político sem valor (compromisso de agenda e indicação)'],
-  ['outros', 'Outros gastos da campanha'],
 ];
 // [sigla, nome, número]
 export const PARTIDOS = [
@@ -64,5 +52,3 @@ export const PARTIDOS = [
 // a busca do campo Partido, pela sigla ou pelo nome. A sigla digitada inteira vem primeiro: "PSD" antes de "PSDB"
 export const buscarPartido = async (texto) => PARTIDOS.filter(([s, n]) => paraBusca(`${s} ${n}`).includes(paraBusca(texto)))
   .sort((a, b) => (paraBusca(b[0]) === paraBusca(texto)) - (paraBusca(a[0]) === paraBusca(texto))).slice(0, 10).map(([s, n]) => ({ valor: s, texto: s, extra: n }));
-// [chave, nome] como o banco aceita em pagamento.forma
-export const FORMAS_PAGAMENTO = [['pix', 'Pix'], ['transferencia', 'Transferência'], ['boleto', 'Boleto'], ['cheque', 'Cheque'], ['especie', 'Dinheiro em espécie']];

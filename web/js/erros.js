@@ -73,6 +73,8 @@ export const MENSAGENS = {
   numero_invalido: 'Use só números no número do endereço, ou marque "Sem número".',
   complemento_tamanho: 'O complemento tem até 40 caracteres.',
   nascimento_invalido: 'Confira a data de nascimento.',
+  idade_nao_declarada: 'Para entrar na rede, declare que tem 16 anos ou mais.',
+  uf_invalida: 'Escolha o estado na lista.',
   menor_de_16: 'O cadastro é só para quem tem 16 anos ou mais.',
   rede_invalida: 'Escolha a rede social na lista.',
   rede_vazia: 'Preencha a conta da rede social.',
@@ -118,7 +120,7 @@ export const MENSAGENS = {
   periodo_invalido: 'Escolha um período de 1 a 366 dias, com o início antes do fim.',
   tipo_de_link_invalido: 'Escolha o tipo de link: nomeado ou de equipe.',
   dono_de_outra_campanha: 'A pessoa que recebe as indicações é de outra candidatura.',
-  // equipe, perfis, gastos, organização (telas da onda D; o texto já fica pronto)
+  // equipe, perfis e organização
   ja_na_equipe: 'Este login já está na equipe.',
   perfil_repetido: 'Já existe um perfil com este nome. Escolha outro nome.',
   perfil_nome_invalido: 'O nome do perfil tem de 3 a 40 caracteres.',
@@ -130,11 +132,6 @@ export const MENSAGENS = {
   perfil_de_outro_lugar: 'Este perfil é de outra candidatura ou organização.',
   perfil_pede_pessoa: 'Este perfil pede a pessoa da rede ligada ao acesso.',
   perfil_pede_regiao: 'Este perfil pede a região do acesso.',
-  tipo_gasto_invalido: 'Escolha o tipo de gasto na lista.',
-  forma_invalida: 'Escolha a forma de pagamento na lista.',
-  gasto_ja_aprovado: 'Este gasto já foi aprovado. Só a marca da prestação de contas muda.',
-  quem_registra_nao_aprova: 'Quem registrou o gasto não pode aprovar. Peça a outra pessoa da equipe.',
-  pagamento_acima_do_combinado: doBanco('A soma dos pagamentos passaria do valor combinado.'),
   planilha_invalida: 'Esta planilha não existe.',
   marca_nome_invalido: 'O nome da marca tem de 2 a 80 caracteres.',
   responsavel_vazio: 'Para mostrar o responsável, informe o nome dele.',
@@ -177,8 +174,6 @@ export const MENSAGENS = {
   aliado_nao_existe: 'Este aliado não existe na candidatura.',
   cenario_nao_existe: 'Este cenário não existe na candidatura.',
   valor_invalido: doBanco('Informe o valor em reais.'),
-  arquivo_invalido: 'O endereço do arquivo tem até 300 caracteres.',
-  combinado_abaixo_do_pago: doBanco('O valor combinado não fica abaixo do que já foi pago.'),
   // nome que aparece (versão 5)
   nome_exibicao_invalido: 'Use de 2 a 40 caracteres, só letras, espaço, apóstrofo e hífen, sem número, e-mail ou site. Para aparecer com o nome completo, deixe em branco.',
   escolha_uma: 'Escolha 1 pessoa para mudar o nome que aparece.',

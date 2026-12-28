@@ -3,7 +3,7 @@
   "contas": [
     { "email": "plataforma@exemplo.com.br", "nome": "Administração da plataforma", "trocar_senha": false },
     { "email": "coordenacao@exemplo.com.br", "nome": "Lia Martins", "trocar_senha": false },
-    { "email": "financeiro@exemplo.com.br", "nome": "Otávio Reis", "trocar_senha": false },
+    { "email": "otavio@exemplo.com.br", "nome": "Otávio Reis", "trocar_senha": false },
     { "email": "regiao@exemplo.com.br", "nome": "Bruna Teles", "trocar_senha": false },
     { "email": "antiga@exemplo.com.br", "nome": "Sílvia Nunes", "trocar_senha": false },
     { "email": "numeros@exemplo.com.br", "nome": "Equipe de números", "trocar_senha": false },
@@ -40,7 +40,7 @@
   ],
   "membros": [
     { "id": "m-coord", "conta": "coordenacao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-total", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-10-08T11:00:00-03:00" },
-    { "id": "m-fin", "conta": "financeiro@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-fin", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-10-09T11:00:00-03:00" },
+    { "id": "m-fin", "conta": "otavio@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-fin", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-10-09T11:00:00-03:00" },
     { "id": "m-reg", "conta": "regiao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-reg", "pessoa_id": "c-renata-2", "regiao_id": "r-campinas", "ativo": true, "criado_em": "2026-10-12T11:00:00-03:00" },
     { "id": "m-antiga", "conta": "antiga@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "perfil_id": "pf-renata-reg", "pessoa_id": null, "regiao_id": "r-litoral", "ativo": false, "criado_em": "2026-10-15T11:00:00-03:00" },
     { "id": "m-caio-sem", "conta": "semnomes@exemplo.com.br", "campanha_id": "c-caio", "organizacao_id": null, "perfil_id": "pf-caio-sem", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-10-20T11:00:00-03:00" },
@@ -49,7 +49,7 @@
     { "id": "m-frente-plat", "conta": "plataforma@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-frente", "perfil_id": "pf-frente-total", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-09-20T11:00:00-03:00" }
   ],
   "candidaturas_extra": [
-    { "id": "c-solo", "nome": "Ana Solano", "nome_urna": "Ana Solano", "cargo": "Vereadora", "numero": "99789", "partido_sigla": "PNX", "ufs": ["SP"], "municipio_cod": "3552205", "meta_pessoas": 40, "slug": "ana-solano",
+    { "id": "c-solo", "nome": "Ana Solano Ribeiro", "eleicao_ano": 2026, "nome_urna": "Ana Solano", "cargo": "Vereadora", "numero": "99789", "partido_sigla": "PNX", "ufs": ["SP"], "municipio_cod": "3552205", "meta_pessoas": 40, "slug": "ana-solano",
       "campos_cadastro": ["email", "nascimento"], "situacao": "ativa" }
   ],
   "membros_solo": [
@@ -61,7 +61,7 @@
     { "id": "pf-solo-lider", "campanha_id": "c-solo", "nome": "Liderança", "tipo": "lideranca", "fixo": true, "ver_dados_pessoais": true, "editar": false, "financeiro": false, "so_propria_rede": true, "preso_a_regiao": false,
       "destinos": ["inicio", "minha_rede", "convites", "planilhas"] }
   ],
-  "nomes_exibicao": { "pessoas": { "c-renata-8": "Cacá", "c-renata-10": "Lisa" }, "contas": { "financeiro@exemplo.com.br": "Tavinho" } },
+  "nomes_exibicao": { "pessoas": { "c-renata-8": "Cacá", "c-renata-10": "Lisa" }, "contas": { "otavio@exemplo.com.br": "Tavinho" } },
   "textos_convite": { "c-renata": "Entre na rede da Renata e chame mais gente da sua cidade.", "c-caio": "Campinas mais viva começa com você." },
   "metas": [
     { "id": "mt-1", "campanha_id": "c-renata", "alvo_tipo": "regiao", "alvo_id": "r-campinas", "pessoas": 120, "ate": "2027-08-01" },
@@ -74,10 +74,10 @@
       "registrado_por": "coordenacao@exemplo.com.br", "aprovado_por": "total@exemplo.com.br", "aprovado_em": "2026-11-05T11:00:00-03:00", "criado_em": "2026-11-03T11:00:00-03:00",
       "pagamentos": [{ "id": "pg-1", "data": "2026-11-10", "valor": 1500, "forma": "pix", "comprovante_arquivo": null }, { "id": "pg-2", "data": "2026-12-01", "valor": 750, "forma": "transferencia", "comprovante_arquivo": null }] },
     { "id": "g-2", "campanha_id": "c-renata", "tipo_gasto": "espaco", "pessoa_id": "c-renata-3", "valor_combinado": 1800, "contrato_arquivo": null, "lancado_spce": true,
-      "registrado_por": "financeiro@exemplo.com.br", "aprovado_por": "total@exemplo.com.br", "aprovado_em": "2026-11-12T11:00:00-03:00", "criado_em": "2026-11-11T11:00:00-03:00",
+      "registrado_por": "otavio@exemplo.com.br", "aprovado_por": "total@exemplo.com.br", "aprovado_em": "2026-11-12T11:00:00-03:00", "criado_em": "2026-11-11T11:00:00-03:00",
       "pagamentos": [{ "id": "pg-3", "data": "2026-11-20", "valor": 1800, "forma": "boleto", "comprovante_arquivo": null }] },
     { "id": "g-3", "campanha_id": "c-renata", "tipo_gasto": "impulsionamento", "pessoa_id": null, "valor_combinado": 1250.5, "contrato_arquivo": null, "lancado_spce": false,
-      "registrado_por": "financeiro@exemplo.com.br", "aprovado_por": null, "aprovado_em": null, "criado_em": "2026-12-02T11:00:00-03:00", "pagamentos": [] },
+      "registrado_por": "otavio@exemplo.com.br", "aprovado_por": null, "aprovado_em": null, "criado_em": "2026-12-02T11:00:00-03:00", "pagamentos": [] },
     { "id": "g-4", "campanha_id": "c-renata", "tipo_gasto": "transporte", "pessoa_id": "c-renata-1", "valor_combinado": 600, "contrato_arquivo": null, "lancado_spce": false,
       "registrado_por": "total@exemplo.com.br", "aprovado_por": "coordenacao@exemplo.com.br", "aprovado_em": "2026-11-28T11:00:00-03:00", "criado_em": "2026-11-27T11:00:00-03:00",
       "pagamentos": [{ "id": "pg-4", "data": "2026-11-30", "valor": 200, "forma": "especie", "comprovante_arquivo": null }] },
@@ -109,7 +109,7 @@
     { "quando": "2026-12-05T18:20:00-03:00", "conta": "coordenacao@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "gasto_incluir", "alvo_tipo": "gasto", "alvo_id": "g-3", "detalhe": { "valor_combinado": 1250.5 } },
     { "quando": "2026-12-05T10:02:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "equipe_incluir", "alvo_tipo": "membro", "alvo_id": "m-reg", "detalhe": { "conta_nova": true } },
     { "quando": "2026-12-04T16:45:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "link_desativar", "alvo_tipo": "link", "alvo_id": "festa-do-peao", "detalhe": {} },
-    { "quando": "2026-12-03T09:30:00-03:00", "conta": "financeiro@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "pagamento_incluir", "alvo_tipo": "gasto", "alvo_id": "g-1", "detalhe": { "valor": 750 } },
+    { "quando": "2026-12-03T09:30:00-03:00", "conta": "otavio@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "pagamento_incluir", "alvo_tipo": "gasto", "alvo_id": "g-1", "detalhe": { "valor": 750 } },
     { "quando": "2026-12-02T14:10:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "planilha", "alvo_tipo": "planilha", "alvo_id": "pessoas", "detalhe": { "linhas": 161 } },
     { "quando": "2026-12-01T11:00:00-03:00", "conta": "total@exemplo.com.br", "campanha_id": "c-renata", "organizacao_id": null, "acao": "pessoa_marcar_confirmado", "alvo_tipo": "pessoa", "alvo_id": null, "detalhe": { "afetadas": 1 } },
     { "quando": "2026-12-04T12:00:00-03:00", "conta": "partido@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-partido", "acao": "organizacao_ajustar", "alvo_tipo": "organizacao", "alvo_id": "o-partido", "detalhe": {} },

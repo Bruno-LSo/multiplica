@@ -32,6 +32,8 @@ export const COLUNAS_ALIADO = [{ campo: 'nome', nome: 'Aliado' }, { campo: 'carg
   { nome: 'Força do apoio', valor: (a) => nomeDe(FORCAS, a.forca) }, { nome: 'Relação', valor: (a) => nomeDe(RELACOES, a.relacao) }];
 const vazio = (v) => v === null || v === undefined || Number.isNaN(v);
 
+// O campo já vem com o valor de partida. Se a pessoa não mexeu, o cenário não o grava: a planilha segue com "(valor de partida)".
+const informado = (valor, antes, k) => (valor === null || (vazio(antes) && valor === PARTIDA[k]) ? undefined : valor);
 // [o que foi informado, número, medida, de quem, código da cidade]
 function numerosInformados({ tipo, parametros: p }) {
   const ou = (v, k, nome, medida, onde) => [vazio(v) ? `${nome} (valor de partida)` : nome, v ?? PARTIDA[k], medida, onde];
@@ -269,7 +271,7 @@ const PARAMETROS = {
       els: [html('<p class="apoio">A conta usa a lista de Gestão, Aliados. A taxa diz quanto da base de cada aliado vira voto.</p>'), ...campos.map(([, c]) => c.el)],
       ler() {
         const taxas = {};
-        for (const [k, c] of campos) { const v = c.ler(); if (v === null) continue; if (Number.isNaN(v) || v < 0 || v > 100) throw new Error('Informe as taxas de 0 a 100.'); taxas[k] = v; }
+        for (const [k, c] of campos) { const v = c.ler(); if (v === null) continue; if (Number.isNaN(v) || v < 0 || v > 100) throw new Error('Informe as taxas de 0 a 100.'); if (informado(v, t[k], k) !== undefined) taxas[k] = v; }
         return { taxas };
       },
     };
@@ -287,7 +289,7 @@ const PARAMETROS = {
         const municipios = mun.ler();
         if (!municipios.length) throw new Error('Cole ao menos 1 linha de votos por cidade.');
         const o = { municipios };
-        if (t !== null) o.transferencia = t;
+        if (informado(t, p.transferencia, 'transferencia') !== undefined) o.transferencia = t;
         const nome = parceiro.querySelector('input').value.trim();
         if (nome) o.parceiro = nome;
         return o;
@@ -307,8 +309,8 @@ const PARAMETROS = {
         const a = vpc.ler(), b = cpl.ler();
         if (Number.isNaN(a) || (a !== null && (a < 0.5 || a > 1000))) throw new Error('Votos por contato vai de 0,5 a 1.000.');
         if (Number.isNaN(b) || (b !== null && (b < 1 || b > 100000))) throw new Error('Contatos por liderança vai de 1 a 100.000.');
-        if (a !== null) o.votos_por_contato = a;
-        if (b !== null) o.contatos_por_lideranca = b;
+        if (informado(a, p.votos_por_contato, 'votos_por_contato') !== undefined) o.votos_por_contato = a;
+        if (informado(b, p.contatos_por_lideranca, 'contatos_por_lideranca') !== undefined) o.contatos_por_lideranca = b;
         const linhas = ref.ler();
         if (linhas.length) o.referencia = linhas;
         return o;

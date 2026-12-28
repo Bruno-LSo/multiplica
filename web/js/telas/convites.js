@@ -48,13 +48,17 @@ export async function telaConvites(alvo, ctx, params) {
 // pode_mudar vem do banco: falso quando o perfil não edita convites.
 export const acaoDoConvite = (l) => (!l.pode_mudar ? null : l.ativo ? (l.meu ? null : 'pausar') : l.vencido ? null : 'reativar');
 
+// "3 pelo link e 2 pelo QR": as 2 partes somam o total. O banco antes da migração 73 não manda a divisão
+const porOrigem = (x) => (x.cadastros && x.por_qr != null ? `${fNum(x.por_link)} pelo link e ${fNum(x.por_qr)} pelo QR` : '');
+const entradasPor = (l) => (porOrigem(l) ? `<dd class="apoio" data-origem>${porOrigem(l)}</dd>` : '');
+
 function cartaoDoLink(l, ctx, recarregar) {
   const parado = l.situacao !== 'ativo';
   const detalhes = [l.dono_nome ? `Dono: ${l.dono_nome}` : l.tipo === 'equipe' ? '' : 'Dono: a campanha', l.perfil ? `Perfil escolhido: ${l.perfil}` : '',
     l.validade ? `Vale até ${fData(l.validade)}` : 'Sem prazo'].filter(Boolean).join('. ');
   const nome = l.meu ? (l.tipo === 'pessoal' ? 'Seu link' : 'Link da campanha') : l.rotulo || l.slug;
   const c = html(`<article class="cartao link-cartao${parado ? ' parado' : ''}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(nome)}</b><span class="situacao ${l.situacao}">${SITUACAO[l.situacao]}</span><span class="link-endereco">${linkHtml(enderecoDoConvite(l.slug))}</span><span class="apoio">${esc(TIPO[l.tipo] || l.tipo)}. ${esc(detalhes)}.${l.tipo === 'equipe' ? ' Quem entra abre um pedido de acesso, em Gestão, Equipe.' : ''}</span></div>
-    <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div><div><dt>Pessoas que entraram</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" data-entraram aria-label="Ver na Rede ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum(l.cadastros)}</button>` : '0'}</dd></div></dl><div class="acoes"></div></article>`);
+    <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div><div><dt>Pessoas que entraram</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" data-entraram aria-label="Ver na Rede ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum(l.cadastros)}</button>` : '0'}</dd>${entradasPor(l)}</div></dl><div class="acoes"></div></article>`);
   // a Rede aceita o filtro do link; o perfil sem a Lista vê as mesmas pessoas na janela
   const verQuemEntrou = (origem) => {
     if (ctx.casca.visoes.some((v) => v.chave === 'lista')) location.hash = `#/rede?visao=lista&link=${encodeURIComponent(l.slug)}`;
@@ -103,7 +107,7 @@ function janelaDias({ ctx, link: l, origem }) {
       const periodo = `${fData(r.de)} a ${fData(r.ate)}`;
       const dias = r.dias.filter((d) => d.visitas || d.cadastros).reverse();
       const numero = (n, quando) => (n ? `<button type="button" class="bt link num-bt" data-dia="${esc(quando)}" aria-label="Ver ${esc(plural(n, 'pessoa que entrou', 'pessoas que entraram'))}, ${esc(quando ? fData(quando) : periodo)}">${fNum(n)}</button>` : '0');
-      alvo.innerHTML = `<p>De ${esc(periodo)}: ${esc(plural(r.visitas, 'visita ao link', 'visitas ao link'))} e ${numero(r.cadastros, '')} ${r.cadastros === 1 ? 'pessoa que entrou' : 'pessoas que entraram'}.</p>${dias.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Entraram</th></tr></thead>
+      alvo.innerHTML = `<p>De ${esc(periodo)}: ${esc(plural(r.visitas, 'visita ao link', 'visitas ao link'))} e ${numero(r.cadastros, '')} ${r.cadastros === 1 ? 'pessoa que entrou' : 'pessoas que entraram'}${porOrigem(r) ? `: <span data-origem>${porOrigem(r)}</span>` : ''}.</p>${dias.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Entraram</th></tr></thead>
         <tbody>${dias.map((d) => `<tr><td data-rotulo="Dia">${esc(fData(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum(d.visitas)}</td><td class="num" data-rotulo="Entraram">${numero(d.cadastros, d.dia)}</td></tr>`).join('')}</tbody></table>` : ''}`;
       alvo.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
         const d = r.dias.find((x) => x.dia === b.dataset.dia);

@@ -61,10 +61,10 @@ ORGS = [
 PARTIDOS = {"PEX": "PARTIDO EXEMPLO", "PNX": "PARTIDO NOVO EXEMPLO"}
 C1 = {"id": "c-renata", "nome": "Renata Lobo", "nome_urna": "Renata Lobo", "cargo": "Deputada Estadual", "numero": "99123",
       "partido_sigla": "PEX", "ufs": ["SP"], "municipio_cod": None, "meta_pessoas": 200, "slug": "renata-lobo",
-      "campos_cadastro": ["email", "nascimento", "segmento", "endereco", "redes"], "situacao": "ativa"}
+      "campos_cadastro": ["email", "nascimento", "segmento", "endereco", "redes"], "situacao": "ativa", "eleicao_ano": 2026}
 C2 = {"id": "c-caio", "nome": "Caio Prado", "nome_urna": "Caio Prado", "cargo": "Vereador", "numero": "99456",
       "partido_sigla": "PNX", "ufs": ["SP"], "municipio_cod": "3509502", "meta_pessoas": 60, "slug": "caio-prado",
-      "campos_cadastro": ["email", "cpf", "nascimento", "segmento", "endereco", "redes"], "situacao": "ativa"}
+      "campos_cadastro": ["email", "cpf", "nascimento", "segmento", "endereco", "redes"], "situacao": "ativa", "eleicao_ano": 2026}
 VINCULOS = [{"organizacao_id": "o-partido", "campanha_id": "c-renata", "desde": iso(AGORA - timedelta(days=70))},
             {"organizacao_id": "o-frente", "campanha_id": "c-renata", "desde": iso(AGORA - timedelta(days=65))},
             {"organizacao_id": "o-frente", "campanha_id": "c-caio", "desde": iso(AGORA - timedelta(days=64))}]
@@ -156,7 +156,7 @@ def gerar_campanha(camp, total, cidades, fixos, nomeados):
         if random.random() < 0.5:
             p["segmento"] = random.choice(SEGMENTOS)
         if random.random() < 0.3:
-            p["nascimento"] = f"{random.randint(1950, 2004)}-{random.randint(1, 12):02d}-{random.randint(1, 28):02d}"
+            _ = random.randint(1950, 2004), random.randint(1, 12), random.randint(1, 28)  # a data não é mais guardada; o sorteio fica, para o resto não mudar
         p["redes"] = [{"rede": r, "identificador": conta_da_rede(r, p["nome"], i)}
                       for i, r in enumerate(random.sample(REDES, k=random.choice([0, 0, 1, 1, 2])))]
         t = iso(p["entrada_em"])
@@ -213,9 +213,9 @@ for x in link_dia.values():
 
 # ---------- regiões ----------
 REGIOES = [
-    {"id": "r-campinas", "campanha_id": C1["id"], "nome": "Região de Campinas", "nivel": 0, "pai": None, "cor": "#14b8a6",
+    {"id": "r-campinas", "campanha_id": C1["id"], "nome": "Região de Campinas", "nivel": 0, "pai": None,
      "municipios": ["3509502", "3537107", "3519071", "3556206", "3545803", "3501608", "3533403", "3523404"]},
-    {"id": "r-litoral", "campanha_id": C1["id"], "nome": "Litoral", "nivel": 0, "pai": None, "cor": "#ff7a59",
+    {"id": "r-litoral", "campanha_id": C1["id"], "nome": "Litoral", "nivel": 0, "pai": None,
      "municipios": ["3548500", "3551009"]},
 ]
 
@@ -262,9 +262,9 @@ METRICAS = [
 ]
 
 TERMOS = [
-    {"tipo": "cadastro", "versao": 1, "obrigatorio": True,
-     "texto": "Autorizo esta campanha a guardar o meu nome, o meu celular, a minha cidade e os outros dados que eu informar aqui, "
-              "para organizar a rede de apoio. Sei que estes dados mostram a minha opinião política. Posso pedir a exclusão do meu "
+    {"tipo": "cadastro", "versao": 2, "obrigatorio": True,
+     "texto": "Autorizo esta campanha a guardar o meu nome, o meu celular e a minha cidade, para organizar a rede de apoio. Se eu informar, "
+              "a campanha guarda também o CEP, o e-mail, o CPF, a área de atuação e as redes sociais. Sei que estes dados mostram a minha opinião política. Posso pedir a exclusão do meu "
               "cadastro quando quiser, pelo meu link. A campanha atende em até 48 horas. Texto de exemplo."},
     {"tipo": "mensagens", "versao": 1, "obrigatorio": False,
      "texto": "Autorizo esta campanha a falar comigo por mensagem no celular que informei. Posso cancelar quando quiser."},

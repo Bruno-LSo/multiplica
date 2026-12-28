@@ -4,11 +4,12 @@
    o banco não trouxe sai: o perfil não abre o assunto.
    Assunto marcado no perfil que só o Acesso total abre não vira cartão: a nota embaixo diz o motivo e o que fazer. */
 import dados from '../dados.js';
-import { fNum, fReais, fLista, plural } from '../formato.js';
+import { fNum, fLista, plural } from '../formato.js';
 import { esc, html } from '../util.js';
 import { icone } from '../componentes/icones.js';
 import { Estado } from '../componentes/estado.js';
 import { TELAS } from '../rotas-app.js';
+import { EXTRAS } from '../extras.js';
 import { planilhasDoPerfil } from './planilhas.js';
 
 const conta = (n, um, varios) => [fNum(n), n === 1 ? um : varios];
@@ -18,7 +19,6 @@ const acessos = (x) => { const [n, m] = conta(x.valor, 'acesso ativo', 'acessos 
 const RESUMO = {
   equipe: acessos, acessos,
   perfis: contar('perfil', 'perfis'), metas: contar('meta', 'metas'), simular: contar('cenário', 'cenários'), aliados: contar('aliado', 'aliados'),
-  gastos: (x) => [fReais(x.valor), 'a pagar'],
   planilhas: contar('planilha para baixar', 'planilhas para baixar'),
   historico: contar('registro', 'registros'), plataforma_historico: contar('registro', 'registros'),
   ajustes: (x) => (x.situacao === 'ativa' ? ['Ativa', 'recebe cadastros'] : ['Suspensa', 'não recebe cadastros']),
@@ -56,7 +56,7 @@ export async function telaGestao(alvo, ctx) {
     for (const el of resumos) {
       const cartao = el.closest('.cartao'), k = cartao.dataset.cartao;
       if (!r[k]) { cartao.remove(); continue; }
-      const [valor, medida, outra] = RESUMO[k](r[k]);
+      const [valor, medida, outra] = (EXTRAS.resumo[k] || RESUMO[k])(r[k]);
       el.innerHTML = `<span class="valor">${esc(valor)}</span> <span class="medida">${esc(medida)}</span>${outra ? ` <span class="medida outra">${esc(outra)}</span>` : ''}`;
       el.removeAttribute('aria-busy');
     }

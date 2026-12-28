@@ -21,7 +21,6 @@ import { CampoCelular } from './campos/celular.js';
 import { CampoCidade } from './campos/cidade.js';
 import { CampoEmail } from './campos/email.js';
 import { CampoCpf } from './campos/cpf.js';
-import { CampoData } from './campos/data.js';
 import { CampoLista } from './campos/lista.js';
 import { CampoRede } from './campos/rede.js';
 import { linhaCandidatura, textoQuemVe, textoOrganizacao } from './apresentacao.js';
@@ -81,11 +80,11 @@ function quemChamou(conv) {
 }
 
 function convite(conv, listas) {
-  const form = html('<form class="form-convite cartao" novalidate><h2>Entre na rede em 1 minuto</h2></form>');
+  const form = html('<form class="form-convite cartao" novalidate><h2 class="convite-titulo">Entre na rede em 1 minuto</h2></form>');
   const nome = CampoNome();
   const celular = CampoCelular({ listas });
   const opc = new Set(conv.campos || []);
-  const cidade = CampoCidade({ listas, dados, comEndereco: opc.has('endereco') });
+  const cidade = CampoCidade({ listas, dados });
   const deEquipe = !!conv.espera_aprovacao;
   const email = opc.has('email') ? CampoEmail({ opcional: !deEquipe }) : null;
   form.append(nome.el, celular.el, ...(deEquipe ? [email.el] : []), cidade.el);
@@ -100,9 +99,7 @@ function convite(conv, listas) {
   dentro.append(cidade.elCep);
   if (email && !deEquipe) juntar('email', email);
   if (opc.has('cpf')) juntar('cpf', CampoCpf());
-  if (opc.has('nascimento')) juntar('nascimento', CampoData());
   if (opc.has('segmento')) juntar('segmento', CampoLista({ rotulo: 'Área de atuação', opcoes: listas.segmentos }));
-  if (opc.has('endereco')) dentro.append(cidade.endereco);
   if (opc.has('redes')) juntar('redes', CampoRede({ listas }));
   form.append(completar);
 
@@ -110,6 +107,9 @@ function convite(conv, listas) {
   // A autorização para a organização saiu: quem vê o cadastro fica escrito antes do botão.
   const termos = (conv.termos || []).filter((t) => t.tipo !== 'organizacao');
   const cons = html('<fieldset class="consentimentos"><legend class="so-leitor">Autorizações</legend></fieldset>');
+  // a idade é só declarada: a data de nascimento não é pedida nem guardada
+  const pedeIdade = opc.has('nascimento');
+  if (pedeIdade) cons.append(html('<label class="caixa"><input type="checkbox" name="cons-idade"><span>Tenho 16 anos ou mais. <span class="opc">(obrigatório)</span></span></label>'));
   // "Ler o texto" fica na mesma linha da autorização, logo depois dela
   for (const t of termos) {
     const id = `cons-${esc(t.tipo)}`;
@@ -151,14 +151,15 @@ function convite(conv, listas) {
       if (r.valor != null && !(Array.isArray(r.valor) && !r.valor.length)) extra[chave] = r.valor;
     }
     const marcado = (tipo) => !!form.querySelector(`[name="cons-${tipo}"]`)?.checked;
+    if (pedeIdade && !marcado('idade')) return falha('Para entrar na rede, marque que você tem 16 anos ou mais.', () => form.querySelector('[name="cons-idade"]').focus());
     if (!marcado('cadastro')) return falha('Para entrar na rede, marque a autorização do cadastro.', () => form.querySelector('[name="cons-cadastro"]').focus());
 
-    const { municipio_cod: municipio, uf, ...endereco } = cid.valor;
+    const { municipio_cod: municipio, cep } = cid.valor;
     enviar.disabled = true;
     enviar.innerHTML = '<span class="carrega" aria-hidden="true"></span>Enviando';
     try {
       const r = await dados.convite_cadastrar(conv.slug, {
-        nome: n.valor, pais: cel.pais, celular: cel.valor, municipio, ...endereco, ...extra,
+        nome: n.valor, pais: cel.pais, celular: cel.valor, municipio, cep, ...(pedeIdade ? { tem_16_anos: true } : {}), ...extra,
         canal: busca.get('canal') === 'qr' ? 'qr' : 'link',
         consentimentos: Object.fromEntries(termos.map((t) => [t.tipo, marcado(t.tipo)])),
       });

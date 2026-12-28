@@ -19,6 +19,7 @@ import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { secao } from '../componentes/secao.js';
 import { ligarCombo, buscarPessoa } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
+import { EXTRAS, comExtras } from '../extras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { recarregador } from './recarregar.js';
@@ -26,16 +27,18 @@ import { planilhaDe } from './planilhas.js';
 
 // destinos que um perfil pode abrir, com o nome das telas. A tela Rede junta 3 destinos do banco.
 export const DESTINOS_CAMPANHA = [['inicio', 'Hoje'], ['pessoas', 'Rede: pessoas'], ['minha_rede', 'Rede: só a própria'], ['mapa', 'Rede: mapa e regiões'], ['convites', 'Convites'],
-  ['equipe', 'Equipe e Perfis'], ['gastos', 'Gastos'], ['simular', 'Cenários e Aliados'], ['planilhas', 'Planilhas'], ['historico', 'Histórico'], ['ajustes', 'Ajustes e Metas']];
+  ['equipe', 'Equipe e Perfis'], ['simular', 'Cenários e Aliados'], ['planilhas', 'Planilhas'], ['historico', 'Histórico'], ['ajustes', 'Ajustes e Metas']];
 export const DESTINOS_ORGANIZACAO = [['candidaturas', 'Candidaturas'], ['convites', 'Convites'], ['acessos', 'Acessos e Perfis'], ['marca', 'Marca'], ['historico', 'Histórico']];
 // permissões do perfil: nome claro e o que cada uma deixa fazer
-const PERMISSOES = [
+const COMUNS = [
   ['ver_dados_pessoais', 'Ver nome, celular e e-mail das pessoas', 'Sem esta permissão, a pessoa vê só números e cidades, nunca nomes.'],
-  ['editar', 'Mudar dados', 'Deixa marcar contato, mudar papel, criar link e incluir gasto. Sem ela, a pessoa só olha.'],
-  ['financeiro', 'Ver e lançar gastos', 'Deixa abrir Gastos, incluir gasto, registrar pagamento e aprovar gasto de outra pessoa.'],
+  ['editar', 'Mudar dados', 'Deixa marcar contato, mudar papel e criar link. Sem ela, a pessoa só olha.'],
   ['so_propria_rede', 'Ver só a própria rede', 'A pessoa vê só quem entrou pela rede dela. Pede a pessoa da rede no acesso.'],
   ['preso_a_regiao', 'Ver só a própria região', 'A pessoa vê só as cidades da região do acesso. Pede a região no acesso.'],
 ];
+const PERMISSOES = () => comExtras(COMUNS, EXTRAS.permissoes);
+const DE_AREA = ['so_propria_rede', 'preso_a_regiao']; // só uma parte da rede
+export const destinosDaCandidatura = () => comExtras(DESTINOS_CAMPANHA, EXTRAS.destinos);
 // "e-mail" nunca quebra no hífen
 const semQuebra = (t) => esc(t).replace(/e-mail/g, '<span class="nw">e-mail</span>');
 const SEM_NOME = 'Pessoa sem nome à vista';
@@ -43,10 +46,10 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const TIPO_PERFIL = { acesso_total: 'Acesso total', lideranca: 'Liderança', organizacao: 'Só números', personalizado: 'Criado pela equipe' };
 
 // o que cada perfil abre e pode fazer, em nomes claros
-const podeFazer = (p) => PERMISSOES.filter(([k]) => p[k]).map(([, n]) => n);
-const NOME_DESTINO = Object.fromEntries([...DESTINOS_CAMPANHA, ...DESTINOS_ORGANIZACAO]);
+const podeFazer = (p) => PERMISSOES().filter(([k]) => p[k]).map(([, n]) => n);
+const nomeDestino = (k) => [...destinosDaCandidatura(), ...DESTINOS_ORGANIZACAO].find(([x]) => x === k)?.[1];
 // Frente não é destino do banco: só o Acesso total da candidatura abre
-const abreDe = (p) => [...(p.destinos || []).map((k) => NOME_DESTINO[k]), p.tipo === 'acesso_total' && p.destinos?.includes('ajustes') && 'Frente'].filter(Boolean).join(', ');
+const abreDe = (p) => [...(p.destinos || []).map(nomeDestino), p.tipo === 'acesso_total' && p.destinos?.includes('ajustes') && 'Frente'].filter(Boolean).join(', ');
 export const COLUNAS_PERFIL = [{ campo: 'nome', nome: 'Perfil' }, { nome: 'Tipo', valor: (p) => TIPO_PERFIL[p.tipo] || p.tipo }, { nome: 'Telas que abre', valor: abreDe }, { nome: 'O que pode fazer', valor: (p) => podeFazer(p).join('. ') }];
 
 export async function telaEquipe(alvo, ctx, params) {
@@ -255,10 +258,10 @@ export function confirmarSenhaNova({ nome, email, origem, gerar }) {
 function janelaPerfil({ ctx, perfil = null, origem, depois }) {
   const { cabe } = ctx.pode;
   // só o que este acesso pode dar
-  const destinos = (ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : DESTINOS_CAMPANHA).filter(([k]) => cabe({ destinos: [k] }));
+  const destinos = (ctx.tipo === 'organizacao' ? DESTINOS_ORGANIZACAO : destinosDaCandidatura()).filter(([k]) => cabe({ destinos: [k] }));
   const tem = (k) => (perfil ? !!perfil[k] : false);
   const form = html('<form class="secao form-perfil" novalidate></form>');
-  const campoNome = html(`<div class="campo"><label for="pf-nome">Nome do perfil</label><p class="dica" id="pf-nome-d">${NOME_PERFIL.dica}</p><input id="pf-nome" maxlength="${NOME_PERFIL.max}" autocomplete="off" aria-describedby="pf-nome-d pf-nome-e" value="${esc(perfil?.nome || '')}" placeholder="Financeiro"><p class="retorno erro" id="pf-nome-e"></p></div>`);
+  const campoNome = html(`<div class="campo"><label for="pf-nome">Nome do perfil</label><p class="dica" id="pf-nome-d">${NOME_PERFIL.dica}</p><input id="pf-nome" maxlength="${NOME_PERFIL.max}" autocomplete="off" aria-describedby="pf-nome-d pf-nome-e" value="${esc(perfil?.nome || '')}" placeholder="Coordenação"><p class="retorno erro" id="pf-nome-e"></p></div>`);
   const nomeInput = campoNome.querySelector('input');
   const erroNome = (texto) => { campoNome.querySelector('.retorno').textContent = texto; if (texto) { nomeInput.setAttribute('aria-invalid', 'true'); nomeInput.focus({ preventScroll: true }); campoNome.scrollIntoView({ block: 'nearest' }); } else nomeInput.removeAttribute('aria-invalid'); };
   nomeInput.addEventListener('input', () => erroNome(''));
@@ -268,23 +271,41 @@ function janelaPerfil({ ctx, perfil = null, origem, depois }) {
   const permissoes = html('<fieldset class="campo"><legend>O que o perfil pode fazer</legend><div class="caixas permissoes"></div></fieldset>');
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const caixa = permissoes.querySelector('.permissoes');
-  for (const [k, nome, texto] of PERMISSOES) {
-    if (ctx.tipo === 'organizacao' && ['so_propria_rede', 'preso_a_regiao'].includes(k)) continue;
-    if (!cabe({ [k]: true })) continue;
+  const semArea = []; // as que não combinam com quem vê só uma parte da rede
+  for (const [k, nome, texto, { soTotal, semArea: fora, destino } = {}] of PERMISSOES()) {
+    if (ctx.tipo === 'organizacao' && DE_AREA.includes(k)) continue;
+    if (soTotal ? !ctx.pode.total : !cabe({ [k]: true })) continue;
+    if (fora) semArea.push([k, destino, nome]);
     const linha = html(`<div class="permissao"><label class="caixa"><input type="checkbox" name="${k}" ${tem(k) ? 'checked' : ''}><span>${semQuebra(nome)}</span></label></div>`);
     linha.append(Ajuda(nome, [texto]));
     caixa.append(linha);
   }
+  // a permissão e a tela dela andam juntas; a que não combina com área restrita fica desligada quando a outra está marcada
+  const caixinha = (n, v) => form.querySelector(`[name="${n}"]${v ? `[value="${v}"]` : ''}`);
+  const combinar = (e) => {
+    for (const [k, destino, nome] of semArea) {
+      const p = caixinha(k), t = caixinha('destino', destino), area = DE_AREA.map((a) => caixinha(a)).filter(Boolean);
+      if (t && e?.target === t) p.checked = t.checked; else if (t && e?.target === p) t.checked = p.checked;
+      const restrito = area.some((a) => a.checked);
+      for (const x of [p, t]) if (x) x.disabled = restrito;
+      for (const a of area) a.disabled = p.checked;
+      const nota = caixa.querySelector('[data-combina]');
+      if (nota) nota.textContent = restrito ? `${nome} não combina com ver só uma parte da rede.` : p.checked && area.length ? `Com ${nome}, o perfil vê a rede inteira.` : '';
+    }
+  };
+  if (semArea.length) caixa.append(html('<p class="dica" data-combina aria-live="polite"></p>'));
+  form.addEventListener('change', combinar);
   const marcados = () => [...telas.querySelectorAll(':checked')].map((x) => x.value);
   const passos = Passos(form, { erro, livre: !!perfil, enviar: html(`<button type="submit" class="bt">${perfil ? 'Gravar o perfil' : 'Criar perfil'}</button>`),
     passos: [{ nome: 'Nome e telas', els: [campoNome, telas], conferir: () => (NOME_PERFIL.norm(nomeInput.value).erro ? (erroNome(NOME_PERFIL.regra), ['', nomeInput]) : marcados().length ? null : ['Marque 1 tela ou mais.', telas.querySelector('input')]) },
       { nome: 'Permissões', els: [permissoes] }] });
+  combinar();
   const j = abrirJanela({ titulo: perfil ? `Mudar o perfil ${perfil.nome}` : 'Criar perfil', conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nome = nomeInput.value.trim();
     const d = { nome, destinos: marcados() };
-    for (const [k] of PERMISSOES) { const x = form.querySelector(`[name="${k}"]`); if (x) d[k] = x.checked; }
+    for (const [k] of PERMISSOES()) { const x = form.querySelector(`[name="${k}"]`); if (x) d[k] = x.checked; }
     try {
       if (perfil) await dados.perfil_mudar(ctx.acesso, perfil.id, d); else await dados.perfil_criar(ctx.acesso, d);
       j.fechar();
