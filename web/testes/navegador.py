@@ -5892,6 +5892,7 @@ def teste_b9_telas(b):
     pg.locator("[data-mais]").click()
     d = pg.locator("dialog.janela[open]")
     area = d.get_by_label("Área de atuação")
+    area.wait_for()
     opcoes = area.locator("option").all_inner_texts()
     caso("Mais filtros: Área de atuação vem de uma lista", len(opcoes) > 5, str(opcoes[:4]))
     area.select_option(label="Saúde")

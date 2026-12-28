@@ -821,7 +821,7 @@ node rodar.mjs
 | Login, sessão, bloqueio, regra da senha, senha inicial (1.000 sorteios) | `t11_login.mjs` | 68 |
 | Permissão com o login próprio, organização, plataforma | `t12_contas_permissao.mjs` | 87 |
 | Ida e volta das 6 da versão 3 a partir do estado de produção da versão 2 | `t13_producao.mjs` | 18 |
-| Números das telas da versão 4 iguais à lista e a uma 2ª conta em JavaScript; Simular votos igual ao protótipo | `t14_telas_numeros.mjs` | 216 |
+| Números das telas da versão 4 iguais à lista e a uma 2ª conta em JavaScript; Simular votos igual ao protótipo | `t14_telas_numeros.mjs` | 215 |
 | Permissão das 14 funções novas, organização pela seção 8.3, `plataforma_historico`, planilhas sem senha | `t15_telas_permissao.mjs` | 82 |
 | Ida e volta das 6 da versão 4 a partir do estado de produção, conferido por md5 | `t16_producao_a4.mjs` | 21 |
 | Nome que aparece: formato, `nome_mostrar` nas 18 funções com nome, busca pelos 2 nomes, `nome_completo` só para quem pode, D13, `conta_nome_mudar`, anonimização | `t17_nome.mjs` | 90 |
@@ -834,8 +834,8 @@ node rodar.mjs
 | Pedido de acesso pelo link de equipe | `t31_equipe.mjs` | 35 |
 | Volta e nova ida de cada uma das 9 da versão 8, com cadastro gravado | `t32_volta_b2.mjs` | 43 |
 | Itens da versão 9: perfil repetido, pedidos no Início iguais a `gestao_resumo`, limites em `meus_acessos`, 50 palavras, município novo. `node t33_fecho.mjs 50` mostra os defeitos de antes (13 de 50) | `t33_fecho.mjs` | 50 |
-| Erro tratado: nome de perfil e de região, cor e nível; as 85 funções com `grant` chamadas com entrada inválida, sem erro cru de restrição. `node t37_erro_tratado.mjs 55` mostra as 8 de antes | `t37_erro_tratado.mjs` | 229 |
-| Regiões: `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | `t34_regioes.mjs` | 56 |
+| Erro tratado: nome de perfil e de região, cor e nível; as 85 funções com `grant` chamadas com entrada inválida, sem erro cru de restrição. `node t37_erro_tratado.mjs 55` mostra as 8 de antes | `t37_erro_tratado.mjs` | 222 |
+| Regiões: `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | `t34_regioes.mjs` | 55 |
 | Volta e nova ida de cada uma das 5 da versão 9 | `t35_volta_b3.mjs` | 20 |
 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | `t36_medicao_b3.mjs` | 11 |
 | Volta e nova ida de cada uma das 4 da versão 10 | `t38_volta_b4.mjs` | 17 |
@@ -845,8 +845,8 @@ node rodar.mjs
 | Tempo das leituras tocadas, antes e depois da versão 11 | `t42_medicao_b5.mjs` | 10 |
 | Só a própria área: a resposta inteira de cada leitura varrida em 7 perfis, caminho sem furo, fontes, e a mesma varredura com a volta. Permanente | `t43_so_a_area.mjs` | 1.026 |
 | Volta e nova ida da 64 | `t44_volta_b6.mjs` | 9 |
-| Tempo das leituras tocadas, antes e depois da versão 12, em 3 perfis | `t45_medicao_b6.mjs` | 20 |
-| O Histórico para na área: cada tipo de ação, em lista e em planilha, nenhuma linha some, e a mesma leitura com a volta. Permanente | `t46_historico_area.mjs` | 93 |
+| Tempo das leituras tocadas, antes e depois da versão 12, em 3 perfis | `t45_medicao_b6.mjs` | 21 |
+| O Histórico para na área: cada tipo de ação, em lista e em planilha, nenhuma linha some, e a mesma leitura com a volta. Permanente | `t46_historico_area.mjs` | 89 |
 | Volta e nova ida da 65 | `t47_volta_b7.mjs` | 9 |
 | Tempo do Histórico, das contagens e do resumo, antes e depois da versão 13, em 3 perfis | `t48_medicao_b7.mjs` | 13 |
 | A árvore inteira, ramo a ramo, em 7 perfis e com 3 filtros: cada pessoa da área 1 vez, no lugar certo, soma igual à Lista e à tabela, páginas e permissão. Permanente | `t49_arvore_inteira.mjs` | 103 |
@@ -857,15 +857,15 @@ node rodar.mjs
 | Campos do convite, termo, filtro e coluna da área de atuação, entradas por link e por QR contra o total | `t54_campos_e_origem.mjs` | 28 |
 | Volta e nova ida de cada uma das 7 da versão 15 | `t55_volta_b9.mjs` | 12 |
 | Tempo das funções tocadas, antes e depois da versão 15, em 3 perfis | `t56_medicao_b9.mjs` | 30 |
-| Antes e depois da versão 5 com 3.000 pessoas (61 pares de chamadas alternadas) e plano da busca | `t20_medicao_a5.mjs` | tempos e 11 casos |
+| Antes e depois da versão 5 com 3.000 pessoas (61 pares de chamadas alternadas) e plano da busca | `t20_medicao_a5.mjs` | tempos e 12 casos |
 | Função com login no modo de transação do PostgREST: defeito nas 29 primeiras, POST e só leitura nas 22 funções, regra permanente, 12 horas sem uso, ida e volta da versão 6 | `t21_sessao_leitura.mjs` | 68 |
 | Conta da rede e filtro único: candidatura fora, dias do calendário, 39 filtros em 3 acessos iguais em 4 saídas e em JavaScript, árvore inteira, lideranças, diretas na região | `t22_conta_filtro.mjs` | 150 |
 | Dado pessoal: toda função com `grant`, 6 perfis sem a permissão, busca e filtro por link, vazamento no estado anterior. Permanente | `t23_dado_pessoal.mjs` | 399 |
 | Perfis criados e teto, pedidos, Histórico, planilhas, plataforma, ligação, convites e números por dia | `t24_perfis_convites.mjs` | 115 |
-| Tempo antes (30 migrações) e depois (versão 7), 27 chamadas em pares alternados. Critério: até 20% ou 1 ms | `t26_medicao_b1.mjs` | 26 |
+| Tempo antes (30 migrações) e depois (versão 7), 27 chamadas em pares alternados. Critério: mediana das razões, com piora plantada | `t26_medicao_b1.mjs` | 27 |
 | Da produção para a versão 7: sonda, volta e nova ida de cada uma das 11; as 11 juntas; 56 chamadas antigas comparadas | `t25_producao_b1.mjs` | 106 |
 
-Total: 50 provas, 4.393 casos em 27/12/2026 (versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, e 216 em 27/12/2026.
+Total: 56 provas, 4.541 casos em 28/12/2026 (versão 14: 50 provas, 4.393 casos; versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, 216 em 27/12/2026 e 215 em 28/12/2026.
 
 Fora da bateria, `api_b2.mjs` prova pela API local (PostgREST em `127.0.0.1:8793`, pasta `integracao`) o que 1 conexão não mostra: chamadas ao mesmo tempo com a mesma chave e origem forjada. São 10 casos com as 50 migrações. `node api_b2.mjs antes` mostra o defeito da origem com 41.
 
