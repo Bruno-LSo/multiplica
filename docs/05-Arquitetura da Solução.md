@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 05. Arquitetura da Solução | 1.7 | 28/12/2026 | Bruno-LSO |
+| Multiplica | 05. Arquitetura da Solução | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Migração 65: o Histórico para na área de quem pede |
 | 1.6 | 27/12/2026 | Bruno-LSO | Migração 66: `rede_de_fora`, a 84ª função da tela |
 | 1.7 | 28/12/2026 | Bruno-LSO | Migrações 51 a 66 na produção; migrações 67 a 73: gastos só com a permissão, base da população com ano e fonte, campos sem uso fora; contagem do catálogo com 66 e com 73 |
+| 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" do convite; o nome da coluna no banco não muda |
 
 ## Visão geral
 
@@ -342,7 +343,7 @@ erDiagram
 | `canal` | 5 formas de chegada à rede | 2 | 0 |
 | `rede_social` | 9 redes sociais, com a regra do identificador | 14 | 0 |
 | `tipo_gasto` | 9 tipos de gasto | 3 | 0 |
-| `palavra_reservada` | 42 palavras que não viram endereço de convite. São 50 com a migração 54 | 1 | 0 |
+| `palavra_reservada` | 42 palavras que não viram final de link de convite. São 50 com a migração 54 | 1 | 0 |
 | `palavra_senha` | 1.611 palavras para a senha inicial | 2 | 0 |
 | `metrica` | 11 números, com rótulo, medida e lista | 8 | 0 |
 | `termo` | 3 textos de autorização, com a versão | 5 | 0 |
@@ -648,7 +649,7 @@ erDiagram
 | `consentimento` | Autorizações, com a versão do texto e as datas | 8 | 3 |
 | `contato_feito` | Contatos registrados pela equipe | 7 | 3 |
 | `pedido_titular` | Pedidos do titular dos dados | 9 | 3 |
-| `link` | Convites. O endereço é único em toda a plataforma | 13 | 5 |
+| `link` | Convites. O final do link é único em toda a plataforma | 13 | 5 |
 | `link_dia` | Visitas e cadastros por convite e por dia | 4 | 1 |
 
 ```mermaid

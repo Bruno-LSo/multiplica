@@ -1,4 +1,4 @@
-/* web/js/componentes/slug-do-nome.js: o endereço do convite sai do nome até a pessoa escrever o próprio endereço.
+/* web/js/componentes/slug-do-nome.js: o final do link de convite sai do nome até a pessoa escrever o próprio endereço.
    aoMudar: chamado a cada mudança do endereço. Devolve usar(endereco), que troca o endereço e para de seguir o nome. */
 import { slugDoNome } from '../regras.js';
 

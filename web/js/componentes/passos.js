@@ -26,7 +26,7 @@ export function Passos(form, { passos, erro, enviar, livre = false }) {
     voltar.hidden = i === 0;
     seguir.hidden = i === passos.length - 1;
     enviar.hidden = !livre && i < passos.length - 1;
-    if (focar) caixas[i].querySelector('input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea')?.focus();
+    if (focar) [...caixas[i].querySelectorAll('input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea')].find((x) => !x.closest('[hidden]'))?.focus(); // campo recolhido não recebe foco
   }
   // o primeiro erro entre os passos pedidos: abre o passo e leva o foco
   function falhou(quais) {

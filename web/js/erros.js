@@ -38,7 +38,7 @@ export const MENSAGENS = {
   fora_do_escopo: 'Este item não está na sua área.',
   usuario_sem_conta: 'Este e-mail ainda não tem login na Multiplica.',
   // convite e cadastro
-  slug_nao_existe: 'Este convite não existe. Confira o endereço.',
+  slug_nao_existe: 'Este convite não existe. Confira o link.',
   link_inativo: 'Este convite foi desativado. Peça um novo a quem chamou você.',
   link_vencido: 'Este convite venceu. Peça um novo a quem chamou você.',
   campanha_inativa: 'Esta candidatura não recebe cadastros agora.',

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.7 | 28/12/2026 | Bruno-LSO |
+| Multiplica | 10. Registro de Testes de Sistema | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: filtros à vista, pagamentos em lista, planilha de cenários e largura de 360 px |
 | 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore inteira, Quem trouxe, rótulo com valor e filtros iguais |
 | 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: gastos só com a permissão, campos do convite, área de atuação, entradas por link e por QR e Ajustes em 280 px |
+| 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link pronto ao criar Frente, Partido e candidatura, e em Ajustes |
 
 ## Escopo
 
@@ -97,6 +98,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-126 | `navegador.py`, `teste_b9_telas` | Área de atuação e entradas por link e por QR | RF-018, RF-027 |
 | CT-127 | `navegador.py`, `teste_faixa_larga` | Filtros da Rede de 1241 a 1366 px, sem rolar de lado nem cortar | RF-018 |
 | CT-128 | `navegador.py`, `teste_ajustes_280` | Ajustes em 280 px dentro da margem do cartão | RF-038 |
+| CT-130 | `navegador.py`, `teste_link_pronto` | Criar Frente, Criar Partido e Nova candidatura, em 390 e 1366 px: o link segue o nome e a edição, 40 caracteres cabem, e o erro abre o campo com o foco. Ajustes e Frente com o mesmo termo | RF-038, RF-039, RF-042, RF-046 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
 | CT-88 | `larguras.py` | 8 larguras, 2 temas | RNF-012 |
@@ -110,6 +112,16 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 28/12/2026, ramo `fecho-b10`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 2.426 casos, 1 falha de tempo, em `teste_entrada` |
+| Navegador, `teste_entrada` de novo | 3 rodadas | 22 de 22 casos em cada rodada |
+| Telas que mudaram | 9 telas e estados, 390, 768, 1366 e 1920 px, 2 temas | 72 medições, 0 problema |
+
+As 72 capturas foram abertas e olhadas. Elas mostraram 1 defeito, já corrigido: "Mudar o final do link" fora do alinhamento. Navegador com a CSP, larguras de todas as telas, números, aplicativo instalável, contraste e tempo da tela não foram repetidos neste ramo.
 
 ### 28/12/2026, ramo `fecho-b9`
 

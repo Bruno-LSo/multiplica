@@ -34,7 +34,7 @@ export async function telaConvites(alvo, ctx, params) {
   const linhas = links.map((l) => ({ ...l, id: l.slug, situacao: situacaoDe(l), meu: l === meu, nome: [l.rotulo, l.slug, l.dono_nome].filter(Boolean).join(' ') }))
     .sort((a, b) => b.meu - a.meu || ordem.indexOf(a.situacao) - ordem.indexOf(b.situacao));
   const tipos = Object.keys(TIPO).filter((t) => links.some((l) => l.tipo === t));
-  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.links, medida: ['convite', 'convites'], busca: 'Buscar por nome, endereço ou dono', exemploBusca: 'Nome, link ou dono', linhas,
+  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.links, medida: ['convite', 'convites'], busca: 'Buscar por nome, link ou dono', exemploBusca: 'Nome, link ou dono', linhas,
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' },
       ...(linhas.some((l) => l.situacao === 'vencido') ? [{ campo: 'situacao', valor: 'vencido', nome: 'Vencidos' }] : []),
       ...(tipos.length > 1 ? tipos.map((t) => ({ campo: 'tipo', valor: t, nome: t === 'nomeado' ? 'Nomeados' : TIPO[t] })) : [])],
@@ -142,7 +142,7 @@ function CampoDono({ ctx, id, atual = null }) {
 /* ---------- Mudar convite ---------- */
 function janelaMudar({ ctx, link: l, origem, depois }) {
   const validade = l.validade ? diaDe(l.validade) : '';
-  const form = html(`<form class="secao form-link" novalidate><p class="apoio">O endereço ${esc(l.slug)} não muda. O dono novo vale para quem entrar depois.</p>
+  const form = html(`<form class="secao form-link" novalidate><p class="apoio">O final do link, ${esc(l.slug)}, não muda. O dono novo vale para quem entrar depois.</p>
     <div class="campo"><label for="lm-rotulo">Nome do convite</label><input id="lm-rotulo" maxlength="60" autocomplete="off" value="${esc(l.rotulo || '')}"></div>
     <div class="campo"><label for="lm-validade">Vale até <span class="opc">(opcional)</span></label><p class="dica" id="lm-validade-d">Em branco, o convite fica sem prazo.</p><input id="lm-validade" type="date" min="${hoje()}" value="${validade}" aria-describedby="lm-validade-d"></div></form>`);
   const dono = l.tipo === 'nomeado' && ctx.pode.convites && ctx.pode.verDados ? CampoDono({ ctx, id: 'lm-dono', atual: l.dono ? { id: l.dono, nome: l.dono_nome || 'Pessoa da rede' } : null }) : null;
@@ -173,7 +173,7 @@ function janelaCriar({ ctx, origem, depois }) {
     ${convitesDeEquipe ? `<fieldset class="campo"><legend>Tipo de convite</legend><div class="acoes"><label class="caixa"><input type="radio" name="tipo" value="nomeado" checked><span>Nomeado: para um evento, um lugar ou uma pessoa</span></label>
       <label class="caixa"><input type="radio" name="tipo" value="equipe"><span>De equipe: cadastra quem vai trabalhar na campanha e abre o pedido de acesso</span></label></div></fieldset>` : ''}
     <div class="campo"><label for="lk-rotulo">Nome do convite</label><input id="lk-rotulo" maxlength="60" autocomplete="off" placeholder="Festa do bairro"></div>
-    <div class="campo"><label for="lk-slug">Endereço</label><p class="dica" id="lk-slug-d">Letras sem acento, números e hífen.</p><input id="lk-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="lk-slug-d lk-slug-r"><p class="retorno" id="lk-slug-r" aria-live="polite"></p></div>
+    <div class="campo"><label for="lk-slug">Final do link</label><p class="dica" id="lk-slug-d">Letras sem acento, números e hífen.</p><input id="lk-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="lk-slug-d lk-slug-r"><p class="retorno" id="lk-slug-r" aria-live="polite"></p></div>
     <div class="campo" data-perfil hidden><label for="lk-perfil">Perfil pedido</label><p class="dica" id="lk-perfil-d">Quem entra pelo convite pede acesso com este perfil. O acesso só nasce quando a equipe aprova, em Gestão, Equipe.</p><select id="lk-perfil" aria-describedby="lk-perfil-d"></select></div>
     <div data-lugar-dono></div>
     <div class="campo"><label for="lk-validade">Vale até <span class="opc">(opcional)</span></label><input id="lk-validade" type="date"></div>
@@ -195,18 +195,18 @@ function janelaCriar({ ctx, origem, depois }) {
     if (n.erro) { retornoSlug.className = 'retorno erro'; retornoSlug.textContent = n.erro; slug.setAttribute('aria-invalid', 'true'); estado = { livre: false }; return; }
     const meu = ++pedido;
     retornoSlug.className = 'retorno';
-    retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(enderecoDoConvite(n.valor))}</b>. Conferindo.`;
+    retornoSlug.innerHTML = `Link: <b>${linkHtml(enderecoDoConvite(n.valor))}</b>. Conferindo.`;
     try {
       const r = await dados.slug_livre(n.valor);
       if (meu !== pedido) return;
       estado = { livre: r.livre, slug: r.slug || n.valor };
       if (r.livre) {
         slug.removeAttribute('aria-invalid');
-        retornoSlug.innerHTML = `Endereço final: <b>${linkHtml(enderecoDoConvite(estado.slug))}</b>. Livre.`;
+        retornoSlug.innerHTML = `Link: <b>${linkHtml(enderecoDoConvite(estado.slug))}</b>. Livre.`;
       } else {
         slug.setAttribute('aria-invalid', 'true');
         retornoSlug.className = 'retorno erro';
-        retornoSlug.textContent = r.mensagem || 'Este endereço não pode ser usado.';
+        retornoSlug.textContent = r.mensagem || 'Este final de link não pode ser usado.';
         if (r.sugestao) {
           const s = html(`<button type="button" class="bt link">Usar ${esc(r.sugestao)}</button>`);
           s.addEventListener('click', () => { usarSlug(r.sugestao); conferirSlug(); slug.focus(); });
@@ -238,7 +238,7 @@ function janelaCriar({ ctx, origem, depois }) {
     if (rotulo.value.trim().length < 2) { erro.textContent = 'Digite o nome do convite.'; return rotulo.focus(); }
     clearTimeout(espera);
     await conferirSlug();
-    if (!estado.livre) { erro.textContent = 'Escolha um endereço livre.'; return slug.focus(); }
+    if (!estado.livre) { erro.textContent = 'Escolha um final de link livre.'; return slug.focus(); }
     const tipo = form.querySelector('[name="tipo"]:checked')?.value || 'nomeado';
     const perfil = tipo === 'equipe' ? form.querySelector('#lk-perfil').value || null : null;
     if (tipo === 'equipe' && !perfil) { erro.textContent = 'Escolha o perfil.'; return; }

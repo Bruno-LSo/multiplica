@@ -17,8 +17,7 @@ import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { ligarCombo } from '../campos/combo.js';
 import { buscarPartido } from '../referencias.js';
-import { normSlug } from '../regras.js';
-import { seguirNome } from '../componentes/slug-do-nome.js';
+import { FinalDoLink } from '../campos/final-do-link.js';
 import { janelaIncluir, confirmarSenhaNova } from './equipe.js';
 import { PainelHistorico } from './historico.js';
 import { baixadorLocal } from './baixar-lista.js';
@@ -134,19 +133,20 @@ function janelaCriarOrg({ tipo, origem, depois }) {
   const $ = (s) => form.querySelector(s);
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const aparece = html(`<div class="secao">${grupoExibicao(tipo)}${frente ? '<div class="campo" data-resp hidden><label for="og-resp">Nome do responsável</label><input id="og-resp" maxlength="80" autocomplete="off"></div>' : ''}</div>`);
+  const link = FinalDoLink({ id: 'og-slug', titulo: `Link para ligar candidaturas a ${frente ? 'esta Frente' : 'este Partido'}` });
   const exibicao = () => form.querySelector('[name="exibicao"]:checked').value;
   Passos(form, { erro, enviar: html(`<button type="submit" class="bt">Criar ${TIPOS_ORG[tipo]}</button>`), passos: [
     { nome: 'Nome', els: [html(`<div class="campo"><label for="og-nome">Nome ${frente ? 'da Frente' : 'do Partido'}</label><input id="og-nome" maxlength="80" autocomplete="off"></div>`),
       frente ? null : html('<div class="campo"><label for="og-partido">Partido</label><input id="og-partido" placeholder="Sigla ou nome"><p class="retorno" aria-live="polite"></p></div>')],
       conferir: () => ($('#og-nome').value.trim().length < 3 ? ['Digite o nome, com 3 letras ou mais.', $('#og-nome')] : !frente && !partido ? ['Escolha o partido na lista.', $('#og-partido')] : null) },
     { nome: 'O que aparece no convite', els: [aparece], conferir: () => (exibicao() === 'responsavel' && !$('#og-resp').value.trim() ? ['Digite o nome do responsável.', $('#og-resp')] : null) },
-    { nome: 'Convite e primeiro acesso', els: [html('<div class="campo"><label for="og-slug">Endereço do convite de candidatura</label><p class="dica" id="og-slug-d">Letras sem acento, números e hífen.</p><input id="og-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="og-slug-d"></div>'),
+    { nome: 'Convite e primeiro acesso', els: [link.el,
       html(`<fieldset class="campo"><legend>Primeiro acesso</legend><p class="dica">Esta pessoa entra como Acesso total e recebe a senha inicial.</p>
       <div class="campo"><label for="og-adm-nome">Nome completo</label><input id="og-adm-nome" maxlength="80" autocomplete="off"></div>
       <div class="campo"><label for="og-adm-email">E-mail</label><input id="og-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>`)],
       conferir: () => {
-        const s = normSlug($('#og-slug').value);
-        if (s.erro) return [s.erro, $('#og-slug')];
+        const s = link.ler();
+        if (s.erro) return [s.erro, { focus: link.abrir }];
         const falta = ['#og-adm-nome', '#og-adm-email'].find((x) => !$(x).value.trim());
         return falta ? ['Digite o nome e o e-mail do primeiro acesso.', $(falta)] : null;
       } }] });
@@ -157,11 +157,11 @@ function janelaCriarOrg({ tipo, origem, depois }) {
     ligarCombo({ input: $('#og-partido'), minimo: 1, buscar: buscarPartido,
       aoEscolher: (it) => { partido = it?.valor || null; $('.retorno[aria-live]').textContent = it ? `Partido: ${it.texto}.` : ''; } });
   } else form.addEventListener('change', () => { $('[data-resp]').hidden = form.querySelector('[name="exibicao"]:checked').value !== 'responsavel'; });
-  seguirNome($('#og-nome'), $('#og-slug'));
+  link.seguir($('#og-nome'));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nome = $('#og-nome').value.trim(), admNome = $('#og-adm-nome').value.trim(), email = $('#og-adm-email').value.trim();
-    const d = { tipo, nome, slug: normSlug($('#og-slug').value).valor, marca_nome: nome, exibicao: exibicao() };
+    const d = { tipo, nome, slug: link.ler().valor, marca_nome: nome, exibicao: exibicao() };
     if (d.exibicao === 'responsavel') d.responsavel_nome = $('#og-resp').value.trim();
     if (!frente) d.partido_sigla = partido;
     const ok = $('[type="submit"]');
@@ -171,7 +171,7 @@ function janelaCriarOrg({ tipo, origem, depois }) {
       j.fechar();
       mostrarSenhaInicial({ titulo: `${TIPOS_ORG[tipo]} ${nome} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aoFechar: depois,
         gerar: async () => gerarPelaLista((await dados.plataforma_resumo()).organizacoes.find((o) => o.slug === d.slug || o.nome === nome).organizacao_id, email.toLowerCase()) });
-    } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
+    } catch (ex) { ok.disabled = false; erro.textContent = ex.message; if (/^slug_/.test(ex.codigo)) link.abrir(); }
   });
   $('#og-nome').focus();
 }

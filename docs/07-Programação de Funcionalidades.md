@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.7 | 28/12/2026 | Bruno-LSO |
+| Multiplica | 07. Programação de Funcionalidades | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: Histórico só da área, planilha de cenários, modo exemplo por região, pagamentos e filtros no celular |
 | 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore que fecha com a Lista, Quem trouxe com valor e filtros iguais em toda tela |
 | 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: decisões de 27/12/2026. Pendências 1, 2, 12 e 17 da versão 1.6 resolvidas |
+| 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link de convite pronto ao criar Frente, Partido e candidatura, e um termo só |
 
 ## Como ler este documento
 
@@ -93,7 +94,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
-| RF-025 | Criar convite com nome, endereço, dono e validade. | No ar, com melhoria pronta | `web/js/telas/convites.js`, `web/js/componentes/slug-do-nome.js` | `navegador teste_convites teste_acoes_convites` |
+| RF-025 | Criar convite com nome, final do link, dono e validade. | No ar, com melhoria pronta | `web/js/telas/convites.js`, `web/js/componentes/slug-do-nome.js` | `navegador teste_convites teste_acoes_convites` |
 | RF-026 | Mudar, pausar e religar um convite. | No ar | `web/js/telas/convites.js` | `navegador teste_acoes_convites` |
 | RF-027 | Mostrar as visitas e os cadastros de cada convite, por dia. | No ar | `web/js/telas/convites.js` | `navegador teste_acoes_convites` |
 
@@ -120,7 +121,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 |---|---|---|---|---|
 | RF-040 | Mostrar as candidaturas da organização, com os mesmos números de cada uma. | No ar | `web/js/telas/organizacao.js` | `navegador teste_organizacoes teste_organizacao_d` |
 | RF-041 | Abrir a candidatura da organização e trabalhar nela. | No ar | `web/js/telas/organizacao.js`, `web/js/app.js` | `navegador teste_organizacoes teste_casca_organizacao` |
-| RF-042 | Criar candidatura e o primeiro acesso dela. | No ar | `web/js/telas/organizacao.js`, `web/js/campos/candidatura.js` | `navegador teste_organizacao_d teste_acoes_organizacao` |
+| RF-042 | Criar candidatura e o primeiro acesso dela. | No ar | `web/js/telas/organizacao.js`, `web/js/campos/candidatura.js`, `web/js/campos/final-do-link.js` | `navegador teste_organizacao_d teste_acoes_organizacao teste_link_pronto` |
 | RF-043 | Mudar partido, cargo, estado, município e número da candidatura, conforme o tipo da organização. | No ar | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_dados` |
 | RF-044 | Escolher o que aparece da organização para os candidatos e no convite. | No ar | `web/js/telas/organizacao.js`, `web/js/exibicao.js` | `navegador teste_nada teste_organizacao_d` |
 | RF-045 | Não mostrar partido nem número no contexto da Frente, fora de Ajustes. | No ar | `web/js/apresentacao.js` | `navegador teste_frente_e_nomeado teste_nada` |
@@ -129,7 +130,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
-| RF-046 | Criar Partido ou Frente, com o primeiro acesso, e mudar a situação. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
+| RF-046 | Criar Partido ou Frente, com o primeiro acesso, e mudar a situação. | No ar | `web/js/telas/plataforma.js`, `web/js/campos/final-do-link.js` | `navegador teste_plataforma teste_acoes_plataforma teste_link_pronto` |
 | RF-047 | Incluir e tirar administradores da plataforma. O último não sai. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-048 | Ver e mudar quem entra em cada organização e em cada candidatura. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-049 | Mostrar o histórico da plataforma, sem o detalhe de onde o administrador não é membro. | No ar | `web/js/telas/plataforma.js`, `web/js/telas/historico.js` | `navegador teste_plataforma` |
@@ -151,6 +152,21 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
+
+## O que muda com o ramo `fecho-b10`
+
+Só a web muda. Não há migração. "Link" é o endereço inteiro. "Final do link" é o trecho que a pessoa pode mudar.
+
+| Requisito | Antes | Com o ramo `fecho-b10` |
+|---|---|---|
+| RF-046 | Campo "Endereço do convite de candidatura", sem dizer para que serve | "Link para ligar candidaturas a esta Frente" (ou "a este Partido"), com o link pronto, calculado do nome. "Mudar o final do link" abre o campo |
+| RF-042 | Campo "Endereço do convite" | "Link para as pessoas entrarem na rede desta candidatura", com o link pronto e o mesmo botão |
+| RF-042 e RF-046 | O erro do endereço aparece no fim da janela | O erro também abre o campo "Final do link" e leva o foco a ele |
+| RF-038 | "Endereço do convite" mostra só o trecho final | "Link de convite" mostra o link inteiro |
+| RF-039 | "Endereço do convite da organização" | "Link de convite da organização". O campo aceita o link ou só o final dele |
+| RF-025 e RF-036 | "Endereço", em Criar convite e na planilha de links | "Final do link" |
+
+As mensagens "Este endereço já está em uso" e "Este endereço é reservado" continuam. O texto delas vem do banco, e a tela repete o mesmo texto.
 
 ## O que muda com o ramo `fecho-b9`
 

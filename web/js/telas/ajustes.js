@@ -5,7 +5,7 @@
    candidatura, ou a administração (apresentacao.js). Na Frente, partido e número nem aparecem.
    Frente, em tela própria: a ligação de hoje (campanha_abrir, organizacoes) e a entrada pelo convite da organização. Metas ficam em metas.js. */
 import dados from '../dados.js';
-import { esc, html } from '../util.js';
+import { esc, html, linkHtml } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Passos } from '../componentes/passos.js';
 import { avisar } from '../componentes/aviso.js';
@@ -15,6 +15,7 @@ import { PreviaConvite, NOMES_CAMPOS } from '../componentes/previa.js';
 import { AJUDAS } from './ajudas.js';
 import { organizacaoVisivel } from '../apresentacao.js';
 import { quemMudaDados } from '../exibicao.js';
+import { enderecoDoConvite } from '../config.js';
 
 const LIMITE_NOME = 30;
 const cabecalho = (nome, ajuda) => { const t = html(`<div class="secao-topo"><h1>${esc(nome)}</h1></div>`); t.append(Ajuda(nome, ajuda)); return t; };
@@ -26,10 +27,10 @@ export async function telaAjustes(alvo, ctx) {
   // só os campos que o convite pede hoje; um campo já ligado que o convite não pede fica como está
   const opcionais = (c.campos_opcionais || []).filter((o) => NOMES_CAMPOS[o.chave]);
   const guardados = (c.campos_cadastro || []).filter((k) => !NOMES_CAMPOS[k] && k !== 'titulo');
-  const fixos = [['Cargo', cand.cargo], ['Ano da eleição', c.eleicao_ano], ['Onde', cand.municipio || (cand.ufs || []).join(', ')], ['Número de urna', cand.numero], ['Partido', cand.partido?.sigla], ['Endereço do convite', c.slug]].filter(([, v]) => v);
+  const fixos = [['Cargo', cand.cargo], ['Ano da eleição', c.eleicao_ano], ['Onde', cand.municipio || (cand.ufs || []).join(', ')], ['Número de urna', cand.numero], ['Partido', cand.partido?.sigla]].filter(([, v]) => v);
   const form = html('<form class="form-ajustes" novalidate></form>');
   const erro = html('<p class="retorno erro" role="alert"></p>');
-  const dadosFixos = html(`<div class="campo"><dl class="ficha-dados">${fixos.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p class="dica">${esc(quemMudaDados(organizacaoVisivel({ acesso: ctx })))}</p></div>`);
+  const dadosFixos = html(`<div class="campo"><dl class="ficha-dados">${fixos.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${c.slug ? `<div><dt>Link de convite</dt><dd class="link-endereco">${linkHtml(enderecoDoConvite(c.slug))}</dd></div>` : ''}</dl><p class="dica">${esc(quemMudaDados(organizacaoVisivel({ acesso: ctx })))}</p></div>`);
   const campoNome = html(`<div class="campo"><label for="aj-nome">Nome de exibição</label><p class="dica" id="aj-nome-d">De 2 a ${LIMITE_NOME} caracteres.</p><input id="aj-nome" maxlength="${LIMITE_NOME}" autocomplete="off" aria-describedby="aj-nome-d" value="${esc(c.nome_urna || '')}"></div>`);
   const situacao = html(`<div class="campo"><label for="aj-situacao">Situação</label><p class="dica" id="aj-situacao-d">Ativa recebe cadastros pelo convite. Suspensa não recebe.</p><select id="aj-situacao" aria-describedby="aj-situacao-d"><option value="ativa" ${c.situacao === 'ativa' ? 'selected' : ''}>Ativa</option><option value="suspensa" ${c.situacao === 'suspensa' ? 'selected' : ''}>Suspensa</option></select></div>`);
   const campoTexto = html(`<div class="campo"><label for="aj-texto">Texto curto do convite <span class="opc">(opcional)</span></label><p class="dica" id="aj-texto-d">Até ${LIMITE_TEXTO} caracteres, só texto.</p>
@@ -70,14 +71,14 @@ export async function telaFrente(alvo, ctx, params = new URLSearchParams()) {
   const ligacoes = lista.map((o) => `${o.nome || 'Uma organização que não mostra o nome'}, desde ${fData(o.desde)}`);
   const situacao = html(`<div class="cartao" data-ligada="${ligada}"><p><b>${ligada ? 'Esta candidatura está ligada a:' : 'Esta candidatura não está ligada a nenhuma Frente nem Partido.'}</b></p>${ligacoes.length ? `<ul class="linhas-simples">${ligacoes.map((t) => `<li>${esc(t)}.</li>`).join('')}</ul>` : ''}</div>`);
   const vinculo = html(`<form class="form-vinculo" novalidate>
-    <div class="campo"><label for="aj-org">Endereço do convite da organização</label><p class="dica" id="aj-org-d">A organização manda o link do convite dela. Cole o link ou só o final dele.</p><input id="aj-org" autocomplete="off" spellcheck="false" aria-describedby="aj-org-d" placeholder="frente-exemplo" value="${esc(params.get('convite') || '')}"></div>
+    <div class="campo"><label for="aj-org">Link de convite da organização</label><p class="dica" id="aj-org-d">A organização manda o link do convite dela. Cole o link ou só o final dele.</p><input id="aj-org" autocomplete="off" spellcheck="false" aria-describedby="aj-org-d" placeholder="frente-exemplo" value="${esc(params.get('convite') || '')}"></div>
     <p class="retorno erro" role="alert"></p><button type="submit" class="bt sec">Entrar na organização</button></form>`);
   vinculo.addEventListener('submit', async (e) => {
     e.preventDefault();
     const erro = vinculo.querySelector('[role="alert"]');
     erro.textContent = '';
     const slug = vinculo.querySelector('#aj-org').value.trim().replace(/\/+$/, '').split('/').pop();
-    if (!slug) { erro.textContent = 'Cole o endereço do convite da organização.'; return; }
+    if (!slug) { erro.textContent = 'Cole o link de convite da organização.'; return; }
     try {
       const r = await dados.organizacao_campanha_incluir(ctx.acesso, slug);
       avisar(`A candidatura entrou na organização ${r?.organizacao?.nome || ''}.`.replace(' .', '.'));
