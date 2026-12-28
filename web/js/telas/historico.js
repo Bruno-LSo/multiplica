@@ -5,6 +5,7 @@
    fora_da_area (banco na 65): quantas pessoas da linha estão fora da área de quem pede.
    Sem detalhe (completo falso: a plataforma onde não é membro, ou o perfil que não vê nomes), a frase diz só a ação. */
 import dados from '../dados.js';
+import { NOME_PRODUTO } from '../config.js';
 import { fNum, diaDe, fDataHoraFrase, plural } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
@@ -14,9 +15,9 @@ import { EXTRAS, comExtras } from '../extras.js';
 
 // o que cada ação do banco quer dizer, em frase
 export const ACOES = {
-  entrar: 'entrou na Multiplica',
+  entrar: `entrou na ${NOME_PRODUTO}`,
   entrar_falha: 'tentou entrar e não conseguiu',
-  sair: 'saiu da Multiplica',
+  sair: `saiu da ${NOME_PRODUTO}`,
   senha_troca: 'trocou a própria senha',
   senha_nova: 'gerou uma senha nova para um acesso',
   equipe_incluir: 'incluiu um acesso na equipe',

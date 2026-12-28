@@ -796,7 +796,7 @@ def bloco_organizacoes(b):
 def bloco_plataforma(b):
     ctx, pg = nav.nova_pagina(b, 1366, 900)
     nome = "Plataforma"
-    entrar_com(pg, "plataforma@exemplo.com.br", "Plataforma Multiplica")
+    entrar_com(pg, "plataforma@exemplo.com.br", "Plataforma MultipliqueAi")
     nav.ir(pg, "organizacoes")
     conferir("plataforma.organizacoes", nome, "Organizações: N organizações", nav.contagem(pg)[0], len(B["organizacoes"]), pg.locator("[data-organizacao]").count())
     vinc = {o["id"]: [v["campanha_id"] for v in B["vinculos"] if v["organizacao_id"] == o["id"]] for o in B["organizacoes"]}

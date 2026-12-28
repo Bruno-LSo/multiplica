@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,6 +17,7 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore que fecha com a Lista, Quem trouxe com valor e filtros iguais em toda tela |
 | 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: decisões de 27/12/2026. Pendências 1, 2, 12 e 17 da versão 1.6 resolvidas |
 | 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link de convite pronto ao criar Frente, Partido e candidatura, e um termo só |
+| 1.9 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b11`: nome MultipliqueAi, logo e domínio próprio (RF-056). Pendências 1, 2 e 6 da versão 1.8 em dia |
 
 ## Como ler este documento
 
@@ -63,7 +64,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
-| RF-009 | Entrar com e-mail e senha próprios da Multiplica. | No ar | `web/js/entrar.js`, `web/js/dados.js` | `navegador teste_entrada` |
+| RF-009 | Entrar com e-mail e senha próprios da MultipliqueAi. | No ar | `web/js/entrar.js`, `web/js/dados.js` | `navegador teste_entrada` |
 | RF-010 | Obrigar a troca da senha inicial na primeira entrada. | No ar | `web/js/entrar.js`, `web/js/componentes/senha.js` | `navegador teste_entrada teste_casca_primeiro_acesso` |
 | RF-011 | Fazer esperar quem erra a senha 5 vezes seguidas, com a contagem na tela. | No ar | `web/js/componentes/espera.js` | `navegador teste_espera_entrada` |
 | RF-012 | Escolher e trocar o acesso quando a conta tem mais de um. | No ar | `web/js/componentes/escolha-acesso.js`, `web/js/app.js` | `navegador teste_entrada teste_casca_equipe` |
@@ -150,12 +151,29 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
-| RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
+| RF-056 | Usar domínio próprio. | Pronto no ramo `fecho-b11`, à espera da publicação | `publicacao/wrangler.jsonc`, `publicacao/rotas.mjs`, `web/js/config.js` | `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b10`
+## O que muda com o ramo `fecho-b11`
 
-Só a web muda. Não há migração. "Link" é o endereço inteiro. "Final do link" é o trecho que a pessoa pode mudar.
+Só a web e a publicação mudam. Não há migração.
+
+| Assunto | Antes | Com o ramo `fecho-b11` |
+|---|---|---|
+| Nome | Multiplica | MultipliqueAi em toda tela, página, planilha e no aplicativo instalado. O nome mora em `web/js/config.js`, `NOME_PRODUTO` |
+| Logo | Só o símbolo e o nome escrito na barra | O símbolo não muda. Entram a logo horizontal e a empilhada, em SVG, para os 2 temas |
+| Link copiado, WhatsApp e QR | No endereço em que a pessoa está | Sempre em `https://multipliqueai.com.br`, também para quem está no endereço antigo |
+| `www.multipliqueai.com.br` | Não existe | 301 para o principal, com o caminho e a consulta |
+| Endereço antigo | Único endereço | Continua no ar, sem redirecionar. Link já enviado e aplicativo já instalado abrem como antes |
+| Planilha baixada | `Multiplica-<nome>-<data>.csv` | `MultipliqueAi-<nome>-<data>.csv` |
+
+A sessão, o tema e o aplicativo instalado pertencem ao endereço. No endereço novo, a pessoa entra e instala de novo.
+
+Continuam com o nome antigo, porque a pessoa não os vê: o schema do banco, o Worker, o repositório, os cabeçalhos `X-Multiplica-*` e as chaves guardadas no navegador. Trocar as chaves tiraria a sessão e as preferências de quem já usa.
+
+## O que mudou com o ramo `fecho-b10`
+
+No ar desde 28/12/2026. Só a web muda. Não há migração. "Link" é o endereço inteiro. "Final do link" é o trecho que a pessoa pode mudar.
 
 | Requisito | Antes | Com o ramo `fecho-b10` |
 |---|---|---|
@@ -168,11 +186,13 @@ Só a web muda. Não há migração. "Link" é o endereço inteiro. "Final do li
 
 As mensagens "Este endereço já está em uso" e "Este endereço é reservado" continuam. O texto delas vem do banco, e a tela repete o mesmo texto.
 
-## O que muda com o ramo `fecho-b9`
+## O que mudou com o ramo `fecho-b9`
+
+No ar desde 28/12/2026, com a migração 73.
 
 Publique a web antes de aplicar as migrações 67 a 73. A web nova atende o banco com 66 e com 73 migrações.
 
-| Requisito | No ar hoje | Com o ramo `fecho-b9` e a migração 73 |
+| Requisito | Antes | Com o ramo `fecho-b9` e a migração 73 |
 |---|---|---|
 | RF-002 | O convite pede endereço inteiro, data de nascimento e, se ligado, título de eleitor | Pede só o CEP e a declaração de 16 anos ou mais. Mostra o ano da eleição e o nome completo de quem concorre |
 | RF-018 e RF-036 | A área de atuação é pedida e só aparece na ficha | Filtro nas 3 visões da Rede e coluna na planilha |
@@ -282,12 +302,12 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 
 Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b9`
+### Para publicar o ramo `fecho-b11`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Integrar o PR e publicar a web | Coordenação |
-| 2 | Aplicar as migrações 67 a 73 na produção, juntas, depois da web | Dono do produto |
+| 1 | Esperar a zona `multipliqueai.com.br` ficar ativa e o domínio responder em HTTPS. Antes disso, o link copiado apontaria para um endereço que não abre | Coordenação |
+| 2 | Integrar o PR, publicar a web e conferir os 3 endereços, na ordem de `publicacao/LEIA-ME.md`, "Domínio próprio" | Coordenação |
 
 ### Espera o dono do produto
 
@@ -296,7 +316,7 @@ Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 3 | Primeira Frente e a conta de 1 das pessoas que a administram | Confirmar os dados. Os nomes ficam no registro da operação, porque este repositório é público |
 | 4 | E-mail do responsável pela primeira Frente | Informar o endereço para criar a conta |
 | 5 | Texto de autorização do cadastro, na versão 2 | Validação por advogado eleitoral |
-| 6 | Domínio próprio (RF-056) | Aprovar o custo do registro |
+| 6 | Fim do endereço antigo | Dizer quando avisar as pessoas e quando passar a redirecionar |
 | 7 | Confirmação do celular por SMS (RF-055) | Aprovar o custo por mensagem |
 | 8 | Node 22 na máquina de publicação | Autorizar a instalação. Hoje ela usa Node 20, e o Wrangler fica em 4.86.0 |
 | 9 | Lojas (RF-057): Google Play, US$ 25 uma vez; Microsoft Store, sem taxa; App Store, US$ 99 por ano | Aprovar o custo. Preços lidos em 23/12/2026 |

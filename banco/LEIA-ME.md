@@ -1,4 +1,4 @@
-# Banco da Multiplica (schema `multiplica`)
+# Banco da MultipliqueAi (schema `multiplica`)
 
 Banco da aplicação real, para o Supabase Arquivologia. O desenho está em `PROJETO.md`, seções 3.1 a 3.8 e 8.2 a 8.6, mantido pelo cérebro da operação. Este documento diz como aplicar, como voltar e o que cada função recebe e devolve.
 
@@ -201,7 +201,7 @@ O script lê só as 3 colunas do partido, confere os 2 caminhos e para se houver
 ## 6. O que fazer no painel do Supabase
 
 1. Settings, API, Exposed schemas: incluir `multiplica`. Sem isso, o PostgREST não enxerga as funções.
-2. Authentication: o Multiplica não usa. A conta fica em `multiplica.conta`. `equipe_incluir` cria a conta pelo e-mail, se não existir, e devolve a senha inicial 1 vez.
+2. Authentication: a MultipliqueAi não usa. A conta fica em `multiplica.conta`. `equipe_incluir` cria a conta pelo e-mail, se não existir, e devolve a senha inicial 1 vez.
 3. Conferir que o PostgREST repassa o cabeçalho `x-multiplica-sessao` em `request.headers` (o Supabase repassa todo cabeçalho da chamada).
 4. Conferir que o PostgREST repassa `cf-connecting-ip` em `request.headers`. O limite por origem usa esse cabeçalho. Sem ele, usa o último item de `x-forwarded-for`, nunca o primeiro, que o cliente pode escrever. Sem cabeçalho, todas as chamadas caem na mesma origem (`sem-origem`).
 5. Rodar o Security Advisor depois de aplicar.

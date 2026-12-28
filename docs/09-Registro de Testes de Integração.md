@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 09. Registro de Testes de Integração | 1.7 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 09. Registro de Testes de Integração | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Provas t46 a t48, Histórico na varredura da área e prova real com 50, com 64 e com 65 migrações. As provas t40 a t42 passam de CT-60, CT-61 e CT-62, códigos repetidos, para CT-75, CT-76 e CT-77 |
 | 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50, árvore do perfil preso à região na prova real, com 50, com 65 e com 66 migrações |
 | 1.7 | 28/12/2026 | Bruno-LSO | Provas t51 a t56, varredura de Gastos na sonda, provas de tempo com a mediana e piora plantada, e prova real com 66 e com 73 migrações |
+| 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Prova real do ramo `fecho-b11`, com 73 migrações |
 
 ## Escopo
 
@@ -139,6 +140,16 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b11`, 28/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Roteiro, banco com 73 migrações | `fecho-b11` | 725 de 725 |
+| Árvore, banco com 73 migrações | `fecho-b11` | 8 de 8 |
+| Sonda, banco com 73 migrações | `fecho-b11` | 1.824 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 756 respostas, 0 com o assunto |
+
+O banco não mudou neste ramo, e a bateria dele não foi repetida. Com 50 migrações, o roteiro para no passo 16: a web não oferece "Gastos" a um perfil quando o banco é antigo. A produção está com 73.
 
 ### Ramo `fecho-b9`, 28/12/2026
 

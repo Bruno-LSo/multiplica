@@ -1,5 +1,6 @@
 // publicacao/wrangler.jsonc
-// Worker "multiplica" com arquivos estáticos, no plano grátis. Endereço: https://multiplica.bruno-ls.workers.dev
+// Worker "multiplica" com arquivos estáticos, no plano grátis.
+// Endereço principal: https://multipliqueai.com.br. Endereço antigo, ainda ligado: https://multiplica.bruno-ls.workers.dev
 // Documentação lida em 07/12/2026: developers.cloudflare.com/workers/static-assets/ (binding, routing, headers).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -11,7 +12,15 @@
   // Sem telemetria do Wrangler.
   "send_metrics": false,
 
-  // Endereço no workers.dev. Sem endereço de prévia por versão: só o endereço principal fica público.
+  // Domínio próprio, na mesma conta da Cloudflare. A Cloudflare cria o registro de DNS e o certificado de cada nome.
+  // Ela recusa nome que já tenha registro CNAME. O token de publicação precisa também de "Workers Routes: Edit" na zona.
+  // O www só leva ao principal: 301 no Worker (rotas.mjs, saidaDoWww).
+  "routes": [
+    { "pattern": "multipliqueai.com.br", "custom_domain": true },
+    { "pattern": "www.multipliqueai.com.br", "custom_domain": true }
+  ],
+
+  // O endereço antigo segue ligado: link enviado, sessão e aplicativo instalado pertencem a ele. Sem endereço de prévia por versão.
   "workers_dev": true,
   "preview_urls": false,
 
@@ -23,13 +32,10 @@
     // Assim o app segue com os próprios endereços (ele navega para entrar.html e app.html) sem 307 a cada troca.
     // /, /entrar e /app levam à página certa pelo Worker (rotas.mjs, LEVA).
     "html_handling": "none",
-    // Arquivo que existe sai direto dos arquivos estáticos, sem chamar o Worker e sem gastar a cota diária.
-    // O Worker só roda quando nenhum arquivo casa: /, /entrar, /app, slug do convite, 404 e /slug/.
-    "run_worker_first": false,
+    // CSS, JS, imagem, fonte e dado saem direto dos arquivos estáticos, sem chamar o Worker e sem gastar a cota diária.
+    // O Worker roda quando nenhum arquivo casa (/, /entrar, /app, slug do convite, 404 e /slug/) e nestas páginas,
+    // para o www poder redirecionar. A mesma lista está em rotas.mjs, PELO_WORKER; o teste compara as 2.
+    "run_worker_first": ["/app/app.html", "/app/entrar.html", "/app/sem-conexao.html", "/convite.html", "/404.html", "/erro.html"],
     "not_found_handling": "none"
   }
-
-  // Domínio próprio, quando houver: a troca é só de rota. Tire o comentário, ajuste o domínio e publique de novo.
-  // O domínio precisa estar na mesma conta da Cloudflare. Fixe também ENDERECO_PUBLICO em web/js/config.js.
-  // "routes": [{ "pattern": "multipliqueai.com.br", "custom_domain": true }]
 }

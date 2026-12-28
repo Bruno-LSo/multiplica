@@ -1,8 +1,8 @@
-# Multiplica
+# MultipliqueAi
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | README | 1.2 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | README | 1.3 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,20 +11,24 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Versão 8 no ar e ramo `fecho-b3` em conferência |
 | 1.2 | 28/12/2026 | Bruno-LSO | Banco de produção na migração 66 e ramo `fecho-b9` em conferência |
+| 1.3 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi, domínio próprio, banco de produção na migração 73 e ramo `fecho-b11` em conferência |
 
 Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador recebe um link próprio, chama quem conhece, e cada pessoa que entra fica ligada a quem a trouxe. A plataforma serve a qualquer cargo, estado e partido.
 
 - Aplicação no ar: <https://multiplica.bruno-ls.workers.dev>
+- Endereço principal, a partir da publicação do ramo `fecho-b11`: <https://multipliqueai.com.br>
 - Aplicação com dados fictícios: <https://multiplica.bruno-ls.workers.dev/app/entrar.html?modo=exemplo>
 - Protótipo e proposta: <https://bruno-lso.github.io/multiplica/>
 
 ![Tela Hoje, com a rede, a meta, o que fazer agora e os números](docs/img/hoje-1366-claro.jpg)
 
-*Tela Hoje, com dados fictícios. Web da versão 8, no ar desde 26/12/2026.*
+*Tela Hoje, com dados fictícios. Ramo `fecho-b11`, 28/12/2026.*
 
 ## Integrantes
 
 - Bruno-LSO
+
+O nome antigo, Multiplica, continua no repositório, no Worker e no schema do banco. A proposta e o protótipo também o mostram.
 
 ## O que tem aqui
 
@@ -41,9 +45,9 @@ Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador rec
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `bb9902b`, versão `6572f3cd` |
-| Banco de produção | Migrações 1 a 66 aplicadas |
-| Ramo `fecho-b9` | Migrações 67 a 73 e ajustes da web. Em conferência |
+| Aplicação no ar | Commit `f0b5640`, versão `a0e70594` |
+| Banco de produção | Migrações 1 a 73 aplicadas |
+| Ramo `fecho-b11` | Nome MultipliqueAi, logo e domínio próprio. Sem migração. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

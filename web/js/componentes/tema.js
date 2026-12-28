@@ -2,6 +2,7 @@
    Tema claro (o padrão) e escuro azul-marinho. A escolha fica guardada no navegador.
    O <head> de cada página aplica o tema antes de pintar; aqui ficam a troca, o botão e o logo de cada tema. */
 
+import { NOME_PRODUTO } from '../config.js';
 import { icone } from './icones.js';
 
 const CHAVE = 'multiplica.tema';
@@ -38,5 +39,5 @@ export function botaoTema(classe = 'bt fantasma') {
 export const SIMBOLO = '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7.5" style="fill:var(--logo-vidro)"/><g fill="none" stroke-width="7" stroke-linecap="round"><path d="M10 11.4l12 12" style="stroke:var(--logo-a2)"/><path d="M10 9.4l12 12" style="stroke:var(--logo-a)"/><path d="M10 23.4l12-12" style="stroke:var(--logo-b2)"/><path d="M10 21.4l12-12" style="stroke:var(--logo-b)"/></g></svg>';
 
 export const marcaHtml = (href) => href
-  ? `<a class="marca" href="${href}">${SIMBOLO}<span>Multiplica</span></a>`
-  : `<span class="marca">${SIMBOLO}<span>Multiplica</span></span>`;
+  ? `<a class="marca" href="${href}">${SIMBOLO}<span>${NOME_PRODUTO}</span></a>`
+  : `<span class="marca">${SIMBOLO}<span>${NOME_PRODUTO}</span></span>`;

@@ -6,6 +6,7 @@
    Pedidos de acesso (equipe_pedido_listar): quem entrou pelo link de equipe espera aqui. Aprovar cria o acesso.
    Quem não edita a equipe só lê. Quem não é Acesso total só dá e muda perfil com o mesmo que o seu, ou menos. */
 import dados from '../dados.js';
+import { NOME_PRODUTO } from '../config.js';
 import { fData, fDataHoraFrase, plural } from '../formato.js';
 import { NOME_PERFIL } from '../regras.js';
 import { esc, html } from '../util.js';
@@ -102,7 +103,7 @@ function secaoPedidos({ ctx, pedidos, perfis, regioes, depois }) {
 
 function janelaAprovar({ ctx, pedido: p, nome, perfis, regioes, origem, depois }) {
   // sem o e-mail à vista, o banco usa o do pedido; o campo só troca ou completa
-  const dica = p.email ? 'A pessoa entra na Multiplica com este e-mail.' : p.tem_email ? 'O pedido já tem e-mail. Preencha só para trocar.' : 'O pedido veio sem e-mail. Digite o da pessoa.';
+  const dica = p.email ? `A pessoa entra na ${NOME_PRODUTO} com este e-mail.` : p.tem_email ? 'O pedido já tem e-mail. Preencha só para trocar.' : 'O pedido veio sem e-mail. Digite o da pessoa.';
   const form = html(`<form class="secao form-equipe" novalidate>
     <div class="campo"><label for="pa-email">E-mail</label><p class="dica" id="pa-email-d">${semQuebra(dica)}</p><input id="pa-email" type="email" inputmode="email" autocomplete="off" aria-describedby="pa-email-d" value="${esc(p.email || '')}"></div>
     <div class="campo"><label for="pa-perfil">Perfil</label><select id="pa-perfil">${opcoesPerfil(perfis, p.perfil_id)}</select></div>
@@ -174,7 +175,7 @@ export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, inclu
   const org = !ctx || ctx.tipo === 'organizacao';
   const form = html(`<form class="secao form-equipe" novalidate>
     <div class="campo"><label for="eq-nome">Nome completo</label><input id="eq-nome" autocomplete="off" maxlength="80"></div>
-    <div class="campo"><label for="eq-email">E-mail</label><p class="dica" id="eq-email-d">A pessoa entra na Multiplica com este <span class="nw">e-mail</span>.</p><input id="eq-email" type="email" inputmode="email" autocomplete="off" aria-describedby="eq-email-d"></div>
+    <div class="campo"><label for="eq-email">E-mail</label><p class="dica" id="eq-email-d">A pessoa entra na ${NOME_PRODUTO} com este <span class="nw">e-mail</span>.</p><input id="eq-email" type="email" inputmode="email" autocomplete="off" aria-describedby="eq-email-d"></div>
     <div class="campo"><label for="eq-perfil">Perfil</label><select id="eq-perfil">${opcoesPerfil(perfis.filter((p) => p.tipo !== 'lideranca' || !org))}</select></div>
     ${org ? '' : campoRegiao('eq-regiao', regioes)}
     </form>`);

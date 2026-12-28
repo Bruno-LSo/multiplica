@@ -5,15 +5,18 @@
    A chave pública (publishable) do Supabase não é segredo: o acesso é só pelas funções, que conferem a sessão no banco.
    Nunca ponha aqui outra chave. */
 
+// O nome que a pessoa vê. As telas, os arquivos baixados e as mensagens leem daqui. O HTML das páginas e o manifesto não
+// importam módulo: neles o nome está escrito, e web/testes/onda-b11.test.mjs falha se algum divergir.
+export const NOME_PRODUTO = 'MultipliqueAi';
+
 export const SUPABASE_URL = 'https://jhfqcuabjbcxxftuqnpi.supabase.co';
 export const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_dMmZhOFIXPisrk3ZR1Oe8Q_8keefwSW';
 export const SCHEMA = 'multiplica';
 
-// Endereço público dos links de convite. Vazio usa o endereço em uso: https://multiplica.bruno-ls.workers.dev
-// no ar, ou o servidor local no teste. Com domínio próprio, fixe aqui (exemplo: 'https://multipliqueai.com.br'),
-// para que o link copiado no endereço antigo já saia com o domínio novo. Sem barra no fim.
-const ENDERECO_PUBLICO = '';
-export const enderecoDoConvite = (slug) => `${(ENDERECO_PUBLICO || location.origin).replace(/\/$/, '')}/${slug}`;
+// Endereço público dos links de convite. O link copiado, o QR e a mensagem saem sempre com ele, também para quem abriu o
+// aplicativo no endereço antigo (https://multiplica.bruno-ls.workers.dev) ou no teste local. Sem barra no fim.
+export const ENDERECO_PUBLICO = 'https://multipliqueai.com.br';
+export const enderecoDoConvite = (slug) => `${ENDERECO_PUBLICO}/${slug}`;
 
 // O que a aba lembra (sessionStorage) e sai ao sair da conta: o acesso aberto e a organização de onde a pessoa veio.
 export const CHAVE_ACESSO = 'multiplica.acesso';

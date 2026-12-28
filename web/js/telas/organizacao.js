@@ -27,7 +27,7 @@ import { abrirNumero } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
 import { secao } from '../componentes/secao.js';
-import { CHAVE_ACESSO, CHAVE_ORIGEM, enderecoDoConvite } from '../config.js';
+import { CHAVE_ACESSO, CHAVE_ORIGEM, NOME_PRODUTO, enderecoDoConvite } from '../config.js';
 
 // entra na candidatura como Acesso total, pela organização: o acesso é o id da campanha; a volta guarda a organização
 function abrirCandidatura(ctx, campanhaId) {
@@ -129,9 +129,9 @@ export async function telaConvitesOrg(alvo, ctx, params) {
       const url = enderecoDoConvite(l.slug);
       const c = html(`<article class="cartao link-cartao${l.ativo ? '' : ' parado'}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(l.rotulo || 'Convite de candidatura')}</b><span class="situacao ${l.situacao}">${l.ativo ? 'Ativo' : 'Pausado'}</span><span class="link-endereco">${linkHtml(url)}</span>
         <span class="apoio">De candidatura. Dono: ${esc(ctx.nome || 'a organização')}. O link não liga a candidatura sozinho.</span>
-        <span class="apoio">Para ligar, quem coordena a candidatura abre o link, entra na Multiplica e confirma em Gestão, Frente.</span></div>
+        <span class="apoio">Para ligar, quem coordena a candidatura abre o link, entra na ${NOME_PRODUTO} e confirma em Gestão, Frente.</span></div>
         <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
-      if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: 'Para ligar a sua candidatura, abra este link, entre na Multiplica e confirme em Gestão, Frente:', tituloQr: 'QR do convite de candidatura' }));
+      if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: `Para ligar a sua candidatura, abra este link, entre na ${NOME_PRODUTO} e confirme em Gestão, Frente:`, tituloQr: 'QR do convite de candidatura' }));
       return c;
     },
     vazio: { titulo: 'Nenhum convite de candidatura', texto: 'Peça o convite de candidatura à administração da plataforma.' } }));

@@ -4,6 +4,8 @@
 #   icone.svg          desenho final, com volume. Dele saem "any", "maskable" e apple-touch-icon.
 #   simples.svg        o mesmo desenho em poucas formas, para a aba do navegador.
 #   monocromatico.svg  só a silhueta, para o ícone temático do Android.
+#   nome.svg           o nome em contorno (desenhar_nome.py). Com o símbolo de js/componentes/tema.js e as cores de
+#                      css/tokens.css, vira a logo: horizontal e empilhada, em imagens/logo-*.svg, nos 2 temas.
 # Com --provas <pasta>: grava também as folhas para conferir (tamanho real, máscaras e área segura).
 # Uso: py -3.12 web/ferramentas/gerar_icones.py [--provas <pasta>]
 import base64
@@ -35,10 +37,44 @@ def atalho(nome):
             f'<rect width="48" height="48" rx="24" fill="url(#v)"/><g transform="translate(10.8 10.8) scale(1.1)" fill="none" stroke="#8ff5e4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{traco}</g></svg>')
 
 
+def cores(tema):
+    """As cores do tema, lidas de css/tokens.css. O escuro troca só o que muda."""
+    texto = (WEB / "css/tokens.css").read_text(encoding="utf-8")
+    claro, escuro = texto.split('[data-tema="escuro"]', 1)
+    ler = lambda t: dict(re.findall(r"--([\w-]+):\s*(#[0-9a-f]{6});", t))
+    return {**ler(claro), **(ler(escuro) if tema == "escuro" else {})}
+
+
+def logo(tema, empilhada=False):
+    """A logo em SVG, sem fonte e sem variável: símbolo de 28 e nome de 17 px, as medidas de .marca em css/base.css."""
+    cor = cores(tema)
+    simbolo = re.search(r"SIMBOLO = '<svg[^>]*>(.*)</svg>'", (WEB / "js/componentes/tema.js").read_text(encoding="utf-8")).group(1)
+    simbolo = re.sub(r'style="(fill|stroke):var\(--([\w-]+)\)"', lambda m: f'{m[1]}="{cor[m[2]]}"', simbolo)
+    nome = (FONTE / "nome.svg").read_text(encoding="utf-8")
+    larg, alt = map(int, re.search(r'viewBox="0 0 (\d+) (\d+)"', nome).groups())
+    titulo, traco = re.search(r"<title>(.*?)</title>", nome).group(1), re.search(r'd="([^"]+)"', nome).group(1)
+    n = lambda v: f"{v:.2f}".rstrip("0").rstrip(".")
+    # descida do p e do q: 0,22 em abaixo da linha de base
+    if empilhada:
+        lado, corpo = 56, 20
+        l, a = larg * corpo / 1000, alt * corpo / 1000
+        caixa, xs, ys, xn, yn = (l, lado + 14 + a + 0.22 * corpo), (l - lado) / 2, 0, 0, lado + 14
+    else:
+        lado, corpo = 28, 17
+        l, a = larg * corpo / 1000, alt * corpo / 1000
+        caixa, xs, ys, xn, yn = (lado + 8 + l, lado), 0, 0, lado + 8, (lado - a) / 2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n(caixa[0])} {n(caixa[1])}" role="img"><title>{titulo}</title>'
+            f'<g transform="translate({n(xs)} {n(ys)}) scale({n(lado / 32) if empilhada else lado / 32})">{simbolo}</g>'
+            f'<path transform="translate({n(xn)} {n(yn)}) scale({corpo / 1000})" fill="{cor["tinta"]}" d="{traco}"/></svg>\n')
+
+
 def main():
     provas = Path(sys.argv[sys.argv.index("--provas") + 1]) if "--provas" in sys.argv else None
     SAIDA.mkdir(exist_ok=True)
     icone, simples, mono = ((FONTE / f).read_text(encoding="utf-8") for f in ("icone.svg", "simples.svg", "monocromatico.svg"))
+    for tema in ("claro", "escuro"):
+        for nome, empilhada in (("logo", False), ("logo-empilhada", True)):
+            (SAIDA / f"{nome}-{tema}.svg").write_text(logo(tema, empilhada), encoding="utf-8", newline="\n")
     # a marca inteira cabe no círculo de 80% do lado, com a lateral das barras
     seguro = ate_a_borda(icone, 0.94)
     pedidos = [(f"icone-{t}.png", icone, t) for t in TAMANHOS]
@@ -47,7 +83,8 @@ def main():
     pedidos += [(f"atalho-{n}.png", atalho(n), 96) for n in ATALHOS]
 
     with sync_playwright() as p:
-        nav = p.chromium.launch(channel="chrome")
+        # sem placa de vídeo: com ela, o mesmo desenho sai com pontos diferentes a cada vez
+        nav = p.chromium.launch(channel="chrome", args=["--disable-gpu"])
         pg = nav.new_page(viewport={"width": 1024, "height": 1024})
         dados = lambda corpo, tipo: f"data:{tipo};base64,{base64.b64encode(corpo).decode()}"
 
@@ -89,7 +126,7 @@ def main():
                 fundo = "#0a1524" if escuro else "#e9f0f3"
                 folha(f"simples-{'escuro' if escuro else 'claro'}.png", f"<style>body{{background:{fundo}}}</style>" + "".join(f'<img width="{t}" height="{t}" src="{dados(simples.encode(), "image/svg+xml")}">' for t in (16, 24, 32, 48, 96)), 420, 150)
         nav.close()
-    for f in sorted([*SAIDA.glob("*.png"), WEB / "favicon.ico", WEB / "favicon.svg"]):
+    for f in sorted([*SAIDA.glob("*.png"), *SAIDA.glob("logo*.svg"), WEB / "favicon.ico", WEB / "favicon.svg"]):
         print(f"{f.name:28} {f.stat().st_size:8} bytes")
 
 

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 08. Registro de Testes Unitários | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 08. Registro de Testes Unitários | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,6 +17,7 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Execução com a onda B8: 364 casos |
 | 1.7 | 28/12/2026 | Bruno-LSO | Execução com a onda B9: 370 casos |
 | 1.8 | 28/12/2026 | Bruno-LSO | Execução com a onda B10: 375 casos |
+| 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Execução com a onda B11: 385 casos |
 
 ## Escopo
 
@@ -52,7 +53,7 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-07 | `web/testes/nome-exibicao.test.mjs` | Nome que aparece, organização em "nada" e Mudar dados | RF-007, RF-013, RF-043, RF-044 | 11 |
 | CT-08 | `web/testes/formato.test.mjs` | Número, percentual, data e moeda, em 1 lugar só | RNF-019 | 7 |
 | CT-09 | `web/testes/rede.test.mjs` | Estado da Rede no endereço, grupos e planilha de pessoas | RF-018, RF-036 | 7 |
-| CT-10 | `publicacao/testes/rotas.test.mjs` | Rotas, palavras reservadas, cabeçalhos e pacote | RF-001, RF-008, RNF-011 | 65 |
+| CT-10 | `publicacao/testes/rotas.test.mjs` | Rotas, domínio próprio, `www`, palavras reservadas, cabeçalhos e pacote | RF-001, RF-008, RF-056, RNF-011 | 69 |
 | CT-11 | `publicacao/testes/aplicativo.test.mjs` | Manifesto, ícones, alcance e service worker | RF-052, RF-053 | 14 |
 | CT-12 | `integracao/testes/pacote.test.mjs` | Nenhum endereço local entra no pacote | RNF-011 | 1 |
 | CT-13 | `web/testes/regra-unica.test.mjs` | 1 regra só de nome igual à do banco, 1 quadro só para os 4 estados, valor em reais sem quebra | RF-022, RF-031, RNF-019 | 7 |
@@ -62,7 +63,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-108 | `web/testes/onda-b8.test.mjs` | Modo exemplo: a árvore inteira de 3 perfis fecha com a Lista e com a conta refeita, com 2 filtros; Quem trouxe em 1 regra; faixa de filtros em 1 componente | RF-018, RF-019, RF-036 | 8 |
 | CT-117 | `web/testes/onda-b9.test.mjs` | Decisões de 27/12/2026 na web e no modo exemplo: gastos sem sinal em cada perfil sem a permissão, "Pediu para sair", base da população, campos do convite, área de atuação, entradas por link e por QR, texto único | RF-002, RF-018, RF-020, RF-023, RF-027, RF-031, RF-035 | 18 |
 | CT-129 | `web/testes/onda-b10.test.mjs` | O link pronto segue o nome e a edição, o erro abre o campo com o foco, e nenhuma tela diz "endereço do convite" | RF-038, RF-039, RF-042, RF-046 | 5 |
-| | **Total** | | | **375** |
+| CT-131 | `web/testes/onda-b11.test.mjs` | 1 nome só: nenhuma tela com o nome antigo ou com outra grafia, página e manifesto iguais a `NOME_PRODUTO`; logo com o nome certo e sem fonte externa; link de convite sempre no domínio próprio | RF-025, RF-052, RF-056 | 6 |
+| | **Total** | | | **385** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -75,6 +77,7 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 - Rótulo de número escrito na tela, em vez de vir do banco.
 - Função do banco sem mensagem de erro na tela.
 - Função da tela com parâmetro diferente do que está nas migrações.
+- Nome do produto com outra grafia, ou diferente do que está em `config.js`.
 - Página que chama fonte, script ou imagem de fora.
 
 ## Resultado da última execução
@@ -82,9 +85,9 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 28/12/2026 |
-| Código | ramo `fecho-b10` |
+| Código | ramo `fecho-b11` |
 | Node | 20.20.2 |
-| Resultado | 375 de 375, 0 falha |
+| Resultado | 385 de 385, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -99,3 +102,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 24/12/2026 | ramo `documentacao`, sobre `eab747c` | 318 de 318 | Execução feita para a versão 1.0 deste documento |
 | 27/12/2026 | ramo `fecho-b8` | 364 de 364 | Execução feita para a versão 1.6 deste documento |
 | 28/12/2026 | ramo `fecho-b9` | 370 de 370 | Execução feita para a versão 1.7 deste documento |
+| 28/12/2026 | ramo `fecho-b10` | 375 de 375 | Execução feita para a versão 1.8 deste documento |

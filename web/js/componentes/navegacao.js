@@ -6,6 +6,7 @@
    do botão de busca.
    Nada abre de lado: a busca e a conta abrem em janela no centro. */
 import { esc, html, iniciais } from '../util.js';
+import { NOME_PRODUTO } from '../config.js';
 import { SIMBOLO } from './tema.js';
 import { icone } from './icones.js';
 
@@ -15,7 +16,7 @@ const mac = () => /Mac|iPhone|iPad/.test(navigator.platform || '');
 export function Navegacao({ destinos, contexto, aoBuscar, aoConta }) {
   const atalho = mac() ? 'Cmd K' : 'Ctrl K';
   const topo = html(`<header class="topo">
-    <a class="topo-marca" href="#/">${SIMBOLO}<span><b>Multiplica</b><span class="onde" title="${esc(contexto.onde)}">${esc(contexto.onde)}</span></span></a>
+    <a class="topo-marca" href="#/">${SIMBOLO}<span><b>${NOME_PRODUTO}</b><span class="onde" title="${esc(contexto.onde)}">${esc(contexto.onde)}</span></span></a>
     <nav class="topo-nav" aria-label="Principal">${destinos.map((d) => `<a class="item" href="#/${d.chave}" data-destino="${d.chave}">${esc(d.nome)}</a>`).join('')}</nav>
     <div class="topo-lado">
       <button type="button" class="bt-busca" data-buscar aria-haspopup="dialog" aria-label="${esc(contexto.busca)} ${atalho}" aria-keyshortcuts="Control+K Meta+K">${icone('busca')}<span class="txt" aria-hidden="true">${esc(contexto.busca)}</span> <kbd aria-hidden="true">${atalho}</kbd></button>

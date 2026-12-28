@@ -8,7 +8,7 @@
 .topo-marca { display: flex; align-items: center; gap: var(--espaco-2); min-width: 0; min-height: var(--alvo); color: var(--tinta); text-decoration: none; }
 .topo-marca svg { width: 28px; height: 28px; flex: none; }
 .topo-marca > span { display: grid; min-width: 0; }
-.topo-marca b { font: 700 17px/1.15 var(--sans); }
+.topo-marca b { font: 700 17px/1.15 var(--sans); letter-spacing: -0.02em; white-space: nowrap; }
 .topo-marca .onde { font: 400 12px/1.25 var(--sans); color: var(--tinta-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topo-nav { display: none; }
 .topo-lado { display: flex; align-items: center; gap: var(--espaco-2); margin-left: auto; flex: none; }
@@ -64,6 +64,12 @@ dialog .avisos { --fundo-livre: 0px; }
   .bt-busca { display: flex; align-items: center; gap: var(--espaco-2); width: 310px; padding: 0 var(--espaco-2) 0 var(--espaco-4); }
   .bt-busca .txt { display: block; flex: 1; text-align: left; white-space: nowrap; }
   .bt-busca kbd { display: block; font: 500 12px/18px var(--sans); padding: 1px 6px; border: 1px solid var(--linha); border-radius: 6px; }
+}
+/* 280 px: o nome inteiro cabe ao lado da busca e da conta */
+@media (max-width: 319px) {
+  .topo-marca { gap: 6px; }
+  .topo-marca svg { width: 24px; height: 24px; }
+  .topo-marca b { font-size: 14px; }
 }
 @media (max-height: 520px) { .topo-fixo { position: static; } }
 

@@ -1,16 +1,19 @@
 /* publicacao/testes/servidor.mjs
    Servidor de teste: um pacote montado, com o worker.mjs de verdade e os cabeçalhos do _headers. Abre na hora e serve
    qualquer pasta. O aplicativo.py usa para trocar a versão, desligar e derrubar sem mexer no pacote do repositório.
+   O nome pedido (Host) chega ao Worker: dá para conferir o www e os 2 endereços na mesma porta.
    Para o comportamento exato da Cloudflare, use o wrangler dev (publicacao/LEIA-ME.md).
    Uso: node publicacao/testes/servidor.mjs <pasta do pacote> <porta> [caminho do worker.mjs] */
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [pasta, porta, worker = join(import.meta.dirname, '..', 'worker.mjs')] = process.argv.slice(2);
 const { default: codigo } = await import(pathToFileURL(resolve(worker)));
+// páginas que passam pelo Worker antes do arquivo (run_worker_first)
+const { PELO_WORKER = [] } = await import(pathToFileURL(join(dirname(resolve(worker)), 'rotas.mjs')));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 
@@ -37,8 +40,8 @@ function arquivo(caminho) {
 const env = { ASSETS: { fetch: async (u) => arquivo(new URL(u.url || u).pathname) } };
 
 createServer(async (req, res) => {
-  const url = new URL(req.url, `http://127.0.0.1:${porta}`);
-  let r = arquivo(decodeURI(url.pathname));
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  let r = PELO_WORKER.includes(url.pathname) ? new Response(null, { status: 404 }) : arquivo(decodeURI(url.pathname));
   if (r.status === 404) r = await codigo.fetch(new Request(url), env);
   const igual = r.headers.get('etag') && req.headers['if-none-match'] === r.headers.get('etag');
   res.writeHead(igual ? 304 : r.status, Object.fromEntries(r.headers));

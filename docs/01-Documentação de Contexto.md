@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 01. Documentação de Contexto | 1.7 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,12 +16,13 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Situação com a onda B7: web da B6 no ar, migrações 51 a 65 à espera |
 | 1.6 | 27/12/2026 | Bruno-LSO | Situação com a onda B8: web da B7 no ar, migrações 51 a 66 à espera |
 | 1.7 | 28/12/2026 | Bruno-LSO | Situação com a onda B9: web da B8 no ar, banco na migração 66, migrações 67 a 73 à espera |
+| 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Situação com a onda B11: web da B10 no ar, banco na migração 73, domínio próprio à espera da publicação |
 
 ## Introdução
 
-A Multiplica é uma plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador recebe um link próprio, chama quem conhece, e cada pessoa que entra fica ligada a quem a trouxe. A plataforma serve a qualquer cargo, em qualquer estado e em qualquer partido.
+A MultipliqueAi é uma plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador recebe um link próprio, chama quem conhece, e cada pessoa que entra fica ligada a quem a trouxe. A plataforma serve a qualquer cargo, em qualquer estado e em qualquer partido.
 
-O projeto começou em 19/11/2026, com uma proposta e um protótipo navegável. A aplicação real, com banco de dados e login, começou em 06/12/2026. A primeira publicação foi em 07/12/2026, em <https://multiplica.bruno-ls.workers.dev>.
+O projeto começou em 19/11/2026, com uma proposta e um protótipo navegável. A aplicação real, com banco de dados e login, começou em 06/12/2026. A primeira publicação foi em 07/12/2026, em <https://multiplica.bruno-ls.workers.dev>. Até 28/12/2026, o nome era Multiplica. O nome antigo continua no repositório, no Worker e no schema do banco, que a pessoa não vê.
 
 Este repositório guarda as 3 partes:
 
@@ -35,7 +36,7 @@ Este repositório guarda as 3 partes:
 
 Os problemas saíram do desenho da aplicação (06/12/2026) e da comparação com o protótipo.
 
-| Nº | Tema | Situação sem a Multiplica | Consequência |
+| Nº | Tema | Situação sem a MultipliqueAi | Consequência |
 |---|---|---|---|
 | P-01 | Origem do apoio | A candidatura não sabe quem trouxe cada pessoa | Não há como reconhecer nem apoiar quem mobiliza |
 | P-02 | Cadastro | Nome, celular e cidade chegam em texto livre | Cadastro repetido e número que não fecha |
@@ -136,8 +137,9 @@ flowchart TB
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 66 aplicadas. As de 51 a 66 entraram em 27/12/2026 |
-| Web no ar | Versão `6572f3cd`, a partir da `main` em `bb9902b` |
-| Em conferência | Ramo `fecho-b9`: migrações 67 a 73, ajustes da web e estes documentos |
+| Banco em produção | Migrações 1 a 73 aplicadas. As de 67 a 73 entraram em 28/12/2026 |
+| Web no ar | Versão `a0e70594`, a partir da `main` em `f0b5640` |
+| Endereço | No ar em <https://multiplica.bruno-ls.workers.dev>. O domínio <https://multipliqueai.com.br> passa a ser o principal com a publicação do ramo `fecho-b11` |
+| Em conferência | Ramo `fecho-b11`: nome MultipliqueAi, logo, domínio próprio e estes documentos. Não há migração |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

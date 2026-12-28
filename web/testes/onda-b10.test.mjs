@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-globalThis.location = { origin: 'https://exemplo.teste', search: '' };
+globalThis.location = { origin: 'https://multiplica.bruno-ls.workers.dev', search: '' };
 globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 // o mínimo de página para o componente: cada parte é achada pelo seletor e guarda o que a tela mudou
 const parte = () => Object.assign(new EventTarget(), { value: '', innerHTML: '', hidden: false, atributos: {}, focos: 0,
@@ -29,9 +29,9 @@ function montar() {
 test('link pronto: segue o nome, com o campo fechado', () => {
   const t = montar();
   digitar(t.nome, 'Frente das Águas');
-  assert.equal(t.visto(), 'exemplo.teste/frente-das-aguas');
+  assert.equal(t.visto(), 'multipliqueai.com.br/frente-das-aguas');
   digitar(t.nome, 'Frente do Norte');
-  assert.equal(t.visto(), 'exemplo.teste/frente-do-norte');
+  assert.equal(t.visto(), 'multipliqueai.com.br/frente-do-norte');
   assert.equal(t.editor.hidden, true);
   assert.deepEqual(t.link.ler(), { valor: 'frente-do-norte', rotulo: 'frente-do-norte' });
 });
@@ -42,9 +42,9 @@ test('link pronto: Mudar o final do link abre o campo, o link segue a edição, 
   t.botao.dispatchEvent(new Event('click'));
   assert.deepEqual([t.editor.hidden, t.botao.hidden, t.input.focos], [false, true, 1]);
   digitar(t.input, 'Norte-2026');
-  assert.equal(t.visto(), 'exemplo.teste/norte-2026');
+  assert.equal(t.visto(), 'multipliqueai.com.br/norte-2026');
   digitar(t.nome, 'Outro nome');
-  assert.equal(t.visto(), 'exemplo.teste/norte-2026');
+  assert.equal(t.visto(), 'multipliqueai.com.br/norte-2026');
   assert.equal(t.link.ler().valor, 'norte-2026');
 });
 

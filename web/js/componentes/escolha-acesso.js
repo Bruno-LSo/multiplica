@@ -1,6 +1,7 @@
 /* web/js/componentes/escolha-acesso.js
    Escolha do acesso, numa janela no centro (8.4, item 24). Mostra os acessos diretos do login e, para quem administra
    a plataforma, a Plataforma. As candidaturas que a organização abre ficam na tela Candidaturas, não aqui. */
+import { NOME_PRODUTO } from '../config.js';
 import { esc, html } from '../util.js';
 import { abrirJanela } from './janela.js';
 
@@ -10,7 +11,7 @@ const DESTINOS_PLATAFORMA = ['organizacoes', 'plataforma_acessos', 'plataforma_h
 // os acessos que a pessoa escolhe: os diretos e, se administra, a plataforma
 export function acessosDaConta(conta, acessos) {
   const lista = acessos.filter((a) => !a.via_organizacao);
-  if (conta?.plataforma) lista.push({ acesso: ACESSO_PLATAFORMA, tipo: 'plataforma', nome: 'Plataforma Multiplica', perfil: 'Administração da plataforma', destinos: DESTINOS_PLATAFORMA });
+  if (conta?.plataforma) lista.push({ acesso: ACESSO_PLATAFORMA, tipo: 'plataforma', nome: `Plataforma ${NOME_PRODUTO}`, perfil: 'Administração da plataforma', destinos: DESTINOS_PLATAFORMA });
   return lista;
 }
 

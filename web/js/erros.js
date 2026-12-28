@@ -4,6 +4,7 @@
    que só ele sabe (o DDD digitado, o valor que falta pagar), a entrada é uma função que usa o texto do banco.
    Código fora do mapa: a tela mostra o texto do banco, ou a mensagem geral. */
 
+import { NOME_PRODUTO } from './config.js';
 import { colarReais } from './regras.js';
 
 const doBanco = (padrao) => (texto) => texto || padrao;
@@ -36,7 +37,7 @@ export const MENSAGENS = {
   // permissão
   sem_permissao: 'O seu perfil não faz isso. Peça o acesso a quem coordena a campanha.',
   fora_do_escopo: 'Este item não está na sua área.',
-  usuario_sem_conta: 'Este e-mail ainda não tem login na Multiplica.',
+  usuario_sem_conta: `Este e-mail ainda não tem login na ${NOME_PRODUTO}.`,
   // convite e cadastro
   slug_nao_existe: 'Este convite não existe. Confira o link.',
   link_inativo: 'Este convite foi desativado. Peça um novo a quem chamou você.',
@@ -66,7 +67,7 @@ export const MENSAGENS = {
   celular_ddi_diferente: doBanco('O número começa com o código de outro país.'),
   celular_tamanho_pais: doBanco('Confira a quantidade de dígitos do celular.'),
   email_tamanho: 'O e-mail tem até 120 caracteres.',
-  email_invalido: 'Confira o e-mail: 1 arroba e o domínio, por exemplo maria@multiplica.example.',
+  email_invalido: 'Confira o e-mail: 1 arroba e o domínio, por exemplo maria@multipliqueai.example.',
   cpf_tamanho: 'O CPF tem 11 números.',
   cpf_invalido: 'Confira o CPF: os dígitos finais não conferem.',
   cep_invalido: 'O CEP tem 8 números.',

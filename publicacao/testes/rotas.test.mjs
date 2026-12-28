@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { decidirRota, ehSlug, RESERVADAS } from '../rotas.mjs';
+import { decidirRota, ehSlug, saidaDoWww, PELO_WORKER, RESERVADAS, WWW } from '../rotas.mjs';
+import worker from '../worker.mjs';
 import { CSP, SEGURANCA, SCRIPTS_EMBUTIDOS, textoHeaders, cabecalhosDoWorker } from '../cabecalhos.mjs';
 import { montar, scriptsEmbutidos, WEB, PACOTE } from '../montar.mjs';
-import { SUPABASE_URL } from '../../web/js/config.js';
+import { ENDERECO_PUBLICO, SUPABASE_URL } from '../../web/js/config.js';
 import { RESERVADAS as DA_TELA } from '../../web/js/regras.js';
 
 const ARQUIVOS = new Set(['/app/entrar.html', '/app/app.html', '/app/versao.json', '/sw.js', '/manifest.webmanifest', '/convite.html', '/404.html', '/css/base.css', '/js/app.js', '/fontes/Geist-Variable.woff2']);
@@ -101,6 +102,51 @@ test('palavras reservadas: a lista da web é a do banco, palavra por palavra (ba
   assert.equal(doBanco.length, 50);
   assert.deepEqual([...RESERVADAS].sort(), doBanco);
   assert.deepEqual([...DA_TELA].sort(), doBanco); // sem palavra repetida na lista que a tela usa
+});
+
+/* ---------- domínio próprio ---------- */
+const ANTIGO = 'https://multiplica.bruno-ls.workers.dev';
+// só wrangler.jsonc: tira a linha de comentário e lê como JSON
+const wrangler = () => JSON.parse(readFileSync(join(WEB, '..', 'publicacao', 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+const env = { ASSETS: { fetch: async (u) => new Response(`arquivo ${new URL(u).pathname}`, { headers: { 'Content-Type': 'text/html' } }) } };
+const pedir = (u) => worker.fetch(new Request(u), env);
+
+test('domínio: as 2 rotas são domínio próprio, e o endereço antigo segue ligado', () => {
+  const c = wrangler();
+  assert.deepEqual(c.routes, [{ pattern: new URL(ENDERECO_PUBLICO).hostname, custom_domain: true }, { pattern: WWW, custom_domain: true }]);
+  assert.equal(c.workers_dev, true);
+  assert.equal(ENDERECO_PUBLICO, 'https://multipliqueai.com.br');
+});
+
+test('domínio: toda página do pacote passa pelo Worker, e só elas', () => {
+  assert.deepEqual(wrangler().assets.run_worker_first, PELO_WORKER);
+  const { arquivos } = montar({ silencioso: true });
+  assert.deepEqual(arquivos.filter((f) => f.endsWith('.html')).sort(), [...PELO_WORKER].sort());
+});
+
+test('www: 301 para o principal, com o caminho e a consulta; nunca para outro site', async () => {
+  for (const c of ['/', '/entrar?sessao=terminou', '/app', '/app/app.html', '/app/entrar.html?modo=exemplo', '/convite.html?c=paula-souza', '/paula-souza?canal=qr&x=a%20b', '/paula-souza/', '/nao/existe', '//outro.example/x', '/jos%C3%A9']) {
+    const r = await pedir(`https://${WWW}${c}`);
+    assert.equal(r.status, 301, c);
+    assert.equal(r.headers.get('location'), ENDERECO_PUBLICO + c, c);
+    assert.equal(new URL(r.headers.get('location')).origin, ENDERECO_PUBLICO, c);
+    assert.equal(r.headers.get('strict-transport-security'), SEGURANCA['Strict-Transport-Security'], c);
+  }
+  assert.equal(saidaDoWww(new URL('http://www.multipliqueai.com.br/paula-souza')), `${ENDERECO_PUBLICO}/paula-souza`);
+});
+
+test('principal e endereço antigo: a mesma resposta, sem sair do endereço em que a pessoa está', async () => {
+  for (const base of [ENDERECO_PUBLICO, ANTIGO]) {
+    for (const [c, codigo, rota] of [['/paula-souza?canal=qr', 200, 'convite'], ['/app/app.html', 200, 'pagina'], ['/app/entrar.html?modo=exemplo', 200, 'pagina'], ['/convite.html?c=paula-souza', 200, 'pagina'], ['/a/b/c', 404, 'nao-existe']]) {
+      const r = await pedir(base + c);
+      assert.equal(r.status, codigo, base + c);
+      assert.equal(r.headers.get('x-multiplica-worker'), rota, base + c);
+      for (const k of Object.keys(SEGURANCA)) assert.equal(r.headers.get(k), SEGURANCA[k], `${base}${c}: ${k}`);
+      assert.equal(r.headers.get('cache-control'), 'no-store', base + c);
+    }
+    assert.equal((await pedir(`${base}/entrar?ligar=x`)).headers.get('location'), '/app/entrar.html?ligar=x');
+    assert.equal(saidaDoWww(new URL(base)), null);
+  }
 });
 
 test('CSP: fechada, com Supabase e ViaCEP no connect-src', () => {
