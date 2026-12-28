@@ -31,9 +31,9 @@ alter table multiplica.perfil add constraint perfil_financeiro_sem_restricao
   check (not financeiro or not (so_propria_rede or preso_a_regiao));
 
 -- 2. O perfil criado com a permissão: quem não a tem não vê o nome
+-- Sem search_path próprio: não lê tabela, e assim o Postgres a embute na consulta em vez de chamar 1 vez por linha.
 create function multiplica.perfil_oculto(c multiplica.contexto, pf multiplica.perfil) returns boolean
  language sql immutable
- set search_path to 'multiplica', 'pg_temp'
 as $$ select pf.financeiro and pf.tipo = 'personalizado' and not coalesce(c.financeiro, false) $$;
 revoke execute on function multiplica.perfil_oculto(multiplica.contexto, multiplica.perfil) from public;
 

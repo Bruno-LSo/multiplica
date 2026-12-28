@@ -148,7 +148,7 @@ begin
            'municipio', m.nome,
            'uf', p.uf,
            'papel', p.papel,
-           'segmento', (select s.nome from segmento s where s.chave = p.segmento),
+           'segmento', s.nome,
            'situacao', p.situacao,
            'nivel', p.nivel,
            'entrada_em', p.entrada_em,
@@ -163,6 +163,7 @@ begin
     left join pessoa i on i.id = p.indicado_por and na_area(p_raiz, muns, p_eu, i.id, i.caminho, i.municipio_cod)
     left join diretas k on k.id = p.id
     left join redes r on r.seq = p.seq
+    left join segmento s on s.chave = p.segmento
    order by p.entrada_em desc, p.id;
 end $function$;
 

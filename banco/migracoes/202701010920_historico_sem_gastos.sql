@@ -25,7 +25,7 @@ as $$
 $$;
 revoke execute on function multiplica.historico_de_gasto(text, text, jsonb, text[]) from public;
 revoke execute on function multiplica.detalhe_sem_gasto(jsonb, text[]) from public;
-create index auditoria_gasto_idx on multiplica.auditoria (campanha_id, organizacao_id)
+create index auditoria_gasto_idx on multiplica.auditoria (campanha_id, organizacao_id, membro)
   where alvo_tipo in ('gasto', 'planilha', 'perfil') and (alvo_tipo <> 'planilha' or alvo_id = 'gastos');
 
 CREATE OR REPLACE FUNCTION multiplica.historico_fora(c multiplica.contexto, p_ids bigint[])
@@ -111,11 +111,7 @@ declare
   sem_gasto boolean := not c.financeiro;
   ocultos text[] := case when not c.financeiro then array(select pf.id::text from perfil pf
     where pf.campanha_id is not distinct from c.campanha_id and pf.organizacao_id is not distinct from c.organizacao_id and perfil_oculto(c, pf)) end;
-  -- As poucas linhas que não aparecem, achadas pelo índice: contar as outras custa o mesmo de antes.
-  escondidas bigint[] := case when not c.financeiro then nullif(array(select a.id from auditoria a
-    where (c.campanha_id is null or a.campanha_id = c.campanha_id) and (c.organizacao_id is null or a.organizacao_id = c.organizacao_id)
-      and a.alvo_tipo in ('gasto', 'planilha', 'perfil') and (a.alvo_tipo <> 'planilha' or a.alvo_id = 'gastos')
-      and historico_de_gasto(a.alvo_tipo, a.alvo_id, a.detalhe, ocultos)), '{}') end;
+  escondidas bigint[];
 begin
   if not pode_area(c, 'historico') then
     perform erro('sem_permissao', 'Seu perfil não abre o Histórico. Peça a quem tem Acesso total.');
@@ -129,6 +125,22 @@ begin
   exception when invalid_text_representation or invalid_datetime_format or datetime_field_overflow then
     perform erro('filtro_invalido', 'Data inválida no filtro. Use AAAA-MM-DD.');
   end;
+  -- As poucas linhas que não aparecem, achadas pelo índice: contar as outras custa o mesmo de antes.
+  if sem_gasto and so_as_minhas then
+    -- quem só vê o que fez procura só entre as próprias linhas
+    escondidas := array(select a.id from auditoria a
+      where a.campanha_id = c.campanha_id and a.membro = c.membro_id
+        and a.alvo_tipo in ('gasto', 'planilha', 'perfil') and (a.alvo_tipo <> 'planilha' or a.alvo_id = 'gastos')
+        and historico_de_gasto(a.alvo_tipo, a.alvo_id, a.detalhe, ocultos));
+  elsif sem_gasto then
+    escondidas := array(select a.id from auditoria a
+      where (c.campanha_id is null or a.campanha_id = c.campanha_id) and (c.organizacao_id is null or a.organizacao_id = c.organizacao_id)
+        and a.alvo_tipo in ('gasto', 'planilha', 'perfil') and (a.alvo_tipo <> 'planilha' or a.alvo_id = 'gastos')
+        and historico_de_gasto(a.alvo_tipo, a.alvo_id, a.detalhe, ocultos));
+  end if;
+  if escondidas = '{}' then
+    escondidas := null;
+  end if;
   return (
     with h as not materialized (
       select a.* from auditoria a
