@@ -1,6 +1,7 @@
 # banco/cargas/gerar_cargas.py
 # Gera o SQL das tabelas de referência do schema multiplica.
-#   0100_uf_municipio.sql: 27 UFs e 5.571 municípios, de app/dados/municipios.json (IBGE).
+#   0100_uf_municipio.sql: 27 UFs e 5.571 municípios, de app/dados/municipios.json (IBGE), com a
+#     população de populacao.json, que populacao_anual.py troca a cada ano.
 #   0200_referencia.sql: ddd, pais, cargo, segmento, canal, tipo_gasto, palavra_reservada e termo.
 # Uso: py -3.12 -I banco/cargas/gerar_cargas.py [caminho do municipios.json]
 # A carga de partido fica em partido_tse.py, a partir do arquivo baixado do TSE.
@@ -9,7 +10,7 @@ import sys
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else AQUI.parent.parent / "app" / "dados" / "municipios.json"
+ENTRADA = Path(sys.argv[1]) if __name__ == "__main__" and len(sys.argv) > 1 else AQUI.parent.parent / "app" / "dados" / "municipios.json"
 
 
 def q(v):
@@ -107,22 +108,32 @@ TERMOS = [
 ]
 
 
+def populacao_antiga():
+    """população por município antes da 1ª troca anual: Censo 2022 e as 3 estimativas de POPULACAO_ESTIMADA"""
+    pop = {}
+    for lista in json.loads(ENTRADA.read_text(encoding="utf-8"))["municipios"].values():
+        for m in lista:
+            censo, estimada = POPULACAO_ESTIMADA.get(m[0], (m[2], m[2]))
+            assert (m[2] or 0) == (censo or 0), f"{m[1]} mudou na base: confira POPULACAO_ESTIMADA"
+            pop[m[0]] = estimada
+    return pop
+
+
 def gerar():
     dados = json.loads(ENTRADA.read_text(encoding="utf-8"))
     estados = dados["estados"]
     municipios = [(uf, m) for uf, lista in dados["municipios"].items() for m in lista]
     assert len(estados) == 27, f"esperava 27 UFs, veio {len(estados)}"
     assert len(municipios) == 5571, f"esperava 5.571 municípios, veio {len(municipios)}"
+    # a população vem da última troca anual (populacao_anual.py)
+    base = json.loads((AQUI / "populacao.json").read_text(encoding="utf-8"))
     for _, m in municipios:
-        if m[0] in POPULACAO_ESTIMADA:
-            censo, estimada = POPULACAO_ESTIMADA[m[0]]
-            assert (m[2] or 0) == censo, f"{m[1]} mudou na base: confira POPULACAO_ESTIMADA"
-            m[2] = estimada
+        m[2] = base["municipios"][str(m[0])]
     assert all(m[2] for _, m in municipios), "município sem população"
     ufs = {e["sigla"] for e in estados}
     assert all(uf in ufs for uf, _ in municipios), "município com UF fora da lista"
 
-    linhas = ["-- Gerado por banco/cargas/gerar_cargas.py. Fonte: " + dados["fonte"] + ".",
+    linhas = [f"-- Gerado por banco/cargas/gerar_cargas.py. Fonte: IBGE, API de localidades e estimativa da população para {base['ano']} (SIDRA, tabela 6579).",
               "insert into multiplica.uf (sigla, cod_ibge, nome, regiao) values"]
     linhas.append(",\n".join(f"  ({q(e['sigla'])}, {q(str(e['id']))}, {q(e['nome'])}, {q(e['regiao'])})"
                              for e in sorted(estados, key=lambda e: e["id"])) + "\non conflict (sigla) do nothing;")
