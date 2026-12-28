@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 1.9 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 2.0 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -18,6 +18,7 @@
 | 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: gastos só com a permissão, campos do convite, área de atuação, entradas por link e por QR e Ajustes em 280 px |
 | 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link pronto ao criar Frente, Partido e candidatura, e em Ajustes |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Ramo `fecho-b11`: nome e logo nas telas, domínio próprio, `www` e endereço antigo |
+| 2.0 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b12`: "Esqueci a senha" por código, `noindex` e `robots.txt` |
 
 ## Escopo
 
@@ -71,7 +72,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | ID | Bateria | O que prova | Requisitos |
 |---|---|---|---|
 | CT-80 | `navegador.py`, grupos do convite | Cadastro, erros, celular repetido, Meus dados, convite de equipe | RF-001 a RF-008, RF-030 |
-| CT-81 | `navegador.py`, grupos da entrada | Login, troca da senha inicial, espera e escolha do acesso | RF-009 a RF-013 |
+| CT-81 | `navegador.py`, grupos da entrada | Login, "Esqueci a senha" por código, troca da senha inicial, espera e escolha do acesso | RF-009 a RF-013, RF-058 |
 | CT-82 | `navegador.py`, grupos de Hoje e da Rede | Meta, ações, filtros, árvore, mapa, regiões e ficha | RF-014 a RF-024 |
 | CT-83 | `navegador.py`, grupos de Convites e Gestão | Cada ação de cada assunto, com gravação e recusa | RF-025 a RF-039 |
 | CT-84 | `navegador.py`, grupos de organização e plataforma | Candidaturas, Marca, acessos e histórico | RF-040 a RF-049 |
@@ -106,7 +107,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-88 | `larguras.py` | 8 larguras, 2 temas | RNF-012 |
 | CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
 | CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
-| CT-91 | `conferir_rotas.mjs` | Rotas e cabeçalhos no servidor, no principal, no `www` e no endereço antigo | RF-001, RF-008, RF-056 |
+| CT-91 | `conferir_rotas.mjs` | Rotas, cabeçalhos, `noindex` e `robots.txt` no servidor, no principal, no `www` e no endereço antigo | RF-001, RF-008, RF-056, RF-060, RNF-020 |
 | CT-92 | `contraste.py` | Texto e borda sobre o pior fundo | RNF-013 |
 | CT-93 | `tempo.py` e `peso.py` | Tempo até a tela pronta, chamadas e tamanho | RNF-016 |
 | CT-94 | PWABuilder, no endereço publicado | Manifesto, ícones e service worker | RNF-014 |
@@ -114,6 +115,18 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 28/12/2026, ramo `fecho-b12`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 2.449 casos, 0 falha |
+| Entrar e janela da senha | 5 telas, 280, 390, 768, 1366 e 1920 px, 2 temas | 50 medidas, 4 com nota, todas em 280 px |
+| Larguras | Todas as telas, 280, 390, 768, 1366 e 1920 px, 2 temas | 1.690 medições, 0 problema |
+| E-mails | 3 e-mails, 360 e 600 px, 2 temas | 12 medidas, 0 problema, 0 pedido para fora |
+| Rotas e cabeçalhos | `wrangler dev`, principal e `www` | 57 de 57 |
+
+As 4 medidas com nota são em 280 px. O e-mail digitado é maior que o campo e rola dentro dele. Com o erro do código à vista, os 2 links do fim do cartão pedem rolagem. O envio pelo serviço de verdade, o `noindex` nos 3 endereços e a prévia no WhatsApp ainda não têm prova no ar. Aplicativo instalável, números e tempo da tela não foram repetidos neste ramo.
 
 ### 28/12/2026, ramo `fecho-b11`
 

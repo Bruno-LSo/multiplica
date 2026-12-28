@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 1.9 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 2.0 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -18,6 +18,7 @@
 | 1.7 | 28/12/2026 | Bruno-LSO | Decisões de 27/12/2026: gastos só para quem tem a permissão (RF-035 e RNF-009), "Pediu para sair" (RF-023), base anual da população (RF-020), área de atuação (RF-018), entradas por link e por QR (RF-027) e campos do convite (RF-002). Provas t51 a t56 na matriz |
 | 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" em RF-025; grupo `link_pronto` na matriz |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio (RF-056) entra no escopo; prova `onda-b11` na matriz |
+| 2.0 | 28/12/2026 | Bruno-LSO | Requisitos RF-058 a RF-060 e RNF-020 a RNF-022: senha por código, aviso por e-mail, prévia do link e site fora dos buscadores |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -106,6 +107,8 @@ A prioridade segue 3 níveis:
 | RF-011 | Fazer esperar quem erra a senha 5 vezes seguidas, com a contagem na tela. | Alta | Cérebro, 06/12/2026 e Cérebro, 24/12/2026 |
 | RF-012 | Escolher e trocar o acesso quando a conta tem mais de um. | Alta | Cérebro, 06/12/2026 (desenho do login) |
 | RF-013 | Mudar o nome que aparece e a senha em Minha conta. | Média | Bruno, 06/12/2026 (D22) |
+| RF-058 | Criar senha nova em "Esqueci a senha", com um código de 6 números enviado ao e-mail da conta. | Alta | Cérebro, 28/12/2026 (onda B12) |
+| RF-059 | Avisar por e-mail quem ganhou conta ou senha nova. O e-mail não leva a senha, nem nome de candidatura, Frente ou partido. | Média | Cérebro, 28/12/2026 (onda B12) |
 
 **Hoje**
 
@@ -183,6 +186,7 @@ A prioridade segue 3 níveis:
 | RF-053 | Mostrar tela própria sem internet, sem número guardado. | Média | Bruno, 23/12/2026 |
 | RF-054 | Gravar 1 vez só, mesmo quando a rede cai e o navegador repete o envio. | Alta | Cérebro, 24/12/2026 |
 | RF-056 | Usar domínio próprio: `multipliqueai.com.br` é o principal, o `www` leva a ele, e o endereço antigo continua. | Média | Bruno, 06/12/2026 (D2: domínio depois) e 28/12/2026 (domínio registrado) |
+| RF-060 | Mostrar a mesma prévia, com a figura da marca, em todo link compartilhado, sem nome de candidatura. | Média | Cérebro, 28/12/2026 (onda B12) |
 
 **Fora desta entrega**
 
@@ -216,6 +220,9 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-017 | O Histórico só aceita inclusão. A única mudança é apagar o dado do titular que pediu exclusão | Alta | Cérebro, 06/12 e 24/12/2026 | Provas t4 e t28 |
 | RNF-018 | Efeito visual só quando informa. Com "reduzir movimento", nada se mexe | Média | Bruno, 06/12/2026 (D4) e 23/12/2026 (visual) | `teste_efeitos` e `teste_fundo` |
 | RNF-019 | Número, data e moeda saem no formato brasileiro, de 1 lugar só | Média | Bruno, 23/12/2026 | `formato.test.mjs` |
+| RNF-020 | Nenhuma página entra em buscador | Alta | Cérebro, 28/12/2026 (onda B12) | `buscadores.test.mjs` e `conferir_rotas.mjs` |
+| RNF-021 | A chave do envio de e-mail fica só no cofre do banco. Nenhuma função aberta a devolve | Alta | Cérebro, 28/12/2026 (onda B12) | Provas t57 e t58 |
+| RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total | Alta | Cérebro, 28/12/2026 (onda B12) | Prova t58 |
 
 ## Restrições
 
@@ -268,7 +275,7 @@ flowchart LR
 |---|---|---|
 | UC-01 | Entrar na rede pelo convite | RF-001 a RF-005, RF-007 |
 | UC-02 | Pedir para parar as mensagens ou apagar o cadastro | RF-006 |
-| UC-03 | Entrar com login e escolher o acesso | RF-009 a RF-013 |
+| UC-03 | Entrar com login e escolher o acesso | RF-009 a RF-013, RF-058, RF-059 |
 | UC-04 | Chamar quem falta | RF-015 a RF-017, RF-023 |
 | UC-05 | Criar e acompanhar convite | RF-025 a RF-027 |
 | UC-06 | Ver a rede por filtro, árvore e mapa | RF-017 a RF-022 |
@@ -419,6 +426,9 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-052 | Entrar e Conta | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-053 | Sem conexão | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-054 | Todas as que gravam | `gasto_incluir`, `convite_cadastrar`, `equipe_incluir` | t4, t12, t17, t23, t27 | `gravacao_atrasada`, `gravacao_sem_resposta`, `senha_perdida` |
+| RF-058 | Entrar, Esqueci a senha | `senha_codigo_pedir`, `senha_codigo_usar` | t12, t37, t57 | `entrada` |
+| RF-059 | Janela da senha inicial | as 9 que devolvem `senha_inicial`; `plataforma_emails`, sem tela | t57, t58 | `onda-b12.test.mjs`, `equipe` |
+| RF-060 | Convite e Entrar | não chama o banco | não se aplica | `buscadores.test.mjs`, `conferir_rotas.mjs` |
 | RF-056 | Convite, Entrar e todas as que mostram o link | não chama o banco | não se aplica | `acoes_convites`, `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 
 As funções `regiao_mudar`, `regiao_municipio_incluir` e `regiao_municipio_tirar` ganharam prova própria em 26/12/2026, a t34.

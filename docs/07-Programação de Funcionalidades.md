@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 1.9 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 2.0 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -18,13 +18,14 @@
 | 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: decisões de 27/12/2026. Pendências 1, 2, 12 e 17 da versão 1.6 resolvidas |
 | 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link de convite pronto ao criar Frente, Partido e candidatura, e um termo só |
 | 1.9 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b11`: nome MultipliqueAi, logo e domínio próprio (RF-056). Pendências 1, 2 e 6 da versão 1.8 em dia |
+| 2.0 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b12`: RF-058 a RF-060. RF-056 no ar. "Melhoria pronta" sai: os ramos `fecho-b3` a `fecho-b9` estão no ar |
 
 ## Como ler este documento
 
 | Situação | O que quer dizer |
 |---|---|
 | No ar | O código está na versão publicada, e o banco de produção atende |
-| No ar, com melhoria pronta | A função existe no ar. O ramo `fecho-b3` e as migrações 51 a 55 trazem uma versão melhor |
+| Pronto no ramo | O código está no ramo citado e espera a publicação e as migrações dele |
 | Não iniciado | Não há código |
 
 "No ar" fala do código publicado. A conferência de cada perfil foi feita na prova real local, e não com dados de produção.
@@ -36,14 +37,14 @@ py -3.12 web/testes/paralelo.py navegador teste_convite teste_entrada
 py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 ```
 
-## Resumo em 26/12/2026
+## Resumo em 28/12/2026
 
 | Situação | Requisitos funcionais |
 |---|---:|
-| No ar | 49 |
-| No ar, com melhoria pronta | 5 |
-| Não iniciado | 3 |
-| Total | 57 |
+| No ar | 55 |
+| Pronto no ramo `fecho-b12` | 3 |
+| Não iniciado | 2 |
+| Total | 60 |
 
 ## Requisitos funcionais
 
@@ -69,14 +70,16 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-011 | Fazer esperar quem erra a senha 5 vezes seguidas, com a contagem na tela. | No ar | `web/js/componentes/espera.js` | `navegador teste_espera_entrada` |
 | RF-012 | Escolher e trocar o acesso quando a conta tem mais de um. | No ar | `web/js/componentes/escolha-acesso.js`, `web/js/app.js` | `navegador teste_entrada teste_casca_equipe` |
 | RF-013 | Mudar o nome que aparece e a senha em Minha conta. | No ar | `web/js/telas/conta.js` | `navegador teste_nome_exibicao` |
+| RF-058 | Criar senha nova em "Esqueci a senha", com um código de 6 números enviado ao e-mail da conta. | Pronto no ramo `fecho-b12` | `web/js/componentes/senha-codigo.js`, `web/js/entrar.js` | `navegador teste_entrada` |
+| RF-059 | Avisar por e-mail quem ganhou conta ou senha nova, sem a senha. | Pronto no ramo `fecho-b12` | `banco/migracoes/2027010209*`, `web/js/componentes/senha-inicial.js` | provas t57 e t58; `onda-b12.test.mjs` |
 
 ### Hoje
 
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
 | RF-014 | Mostrar a rede, a meta e a previsão na primeira tela. | No ar | `web/js/telas/inicio.js`, `web/js/componentes/numero.js` | `navegador teste_inicio_total teste_hoje_meta teste_hoje_celular` |
-| RF-015 | Mostrar até 3 ações em "Fazer agora", com o botão que resolve cada uma. | No ar, com melhoria pronta | `web/js/telas/inicio.js`, `web/js/telas/equipe.js` | `navegador teste_inicio_total teste_pedidos_em_hoje` |
-| RF-016 | Abrir, em cada número, a lista que o compõe. | No ar, com melhoria pronta | `web/js/telas/abrir-lista.js`, `web/js/componentes/numero.js` | `navegador teste_inicio_total teste_numeros_e_rotulos teste_janela_atrasada` |
+| RF-015 | Mostrar até 3 ações em "Fazer agora", com o botão que resolve cada uma. | No ar | `web/js/telas/inicio.js`, `web/js/telas/equipe.js` | `navegador teste_inicio_total teste_pedidos_em_hoje` |
+| RF-016 | Abrir, em cada número, a lista que o compõe. | No ar | `web/js/telas/abrir-lista.js`, `web/js/componentes/numero.js` | `navegador teste_inicio_total teste_numeros_e_rotulos teste_janela_atrasada` |
 
 ### Rede
 
@@ -85,7 +88,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-017 | Listar as pessoas da rede, com busca, filtros e páginas. | No ar | `web/js/telas/pessoas.js`, `web/js/telas/lista-pessoas.js` | `navegador teste_pessoas teste_rede_grande` |
 | RF-018 | Aplicar os mesmos filtros na Lista, em Quem trouxe quem e no Mapa. | No ar | `web/js/telas/rede.js`, `web/js/telas/rede-estado.js`, `web/js/telas/filtros.js`, `web/js/telas/mais-filtros.js` | `navegador teste_rede_filtros teste_rede_contas_toques teste_rede_contas_lugar teste_rede_contas_mais` |
 | RF-019 | Mostrar quem trouxe quem, em árvore, da fonte inicial até cada pessoa. | No ar | `web/js/telas/arvore.js` | `navegador teste_pessoas teste_rede_filtros` |
-| RF-020 | Mostrar as pessoas por município no mapa, em 4 medidas. | No ar, com melhoria pronta | `web/js/telas/mapa.js`, `web/js/telas/geo.js` | `navegador teste_mapa teste_mapa_de_uma_pessoa teste_mapa_municipio_novo` |
+| RF-020 | Mostrar as pessoas por município no mapa, em 4 medidas. | No ar | `web/js/telas/mapa.js`, `web/js/telas/geo.js` | `navegador teste_mapa teste_mapa_de_uma_pessoa teste_mapa_municipio_novo` |
 | RF-021 | Listar as lideranças em ordem de atividade. | No ar | `web/js/telas/liderancas.js` | `navegador teste_rede_lideres` |
 | RF-022 | Criar regiões e escolher os municípios de cada uma. | No ar | `web/js/telas/regioes.js` | `navegador teste_mapa teste_rede_janelas` |
 | RF-023 | Abrir a ficha da pessoa, com quem a trouxe, as autorizações e os contatos, e agir nela. | No ar | `web/js/telas/ficha.js`, `web/js/telas/escolher-pessoa.js` | `navegador teste_pessoas teste_trocar_celular teste_rede_janelas` |
@@ -95,7 +98,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
-| RF-025 | Criar convite com nome, final do link, dono e validade. | No ar, com melhoria pronta | `web/js/telas/convites.js`, `web/js/componentes/slug-do-nome.js` | `navegador teste_convites teste_acoes_convites` |
+| RF-025 | Criar convite com nome, final do link, dono e validade. | No ar | `web/js/telas/convites.js`, `web/js/componentes/slug-do-nome.js` | `navegador teste_convites teste_acoes_convites` |
 | RF-026 | Mudar, pausar e religar um convite. | No ar | `web/js/telas/convites.js` | `navegador teste_acoes_convites` |
 | RF-027 | Mostrar as visitas e os cadastros de cada convite, por dia. | No ar | `web/js/telas/convites.js` | `navegador teste_acoes_convites` |
 
@@ -106,11 +109,11 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-028 | Mostrar 1 cartão por assunto, com 1 número ou 1 situação. | No ar | `web/js/telas/gestao.js` | `navegador teste_gestao_cartoes` |
 | RF-029 | Incluir pessoa na equipe, mudar o acesso e gerar senha nova. | No ar | `web/js/telas/equipe.js`, `web/js/componentes/senha-inicial.js` | `navegador teste_equipe teste_acoes_equipe teste_senha_perdida` |
 | RF-030 | Receber pelo link de equipe o pedido de acesso e aprovar ou recusar. | No ar | `web/js/telas/equipe.js`, `web/js/convite.js` | `navegador teste_pedidos_acesso teste_convite_equipe` |
-| RF-031 | Criar e mudar perfis, sem passar do próprio alcance. | No ar, com melhoria pronta | `web/js/telas/equipe.js`, `web/js/permissoes.js` | `navegador teste_equipe teste_perfil_repetido teste_perfil_recusado teste_perfil_sem_nomes teste_permissao_do_banco` |
+| RF-031 | Criar e mudar perfis, sem passar do próprio alcance. | No ar | `web/js/telas/equipe.js`, `web/js/permissoes.js` | `navegador teste_equipe teste_perfil_repetido teste_perfil_recusado teste_perfil_sem_nomes teste_permissao_do_banco` |
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança. | No ar | `web/js/telas/metas.js` | `navegador teste_ajustes` |
 | RF-033 | Calcular cenários de votos e comparar 2 de cada vez. | No ar | `web/js/telas/simular.js` | `navegador teste_simular teste_simular_celular teste_acoes_cenarios` |
 | RF-034 | Registrar aliados, com a força do apoio. | No ar | `web/js/telas/aliados.js` | `navegador teste_simular teste_acoes_cenarios` |
-| RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. Só para quem tem a permissão. | No ar, com melhoria pronta | `web/js/total/` | `navegador teste_gastos teste_acoes_gastos teste_gastos_so_com_permissao teste_perfil_com_gastos` |
+| RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. Só para quem tem a permissão. | No ar | `web/js/total/` | `navegador teste_gastos teste_acoes_gastos teste_gastos_so_com_permissao teste_perfil_com_gastos` |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | No ar | `web/js/telas/planilhas.js`, `web/js/telas/baixar-lista.js`, `web/js/csv.js` | `navegador teste_planilhas teste_rede_planilha teste_planilha_paginas` |
 | RF-037 | Mostrar quem fez o quê e quando. | No ar | `web/js/telas/historico.js` | `navegador teste_historico teste_historico_cortado teste_historico_periodo` |
 | RF-038 | Mudar o nome de exibição, o texto do convite, os campos opcionais e a situação da candidatura. | No ar | `web/js/telas/ajustes.js`, `web/js/componentes/previa.js` | `navegador teste_ajustes teste_acoes_ajustes` |
@@ -145,18 +148,32 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-052 | Instalar como aplicativo no celular e no computador. | No ar | `web/manifest.webmanifest`, `web/sw.js`, `web/js/servico.js`, `web/js/componentes/instalar.js` | `aplicativo.py` |
 | RF-053 | Mostrar tela própria sem internet, sem número guardado. | No ar | `web/app/sem-conexao.html`, `web/js/sem-conexao.js`, `web/sw.js` | `aplicativo.py` |
 | RF-054 | Gravar 1 vez só, mesmo quando a rede cai e o navegador repete o envio. | No ar | `web/js/rpc.js`, `web/js/gravacao.js`, `web/js/componentes/gravar.js` | `navegador teste_gravacao_atrasada teste_gravacao_sem_resposta teste_senha_perdida` |
+| RF-056 | Usar domínio próprio. | No ar | `publicacao/wrangler.jsonc`, `publicacao/rotas.mjs`, `web/js/config.js` | `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
+| RF-060 | Mostrar a mesma prévia, com a figura da marca, em todo link compartilhado. | Pronto no ramo `fecho-b12` | `web/convite.html`, `web/app/entrar.html`, `publicacao/worker.mjs` | `buscadores.test.mjs`, `conferir_rotas.mjs` |
 
 ### Fora desta entrega
 
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
-| RF-056 | Usar domínio próprio. | Pronto no ramo `fecho-b11`, à espera da publicação | `publicacao/wrangler.jsonc`, `publicacao/rotas.mjs`, `web/js/config.js` | `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b11`
+## O que muda com o ramo `fecho-b12`
 
-Só a web e a publicação mudam. Não há migração.
+Publique a web e, logo depois, aplique as migrações 74 a 77. A web nova atende o banco com 73 e com 77 migrações.
+
+| Assunto | Antes | Com o ramo `fecho-b12` e a migração 77 |
+|---|---|---|
+| "Esqueci a senha" | A tela manda pedir uma senha nova à equipe | A pessoa recebe um código por e-mail e cria a senha. Com 73 migrações, a tela continua a mandar pedir à equipe |
+| Conta criada e senha nova | Só quem criou a conta sabe | A pessoa recebe um aviso por e-mail, sem a senha. A janela da senha inicial diz se o aviso saiu |
+| Buscador | As páginas podem aparecer no Google e no Bing | Toda resposta e toda página dizem `noindex, nofollow, noarchive` |
+| Link no WhatsApp e em rede social | Sem figura | Figura da marca, título e texto, iguais em todo link. Nenhum nome de candidatura |
+| Mensagem do final do link | "Este endereço já está em uso" | "Este final do link já está em uso" |
+| Proposta e protótipo | Nome Multiplica | Nome MultipliqueAi no texto lido |
+
+## O que mudou com o ramo `fecho-b11`
+
+No ar desde 28/12/2026. Só a web e a publicação mudam. Não há migração.
 
 | Assunto | Antes | Com o ramo `fecho-b11` |
 |---|---|---|
@@ -184,7 +201,7 @@ No ar desde 28/12/2026. Só a web muda. Não há migração. "Link" é o endere�
 | RF-039 | "Endereço do convite da organização" | "Link de convite da organização". O campo aceita o link ou só o final dele |
 | RF-025 e RF-036 | "Endereço", em Criar convite e na planilha de links | "Final do link" |
 
-As mensagens "Este endereço já está em uso" e "Este endereço é reservado" continuam. O texto delas vem do banco, e a tela repete o mesmo texto.
+As mensagens "Este endereço já está em uso" e "Este endereço é reservado" mudam com a migração 74, do ramo `fecho-b12`.
 
 ## O que mudou com o ramo `fecho-b9`
 
@@ -302,12 +319,12 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 
 Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b11`
+### Para publicar o ramo `fecho-b12`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Esperar a zona `multipliqueai.com.br` ficar ativa e o domínio responder em HTTPS. Antes disso, o link copiado apontaria para um endereço que não abre | Coordenação |
-| 2 | Integrar o PR, publicar a web e conferir os 3 endereços, na ordem de `publicacao/LEIA-ME.md`, "Domínio próprio" | Coordenação |
+| 1 | Integrar o PR, publicar a web e, logo depois, aplicar as migrações 74 a 77 | Coordenação |
+| 2 | Pedir 1 código para 1 conta real e conferir a chegada do e-mail | Coordenação |
 
 ### Espera o dono do produto
 
@@ -316,6 +333,7 @@ Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 3 | Primeira Frente e a conta de 1 das pessoas que a administram | Confirmar os dados. Os nomes ficam no registro da operação, porque este repositório é público |
 | 4 | E-mail do responsável pela primeira Frente | Informar o endereço para criar a conta |
 | 5 | Texto de autorização do cadastro, na versão 2 | Validação por advogado eleitoral |
+| 5a | Frase sobre o e-mail da conta no texto de privacidade: "O e-mail do seu login recebe só mensagens do sistema: o código para criar a senha e os avisos da sua conta." | Aprovar a frase e o lugar dela |
 | 6 | Fim do endereço antigo | Dizer quando avisar as pessoas e quando passar a redirecionar |
 | 7 | Confirmação do celular por SMS (RF-055) | Aprovar o custo por mensagem |
 | 8 | Node 22 na máquina de publicação | Autorizar a instalação. Hoje ela usa Node 20, e o Wrangler fica em 4.86.0 |
@@ -333,7 +351,8 @@ Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Limite | Risco |
 |---|---|---|
-| 14 | "Esqueci a senha" não tem autoatendimento. A pessoa pede senha nova à equipe | Depende de alguém da equipe |
+| 14 | Qualquer pessoa pode pedir código para o e-mail de outra. O limite é de 3 por hora e 6 por dia para cada e-mail. Enquanto ele dura, a dona do e-mail também não recebe outro código | Baixo: a senha continua a mesma, e a equipe ainda gera senha nova |
+| 14a | Devolução e marcação de spam não chegam ao banco. O serviço de envio as mostra no painel dele | Baixo: a situação "enviado" diz que o serviço aceitou, não que a pessoa leu |
 | 15 | Quem envia um CPF já cadastrado recebe um link ligado à pessoa existente. Ele mostra só o nome do envio | Baixo |
 | 16 | A prova local não passa pela Cloudflare nem tem a extensão `safeupdate` do Supabase | Diferença de ambiente |
 | 17 | O código da tela Gastos é um arquivo público do site. Ele só é pedido por quem tem a permissão, mas abre para quem souber o endereço | Baixo: o arquivo não traz dado, e o banco recusa a leitura |

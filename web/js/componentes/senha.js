@@ -1,6 +1,7 @@
 /* web/js/componentes/senha.js
    Campo de senha com "Mostrar" e o formulário de troca de senha, com a regra à vista enquanto a pessoa digita.
    Um só formulário para a troca obrigatória da senha inicial (entrar.js) e para a troca em Minha conta (app.js).
+   A senha nova com a regra serve também ao "Esqueci a senha" (senha-codigo.js).
    Também os estados de botão ocupado e livre, usados nas 2 telas. */
 import dados from '../dados.js';
 import { mensagemDe } from '../erros.js';
@@ -19,6 +20,17 @@ export function campoSenha({ id, rotulo, autocomplete, dica = '' }) {
   return { el, input, retorno: el.querySelector('.retorno') };
 }
 
+// senha nova com a regra à vista, conferida enquanto a pessoa digita
+export function campoSenhaNova(email = '') {
+  const nova = campoSenha({ id: 'senha-nova', rotulo: 'Senha nova', autocomplete: 'new-password', dica: REGRA_SENHA });
+  nova.input.addEventListener('input', () => {
+    const c = conferirSenha(nova.input.value, email);
+    nova.retorno.className = 'retorno' + (c && nova.input.value ? ' erro' : '');
+    nova.retorno.textContent = !nova.input.value ? '' : c ? mensagemDe(c) : 'A senha nova segue a regra.';
+  });
+  return nova;
+}
+
 export function ocupado(bt, texto) {
   bt.disabled = true;
   bt.dataset.texto = bt.textContent;
@@ -31,18 +43,12 @@ export function livre(bt) { bt.disabled = false; bt.textContent = bt.dataset.tex
 export function formSenha({ atual = '', email = '', classe = '', aoTrocar }) {
   const form = html(`<form class="${esc(classe)}" novalidate></form>`);
   const campoAtual = atual ? null : campoSenha({ id: 'senha-atual', rotulo: 'Senha atual', autocomplete: 'current-password' });
-  const nova = campoSenha({ id: 'senha-nova', rotulo: 'Senha nova', autocomplete: 'new-password', dica: REGRA_SENHA });
+  const nova = campoSenhaNova(email);
   const repetir = campoSenha({ id: 'senha-repetir', rotulo: 'Repita a senha nova', autocomplete: 'new-password' });
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Trocar a senha</button>');
   if (campoAtual) form.append(campoAtual.el);
   form.append(nova.el, repetir.el, erro, ok);
-
-  nova.input.addEventListener('input', () => {
-    const c = conferirSenha(nova.input.value, email);
-    nova.retorno.className = 'retorno' + (c && nova.input.value ? ' erro' : '');
-    nova.retorno.textContent = !nova.input.value ? '' : c ? mensagemDe(c) : 'A senha nova segue a regra.';
-  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

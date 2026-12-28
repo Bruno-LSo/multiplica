@@ -8,7 +8,7 @@
 import { ErroDados } from '../erros.js';
 import { grava } from '../gravacao.js';
 import { lerResposta } from '../rpc.js';
-import { NOME_REGIAO, podeMensagem, semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome } from '../regras.js';
+import { NOME_REGIAO, podeMensagem, semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome, conferirSenha } from '../regras.js';
 import { funcoesGestao } from './gestao.js';
 
 const URL_BASE = new URL('../../exemplo/', import.meta.url);
@@ -381,6 +381,19 @@ const publicas = {
   },
 };
 
+/* ---------- "Esqueci a senha" ---------- */
+// no exemplo nenhum e-mail sai: o código é sempre 000000, e a tela diz isso
+Object.assign(publicas, {
+  senha_codigo_pedir: () => ({ ok: true }),
+  senha_codigo_usar({ p_email, p_codigo, p_nova }) {
+    const email = String(p_email || '').trim().toLowerCase(), regra = conferirSenha(String(p_nova || ''), email);
+    if (regra) return falha(regra, '');
+    if (p_codigo !== '000000' || !B.contas.some((x) => x.email === email)) return falha('codigo_invalido', '');
+    sessionStorage.setItem(SENHAS, JSON.stringify({ ...senhas(), [email]: { senha: p_nova } }));
+    return { ok: true };
+  },
+});
+
 /* ---------- funções com sessão ---------- */
 const comSessao = {
   sair: () => ({ ok: true }),
@@ -649,7 +662,7 @@ const comSessao = {
       const reservado = /reservado/.test(r.erro);
       return { livre: false, motivo: reservado ? 'slug_reservado' : 'slug_invalido', mensagem: r.erro, sugestao: reservado ? undefined : livreDe(slugDoNome(String(p_slug || ''))) };
     }
-    if (linkDe(r.valor)) return { livre: false, slug: r.valor, motivo: 'slug_em_uso', mensagem: 'Este endereço já está em uso. Escolha outro.', sugestao: livreDe(r.valor) };
+    if (linkDe(r.valor)) return { livre: false, slug: r.valor, motivo: 'slug_em_uso', mensagem: 'Este final do link já está em uso. Escolha outro.', sugestao: livreDe(r.valor) };
     return { livre: true, slug: r.valor };
   },
   link_criar({ p_acesso, p_slug, p_tipo, p_rotulo, p_dono, p_perfil, p_validade }, token) {

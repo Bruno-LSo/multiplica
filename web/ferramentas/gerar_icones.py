@@ -6,6 +6,8 @@
 #   monocromatico.svg  só a silhueta, para o ícone temático do Android.
 #   nome.svg           o nome em contorno (desenhar_nome.py). Com o símbolo de js/componentes/tema.js e as cores de
 #                      css/tokens.css, vira a logo: horizontal e empilhada, em imagens/logo-*.svg, nos 2 temas.
+#   compartilhar.png   a figura da prévia do link (og:image), 1200 x 630: a logo empilhada no fundo claro, no meio, para
+#                      caber também no corte quadrado do WhatsApp.
 # Com --provas <pasta>: grava também as folhas para conferir (tamanho real, máscaras e área segura).
 # Uso: py -3.12 web/ferramentas/gerar_icones.py [--provas <pasta>]
 import base64
@@ -20,6 +22,7 @@ WEB = Path(__file__).resolve().parents[1]
 FONTE = WEB / "ferramentas" / "icones"
 SAIDA = WEB / "imagens"
 TAMANHOS = (48, 72, 96, 128, 144, 152, 167, 180, 192, 256, 384, 512, 1024)
+COMPARTILHAR = (1200, 630)
 ATALHOS = ("hoje", "rede", "convites", "criar")
 
 
@@ -96,6 +99,12 @@ def main():
 
         for nome, svg, lado in pedidos:
             (SAIDA / nome).write_bytes(desenhar(svg, lado))
+        larg, alt = COMPARTILHAR
+        pg.set_viewport_size({"width": larg, "height": alt})
+        pg.set_content(f'<body style="margin:0;height:100vh;display:grid;place-items:center;background:{cores("claro")["fundo"]}"><img id="i" height="300" src="{dados(logo("claro", True).encode(), "image/svg+xml")}">')
+        pg.evaluate("document.getElementById('i').decode()")
+        (SAIDA / "compartilhar.png").write_bytes(pg.screenshot())
+        pg.set_viewport_size({"width": 1024, "height": 1024})
         # ICO com 1 imagem PNG de 32 px dentro
         png = desenhar(icone, 32)
         (WEB / "favicon.ico").write_bytes(struct.pack("<HHH", 0, 1, 1) + struct.pack("<BBBBHHII", 32, 32, 0, 0, 1, 32, len(png), 22) + png)

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | README | 1.3 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | README | 1.4 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -12,12 +12,12 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Versão 8 no ar e ramo `fecho-b3` em conferência |
 | 1.2 | 28/12/2026 | Bruno-LSO | Banco de produção na migração 66 e ramo `fecho-b9` em conferência |
 | 1.3 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi, domínio próprio, banco de produção na migração 73 e ramo `fecho-b11` em conferência |
+| 1.4 | 28/12/2026 | Bruno-LSO | Domínio próprio no ar e ramo `fecho-b12` em conferência |
 
 Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador recebe um link próprio, chama quem conhece, e cada pessoa que entra fica ligada a quem a trouxe. A plataforma serve a qualquer cargo, estado e partido.
 
-- Aplicação no ar: <https://multiplica.bruno-ls.workers.dev>
-- Endereço principal, a partir da publicação do ramo `fecho-b11`: <https://multipliqueai.com.br>
-- Aplicação com dados fictícios: <https://multiplica.bruno-ls.workers.dev/app/entrar.html?modo=exemplo>
+- Aplicação no ar: <https://multipliqueai.com.br>
+- Aplicação com dados fictícios: <https://multipliqueai.com.br/app/entrar.html?modo=exemplo>
 - Protótipo e proposta: <https://bruno-lso.github.io/multiplica/>
 
 ![Tela Hoje, com a rede, a meta, o que fazer agora e os números](docs/img/hoje-1366-claro.jpg)
@@ -28,14 +28,14 @@ Plataforma de rede de apoiadores para candidaturas eleitorais. Cada apoiador rec
 
 - Bruno-LSO
 
-O nome antigo, Multiplica, continua no repositório, no Worker e no schema do banco. A proposta e o protótipo também o mostram.
+O nome antigo, Multiplica, continua no repositório, no Worker e no schema do banco.
 
 ## O que tem aqui
 
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 73 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 77 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
@@ -45,9 +45,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `f0b5640`, versão `a0e70594` |
+| Aplicação no ar | Commit `932f00d` |
 | Banco de produção | Migrações 1 a 73 aplicadas |
-| Ramo `fecho-b11` | Nome MultipliqueAi, logo e domínio próprio. Sem migração. Em conferência |
+| Ramo `fecho-b12` | "Esqueci a senha" por código, aviso por e-mail, site fora dos buscadores e prévia do link. Migrações 74 a 77. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

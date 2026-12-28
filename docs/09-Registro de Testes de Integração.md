@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 09. Registro de Testes de Integração | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 09. Registro de Testes de Integração | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,6 +17,7 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50, árvore do perfil preso à região na prova real, com 50, com 65 e com 66 migrações |
 | 1.7 | 28/12/2026 | Bruno-LSO | Provas t51 a t56, varredura de Gastos na sonda, provas de tempo com a mediana e piora plantada, e prova real com 66 e com 73 migrações |
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Prova real do ramo `fecho-b11`, com 73 migrações |
+| 1.9 | 28/12/2026 | Bruno-LSO | Provas t57 a t59, passo 7c do roteiro e prova real com 73 e com 77 migrações |
 
 ## Escopo
 
@@ -115,7 +116,10 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-121 | t54 | Campos do convite, termo, área de atuação e entradas por link e por QR contra o total | RF-002, RF-004, RF-018, RF-027, RF-036 | 28 |
 | CT-122 | t55 | Volta e nova ida de cada migração da versão 15 | R-02 | 12 |
 | CT-123 | t56 | Tempo das funções tocadas, antes e depois da versão 15 | RNF-016 | 30 |
-| | **Total** | | | **4.541** |
+| CT-135 | t57 | Senha por código, do pedido à entrada: resposta igual com e sem conta, tempo, validade, uso único, tentativas e limites | RF-058, RNF-021 | 17 |
+| CT-136 | t58 | Envio de e-mail: limites, registro só de inclusão, resposta conferida, texto dos 3 e-mails, aviso nas funções que criam conta e chave que não sai | RF-059, RNF-021, RNF-022 | 52 |
+| CT-137 | t59 | Volta e nova ida de cada migração da versão 16 | R-02 | 13 |
+| | **Total** | | | **4.629** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -127,6 +131,7 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 | CT-61 | 5 e 6 | Convite público e Liderança | RF-001 a RF-003, RF-017 |
 | CT-62 | 7 e 8 | Acesso total e perfis criados, em todas as telas | RF-014 a RF-039 |
 | CT-63 | 7b | Do link de equipe até a pessoa entrar com a senha inicial. Na versão 9, também de Hoje até os pedidos | RF-015, RF-030 |
+| CT-138 | 7c | "Esqueci a senha": o e-mail chega ao servidor de prova, o código errado é recusado, o certo grava a senha e encerra as outras sessões. Nenhum e-mail traz senha nem nome. Com 73 migrações, a tela manda falar com a equipe | RF-058, RF-059 |
 | CT-64 | 9 | Pedido do titular, do link até o atendimento | RF-006, RF-024 |
 | CT-65 | 10 | A rede cai depois da gravação: 2 envios, 1 registro | RF-054 |
 | CT-66 | 11 e 11b | Perfil sem dado pessoal e perfil que só consulta | RNF-007, RF-031 |
@@ -140,6 +145,24 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b12`, 28/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 59 provas | `fecho-b12` | 4.627 de 4.629 |
+| Roteiro, banco com 77 migrações | `fecho-b12` | 734 de 734 |
+| Árvore, banco com 77 migrações | `fecho-b12` | 8 de 8 |
+| Sonda, banco com 77 migrações | `fecho-b12` | 1.838 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 774 respostas, 0 com o assunto |
+| Roteiro, banco com 73 migrações | `fecho-b12` | 701 de 701 |
+| Árvore, banco com 73 migrações | `fecho-b12` | 8 de 8 |
+| Sonda, banco com 73 migrações | `fecho-b12` | 1.824 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 756 respostas, 0 com o assunto |
+
+O e-mail da prova real vai a um servidor deste computador, que faz o papel do Resend. O envio pelo serviço de verdade ainda não tem prova: depende da publicação e das migrações.
+
+As 2 falhas do banco são de tempo, na t42: `meta_listar` passou de 10,0 para 12,3 ms e `rede_abrir` de 12,5 para 15,4 ms. A t42 volta ao banco anterior à versão 16 antes de medir. Sozinha, em 3 repetições, passou 2 e falhou 1, em outra função.
+
+O banco com 77 migrações rodou inteiro, com a espera de 15 minutos. O banco com 73 rodou sem essa espera. Outras rodadas pararam porque 1 chamada ficou presa 10 segundos no servidor local. A mesma parada foi medida no banco com 73 migrações, sem nada deste ramo: 2 chamadas presas em 220. O roteiro não mudou por causa disso. Ele passou a aceitar 1 resposta 404, só ao pedir o código da senha e só em banco anterior à 77.
 
 ### Ramo `fecho-b11`, 28/12/2026
 

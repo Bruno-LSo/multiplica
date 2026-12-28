@@ -10,7 +10,7 @@ import { appendFileSync } from 'node:fs';
 import { Agent, createServer, request } from 'node:http';
 
 const ler = async (r) => { const p = []; for await (const c of r) p.push(c); return Buffer.concat(p); };
-const SEGREDO = /^(p_senha|p_atual|p_nova|token|senha_inicial)$/;
+const SEGREDO = /^(p_senha|p_atual|p_nova|p_codigo|token|senha_inicial)$/;
 export const semSegredo = (texto) => { try { return JSON.parse(texto, (k, v) => (SEGREDO.test(k) && v ? '***' : v)); } catch { return texto.slice(0, 300); } };
 
 export function abrirPorta({ porta, destino, chave, arquivo }) {

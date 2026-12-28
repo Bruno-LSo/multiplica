@@ -1,0 +1,4 @@
+# Nenhuma página deste site entra em buscador. A regra está em cada resposta (X-Robots-Tag) e em cada página (meta robots).
+# O buscador só lê a regra se puder abrir a página. Por isso, nada fica bloqueado aqui.
+User-agent: *
+Disallow:

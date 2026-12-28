@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. O banco recebe as 50 migrações da versão 8. Com `--banco 55`, recebe as da versão 9; com `--banco 59`, as da versão 10; com `--banco 63`, as da versão 11; com `--banco 64`, as da versão 12; com `--banco 65`, as da versão 13; com `--banco 66`, as da versão 14; com `--banco 73`, as da versão 15. A produção está com 66. Para esta versão, rode `--banco 66,73`. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Sem opção, o banco recebe todas as migrações do repositório. A produção está com 73. Para provar a web nova nos 2 bancos, rode `--banco 73,77`. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 50` | Quantas migrações o banco recebe. `50` é a versão 8, `55` é a versão 9, `59` é a versão 10, `63` é a versão 11, `64` é a versão 12, `65` é a versão 13, `66` é a versão 14 e `73` é a versão 15. Com 2 números, `50,55`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
+| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15 e `77` é a versão 16. Com menos de 73, o roteiro para no passo 16: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -52,6 +52,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | 8793 | PostgREST |
 | 8791 | Porta de entrada: faz o papel do Supabase, registra cada chamada e simula queda da rede |
 | 8790 | Web, no `wrangler dev`, com as rotas e os cabeçalhos da publicação |
+| 8794 | Correio de prova: recebe os e-mails no lugar do Resend (`banco/testes/correio.mjs`). Só com 75 migrações ou mais |
 
 ## Arquivos
 
@@ -74,6 +75,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 |---|---|
 | `passo10_queda` | A rede cai depois da gravação e o Chrome reenvia sozinho: 2 chegadas, 1 registro. Vale em gasto, convite público e conta nova, com "Gerar senha nova". |
 | `passo7b_pedidos` | Do link de equipe até a pessoa entrar com a senha inicial e trocar. Com a versão 9, a tarefa de Hoje leva aos pedidos. |
+| `passo7c_senha_por_codigo` | "Esqueci a senha": o código chega ao correio de prova, o errado é recusado, o certo grava e encerra as outras sessões. Nenhum e-mail traz senha nem nome. Com 73 migrações, a tela manda falar com a equipe. |
 | `passo11_semnomes` e `passo11b_consulta` | O perfil sem dado pessoal não vê nome. O perfil que não edita não vê botão de gravar. |
 | `passo13b_espera` | A espera da entrada, com contagem. |
 | `arvore` | Depois da sonda, com o perfil preso à região: o alto, a soma dos ramos, as pessoas na árvore, a Lista e o banco dão o mesmo total. Com menos de 66 migrações, a tela diz quantas pessoas não aparecem. |
@@ -81,7 +83,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 
 ## Defeitos conhecidos do banco
 
-Com 73 migrações, nenhum. Até a 68, os achados da varredura de Gastos contam como `DEFEITO`: a tela não mostra a seção, mas a resposta do banco ainda traz o assunto. Com 65 migrações ou mais, nenhum outro. Com 64, o Histórico e a planilha dele ainda trazem ao perfil restrito o identificador de pessoa que saiu da área. Até a 63, a Liderança e o perfil preso à região recebem identificador de pessoa de fora da área. O roteiro e a sonda contam isso à parte, à vista, como `DEFEITO`. Com a 64, o mesmo caso é `FALHA` e reprova a rodada; no Histórico, com a 65. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50.
+Com 73 migrações ou mais, nenhum. Até a 68, os achados da varredura de Gastos contam como `DEFEITO`: a tela não mostra a seção, mas a resposta do banco ainda traz o assunto. Com 65 migrações ou mais, nenhum outro. Com 64, o Histórico e a planilha dele ainda trazem ao perfil restrito o identificador de pessoa que saiu da área. Até a 63, a Liderança e o perfil preso à região recebem identificador de pessoa de fora da área. O roteiro e a sonda contam isso à parte, à vista, como `DEFEITO`. Com a 64, o mesmo caso é `FALHA` e reprova a rodada; no Histórico, com a 65. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50.
 
 ## O que sai
 
@@ -95,6 +97,7 @@ A troca do endereço acontece numa cópia, na pasta de trabalho. O arquivo `web/
 
 - O Supabase tem a extensão `safeupdate`, que recusa `update` e `delete` sem `where`. O Postgres local não tem.
 - O Supabase real passa por Cloudflare e Kong. A porta local só imita o que a web usa.
+- O correio de prova faz o papel do `pg_net` e do Resend. O envio pelo serviço de verdade só tem prova na produção.
 - O serviço de CEP e o WhatsApp são simulados no navegador. Nenhum pedido das páginas sai do computador. O `wrangler` e o Chrome podem procurar versão nova por conta própria.
 - O bloco do relógio muda a data de entrada de 3 pessoas e cria 1 pessoa com papel de candidatura direto no banco local. As telas não têm caminho para isso.
 - O tempo medido é o deste computador, com 1 pessoa usando. Não é o tempo da produção.

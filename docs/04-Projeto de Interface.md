@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 1.2 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 1.3 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Web da versão 8 no ar |
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Todas as capturas refeitas em 28/12/2026 |
+| 1.3 | 28/12/2026 | Bruno-LSO | "Esqueci a senha" por código: fluxo e 2 capturas novas |
 
 ## Visão geral
 
@@ -45,7 +46,10 @@ flowchart LR
 flowchart LR
     E[Entrar] -->|senha errada 5 vezes| W[Espera com contagem]
     W --> E
-    E -->|esqueci a senha| Q[Orientação: pedir senha nova à equipe]
+    E -->|esqueci a senha| Q[Digitar o e-mail]
+    Q -->|código de 6 números por e-mail| N[Digitar o código e a senha nova]
+    Q -->|servidor sem envio de e-mail| P[Orientação: pedir senha nova à equipe]
+    N --> A
     E -->|primeira entrada| T[Trocar a senha inicial]
     T --> A
     E --> A{Mais de 1 acesso?}
@@ -112,7 +116,7 @@ flowchart LR
 | Convite pronto | `/<slug>`, depois do cadastro | RF-003 |
 | Meus dados | `/<slug>`, link "Meus dados" | RF-006 |
 | Página não existe e página de erro | qualquer endereço sem página | RF-008 |
-| Entrar | `/entrar` | RF-009 a RF-012, RF-051, RF-052 |
+| Entrar | `/entrar` | RF-009 a RF-012, RF-051, RF-052, RF-058 |
 | Hoje | `#/hoje` | RF-014 a RF-016 |
 | Rede: Lista | `#/rede?visao=lista` | RF-017, RF-018, RF-021, RF-024 |
 | Rede: Quem trouxe quem | `#/rede?visao=rede` | RF-018, RF-019 |
@@ -163,6 +167,10 @@ O requisito RF-054 vale em toda tela que grava. O requisito RF-045 vale em toda 
 | Instalar no iPhone | Sem conexão | Hoje, tema escuro | Hoje da Liderança |
 |---|---|---|---|
 | ![Passo a passo para instalar no iPhone](img/instalar-iphone-390.jpg) | ![Tela sem conexão](img/sem-conexao-390.jpg) | ![Hoje no celular, tema escuro](img/hoje-390-escuro.jpg) | ![Hoje da Liderança, com o link no alto](img/hoje-lideranca-390.jpg) |
+| Esqueci a senha: o e-mail | Esqueci a senha: o código e a senha nova |
+|---|---|
+| ![Esqueci a senha, com o campo do e-mail](img/senha-email-390.jpg) | ![Esqueci a senha, com o código e a senha nova](img/senha-codigo-390.jpg) |
+
 ### Hoje e busca
 
 ![Hoje, com a rede, a meta, Fazer agora e os números](img/hoje-1366-claro.jpg)

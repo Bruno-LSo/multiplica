@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 11. Registro de Contribuição | 1.2 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 11. Registro de Contribuição | 1.3 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Publicação da versão 8, PR 20 a 22 e etapa 6 |
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi |
+| 1.3 | 28/12/2026 | Bruno-LSO | Etapa 7, com os PR 30, 31 e 32 |
 
 ## Visão Geral
 
@@ -92,15 +93,25 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | Fim de linha LF em toda máquina (PR 22) | Bruno-LSO | 26/12/2026 | Concluído |
 | Web da versão 8 publicada, da `main` em `6544e5e` | Bruno-LSO | 26/12/2026 | Concluído |
 | Prova da origem inventada na produção | Bruno-LSO | 26/12/2026 | Concluído |
-| Fecho: migrações 51 a 55, itens pequenos da web e documentação (ramo `fecho-b3`) | Bruno-LSO | 26/12/2026 | Em conferência |
+| Fecho: migrações 51 a 55, itens pequenos da web e documentação (ramo `fecho-b3`) | Bruno-LSO | 26/12/2026 | Concluído e no ar |
+
+## Etapa 7: ondas B3 a B12 (26/12 a 28/12/2026)
+
+| PR | Entrega | Responsável | Situação |
+|---|---|---|---|
+| 30 | Ramo `fecho-b10`: link de convite pronto e um termo só | Bruno-LSO | Concluído e no ar |
+| 31 | Ramo `fecho-b11`: nome MultipliqueAi, logo e domínio próprio | Bruno-LSO | Concluído e no ar |
+| 32 | Ramo `fecho-b12`: senha por código, aviso por e-mail, `noindex` e prévia do link. Migrações 74 a 77 | Bruno-LSO | Em conferência |
+
+Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
 ## Próximas etapas
 
 | Tarefa | Depende de | Situação |
 |---|---|---|
-| Integrar e publicar o ramo `fecho-b3` | Conferência da coordenação | Não iniciado |
-| Aplicar as migrações 51 a 55 | Web publicada e ok do dono do produto | Não iniciado |
-| Corrigir os defeitos 12 e 13 do documento 07 | Nova frente do banco e da web | Não iniciado |
+| Integrar e publicar o ramo `fecho-b12` | Conferência da coordenação | Não iniciado |
+| Aplicar as migrações 74 a 77 | Web publicada | Não iniciado |
+| Corrigir o defeito 13 do documento 07 | Nova frente do banco | Não iniciado |
 | Página de homologação | Decisão do dono do produto | Não iniciado |
 | Teste em aparelhos reais | Aparelhos | Não iniciado |
 

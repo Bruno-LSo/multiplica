@@ -7,11 +7,24 @@
    Toda resposta daqui leva X-Multiplica-Worker com a rota: é como se confere quem respondeu. */
 import { decidirRota, saidaDoWww } from './rotas.mjs';
 import { cabecalhosDoWorker } from './cabecalhos.mjs';
+import { ENDERECO_PUBLICO } from '../web/js/config.js';
+
+const OG_URL = /(<meta property="og:url" content=")[^"]*(">)/;
 
 function cabecalhos(base, rota) {
   const h = cabecalhosDoWorker(base);
   h.set('X-Multiplica-Worker', rota);
   return h;
+}
+
+// O convite diz o próprio endereço a quem monta a prévia do link (og:url). Título, texto e imagem são iguais em todo convite.
+// O slug já passou por ehSlug: só letra, número e hífen.
+async function convite(env, url) {
+  const r = await pagina(env, url, '/convite.html', 200, 'convite');
+  const h = new Headers(r.headers);
+  for (const k of ['Content-Length', 'ETag']) h.delete(k);
+  const texto = (await r.text()).replace(OG_URL, `$1${ENDERECO_PUBLICO}/${url.pathname.slice(1).toLowerCase()}$2`);
+  return new Response(texto, { status: 200, headers: h });
 }
 
 // Busca uma página do pacote e devolve com o código pedido e os cabeçalhos de segurança.
@@ -29,7 +42,7 @@ export default {
       if (principal) return new Response(null, { status: 301, headers: cabecalhos({ Location: principal }, 'www') });
       const rota = decidirRota(url.pathname);
       if (rota.tipo === 'pagina') return await pagina(env, url, url.pathname, 200, 'pagina');
-      if (rota.tipo === 'convite') return await pagina(env, url, '/convite.html', 200, 'convite');
+      if (rota.tipo === 'convite') return await convite(env, url);
       if (rota.tipo === 'redirecionar') {
         return new Response(null, { status: rota.codigo, headers: cabecalhos({ Location: rota.destino + url.search }, 'redirecionar') });
       }

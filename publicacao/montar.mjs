@@ -9,14 +9,14 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { basename, dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RESERVADAS } from './rotas.mjs';
-import { SCRIPTS_EMBUTIDOS, textoHeaders } from './cabecalhos.mjs';
+import { ROBOS, SCRIPTS_EMBUTIDOS, textoHeaders } from './cabecalhos.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 export const WEB = join(AQUI, '..', 'web');
 export const PACOTE = join(AQUI, 'pacote');
 
 // O que vai ao ar, a partir de web/.
-export const ENTRA = ['app', 'convite.html', 'css', 'js', 'dados', 'fontes', 'vendor', 'exemplo', 'imagens', 'manifest.webmanifest', 'sw.js', 'favicon.svg', 'favicon.ico'];
+export const ENTRA = ['app', 'convite.html', 'css', 'js', 'dados', 'fontes', 'vendor', 'exemplo', 'imagens', 'manifest.webmanifest', 'sw.js', 'favicon.svg', 'favicon.ico', 'robots.txt'];
 // Entra só quando existir: assetlinks.json, que a loja do Android pede (web/LEIA-ME.md, Aplicativo instalável).
 export const SE_EXISTIR = ['.well-known'];
 // Dentro do que entra, fica fora: documentação, Python e cache do Python.
@@ -98,9 +98,11 @@ export function montar({ silencioso = false } = {}) {
   const problemas = [];
   avisarModulos(arquivos.filter((a) => a.endsWith('.html')));
   const versao = carimbar(arquivos);
-  // CSP: todo script embutido precisa estar liberado pelo hash
+  // Buscador: toda página diz que não entra. CSP: todo script embutido precisa estar liberado pelo hash
   for (const f of arquivos.filter((a) => a.endsWith('.html'))) {
-    for (const h of scriptsEmbutidos(readFileSync(join(PACOTE, f), 'utf8'))) {
+    const texto = readFileSync(join(PACOTE, f), 'utf8');
+    if (!texto.includes(`<meta name="robots" content="${ROBOS}">`)) problemas.push(`${f}: sem a meta robots "${ROBOS}".`);
+    for (const h of scriptsEmbutidos(texto)) {
       if (!SCRIPTS_EMBUTIDOS[h]) problemas.push(`${f}: script embutido sem hash na CSP (${h}). Atualize SCRIPTS_EMBUTIDOS em cabecalhos.mjs.`);
     }
   }

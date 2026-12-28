@@ -385,7 +385,74 @@ def teste_convite_cabe(b):
 
 
 # ---------- entrada ----------
+def esqueci_a_senha(pg):
+    """no mesmo cartão: e-mail, código e senha nova; termina de volta em Entrar"""
+    form, erro = pg.locator("[data-senha-codigo]"), pg.locator("[data-senha-codigo] [role=alert]")
+    foco = lambda: pg.evaluate("document.activeElement.closest('.campo')?.querySelector('label')?.textContent || document.activeElement.textContent")
+    pg.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
+    pg.get_by_role("button", name="Esqueci a senha").click()
+    form.wait_for()
+    caso("esqueci a senha: abre no mesmo cartão, com o e-mail já digitado e o foco nele", form.get_by_label("E-mail").input_value() == "lideranca@exemplo.com.br" and "E-mail" in foco() and pg.locator("#entrar-ok").count() == 0, foco())
+    form.get_by_label("E-mail").fill("sem-arroba")
+    form.get_by_role("button", name="Enviar código").click()
+    caso("esqueci a senha: e-mail fora do formato não avança", form.get_by_label("Código de 6 números").count() == 0 and "E-mail" in foco())
+    form.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
+    # servidor sem o envio de e-mail: a tela manda falar com a equipe
+    apoio.falhar(pg, senha_codigo_pedir="email_nao_configurado")
+    form.get_by_role("button", name="Enviar código").click()
+    pg.wait_for_function("document.querySelector('[data-senha-codigo] [role=alert]').textContent.length > 0")
+    caso("esqueci a senha: sem o envio de e-mail, manda pedir a quem administra", erro.inner_text() == "Peça uma senha nova a quem administra a sua equipe.", erro.inner_text())
+    apoio.falhar(pg)
+    form.get_by_role("button", name="Enviar código").click()
+    codigo = form.get_by_label("Código de 6 números")
+    codigo.wait_for()
+    t = form.inner_text()
+    caso("esqueci a senha: o passo do código não diz se há conta e traz a nota do exemplo", "Se este e-mail tiver conta, o código chega em alguns minutos." in t and "No exemplo, o código é 000000." in t)
+    caso("esqueci a senha: a regra da senha fica à vista", "De 10 a 72 caracteres, com letra e número." in t)
+    caso("esqueci a senha: o foco vai ao código, com teclado de número e código do aparelho", "Código" in foco() and codigo.get_attribute("inputmode") == "numeric" and codigo.get_attribute("autocomplete") == "one-time-code", foco())
+    ordem = [foco()]
+    for _ in range(12):
+        pg.keyboard.press("Tab")
+        ordem.append(foco())
+        if "Voltar" in ordem[-1]:
+            break
+    chave = [next((i for i, x in enumerate(ordem) if y in x), -1) for y in ("Código", "Senha nova", "Gravar a senha nova", "Enviar outro código", "Voltar para Entrar")]
+    caso("esqueci a senha: a ordem do Tab é a da tela", -1 not in chave and chave == sorted(chave), str(ordem))
+    nova = form.locator("input[autocomplete=new-password]")
+    codigo.fill("12a34")
+    nova.fill("campanha2026")
+    form.get_by_role("button", name="Gravar a senha nova").click()
+    caso("esqueci a senha: código com menos de 6 números não vai ao servidor", "6 números" in form.inner_text() and "Código" in foco() and codigo.input_value() == "1234", codigo.input_value())
+    codigo.fill("123456")
+    form.get_by_role("button", name="Gravar a senha nova").click()
+    pg.wait_for_function("document.querySelector('[data-senha-codigo] [role=alert]').textContent.length > 0")
+    caso("esqueci a senha: código errado tem mensagem própria e o foco volta ao código", "código" in erro.inner_text().lower() and "Código" in foco(), erro.inner_text())
+    form.get_by_role("button", name="Enviar outro código").click()
+    pg.wait_for_function("(e) => e.value === ''", arg=codigo.element_handle())
+    caso("esqueci a senha: outro código limpa o campo e o erro", erro.inner_text() == "" and "Código" in foco())
+    form.get_by_role("button", name="Voltar para Entrar").click()
+    pg.locator("#entrar-ok").wait_for()
+    caso("esqueci a senha: Voltar traz o formulário de entrar", form.count() == 0 and pg.get_by_label("E-mail").input_value() == "lideranca@exemplo.com.br")
+
+
+def senha_nova_por_codigo(b):
+    ctx, pg = nova_pagina(b, 390, 844)
+    pg.goto(apoio.BASE + "app/entrar.html")
+    pg.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
+    pg.get_by_role("button", name="Esqueci a senha").click()
+    form = pg.locator("[data-senha-codigo]")
+    form.get_by_role("button", name="Enviar código").click()
+    form.get_by_label("Código de 6 números").fill("000000")
+    form.locator("input[autocomplete=new-password]").fill("campanha2026")
+    form.get_by_role("button", name="Gravar a senha nova").click()
+    esperar_tela(pg)
+    caso("esqueci a senha: com o código certo, a senha é gravada e a pessoa entra", titulo(pg) == "Hoje", titulo(pg))
+    caso("esqueci a senha sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
 def teste_entrada(b):
+    senha_nova_por_codigo(b)
     ctx, pg = nova_pagina(b, 1366, 900)
     pg.goto(apoio.BASE + "app/entrar.html")
     pg.wait_for_selector(".form-entrar")
@@ -395,8 +462,7 @@ def teste_entrada(b):
       return Math.round(b.top - m.bottom); }""")
     caso("entrada: sem espaço vazio antes de Entrar (só o espaço da grade)", folga <= 12, f"{folga} px")
     caso("entrada: linha de erro vazia não ocupa lugar", pg.evaluate("document.querySelector('.form-entrar [role=alert]').offsetHeight") == 0)
-    pg.get_by_role("button", name="Esqueci a senha").click()
-    caso("Esqueci a senha: manda falar com quem administra", "Peça uma senha nova a quem administra a sua equipe." in pg.locator(".form-entrar").inner_text())
+    esqueci_a_senha(pg)
     pg.get_by_label("E-mail").fill("total@exemplo.com.br")
     pg.locator("#senha").fill("errada")
     pg.locator("#entrar-ok").click()
@@ -1153,6 +1219,7 @@ def teste_equipe(b):
     senha = senha_da_janela(pg)
     caso("Equipe: senha inicial aparece com Copiar a senha", bool(re.fullmatch(r"[a-z]+-[a-z]+-\d{4}", senha)) and d.get_by_role("button", name="Copiar a senha").count() == 1, senha[:3] + "...")
     caso("Equipe: aviso de repassar por canal seguro", "Ela aparece só agora" in d.inner_text())
+    caso("Equipe: a janela diz que o sistema também mandou um e-mail à pessoa", "O sistema também mandou um e-mail à pessoa" in d.inner_text().replace("\u00a0", " "))
     concluir_senha(pg)
     pg.wait_for_function("document.querySelector('.conteudo').innerText.includes('Teste Senha Unica')")
     caso("senha 1 vez: some da tela depois de Concluir", senha not in pg.content())

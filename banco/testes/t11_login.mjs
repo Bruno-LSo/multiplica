@@ -200,10 +200,10 @@ p.ok('hash nunca em saída', comHash === 0, `${saidas.length} respostas desta pr
 const funcs = (await q(`select p.proname, pg_get_function_identity_arguments(p.oid) a from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'multiplica' and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1`))
 console.log(`funções liberadas a anon: ${funcs.length}`)
-// Corpo das funções: só senha_trocar, entrar e as internas de senha leem senha_hash; nenhuma devolve.
+// Corpo das funções: só senha_trocar, senha_codigo_usar, entrar e as internas de senha leem senha_hash; nenhuma devolve.
 const leHash = (await q(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'multiplica' and p.prosrc like '%senha_hash%' order by 1`)).map((r) => r.proname)
-p.ok('hash nunca em saída', leHash.join() === ['conta_garantir', 'entrar', 'senha_nova_gravar', 'senha_trocar'].join(),
+p.ok('hash nunca em saída', leHash.join() === ['conta_garantir', 'entrar', 'senha_codigo_usar', 'senha_nova_gravar', 'senha_trocar'].join(),
   `funções que citam senha_hash: ${leHash.join(', ')} (só para gravar ou comparar)`)
 const toJsonConta = (await q(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'multiplica' and (p.prosrc ~ 'to_jsonb\\((co|c|conta)\\)' or p.prosrc ~ 'row_to_json\\((co|c|conta)\\)')`)).map((r) => r.proname)

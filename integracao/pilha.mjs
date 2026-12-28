@@ -10,12 +10,13 @@ import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abrirPorta } from './porta.mjs';
+import { escoar, LIGAR, NET_MINIMO, resendFalso } from '../banco/testes/correio.mjs';
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL } from '../web/js/config.js';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PASTA = process.env.MULTIPLICA_INTEGRACAO || join(process.env.LOCALAPPDATA || '/tmp', 'multiplica-integracao');
 const PG = process.env.MULTIPLICA_PG || 'C:/Program Files/PostgreSQL/17/bin';
-export const PORTAS = { pg: 5479, pgrst: 8793, porta: 8791, web: 8790 };
+export const PORTAS = { pg: 5479, pgrst: 8793, porta: 8791, web: 8790, correio: 8794 };
 export const BANCO = `http://127.0.0.1:${PORTAS.porta}`;
 export const WEB = `http://127.0.0.1:${PORTAS.web}`;
 const DADOS = join(PASTA, 'pg');
@@ -64,6 +65,22 @@ export function criarBanco(n) {
   return { nome, ultima: lista[n - 1] };
 }
 
+// Linhas de uma consulta, com o nome da coluna. A conta é a do dono do servidor local: só o correio de prova usa.
+function linhas(banco, consulta) {
+  const [cab, ...resto] = psql(banco, ['-A', '-P', 'footer=off', '-F', '\x1f', '-R', '\x1e', '-c', consulta], 'supabase_admin').replace(/\r?\n$/, '').split('\x1e');
+  return resto.map((l) => Object.fromEntries(l.split('\x1f').map((v, i) => [cab.split('\x1f')[i], v])));
+}
+
+// O correio de prova no lugar do pg_net e do Resend. Banco antes do envio de e-mail: nada muda.
+async function ligarCorreio(banco) {
+  if (linhas(banco, "select to_regclass('multiplica.email_parametro') as t")[0].t === '') return null;
+  psql(banco, ['-c', NET_MINIMO]);
+  psql(banco, ['-c', LIGAR(PORTAS.correio)], 'supabase_admin');
+  const correio = await resendFalso(PORTAS.correio);
+  correio.antes = async () => { await escoar(async (c) => linhas(banco, c)); psql(banco, ['-c', 'select multiplica.email_conferir()']); };
+  return correio;
+}
+
 // cópia da web com o endereço do banco local, montada pelo montar.mjs de verdade: Worker, rotas, CSP e service worker iguais
 export function montarSite(site = join(PASTA, 'site'), endereco = BANCO) {
   rmSync(site, { recursive: true, force: true });
@@ -92,6 +109,8 @@ export async function subir({ migracoes: n, registro }) {
     await subirPostgres();
     fechar.push(() => spawnSync(exe('pg_ctl'), ['-D', DADOS, '-m', 'fast', '-w', 'stop'], { stdio: 'ignore' }));
     const banco = criarBanco(n);
+    const correio = await ligarCorreio(banco.nome);
+    if (correio) fechar.push(correio.fechar);
     const conf = join(PASTA, 'postgrest.conf');
     writeFileSync(conf, Object.entries({ 'db-uri': `postgres://authenticator@127.0.0.1:${PORTAS.pg}/${banco.nome}`, 'db-schemas': 'public, multiplica', 'db-anon-role': 'anon', 'db-extra-search-path': 'public, extensions', 'db-max-rows': 1000,
       // só a sonda de permissão pede para desfazer (Prefer: tx=rollback); a web nunca manda esse pedido

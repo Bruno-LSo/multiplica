@@ -4,7 +4,7 @@ A web da MultipliqueAi (`web/`) vai ao ar como um Worker chamado `multiplica`, c
 
 | Endereço | Papel |
 |---|---|
-| https://multipliqueai.com.br | Principal, a partir da publicação do ramo `fecho-b11`. O link de convite sai sempre com ele |
+| https://multipliqueai.com.br | Principal. O link de convite sai sempre com ele |
 | https://www.multipliqueai.com.br | 301 para o principal |
 | https://multiplica.bruno-ls.workers.dev | Antigo. Continua no ar e não redireciona |
 
@@ -20,6 +20,7 @@ A web da MultipliqueAi (`web/`) vai ao ar como um Worker chamado `multiplica`, c
 | `publicar.mjs` | Ensaio e publicação num comando só. |
 | `paginas/` | Página "não existe" (404) e página de erro (500), no visual da aplicação. |
 | `testes/rotas.test.mjs` | Regra de rota, domínio próprio, `www`, palavras reservadas, cabeçalhos e pacote (`node --test`). |
+| `testes/buscadores.test.mjs` | `noindex` em toda rota e página, `robots.txt` e prévia do link (`node --test`). |
 | `testes/aplicativo.test.mjs` | Regras do service worker, do manifesto e dos ícones (`node --test`). |
 | `testes/aplicativo.py` | O aplicativo no Chrome: cache, versão nova, desligamento, sem rede, instalar, Voltar, área segura e a busca do PWABuilder pelo service worker. |
 | `testes/servidor.mjs` | Servidor de teste com o Worker e o `_headers` do pacote. O `aplicativo.py` usa. |
@@ -53,7 +54,7 @@ A lista única é a do banco: `multiplica.palavra_reservada`, com 50 palavras a 
 
 ## O que vai ao ar
 
-Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `favicon.svg`, `imagens/`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. A pasta `.well-known/` entra quando existe (o `assetlinks.json` do Android). Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
+Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `favicon.svg`, `robots.txt`, `imagens/`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. A pasta `.well-known/` entra quando existe (o `assetlinks.json` do Android). Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
 
 O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 7 arquivos e 598,3 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
 
@@ -62,9 +63,30 @@ O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 7 arquivos e 598,3 KB 
 - `Content-Security-Policy`: só a própria origem, o Supabase Arquivologia e o ViaCEP em `connect-src`, `worker-src 'self'` para o service worker, `frame-ancestors 'none'`. Os 2 scripts embutidos entram pelo hash, sem `unsafe-inline` em script: tema e cor da barra, em todas as páginas, e o registro do service worker, em `app.html` e `entrar.html`. O atributo `style` que as telas montam entra por `style-src-attr`.
 - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` e `Strict-Transport-Security`.
 - `Cross-Origin-Opener-Policy: same-origin`: o site que abre a MultipliqueAi não alcança a janela dela. `Cross-Origin-Resource-Policy: same-origin`: outro site não carrega os arquivos daqui.
+- `X-Robots-Tag: noindex, nofollow, noarchive` em toda resposta, também nos 302 e no 301 do `www`. Ver "Fora dos buscadores".
 - Cache: página HTML com `no-store`. CSS, JS, `vendor/` e `exemplo/` com validação pelo ETag (`max-age=0, must-revalidate`; o navegador recebe 304 quando nada mudou). Fontes com 30 dias. Malha dos municípios (`dados/`), `imagens/` e ícones da aba com 1 dia. `sw.js`, `manifest.webmanifest`, `app/versao.json` e `.well-known/` com `no-cache`: por eles chega a versão nova.
 
 Script embutido novo ou mudado numa página: o `montar.mjs` para com o hash novo. Ponha o hash em `SCRIPTS_EMBUTIDOS`, em `cabecalhos.mjs`.
+
+## Fora dos buscadores
+
+O convite traz nome de pessoa e de candidatura, e a entrada só serve a quem tem conta. Nada do site aparece em buscador.
+
+| Peça | Onde |
+|---|---|
+| Cabeçalho em toda resposta | `ROBOS`, em `cabecalhos.mjs` |
+| `<meta name="robots">` em toda página | as 6 páginas. O `montar.mjs` recusa o pacote se 1 delas ficar sem |
+| `robots.txt` sem bloqueio | `web/robots.txt` |
+
+O `robots.txt` não bloqueia de propósito. O Google e o Bing só obedecem ao `noindex` se puderem ler a página. Página bloqueada ainda pode aparecer na busca, só com o endereço, quando outro site aponta para ela. Fontes, lidas em 28/12/2026: https://developers.google.com/search/docs/crawling-indexing/block-indexing e https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240.
+
+Se a zona tiver "Managed robots.txt" ou "Block AI bots" ligado, a Cloudflare acrescenta regras ao arquivo. O `conferir_rotas.mjs` compara o conteúdo no ar com o do repositório e falha se for diferente.
+
+O 301 de `http` para `https` sai da Cloudflare, antes do Worker, e não leva o cabeçalho. O destino leva.
+
+## Prévia do link
+
+O convite e a entrada têm título, texto e figura para o WhatsApp e as redes sociais. São iguais em todo link: nenhum nome de candidatura, de Frente ou de partido. O Worker só troca `og:url` pelo endereço do convite pedido, porque quem monta a prévia pode seguir esse endereço. A figura é `web/imagens/compartilhar.png`, gerada por `web/ferramentas/gerar_icones.py`.
 
 ## Comandos
 
@@ -149,7 +171,7 @@ Desligar o service worker de todos os aparelhos: em `web/app/versao.json`, troqu
 
 ## Domínio próprio
 
-Situação em 28/12/2026: o domínio está registrado, a zona existe na Cloudflare e os 2 nomes já estão ligados ao Worker. A zona ainda não está ativa. O código do ramo `fecho-b11` está pronto e não foi publicado.
+Situação em 28/12/2026: no ar. A zona está ativa e os 2 nomes estão ligados ao Worker.
 
 | Peça | Onde |
 |---|---|
@@ -158,7 +180,7 @@ Situação em 28/12/2026: o domínio está registrado, a zona existe na Cloudfla
 | Domínio do link de convite | `ENDERECO_PUBLICO`, em `web/js/config.js` |
 | Endereço antigo ligado | `workers_dev: true`, em `wrangler.jsonc` |
 
-### Publicar, nesta ordem
+### Como foi publicado, nesta ordem
 
 1. Espere a zona ficar "Active" no painel da Cloudflare.
 2. Abra https://multipliqueai.com.br. Confira o certificado e a resposta 200. Se o nome tiver registro CNAME, apague o registro: a Cloudflare recusa domínio próprio de Worker sobre CNAME.
@@ -200,7 +222,7 @@ Lidos em 07/12/2026 em https://developers.cloudflare.com/workers/platform/limits
 | Chamadas ao Worker | 100.000 por dia, zeradas à meia-noite UTC (21h em Brasília) | 1 por convite aberto, 1 por endereço curto e 1 por página aberta |
 | Pedidos a arquivo estático | sem limite e sem custo | todo o resto |
 | CPU por chamada | 10 ms | o Worker só decide a rota e busca 1 arquivo |
-| Arquivos por versão | 20.000 | 181 |
+| Arquivos por versão | 20.000 | 184 |
 | Tamanho de 1 arquivo | 25 MiB | o maior tem 786,9 KB (`imagens/icone-1024.png`) |
 
 Ao passar de 100.000 chamadas no dia, o Worker responde com o erro 1027 da Cloudflare até a meia-noite UTC. CSS, JS, imagens e dados continuam no ar, mas o convite, a entrada e o app param. Não há cobrança: o plano grátis não cobra, só recusa.
