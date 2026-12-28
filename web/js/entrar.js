@@ -6,7 +6,7 @@
    ?ligar=<slug>: veio do convite de candidatura; o endereço vai junto até a tela Frente.
    "Perfis para testar" só existe no modo exemplo. */
 import dados from './dados.js';
-import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM, PERFIS_TESTE, SENHA_TESTE } from './config.js';
+import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM, NOME_PRODUTO, PERFIS_TESTE, SENHA_TESTE } from './config.js';
 import { mensagemDe } from './erros.js';
 import { $, esc, html, anunciar } from './util.js';
 import { marcaHtml, botaoTema } from './componentes/tema.js';
@@ -29,7 +29,7 @@ function topo() {
 
 function telaLogin() {
   const form = html(`<form class="cartao form-entrar" novalidate>
-      <h1>Entrar</h1><p class="apoio">Use o <span class="nw">e-mail</span> e a senha do seu login na Multiplica.</p></form>`);
+      <h1>Entrar</h1><p class="apoio">Use o <span class="nw">e-mail</span> e a senha do seu login na ${NOME_PRODUTO}.</p></form>`);
   if (pedido.get('sessao') === 'terminou') form.append(html('<p class="nota" role="status">A sua sessão terminou. Entre de novo.</p>'));
   const email = campoTexto({ rotulo: 'E-mail', regra: normEmail, tipo: 'email', inputmode: 'email', autocomplete: 'username', mostrarGravado: false });
   const senha = campoSenha({ id: 'senha', rotulo: 'Senha', autocomplete: 'current-password' });

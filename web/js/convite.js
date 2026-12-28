@@ -7,7 +7,7 @@
    Convite de candidatura: leva a entrar na Multiplica, e a Frente abre com o endereço já preenchido.
    Meus dados: no link pessoal, a pessoa confirma o celular e pede para parar as mensagens ou apagar o cadastro. */
 import dados from './dados.js';
-import { enderecoDoConvite } from './config.js';
+import { enderecoDoConvite, NOME_PRODUTO } from './config.js';
 import { $, esc, html, linkHtml, semMovimento } from './util.js';
 import { marcaHtml } from './componentes/tema.js';
 import { Estado } from './componentes/estado.js';
@@ -247,7 +247,7 @@ async function abrir() {
       link_inativo: ['Este convite foi desativado', 'Peça um link novo a quem chamou você.'],
       link_vencido: ['Este convite venceu', 'Peça um link novo a quem chamou você.'],
       campanha_inativa: ['Esta candidatura não recebe cadastros agora', 'Fale com quem enviou o link para você.'],
-      link_de_candidatura: ['Este convite é para candidaturas', 'Quem coordena a candidatura entra na Multiplica e confirma a ligação em Gestão, Frente. O final do link já vai preenchido.', { rotulo: 'Entrar na Multiplica', aoClicar: () => location.assign(`/app/entrar.html?ligar=${encodeURIComponent(slug)}`) }],
+      link_de_candidatura: ['Este convite é para candidaturas', `Quem coordena a candidatura entra na ${NOME_PRODUTO} e confirma a ligação em Gestão, Frente. O final do link já vai preenchido.`, { rotulo: `Entrar na ${NOME_PRODUTO}`, aoClicar: () => location.assign(`/app/entrar.html?ligar=${encodeURIComponent(slug)}`) }],
     }[e.codigo];
     raiz.replaceChildren(topo(), fechado
       ? Estado.vazio({ titulo: fechado[0], texto: fechado[1], acao: fechado[2], selo: null })

@@ -18,7 +18,7 @@ import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { voltarFechaJanela } from './componentes/instalar.js';
 import { lugarDoToque } from './componentes/janela.js';
-import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM } from './config.js';
+import { CHAVE_ACESSO, CHAVE_LIGAR, CHAVE_ORIGEM, NOME_PRODUTO } from './config.js';
 
 // cada tela carrega o próprio arquivo na primeira vez; formato: o esqueleto enquanto chega
 const modulo = (arquivo, nome) => async () => (await import(`./telas/${arquivo}.js`))[nome];
@@ -91,7 +91,7 @@ function mostrarVolta(chave) {
 
 async function irPara({ chave, params }, focar = true) {
   const { casca, ctx, nav } = estado;
-  if (!casca.inicial) { conteudo.replaceChildren(novaTela(...semPermissao('Multiplica'))); return; } // perfil sem nenhuma tela
+  if (!casca.inicial) { conteudo.replaceChildren(novaTela(...semPermissao(NOME_PRODUTO))); return; } // perfil sem nenhuma tela
   if (!(chave in TELAS)) { location.replace(`#/${casca.inicial}`); return; }
   // endereço antigo: o lugar novo entra no lugar dele, sem passo a mais no Voltar do navegador
   const novo = endereco({ chave, params });
@@ -102,7 +102,7 @@ async function irPara({ chave, params }, focar = true) {
   nav.marcar(paiDe(casca, chave));
   mostrarVolta(chave);
   const { nome } = TELAS[chave];
-  document.title = `${nome} | Multiplica`;
+  document.title = `${nome} | ${NOME_PRODUTO}`;
   if (!abre(casca, chave)) {
     await mostrar(() => novaTela(...semPermissao(nome, chave)));
   } else {

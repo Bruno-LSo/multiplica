@@ -4,6 +4,7 @@
    se não bater, a tela diz e não entrega o arquivo. Cada página vira um pedaço do arquivo e é solta na hora.
    O banco para o Histórico em 20.000 linhas: quando corta, o aviso e o nome do arquivo dizem, e o período resolve. */
 import dados from '../dados.js';
+import { NOME_PRODUTO } from '../config.js';
 import { fNum, hoje, plural } from '../formato.js';
 import { html } from '../util.js';
 import { avisar } from '../componentes/aviso.js';
@@ -15,7 +16,7 @@ export const LIMITE_HISTORICO = 20000;
 // o aviso que a tela mostra antes de baixar
 export const notaDoCorte = (total) => `<span class="nota-corte" data-corte>O arquivo leva as ${fNum(LIMITE_HISTORICO)} linhas mais novas, de ${fNum(total)}. Para as outras, abra o Histórico e baixe por período.</span>`;
 
-const nomeDoArquivo = (nome, linhas, total) => `multiplica-${nome}-${hoje()}${total > linhas ? `-cortado-${linhas}-de-${total}` : ''}.csv`;
+const nomeDoArquivo = (nome, linhas, total) => `${NOME_PRODUTO}-${nome}-${hoje()}${total > linhas ? `-cortado-${linhas}-de-${total}` : ''}.csv`;
 const falhou = (e) => avisar(`Não foi possível baixar. ${e.message}`);
 
 // linhas que já chegaram inteiras. total maior que elas: o arquivo veio cortado

@@ -109,8 +109,8 @@ export function normEmail(entrada) {
   const v = String(entrada ?? '').trim().toLowerCase();
   if (!v) return { erro: 'Digite o e-mail.' };
   if (v.length > 120) return { erro: 'O e-mail pode ter até 120 caracteres.' };
-  if ((v.match(/@/g) || []).length !== 1) return { erro: 'O e-mail tem 1 arroba. Exemplo: maria@multiplica.example.' };
-  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v)) return { erro: 'Confira o domínio depois do arroba. Exemplo: maria@multiplica.example.' };
+  if ((v.match(/@/g) || []).length !== 1) return { erro: 'O e-mail tem 1 arroba. Exemplo: maria@multipliqueai.example.' };
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v)) return { erro: 'Confira o domínio depois do arroba. Exemplo: maria@multipliqueai.example.' };
   return { valor: v, rotulo: v };
 }
 

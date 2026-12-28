@@ -564,7 +564,7 @@ def main():
                 entrar("Plataforma", escolher=None)
                 pg.locator("dialog[open] .cartao-acesso").first.wait_for()
                 registrar("entrar-escolha-janela")
-                pg.locator("dialog[open] .cartao-acesso", has_text="Plataforma Multiplica").click()
+                pg.locator("dialog[open] .cartao-acesso", has_text="Plataforma MultipliqueAi").click()
                 tela_app("organizacoes", "[data-organizacao]", "organizacoes")
                 pg.locator("[data-organizacao=o-frente] summary").click()
                 registrar("organizacoes-candidaturas", longa=True)

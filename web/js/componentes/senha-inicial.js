@@ -3,6 +3,7 @@
    A senha não fica em lista, histórico nem planilha: ao fechar a janela, ela some da tela.
    Conta que já existia não ganha senha: a janela diz que a pessoa entra com a senha que já tem.
    repetida: a gravação entrou e a resposta com a senha se perdeu. gerar() traz uma senha nova, no mesmo lugar. */
+import { NOME_PRODUTO } from '../config.js';
 import { esc, html } from '../util.js';
 import { abrirJanela } from './janela.js';
 import { ligarCopiar } from './copiar.js';
@@ -20,7 +21,7 @@ export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, co
   };
   if (repetida) {
     corpo.innerHTML = `<p>O acesso de <b>${esc(email)}</b> foi gravado, mas a internet caiu antes de a senha chegar. Essa senha se perdeu.</p>
-      <p class="apoio">Gere uma senha nova para repassar. Se a pessoa já tinha login na Multiplica, ela entra com a senha que já tem: nesse caso, toque em Concluir.</p>
+      <p class="apoio">Gere uma senha nova para repassar. Se a pessoa já tinha login na ${NOME_PRODUTO}, ela entra com a senha que já tem: nesse caso, toque em Concluir.</p>
       <p class="retorno erro" role="alert"></p><div class="acoes"><button type="button" class="bt" data-gerar>Gerar senha nova</button></div>`;
     corpo.querySelector('[data-gerar]').addEventListener('click', async (e) => {
       const b = e.currentTarget, erro = corpo.querySelector('[role="alert"]');
@@ -36,7 +37,7 @@ export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, co
     corpo.append(ok);
   } else if (conta_nova && senha) mostrar(senha);
   else {
-    corpo.innerHTML = `<p><b>${esc(email)}</b> já tem login na Multiplica.</p><p class="apoio">A pessoa entra com a senha que já tem. Não há senha nova para repassar.</p>`;
+    corpo.innerHTML = `<p><b>${esc(email)}</b> já tem login na ${NOME_PRODUTO}.</p><p class="apoio">A pessoa entra com a senha que já tem. Não há senha nova para repassar.</p>`;
     corpo.append(ok);
   }
   const j = abrirJanela({ titulo, conteudo: corpo, estreita: true, origem, aoFechar });

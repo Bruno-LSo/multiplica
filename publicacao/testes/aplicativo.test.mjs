@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WEB, daCasca, listar } from '../montar.mjs';
 import { decidirRota } from '../rotas.mjs';
-import { SUPABASE_URL } from '../../web/js/config.js';
+import { NOME_PRODUTO, SUPABASE_URL } from '../../web/js/config.js';
 
 const ler = (f) => readFileSync(join(WEB, f), 'utf8');
 const manifesto = JSON.parse(ler('manifest.webmanifest'));
@@ -37,7 +37,9 @@ test('manifesto: os campos que o navegador e o PWABuilder pedem', () => {
   assert.equal(manifesto.display, 'standalone');
   assert.ok(manifesto.display_override.length && manifesto.categories.length);
   assert.equal(manifesto.prefer_related_applications, false);
-  assert.ok(manifesto.short_name.length >= 3 && manifesto.short_name.length <= 12, 'nome curto de 3 a 12 letras');
+  // o nome tem 13 letras, 1 a mais que o recomendado para o nome curto. A grafia é uma só, por ordem do dono do produto
+  assert.equal(manifesto.short_name, NOME_PRODUTO);
+  assert.equal(manifesto.name, `${NOME_PRODUTO}: rede de apoio`);
   assert.match(ler('css/tokens.css'), new RegExp(`--fundo: ${manifesto.theme_color};`), 'cor do tema claro');
 });
 

@@ -2,6 +2,7 @@
    A planilha de pessoas e a de lideranças, com as mesmas colunas em todo lugar: o botão da Rede (com os filtros), as
    pessoas marcadas na Lista e a tela Planilhas. Toda célula passa por csv.js, que protege contra fórmula. */
 import { cabecalhoCsv, linhasCsv, baixar } from '../csv.js';
+import { NOME_PRODUTO } from '../config.js';
 import { hoje, fDataHoraPlanilha } from '../formato.js';
 import { PAPEIS, SITUACOES } from './filtros.js';
 import { nomeDe } from '../util.js';
@@ -20,4 +21,4 @@ export const LIDERANCAS = [...PESSOAS, { campo: 'rede', nome: 'Pessoas na rede',
 // a lista da Rede, com os filtros da tela
 export const baixarPessoas = ({ ctx, qual, filtro, origem }) => baixarDoBanco({ ctx, planilha: planilhaDe(qual), filtro, origem });
 // só as marcadas: pessoa_acao já trouxe as linhas e registrou
-export const baixarSelecionadas = (linhas) => baixar(`multiplica-pessoas-selecionadas-${hoje()}.csv`, [cabecalhoCsv(PESSOAS), linhasCsv(PESSOAS, linhas)]);
+export const baixarSelecionadas = (linhas) => baixar(`${NOME_PRODUTO}-pessoas-selecionadas-${hoje()}.csv`, [cabecalhoCsv(PESSOAS), linhasCsv(PESSOAS, linhas)]);

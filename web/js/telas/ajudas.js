@@ -2,6 +2,8 @@
    Textos do "?" de cada seção, escritos para quem usa: o que é, como usar e um exemplo com dados fictícios.
    Ficam juntos para a revisão de texto e para o teste que procura travessão, emoji e exclamação. */
 
+import { NOME_PRODUTO } from '../config.js';
+
 export const AJUDAS = {
   fazer: {
     oque: 'Até 3 tarefas, da mais urgente para a menos urgente. Pedido de exclusão de um titular vem sempre primeiro, com o prazo. Chamar e dar boas-vindas contam só quem autorizou mensagens.',
@@ -158,7 +160,7 @@ export const AJUDAS = {
   },
   convitesOrg: {
     oque: 'O convite que liga uma candidatura que já existe a esta organização. O link não liga a candidatura sozinho.',
-    como: 'Copie o link e mande a quem coordena a candidatura. A pessoa abre o link, entra na Multiplica e confirma em Gestão, Frente.',
+    como: `Copie o link e mande a quem coordena a candidatura. A pessoa abre o link, entra na ${NOME_PRODUTO} e confirma em Gestão, Frente.`,
     exemplo: 'A candidatura de Caio Prado confirma a ligação e passa a aparecer em Candidaturas.',
   },
   marca: {

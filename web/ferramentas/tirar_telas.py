@@ -12,7 +12,7 @@ sys.path.insert(0, str(WEB / "testes"))
 import apoio  # noqa: E402
 import navegador as bateria  # noqa: E402
 
-apoio.BASE = "http://multiplica.local/"  # aparece no link dos cartões de Convites
+apoio.BASE = "http://multiplica.local/"
 
 TELAS = [("celular", 390, 844, 2, "hoje", "hoje"), ("celular", 390, 844, 2, "rede", "rede?visao=lista"), ("celular", 390, 844, 2, "convites", "convites"),
          ("computador", 1366, 768, 1, "hoje", "hoje"), ("computador", 1366, 768, 1, "mapa", "rede?visao=mapa")]

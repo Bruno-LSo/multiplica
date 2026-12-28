@@ -70,6 +70,6 @@ test('falta de internet: a mesma palavra em toda a aplicação', () => {
 
 test('exemplo de e-mail: só domínio reservado para exemplo', () => {
   const todos = [MENSAGENS.email_invalido, normEmail('maria').erro, normEmail('maria@x').erro];
-  for (const t of todos) assert.match(t, /maria@multiplica\.example/);
+  for (const t of todos) assert.match(t, /maria@multipliqueai\.example/);
   assert.deepEqual(arquivos.filter(([, t]) => /@(gmail|hotmail|outlook|uol|yahoo)\./.test(t)).map(([f]) => f), []);
 });
