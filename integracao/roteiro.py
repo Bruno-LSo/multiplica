@@ -938,7 +938,9 @@ def usar_longa(p, minimo, nome):
             d = p.ver(pg, f"{perfil} depois de {nome}", r)
             p.caso(f"sessão de {perfil} com mais de {nome}: {r} abre", not re.search("Tente de novo|Tentar de novo|sessão terminou", d["texto"]), d["texto"][:200])
         c = p.chamadas(m, rotulo=pg.rotulo)
-        p.igual(f"sessão com mais de {nome}: todas as {len(c)} chamadas de {perfil} com resposta 200", {x["status"] for x in c}, {200})
+        # populacao_listar nasce na migração 70: antes dela a resposta é 404, e o Mapa abre sem a taxa por 1.000 habitantes
+        ausentes = {"populacao_listar"} if p.banco < 70 else set()
+        p.igual(f"sessão com mais de {nome}: todas as {len(c)} chamadas de {perfil} com a resposta esperada", {(x["funcao"], x["status"]) for x in c if x["status"] != (404 if x["funcao"] in ausentes else 200)}, set())
         p.longas[p.longas.index((pg, perfil, t0))] = (pg, perfil, time.monotonic())
     p.igual(f"sessão com mais de {nome}: o banco marcou o uso", p.um("select count(*) from sessao where encerrada_em is null and usada_em > now() - interval '1 minute' and criada_em < now() - interval '1 minute'") >= len(p.longas), True)
 
@@ -1003,8 +1005,8 @@ def passo15_varreduras(p):
             recusas.setdefault(k, set()).add(x["rotulo"])
     p.e["recusas"] = {k: sorted(v) for k, v in recusas.items()}
     p.igual("0 violação de CSP", [e for e in p.erros if "csp-violacao" in e["texto"] or "Content Security Policy" in e["texto"]], [])
-    # CEP sem resposta, queda simulada, recusa do banco e, antes da migração 71, a população que o banco não tem
-    esperados = re.compile("ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|status of 400" + ("|status of 404" if p.banco < 71 else ""))
+    # CEP sem resposta, queda simulada, recusa do banco e, antes da migração 70, a população que o banco não tem
+    esperados = re.compile("ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|status of 400" + ("|status of 404" if p.banco < 70 else ""))
     p.igual("0 erro no console fora do que o roteiro provoca", sorted({e["texto"][:120] for e in p.erros if not esperados.search(e["texto"])}), [])
     p.igual("0 pedido para fora do aparelho", sorted(k for k in p.enderecos if not re.search(r"127\.0\.0\.1|^(blob|data):", k)), ["https://viacep.com.br"])
 
