@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 02. Especificação do Projeto | 1.7 | 28/12/2026 | Bruno-LSO |
+| Multiplica | 02. Especificação do Projeto | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Provas t46 a t48 e grupos novos do navegador na matriz |
 | 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50 e grupos novos do navegador na matriz |
 | 1.7 | 28/12/2026 | Bruno-LSO | Decisões de 27/12/2026: gastos só para quem tem a permissão (RF-035 e RNF-009), "Pediu para sair" (RF-023), base anual da população (RF-020), área de atuação (RF-018), entradas por link e por QR (RF-027) e campos do convite (RF-002). Provas t51 a t56 na matriz |
+| 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" em RF-025; grupo `link_pronto` na matriz |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -130,7 +131,7 @@ A prioridade segue 3 níveis:
 
 | ID | Descrição | Prioridade | Origem |
 |---|---|---|---|
-| RF-025 | Criar convite com nome, endereço, dono e validade. | Alta | Cérebro, 06/12/2026 (D11) |
+| RF-025 | Criar convite com nome, final do link, dono e validade. | Alta | Cérebro, 06/12/2026 (D11) |
 | RF-026 | Mudar, pausar e religar um convite. | Média | Bruno, 23/12/2026 (revisão das ações) |
 | RF-027 | Mostrar as visitas e os cadastros de cada convite, por dia, com as entradas divididas entre o link e o QR. | Média | Cérebro, 24/12/2026 e 27/12/2026 (link e QR) |
 
@@ -400,15 +401,15 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-035 | Gastos | `gasto_listar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir` | t4, t14, t23, t29, t40, t52 | `gastos`, `acoes_gastos`, `ritmo_e_fontes`, `pagamentos_no_celular`, `gastos_so_com_permissao`, `perfil_com_gastos` |
 | RF-036 | Planilhas | `planilha`, `planilha_pagina`, `planilhas_contar` | t4, t23, t28, t29, t30 | `planilhas`, `rede_planilha`, `planilha_paginas`, `planilha_cenarios` |
 | RF-037 | Histórico | `historico_listar` | t4, t5, t12, t43, t46, t52 | `historico`, `historico_cortado`, `historico_periodo` |
-| RF-038 | Ajustes | `campanha_abrir`, `campanha_ajustar` | t5, t15, t18, t23, t24, t54 | `ajustes`, `acoes_ajustes`, `ajustes_280` |
-| RF-039 | Frente | `organizacao_campanha_incluir`, `campanha_abrir` | t5, t18, t23, t24, t25 | `ajustes`, `acoes_ajustes` |
+| RF-038 | Ajustes | `campanha_abrir`, `campanha_ajustar` | t5, t15, t18, t23, t24, t54 | `ajustes`, `acoes_ajustes`, `ajustes_280`, `link_pronto` |
+| RF-039 | Frente | `organizacao_campanha_incluir`, `campanha_abrir` | t5, t18, t23, t24, t25 | `ajustes`, `acoes_ajustes`, `link_pronto` |
 | RF-040 | Candidaturas | `organizacao_resumo` | t4, t5, t6, t8, t12 | `organizacoes`, `organizacao_d` |
 | RF-041 | Candidaturas | `meus_acessos`, `organizacao_resumo` | t4, t5, t12, t18, t21 | `organizacoes`, `casca_organizacao` |
-| RF-042 | Candidaturas, janela Nova candidatura | `organizacao_candidatura_criar` | t5, t12, t23 | `organizacao_d`, `acoes_organizacao` |
+| RF-042 | Candidaturas, janela Nova candidatura | `organizacao_candidatura_criar` | t5, t12, t23 | `organizacao_d`, `acoes_organizacao`, `link_pronto` |
 | RF-043 | Candidaturas, janela Mudar dados | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` | t5, t17, t18, t19, t23 | `mudar_dados` |
 | RF-044 | Marca | `organizacao_ajustar`, `organizacao_resumo` | t4, t5, t6, t18, t23 | `nada`, `organizacao_d` |
 | RF-045 | Todas as telas da Frente | `convite_abrir`, `inicio`, `organizacao_resumo` | t4, t5, t12, t18, t28 | `frente_e_nomeado`, `nada` |
-| RF-046 | Organizações | `plataforma_resumo`, `plataforma_organizacao_criar`, `plataforma_organizacao_mudar` | t12, t18, t21, t23, t24 | `plataforma`, `acoes_plataforma` |
+| RF-046 | Organizações | `plataforma_resumo`, `plataforma_organizacao_criar`, `plataforma_organizacao_mudar` | t12, t18, t21, t23, t24 | `plataforma`, `acoes_plataforma`, `link_pronto` |
 | RF-047 | Administradores | `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_planilha` | t12, t23, t24 | `plataforma`, `acoes_plataforma` |
 | RF-048 | Acessos | `plataforma_acessos`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` | t12, t15, t17, t21, t23 | `plataforma`, `acoes_plataforma` |
 | RF-049 | Histórico da plataforma | `plataforma_historico` | t12, t15, t17, t21, t23 | `plataforma` |

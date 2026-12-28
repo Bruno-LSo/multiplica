@@ -440,6 +440,8 @@ dialog .avisos { --fundo-livre: 0px; }
 .situacao { justify-self: start; padding: 2px 10px; border: 1px solid var(--linha-forte); border-radius: var(--raio-pilula); font: 600 13px/1.4 var(--sans); color: var(--tinta-2); }
 .situacao.ativo { border-color: var(--multiplica); color: var(--multiplica); background: var(--multiplica-suave); }
 .links.sem-linhas, .perfis.sem-linhas, .metas.sem-linhas, .cenarios.sem-linhas, .planilhas.sem-linhas { grid-template-columns: minmax(0, 1fr); }
+.final-do-link .titulo-link { font-weight: 600; font-size: 14px; }
+.final-do-link .bt.link { justify-self: start; padding-inline: 0; }
 .link-endereco { font: 500 13px/1.4 var(--sans); color: var(--multiplica); overflow-wrap: anywhere; }
 .link-cartao.parado { opacity: 0.75; }
 .saindo { opacity: 0.45; }

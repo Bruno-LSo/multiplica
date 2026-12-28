@@ -950,18 +950,18 @@ def teste_convites(b):
     j = pg.locator("dialog.janela[open]")
     j.get_by_label("Nome do convite").press_sequentially("Festa do Bairro")
     pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('Livre')")
-    caso("slug livre: o endereço sai do nome e mostra o endereço final", j.get_by_label("Endereço").input_value() == "festa-do-bairro" and "teste.local/festa-do-bairro" in j.locator("#lk-slug-r").inner_text())
-    j.get_by_label("Endereço").fill("")
-    j.get_by_label("Endereço").press_sequentially("renata-lobo")
+    caso("slug livre: o endereço sai do nome e mostra o endereço final", j.get_by_label("Final do link").input_value() == "festa-do-bairro" and "teste.local/festa-do-bairro" in j.locator("#lk-slug-r").inner_text())
+    j.get_by_label("Final do link").fill("")
+    j.get_by_label("Final do link").press_sequentially("renata-lobo")
     pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('em uso')")
     caso("slug ocupado: diz e sugere outro", j.locator("#lk-slug-r").get_by_role("button", name=re.compile("^Usar ")).count() == 1)
-    j.get_by_label("Endereço").fill("a")
+    j.get_by_label("Final do link").fill("a")
     pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('3 a 40')")
     caso("slug inválido: diz a regra", True)
-    j.get_by_label("Endereço").fill("admin")
+    j.get_by_label("Final do link").fill("admin")
     pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('reservado')")
     caso("slug reservado: diz que é reservado", True)
-    j.get_by_label("Endereço").fill("festa-do-bairro")
+    j.get_by_label("Final do link").fill("festa-do-bairro")
     j.get_by_label("Dono do convite").press_sequentially("Paula Souza")
     j.locator(".lk-donos li", has_text="Paula Souza").get_by_role("button", name="Escolher").click()
     caso("dono escolhido pela lista com busca", "Paula Souza" in j.locator("[data-escolhido]").inner_text())
@@ -3645,7 +3645,7 @@ def teste_acoes_convites(b):
     sugestao = usar.inner_text().replace("Usar ", "")
     usar.click()
     pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('Livre')")
-    caso("Ação em Criar convite: Usar a sugestão preenche o endereço livre", d.get_by_label("Endereço").input_value() == sugestao, sugestao)
+    caso("Ação em Criar convite: Usar a sugestão preenche o endereço livre", d.get_by_label("Final do link").input_value() == sugestao, sugestao)
     d.get_by_label("Dono do convite").press_sequentially("Paula Souza")
     d.locator(".lk-donos li", has_text="Paula Souza").get_by_role("button", name="Escolher").click()
     d.get_by_role("button", name="Tirar o dono").click()
@@ -4620,6 +4620,7 @@ def teste_acoes_organizacao(b):
     d.locator("#nc-cidade").press_sequentially("campinas")
     d.locator("[role=option]", has_text=re.compile("^Campinas")).first.click()
     continuar(pg)
+    d.get_by_role("button", name="Mudar o final do link").click()
     d.locator("#nc-slug").fill("olga-na-cidade")
     d.locator("#nc-adm-nome").fill("Pessoa Teste Olga"); d.locator("#nc-adm-email").fill("olga.teste@exemplo.com.br")
     d.get_by_role("button", name="Criar candidatura").click()
@@ -4701,6 +4702,7 @@ def teste_acoes_plataforma(b):
     d.get_by_label(re.compile("^O nome do responsável")).check()
     d.locator("#og-resp").fill("Responsável Exemplo")
     continuar(pg)
+    d.get_by_role("button", name="Mudar o final do link").click()
     d.locator("#og-slug").fill("frente-acoes-nova")
     d.locator("#og-adm-nome").fill("Pessoa Teste Acoes"); d.locator("#og-adm-email").fill("acoes.frente@exemplo.com.br")
     d.get_by_role("button", name="Criar Frente").click()
@@ -4717,6 +4719,7 @@ def teste_acoes_plataforma(b):
     continuar(pg)
     d.get_by_label(re.compile("^Nada")).check()
     continuar(pg)
+    d.get_by_role("button", name="Mudar o final do link").click()
     d.locator("#og-slug").fill("partido-acoes-novo")
     d.locator("#og-adm-nome").fill("Pessoa Teste Partido"); d.locator("#og-adm-email").fill("acoes.partido@exemplo.com.br")
     d.get_by_role("button", name="Criar Partido").click()
@@ -5931,6 +5934,86 @@ def teste_b9_telas(b):
     ctx.close()
 
 
+def teste_link_pronto(b):
+    """Criar Frente, Criar Partido, Nova candidatura e Ajustes: o link pronto segue o nome e a edição; o erro abre o campo"""
+    longo = "frente-em-defesa-das-aguas-e-das-cidades"  # 40 caracteres, o máximo
+
+    def link(d):
+        return d.locator(".final-do-link .link-endereco").inner_text()
+
+    def cabe(pg):
+        return pg.evaluate("(() => { const c = document.querySelector('dialog[open] .janela-corpo'), l = c.querySelector('.link-endereco').getBoundingClientRect(), r = c.getBoundingClientRect(); return c.scrollWidth <= c.clientWidth && l.left >= r.left && l.right <= r.right && document.documentElement.scrollWidth <= innerWidth; })()")
+    for largura, altura in ((390, 844), (1366, 768)):
+        ctx, pg, _ = pagina_espiada(b, largura, altura)
+        pg.goto(apoio.BASE + "app/entrar.html")
+        pg.locator(".perfil-teste", has_text="Plataforma").click()
+        pg.locator("#entrar-ok").click()
+        pg.locator(".cartao-acesso", has_text="Plataforma Multiplica").click()
+        esperar_tela(pg)
+        ir(pg, "organizacoes")
+        d = pg.locator("dialog.janela[open]")
+        for tipo, titulo_link in (("Frente", "Link para ligar candidaturas a esta Frente"), ("Partido", "Link para ligar candidaturas a este Partido")):
+            onde = f"Criar {tipo} em {largura}"
+            pg.get_by_role("button", name=f"Criar {tipo}").click()
+            d.locator("#og-nome").fill("Campanha")
+            if tipo == "Partido":
+                d.locator("#og-partido").press_sequentially("PS")
+                d.get_by_role("option").first.click()
+            continuar(pg); continuar(pg)
+            caso(f"{onde}: o link sai do nome, com o que ele faz e o campo fechado", titulo_link in d.inner_text() and link(d) == "teste.local/campanha" and not d.locator("#og-slug").is_visible(), link(d))
+            caso(f"{onde}: o foco vai ao primeiro campo à vista", pg.evaluate("document.activeElement.id") == "og-adm-nome")
+            d.locator("#og-adm-nome").fill("Pessoa Teste Link"); d.locator("#og-adm-email").fill(f"link.{tipo.lower()}@exemplo.com.br")
+            criar = d.get_by_role("button", name=f"Criar {tipo}")
+            criar.click()
+            caso(f"{onde}: final reservado abre o campo, com o foco e o motivo", pg.evaluate("document.activeElement.id") == "og-slug" and "é reservado" in d.locator("form > [role=alert]").inner_text() and not d.get_by_role("button", name="Mudar o final do link").is_visible())
+            d.locator("#og-slug").fill("frente-cidade-viva" if tipo == "Frente" else "partido-exemplo")
+            pg.evaluate("document.activeElement.blur()")
+            criar.click()
+            pg.wait_for_function("document.querySelector('dialog[open] form > [role=alert]').textContent.includes('já está em uso')")
+            caso(f"{onde}: final já usado leva o foco ao campo", pg.evaluate("document.activeElement.id") == "og-slug" and d.locator("#og-slug").get_attribute("aria-invalid") == "true")
+            d.locator("#og-slug").fill(longo)
+            caso(f"{onde}: o link acompanha a edição, e 40 caracteres cabem na janela", link(d) == f"teste.local/{longo}" and cabe(pg), link(d))
+            fechar_janela(pg)
+        erros = [e for e in pg.erros]
+        caso(f"Link pronto da plataforma em {largura} sem erro de console", not erros, "; ".join(erros))
+        ctx.close()
+        ctx, pg, _ = pagina_espiada(b, largura, altura)
+        entrar(pg, "Frente")
+        onde = f"Nova candidatura em {largura}"
+        pg.get_by_role("button", name="Nova candidatura").click()
+        d = pg.locator("dialog.janela[open]")
+        d.locator("#nc-nome").fill("Olga Teste Link"); d.locator("#nc-urna").fill("Olga do Link")
+        continuar(pg)
+        d.locator("#nc-cargo").select_option("depest"); d.locator("#nc-uf").select_option("SP")
+        continuar(pg)
+        caso(f"{onde}: o link sai do nome de urna, com o que ele faz", "Link para as pessoas entrarem na rede desta candidatura" in d.inner_text() and link(d) == "teste.local/olga-do-link", link(d))
+        d.get_by_role("button", name="Mudar o final do link").click()
+        caso(f"{onde}: Mudar o final do link abre o campo com o foco", pg.evaluate("document.activeElement.id") == "nc-slug" and d.get_by_label("Final do link").input_value() == "olga-do-link")
+        d.locator("#nc-slug").fill(longo)
+        caso(f"{onde}: o link acompanha a edição, e 40 caracteres cabem na janela", link(d) == f"teste.local/{longo}" and cabe(pg), link(d))
+        d.locator("#nc-slug").fill("a")
+        d.get_by_role("button", name="Criar candidatura").click()
+        caso(f"{onde}: final inválido mantém o campo aberto, com o foco", pg.evaluate("document.activeElement.id") == "nc-slug" and "3 a 40" in d.locator("form > [role=alert]").inner_text())
+        d.locator("#nc-slug").fill("renata-lobo")
+        d.locator("#nc-adm-nome").fill("Pessoa Teste Link"); d.locator("#nc-adm-email").fill("link.candidatura@exemplo.com.br")
+        d.get_by_role("button", name="Criar candidatura").click()
+        pg.wait_for_function("document.querySelector('dialog[open] form > [role=alert]').textContent.includes('já está em uso')")
+        caso(f"{onde}: final já usado leva o foco ao campo", pg.evaluate("document.activeElement.id") == "nc-slug")
+        fechar_janela(pg)
+        caso(f"{onde} sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Acesso total")
+        ir(pg, "ajustes")
+        dd = pg.locator(".ficha-dados .link-endereco")
+        caso(f"Ajustes em {largura}: Link de convite mostra o link inteiro", dd.inner_text() == "teste.local/" + next(c["slug"] for c in BASE_EX["campanhas"] if c["id"] == "c-renata") and "Link de convite" in pg.locator(".ficha-dados").inner_text() and sem_lateral(pg), dd.inner_text())
+        ir(pg, "frente")
+        pg.get_by_label("Link de convite da organização").fill("  ")
+        pg.get_by_role("button", name="Entrar na organização").click()
+        caso(f"Frente em {largura}: campo vazio pede o link", pg.locator(".form-vinculo [role=alert]").inner_text() == "Cole o link de convite da organização.")
+        ctx.close()
+
+
 def leitor_csv(texto):
     import csv
     return csv.reader(texto.lstrip("\ufeff").splitlines(), delimiter=";")
@@ -5948,7 +6031,7 @@ if __name__ == "__main__":
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
-                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_arvore_inteira, teste_arvore_banco_antigo, teste_quem_trouxe_de_fora, teste_rotulo_com_valor, teste_filtros_iguais, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_gastos_so_com_permissao, teste_gastos_so_com_permissao_celular, teste_perfil_com_gastos, teste_faixa_larga, teste_ajustes_280, teste_b9_telas, teste_axe_escuro_mesa)
+                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_arvore_inteira, teste_arvore_banco_antigo, teste_quem_trouxe_de_fora, teste_rotulo_com_valor, teste_filtros_iguais, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_gastos_so_com_permissao, teste_gastos_so_com_permissao_celular, teste_perfil_com_gastos, teste_faixa_larga, teste_ajustes_280, teste_b9_telas, teste_link_pronto, teste_axe_escuro_mesa)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

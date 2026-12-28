@@ -284,7 +284,7 @@ function quemVe(l) {
 /* ---------- funções públicas ---------- */
 function linkAtivo(slug) {
   const l = linkDe(String(slug || '').trim().toLowerCase());
-  if (!l) erro('slug_nao_existe', 'Este convite não existe. Confira o endereço.');
+  if (!l) erro('slug_nao_existe', 'Este convite não existe. Confira o link.');
   if (!l.ativo) erro('link_inativo');
   if (l.validade && t(l.validade) < AGORA) erro('link_vencido');
   return l;

@@ -40,7 +40,7 @@ export const AJUDAS = {
   },
   candidaturas: {
     oque: 'Uma linha por candidatura ligada à organização, com os números de cada uma.',
-    como: 'Toque em um número para ver a soma por cidade. Com Acesso total, Abrir candidatura entra nela e Voltar à organização traz você de volta. Mudar dados muda cargo, estado, cidade e, no Partido, o número de urna.',
+    como: 'Toque em um número para ver a soma por cidade. Com Acesso total, Nova candidatura cria outra e já mostra o link para as pessoas entrarem na rede dela, que sai do nome de urna. Abrir candidatura entra nela e Voltar à organização traz você de volta. Mudar dados muda cargo, estado, cidade e, no Partido, o número de urna.',
     exemplo: 'Caio Prado: 40 pessoas na rede, em 3 municípios.',
   },
   lista: {
@@ -153,7 +153,7 @@ export const AJUDAS = {
   },
   vinculo: {
     oque: 'Liga esta candidatura a um Partido ou a uma Frente, com o convite que a organização mandou.',
-    como: 'Veja no alto se a candidatura já está ligada. Para ligar, abra o convite da organização ou cole o endereço dele e toque em Entrar na organização.',
+    como: 'Veja no alto se a candidatura já está ligada. Para ligar, abra o link de convite da organização, ou cole aqui o link ou só o final dele, e toque em Entrar na organização.',
     exemplo: 'O Partido Exemplo manda o convite. Depois de ligada, a candidatura aparece para o partido.',
   },
   convitesOrg: {
@@ -183,7 +183,7 @@ export const AJUDAS = {
   },
   organizacoes: {
     oque: 'Os Partidos e as Frentes da plataforma, com as candidaturas de cada um.',
-    como: 'Toque em Criar Frente ou Criar Partido. O primeiro acesso recebe a senha 1 vez. Desativar e suspender têm Desfazer. Mudar dados muda partido, cargo, estado, cidade e número de urna, também da candidatura da Frente.',
+    como: 'Toque em Criar Frente ou Criar Partido. A janela mostra o link para ligar candidaturas, que sai do nome. Para trocar, toque em Mudar o final do link. O primeiro acesso recebe a senha 1 vez. Desativar e suspender têm Desfazer. Mudar dados muda partido, cargo, estado, cidade e número de urna, também da candidatura da Frente.',
     exemplo: 'Frente Exemplo, ativa, 1 candidatura.',
   },
   avulsas: {

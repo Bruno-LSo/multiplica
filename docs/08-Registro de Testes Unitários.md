@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 08. Registro de Testes Unitários | 1.7 | 28/12/2026 | Bruno-LSO |
+| Multiplica | 08. Registro de Testes Unitários | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Execução com a onda B7: 356 casos |
 | 1.6 | 27/12/2026 | Bruno-LSO | Execução com a onda B8: 364 casos |
 | 1.7 | 28/12/2026 | Bruno-LSO | Execução com a onda B9: 370 casos |
+| 1.8 | 28/12/2026 | Bruno-LSO | Execução com a onda B10: 375 casos |
 
 ## Escopo
 
@@ -60,7 +61,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-16 | `web/testes/onda-b7.test.mjs` | Modo exemplo com o perfil preso à região em todas as leituras, Histórico sem quem está fora da área e planilha de cenários | RF-018, RF-033, RF-036, RF-037 | 12 |
 | CT-108 | `web/testes/onda-b8.test.mjs` | Modo exemplo: a árvore inteira de 3 perfis fecha com a Lista e com a conta refeita, com 2 filtros; Quem trouxe em 1 regra; faixa de filtros em 1 componente | RF-018, RF-019, RF-036 | 8 |
 | CT-117 | `web/testes/onda-b9.test.mjs` | Decisões de 27/12/2026 na web e no modo exemplo: gastos sem sinal em cada perfil sem a permissão, "Pediu para sair", base da população, campos do convite, área de atuação, entradas por link e por QR, texto único | RF-002, RF-018, RF-020, RF-023, RF-027, RF-031, RF-035 | 18 |
-| | **Total** | | | **370** |
+| CT-129 | `web/testes/onda-b10.test.mjs` | O link pronto segue o nome e a edição, o erro abre o campo com o foco, e nenhuma tela diz "endereço do convite" | RF-038, RF-039, RF-042, RF-046 | 5 |
+| | **Total** | | | **375** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -80,9 +82,9 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 28/12/2026 |
-| Código | ramo `fecho-b9` |
+| Código | ramo `fecho-b10` |
 | Node | 20.20.2 |
-| Resultado | 370 de 370, 0 falha |
+| Resultado | 375 de 375, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -96,3 +98,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 24/12/2026 | `web-contrato-8` em `eab747c` | 318 de 318 | Relatório da frente e conferência da coordenação |
 | 24/12/2026 | ramo `documentacao`, sobre `eab747c` | 318 de 318 | Execução feita para a versão 1.0 deste documento |
 | 27/12/2026 | ramo `fecho-b8` | 364 de 364 | Execução feita para a versão 1.6 deste documento |
+| 28/12/2026 | ramo `fecho-b9` | 370 de 370 | Execução feita para a versão 1.7 deste documento |

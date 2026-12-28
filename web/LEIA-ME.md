@@ -28,7 +28,7 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
 `js/convite.js` é 1 tela: quem chamou, nome, celular, cidade, autorizações e 1 botão. "Mais sobre você" fica recolhido e guarda como a pessoa quer aparecer, o CEP e os opcionais que a campanha ligou. Do endereço, a tela pede só o CEP, e a cidade vem dele. No lugar da data de nascimento, a pessoa marca "Tenho 16 anos ou mais". A cidade vem da lista com busca; "Bom Jesus, PI" busca só no estado. Em 390x844 o botão fica à vista sem rolar, também com o maior texto que o banco aceita (140 caracteres).
 
-O link de candidatura não é convite de pessoa. A página mostra só o aviso: o endereço se cola em Gestão, Frente.
+O link de candidatura não é convite de pessoa. A página mostra só o aviso: o link se cola em Gestão, Frente.
 
 O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O cadastro vira pedido de acesso, em Gestão, Equipe. A página nunca diz se a pessoa já estava na rede.
 
@@ -207,8 +207,8 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/regras.js` | Normalização dos campos, regra da senha nova e palavras reservadas, iguais às do banco. Parte da meta (1 casa, por corte), previsão e ritmo da meta até o prazo. Quem pode receber mensagem (`podeMensagem`). |
 | `js/referencias.js` | Cargos e partidos, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
-| `js/campos/` | Um arquivo por campo de formulário. |
-| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Prévia, Seção com o "?", Copiar e Endereço pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
+| `js/campos/` | Um arquivo por campo de formulário. `final-do-link.js` mostra o link de convite pronto em Criar Frente, Criar Partido e Nova candidatura; "Mudar o final do link" abre o campo, e todo erro do link também. |
+| `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Prévia, Seção com o "?", Copiar e Final do link pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/total/` | A seção Gastos inteira: tela, campo de reais, listas, textos e ajuda. Só o acesso com a permissão financeira pede a pasta. |
 | `js/extras.js` | O que `js/total/` acrescenta às telas comuns. Nasce vazio. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |

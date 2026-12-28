@@ -20,8 +20,7 @@ import { PreviaConvite } from '../componentes/previa.js';
 import { soLer } from '../componentes/so-ler.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
 import { CamposCandidatura } from '../campos/candidatura.js';
-import { normSlug } from '../regras.js';
-import { seguirNome } from '../componentes/slug-do-nome.js';
+import { FinalDoLink } from '../campos/final-do-link.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { grupoExibicao } from '../exibicao.js';
 import { abrirNumero } from './abrir-lista.js';
@@ -88,21 +87,22 @@ function janelaNova({ ctx, frente, origem, depois }) {
   const $ = (s) => form.querySelector(s);
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const campos = CamposCandidatura({ id: 'nc', numero: !frente });
+  const link = FinalDoLink({ id: 'nc-slug', titulo: 'Link para as pessoas entrarem na rede desta candidatura' });
   const vazio = (lista) => { const f = lista.find(([s]) => !$(s).value.trim()); return f ? [f[1], $(f[0])] : null; };
   Passos(form, { erro, enviar: html('<button type="submit" class="bt">Criar candidatura</button>'), passos: [
     { nome: 'Quem concorre', els: [html('<div class="campo"><label for="nc-nome">Nome completo de quem concorre</label><input id="nc-nome" maxlength="80" autocomplete="off"></div>'), html('<div class="campo"><label for="nc-urna">Nome de urna</label><input id="nc-urna" maxlength="60" autocomplete="off"></div>')],
       conferir: () => vazio([['#nc-nome', 'Digite o nome completo de quem concorre.'], ['#nc-urna', 'Digite o nome de urna.']]) },
     { nome: 'Cargo e lugar', els: [campos.el], conferir: () => { const c = campos.ler(); return c.erro ? [c.erro, { focus: () => c.focar() }] : null; } },
-    { nome: 'Convite e primeiro acesso', els: [html('<div class="campo"><label for="nc-slug">Endereço do convite</label><p class="dica" id="nc-slug-d">Letras sem acento, números e hífen.</p><input id="nc-slug" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="nc-slug-d"></div>'),
+    { nome: 'Convite e primeiro acesso', els: [link.el,
       html(`<fieldset class="campo"><legend>Primeiro acesso da candidatura</legend><p class="dica">Esta pessoa entra como Acesso total e recebe a senha inicial.</p>
       <div class="campo"><label for="nc-adm-nome">Nome completo</label><input id="nc-adm-nome" maxlength="80" autocomplete="off"></div>
       <div class="campo"><label for="nc-adm-email">E-mail</label><input id="nc-adm-email" type="email" inputmode="email" autocomplete="off"></div></fieldset>`)],
-      conferir: () => { const s = normSlug($('#nc-slug').value); return s.erro ? [s.erro, $('#nc-slug')] : vazio([['#nc-adm-nome', 'Digite o nome do primeiro acesso.'], ['#nc-adm-email', 'Digite o e-mail do primeiro acesso.']]); } }] });
+      conferir: () => { const s = link.ler(); return s.erro ? [s.erro, { focus: link.abrir }] : vazio([['#nc-adm-nome', 'Digite o nome do primeiro acesso.'], ['#nc-adm-email', 'Digite o e-mail do primeiro acesso.']]); } }] });
   const j = abrirJanela({ titulo: 'Nova candidatura', conteudo: form, origem });
-  seguirNome($('#nc-urna'), $('#nc-slug'));
+  link.seguir($('#nc-urna'));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const d = { nome: $('#nc-nome').value.trim(), nome_urna: $('#nc-urna').value.trim(), ...campos.ler().valor, slug: normSlug($('#nc-slug').value).valor };
+    const d = { nome: $('#nc-nome').value.trim(), nome_urna: $('#nc-urna').value.trim(), ...campos.ler().valor, slug: link.ler().valor };
     const ok = $('[type="submit"]');
     ok.disabled = true;
     try {
@@ -114,7 +114,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
           const c = (await dados.organizacao_resumo(ctx.acesso)).candidaturas.find((x) => x.apresentacao?.nome_urna === d.nome_urna);
           return dados.equipe_senha_nova(c.campanha_id, (await dados.equipe_listar(c.campanha_id)).find((m) => m.email === email.toLowerCase()).id);
         } });
-    } catch (ex) { ok.disabled = false; erro.textContent = ex.message; }
+    } catch (ex) { ok.disabled = false; erro.textContent = ex.message; if (/^slug_/.test(ex.codigo)) link.abrir(); }
   });
   $('#nc-nome').focus();
 }
@@ -122,7 +122,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
 /* ---------- Convites da organização ---------- */
 export async function telaConvitesOrg(alvo, ctx, params) {
   const links = await dados.link_listar(ctx.acesso);
-  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.convitesOrg, medida: ['convite', 'convites'], busca: 'Buscar por nome ou endereço', exemploBusca: 'Nome ou link',
+  alvo.replaceChildren(Painel({ ctx, params, nome: 'Convites', ajuda: AJUDAS.convitesOrg, medida: ['convite', 'convites'], busca: 'Buscar por nome ou link', exemploBusca: 'Nome ou link',
     linhas: links.map((l) => ({ ...l, id: l.slug, nome: `${l.rotulo || 'Convite de candidatura'} ${l.slug}`, situacao: l.ativo ? 'ativo' : 'pausado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'pausado', nome: 'Pausados' }],
     cartao: (l) => {
