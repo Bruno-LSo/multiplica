@@ -84,19 +84,7 @@ const casos = [
   ['cep', 'vazio', () => R.normCep(''), { erro: /Digite o CEP/ }],
   ['cep', 'máscara', () => R.mascaraCep('13010111'), '13010-111'],
   // data (7)
-  ['data', 'válida', () => R.normData('25/03/1990', HOJE), '1990-03-25'],
-  ['data', 'dia inexistente', () => R.normData('31/02/1990', HOJE), { erro: /não existe/ }],
-  ['data', 'futuro', () => R.normData('01/01/2030', HOJE), { erro: /futuro/ }],
-  ['data', 'menor de 16', () => R.normData('07/12/2010', HOJE), { erro: /16 anos/ }],
-  ['data', '16 anos hoje', () => R.normData('06/12/2010', HOJE), '2010-12-06'],
-  ['data', 'incompleta', () => R.normData('2503199', HOJE), { erro: /dia, mês e ano/ }],
-  ['data', 'máscara', () => R.mascaraData('25031990'), '25/03/1990'],
   // número do endereço (5)
-  ['numero', 'dígitos', () => R.normNumeroEndereco('120', false), '120'],
-  ['numero', 'zero à esquerda', () => R.normNumeroEndereco('0045', false), '45'],
-  ['numero', 'sem número', () => String(R.normNumeroEndereco('', true).sem_numero), 'true'],
-  ['numero', 'letra', () => R.normNumeroEndereco('12A', false), { erro: /só números/ }],
-  ['numero', 'vazio', () => R.normNumeroEndereco('', false), { erro: /Sem número/ }],
   // rede social (17)
   ['rede', 'Instagram com @', () => R.normRede('instagram', '@Maria.Silva', listas), 'maria.silva'],
   ['rede', 'Instagram link com parâmetros', () => R.normRede('instagram', 'https://www.instagram.com/maria.silva/?igsh=abc', listas), 'maria.silva'],

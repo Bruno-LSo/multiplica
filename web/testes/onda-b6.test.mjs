@@ -87,7 +87,7 @@ test('modo exemplo: cada dado de cada pessoa passa na regra do cadastro real, e 
   const vale = (quem, campo, r, gravado) => { quantos[campo] = (quantos[campo] || 0) + 1; if (r.erro || r.valor !== gravado) erros.push(`${quem} ${campo} ${gravado}: ${r.erro || `sairia ${r.valor}`}`); };
   const municipio = (quem, cod, uf) => { if (!MUN.has(cod) || (uf && MUN.get(cod) !== uf)) erros.push(`${quem} município ${cod} ${uf}`); };
   // campo novo no dado de exemplo precisa entrar neste teste
-  const CONHECIDOS = new Set(['id', 'nome', 'papel', 'indicado_por', 'nivel', 'municipio_cod', 'entrada_em', 'situacao', 'campanha_id', 'uf', 'celular', 'slug', 'canal', 'link_slug', 'email', 'segmento', 'nascimento', 'redes', 'consentimentos', 'contatos', 'removido_em']);
+  const CONHECIDOS = new Set(['id', 'nome', 'papel', 'indicado_por', 'nivel', 'municipio_cod', 'entrada_em', 'situacao', 'campanha_id', 'uf', 'celular', 'slug', 'canal', 'link_slug', 'email', 'segmento', 'redes', 'consentimentos', 'contatos', 'removido_em']);
   const celulares = new Set();
   for (const p of B.pessoas) {
     assert.deepEqual(Object.keys(p).filter((k) => !CONHECIDOS.has(k)), [], `${p.id}: campo sem regra neste teste`);
@@ -95,7 +95,6 @@ test('modo exemplo: cada dado de cada pessoa passa na regra do cadastro real, e 
     municipio(p.id, p.municipio_cod, p.uf);
     if (p.celular) { vale(p.id, 'celular', R.normCelular('BR', p.celular, LISTAS), p.celular); assert.ok(!celulares.has(p.campanha_id + p.celular), `${p.id}: celular repetido`); celulares.add(p.campanha_id + p.celular); }
     if (p.email != null) vale(p.id, 'e-mail', R.normEmail(p.email), p.email);
-    if (p.nascimento != null) vale(p.id, 'nascimento', R.normData(p.nascimento.split('-').reverse().join('/'), hoje), p.nascimento);
     if (p.slug != null) vale(p.id, 'link', R.normSlug(p.slug), p.slug);
     if (p.segmento != null) assert.ok(LISTAS.segmentos.some((s) => s.chave === p.segmento), `${p.id}: ${p.segmento}`);
     for (const r of p.redes) {

@@ -21,21 +21,19 @@ test('mapa: faixas de contagem inteiras e do mesmo tamanho', () => {
   assert.deepEqual(faixas([7]), [[1, 2], [3, 4], [5, 6], [7, 7]]);
 });
 
-test('mapa: todo município do banco tem forma na malha, com o mesmo nome e a mesma população', () => {
+test('mapa: todo município do banco tem forma na malha, com o mesmo nome; a população é só do banco', () => {
   const sql = readFileSync(new URL('../../banco/cargas/0100_uf_municipio.sql', import.meta.url), 'utf8');
-  const doBanco = [...sql.matchAll(/^\s*\('(\d{7})',\s*'((?:[^']|'')+)',\s*'([A-Z]{2})',\s*(\d+)/gm)].map(([, cod, nome, uf, pop]) => `${cod} ${uf} ${nome.replaceAll("''", "'")} ${pop}`).sort();
-  const pasta = new URL('../dados/geo/', import.meta.url), semAno = [], daMalha = [];
+  const doBanco = [...sql.matchAll(/^\s*\('(\d{7})',\s*'((?:[^']|'')+)',\s*'([A-Z]{2})',\s*\d+/gm)].map(([, cod, nome, uf]) => `${cod} ${uf} ${nome.replaceAll("''", "'")}`).sort();
+  const pasta = new URL('../dados/geo/', import.meta.url), daMalha = [];
   for (const arq of readdirSync(pasta)) {
     for (const f of JSON.parse(readFileSync(new URL(arq, pasta), 'utf8')).features) {
       assert.ok(f.geometry.coordinates.length && ufDoCodigo(f.id) === arq.slice(0, 2), f.id);
-      daMalha.push(`${f.id} ${arq.slice(0, 2)} ${f.properties.nome} ${f.properties.pop}`);
-      if (f.properties.ano) semAno.push([f.id, f.properties.pop, f.properties.ano]);
-      assert.ok(f.properties.pop > 0, `${f.properties.nome} sem população`);
+      daMalha.push(`${f.id} ${arq.slice(0, 2)} ${f.properties.nome}`);
+      assert.deepEqual(Object.keys(f.properties), ['nome']);
     }
   }
   assert.equal(doBanco.length, 5571);
   assert.deepEqual(daMalha.sort(), doBanco);
-  assert.deepEqual(semAno, [['5101837', 5877, 2025], ['5106240', 9760, 2025], ['5107925', 124665, 2025]]); // fora do Censo 2022: a tela diz a base deles
 });
 
 test('mapa: faixas de taxa vão de 0 ao maior valor', () => {
@@ -106,7 +104,7 @@ test('contato feito: tipos e resultados iguais aos que pessoa_acao aceita', () =
 });
 
 test('filtros: todo campo da tela existe no filtro do banco', () => {
-  const doBanco = ['chave', 'chaves', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', 'entrada_de', 'entrada_ate', 'sub_rede_de'];
+  const doBanco = ['chave', 'chaves', 'regiao', 'municipio', 'uf', 'papel', 'situacao', 'fonte', 'indicado_por', 'link', 'rede', 'texto', 'consentimento', 'campanha', 'entrada_de', 'entrada_ate', 'sub_rede_de', 'segmento'];
   for (const c of CAMPOS) assert.ok(doBanco.includes(c.campo), c.campo);
   const f = { municipio: '3509502', situacao: 'pendente', texto: ' Ana ' };
   assert.deepEqual(doEndereco(paraEndereco(f)), { municipio: '3509502', situacao: 'pendente', texto: 'Ana' });

@@ -11,6 +11,7 @@ const memoria = new Map();
 globalThis.sessionStorage = { getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => memoria.set(k, String(v)), removeItem: (k) => memoria.delete(k) };
 globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(url), 'utf8')) });
 const { chamar } = await import('../js/exemplo/servidor.js');
+(await import('../js/total/partes.js')).ligar(); // as contas de Acesso total abrem Gastos
 
 const tk = (email) => `exemplo:${email}`;
 const TOTAL = tk('total@exemplo.com.br'), FRENTE = tk('frente@exemplo.com.br'), PARTIDO = tk('partido@exemplo.com.br'), PLAT = tk('plataforma@exemplo.com.br');
@@ -40,7 +41,7 @@ test('equipe: a senha inicial sai 1 vez, na resposta de quem inclui, e some da l
 
 test('equipe: senha nova só para conta que está só nesta equipe; o próprio acesso não muda', async () => {
   const lista = await c('equipe_listar', { p_acesso: 'm-total-c1' });
-  const fin = lista.find((m) => m.email === 'financeiro@exemplo.com.br');
+  const fin = lista.find((m) => m.email === 'otavio@exemplo.com.br');
   const r = await c('equipe_senha_nova', { p_acesso: 'm-total-c1', p_membro: fin.id });
   assert.match(r.senha_inicial, /^[a-z]+-[a-z]+-\d{4}$/);
   const eu = lista.find((m) => m.email === 'total@exemplo.com.br');
@@ -124,7 +125,8 @@ test('ajustes: o texto curto gravado sai no convite; nome de 2 a 30 caracteres; 
   const a = await c('campanha_abrir', { p_acesso: 'm-total-c1' });
   assert.equal(a.candidatura.nome_urna, 'Renata Lobo');
   assert.equal(a.convite_texto_max, 140);
-  assert.ok(a.campos_opcionais.some((o) => o.chave === 'titulo'));
+  assert.deepEqual(a.campos_opcionais.map((o) => o.nome), ['E-mail', 'CPF', 'Declaração de 16 anos ou mais', 'Área de atuação', 'CEP', 'Redes sociais']);
+  assert.equal(a.eleicao_ano, 2026);
   const r = await c('campanha_ajustar', { p_acesso: 'm-total-c1', p_dados: { convite_texto: '  Venha   com a gente  ' } });
   assert.equal(r.convite_texto, 'Venha com a gente');
   assert.equal((await chamar('convite_abrir', { p_slug: 'paula-souza' })).texto, 'Venha com a gente');
@@ -271,7 +273,7 @@ test('histórico: a planilha cortada diz o total', async () => {
 test('pedido de acesso: o link de equipe cria 1 pedido; aprovar cria o acesso com a senha 1 vez; recusar tira da lista', async () => {
   const conv = await chamar('convite_abrir', { p_slug: 'equipe-renata' });
   assert.ok(conv.espera_aprovacao && conv.campos.includes('email'));
-  const d = { nome: 'Mirela Fontes', pais: 'BR', celular: '19977776666', municipio: '3509502', email: 'mirela@exemplo.com.br', consentimentos: { cadastro: true } };
+  const d = { nome: 'Mirela Fontes', pais: 'BR', celular: '19977776666', municipio: '3509502', email: 'mirela@exemplo.com.br', tem_16_anos: true, consentimentos: { cadastro: true } };
   const r = await chamar('convite_cadastrar', { p_slug: 'equipe-renata', p_dados: d }, null, 'cad-1');
   assert.equal(r.espera_aprovacao, true);
   // o mesmo envio de novo: o link volta, e o pedido continua 1

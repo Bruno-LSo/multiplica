@@ -14,7 +14,7 @@ globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(read
 const { chamar } = await import('../js/exemplo/servidor.js');
 
 const tk = (email) => `exemplo:${email}`;
-const TOTAL = tk('total@exemplo.com.br'), FIN = tk('financeiro@exemplo.com.br'), FRENTE = tk('frente@exemplo.com.br'),
+const TOTAL = tk('total@exemplo.com.br'), FIN = tk('otavio@exemplo.com.br'), FRENTE = tk('frente@exemplo.com.br'),
   PARTIDO = tk('partido@exemplo.com.br'), PLAT = tk('plataforma@exemplo.com.br');
 const c = (nome, args, token = TOTAL) => chamar(nome, args, token);
 const codigo = (cod) => (e) => e.codigo === cod;
@@ -35,7 +35,7 @@ test('Minha conta: o nome que aparece muda, volta ao nome completo quando fica v
   await c('conta_nome_mudar', { p_nome_exibicao: 'Otávio do Caixa' }, FIN);
   assert.equal((await c('conta_minha', {}, FIN)).nome, 'Otávio do Caixa');
   const equipe = await c('equipe_listar', { p_acesso: 'm-total-c1' });
-  const linha = equipe.find((m) => m.email === 'financeiro@exemplo.com.br');
+  const linha = equipe.find((m) => m.email === 'otavio@exemplo.com.br');
   assert.equal(linha.nome, 'Otávio do Caixa');
   assert.equal(linha.nome_completo, 'Otávio Reis');
   await c('conta_nome_mudar', { p_nome_exibicao: '' }, FIN);
@@ -46,7 +46,7 @@ test('Minha conta: o nome que aparece muda, volta ao nome completo quando fica v
 });
 
 test('convite: o nome que aparece é opcional, vai no cadastro e recusa o inválido', async () => {
-  const base = { nome: 'Nina Rocha Alves', celular: '11 98765-0101', pais: 'BR', municipio: '3550308', consentimentos: { cadastro: true } };
+  const base = { nome: 'Nina Rocha Alves', celular: '11 98765-0101', pais: 'BR', municipio: '3550308', tem_16_anos: true, consentimentos: { cadastro: true } };
   await assert.rejects(chamar('convite_cadastrar', { p_slug: 'paula-souza', p_dados: { ...base, nome_exibicao: 'N' } }), codigo('nome_exibicao_invalido'));
   const r = await chamar('convite_cadastrar', { p_slug: 'paula-souza', p_dados: { ...base, nome_exibicao: 'Nina' } });
   assert.equal(r.nome, 'Nina');
@@ -146,7 +146,7 @@ test('Mudar dados pela plataforma: muda partido e número também da candidatura
 
 test('histórico: quem aparece pelo nome do banco; a mudança de dados diz o que mudou', async () => {
   const { fraseHistorico } = await import('../js/telas/historico.js');
-  assert.equal(fraseHistorico({ quem: 'financeiro@exemplo.com.br', nome: 'Tavinho', acao: 'conta_nome_mudar' }), 'Tavinho mudou o nome que aparece.');
+  assert.equal(fraseHistorico({ quem: 'otavio@exemplo.com.br', nome: 'Tavinho', acao: 'conta_nome_mudar' }), 'Tavinho mudou o nome que aparece.');
   assert.equal(fraseHistorico({ nome: 'Lia Martins', acao: 'organizacao_candidatura_ajustar', detalhe: { antes: { cargo: 'vereador' }, depois: { cargo: 'prefeito' } } }),
     'Lia Martins mudou os dados de uma candidatura: cargo.');
   assert.equal(fraseHistorico({ nome: 'Administração', acao: 'plataforma_candidatura_mudar', detalhe: { numero: '99457', antes: { numero: '99456', partido_sigla: 'PNX' }, depois: { numero: '99457', partido_sigla: 'PSD' } } }),
