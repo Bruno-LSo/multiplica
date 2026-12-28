@@ -2,17 +2,18 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 12. Apresentação do Projeto | 1.0 | 24/12/2026 | Bruno-LSO |
+| MultipliqueAi | 12. Apresentação do Projeto | 1.1 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi e domínio próprio |
 
 ## Título do Projeto
 
-**Multiplica: rede de apoio.** Uma boa ideia, multiplicada por muita gente.
+**MultipliqueAi: rede de apoio.** Uma boa ideia, multiplicada por muita gente.
 
 ## Identidade Visual
 
@@ -39,7 +40,7 @@ Capturas para os slides em [04. Projeto de Interface](04-Projeto%20de%20Interfac
 
 ### Demonstração ao vivo
 
-1. Abra <https://multiplica.bruno-ls.workers.dev/app/entrar.html?modo=exemplo>.
+1. Abra <https://multipliqueai.com.br/app/entrar.html?modo=exemplo>. Antes da publicação do ramo `fecho-b11`, use <https://multiplica.bruno-ls.workers.dev/app/entrar.html?modo=exemplo>.
 2. Escolha "Acesso total" e entre.
 3. Mostre Hoje e toque em um número.
 4. Na Rede, ligue um filtro e troque de visão.

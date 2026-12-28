@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 10. Registro de Testes de Sistema | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,6 +17,7 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore inteira, Quem trouxe, rótulo com valor e filtros iguais |
 | 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: gastos só com a permissão, campos do convite, área de atuação, entradas por link e por QR e Ajustes em 280 px |
 | 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link pronto ao criar Frente, Partido e candidatura, e em Ajustes |
+| 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Ramo `fecho-b11`: nome e logo nas telas, domínio próprio, `www` e endereço antigo |
 
 ## Escopo
 
@@ -99,12 +100,13 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-127 | `navegador.py`, `teste_faixa_larga` | Filtros da Rede de 1241 a 1366 px, sem rolar de lado nem cortar | RF-018 |
 | CT-128 | `navegador.py`, `teste_ajustes_280` | Ajustes em 280 px dentro da margem do cartão | RF-038 |
 | CT-130 | `navegador.py`, `teste_link_pronto` | Criar Frente, Criar Partido e Nova candidatura, em 390 e 1366 px: o link segue o nome e a edição, 40 caracteres cabem, e o erro abre o campo com o foco. Ajustes e Frente com o mesmo termo | RF-038, RF-039, RF-042, RF-046 |
+| CT-132 | `navegador.py`, `teste_acoes_convites` | Copiar e WhatsApp levam o link do domínio próprio, e o final dele abre o convite | RF-025, RF-056 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
 | CT-88 | `larguras.py` | 8 larguras, 2 temas | RNF-012 |
 | CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
 | CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
-| CT-91 | `conferir_rotas.mjs` | Rotas e cabeçalhos no servidor | RF-001, RF-008 |
+| CT-91 | `conferir_rotas.mjs` | Rotas e cabeçalhos no servidor, no principal, no `www` e no endereço antigo | RF-001, RF-008, RF-056 |
 | CT-92 | `contraste.py` | Texto e borda sobre o pior fundo | RNF-013 |
 | CT-93 | `tempo.py` e `peso.py` | Tempo até a tela pronta, chamadas e tamanho | RNF-016 |
 | CT-94 | PWABuilder, no endereço publicado | Manifesto, ícones e service worker | RNF-014 |
@@ -112,6 +114,23 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 768, 1366, 1920 e 2560 px.
 
 ## Resultado da última execução
+
+### 28/12/2026, ramo `fecho-b11`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Navegador, dados de exemplo | Todos os grupos | 2.431 casos, 1 falha em `teste_acoes_convites` |
+| Navegador, `teste_acoes_convites` de novo | Depois de corrigir o teste | 11 de 11 |
+| Larguras | 169 telas e estados, 280, 390, 768, 1366 e 1920 px, 2 temas | 1.690 medições, 0 problema |
+| Barra do topo | 17 larguras, 4 perfis | 68 medidas, 0 problema |
+| Nome, link e endereços | 6 telas, 5 larguras, 2 temas, no principal e no endereço antigo | 87 casos, 0 falha |
+| Rotas e cabeçalhos | `wrangler dev`, principal e `www` | 55 de 55 |
+| Aplicativo instalável | Todos os grupos | 67 casos, 0 falha |
+| Contraste | Texto e borda, 2 temas | 504 pares, 0 abaixo do mínimo |
+
+A falha era do teste: ele abria o link copiado, que agora aponta para o domínio próprio. Ele passou a conferir o domínio e a abrir o final do link no servidor local. Na primeira rodada das larguras, 2 partes em 280 px pararam porque o Chrome fechou. Repetidas, passaram.
+
+Os endereços foram simulados no próprio computador. Zona, DNS, certificado e o 301 na Cloudflare ainda não têm prova: dependem da publicação. O PWABuilder no domínio novo também. Navegador com a CSP, números e tempo da tela não foram repetidos neste ramo.
 
 ### 28/12/2026, ramo `fecho-b10`
 

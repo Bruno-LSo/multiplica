@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 05. Arquitetura da Solução | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,10 +17,11 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Migração 66: `rede_de_fora`, a 84ª função da tela |
 | 1.7 | 28/12/2026 | Bruno-LSO | Migrações 51 a 66 na produção; migrações 67 a 73: gastos só com a permissão, base da população com ano e fonte, campos sem uso fora; contagem do catálogo com 66 e com 73 |
 | 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" do convite; o nome da coluna no banco não muda |
+| 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio, `www` com 301 e páginas que passam pelo Worker |
 
 ## Visão geral
 
-A Multiplica é um site estático que fala com 1 banco. Não há servidor de aplicação próprio. O navegador chama funções do banco, e o banco decide a permissão, a regra de formato e cada número.
+A MultipliqueAi é um site estático que fala com 1 banco. Não há servidor de aplicação próprio. O navegador chama funções do banco, e o banco decide a permissão, a regra de formato e cada número.
 
 | Camada | O que faz | Onde está |
 |---|---|---|
@@ -1030,14 +1031,17 @@ As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias lo
 
 | Item | Valor |
 |---|---|
-| Endereço | <https://multiplica.bruno-ls.workers.dev> |
-| Versão no ar em 27/12/2026 | `ace39b28-b24a-479b-9db8-ab55d48013a4`, commit `7782952` |
-| Versão anterior | `f4fd7b01-f564-44eb-af7d-0fc248129302` |
-| Pacote do ramo `fecho-b8` | 175 arquivos, 6.842 KB |
+| Endereço principal | <https://multipliqueai.com.br>, a partir da publicação do ramo `fecho-b11` |
+| Endereço com `www` | 301 para o principal, com o mesmo caminho e a mesma consulta |
+| Endereço antigo | <https://multiplica.bruno-ls.workers.dev>. Continua no ar e não redireciona |
+| Versão no ar em 28/12/2026 | `a0e70594-6380-4f21-a6e0-b6b16edc92c6`, commit `f0b5640` |
+| Versão anterior | `4346a989-1307-45db-9d22-2ff48cd08257` |
+| Pacote do ramo `fecho-b11` | 181 arquivos, 6.828 KB |
 | Limite do servidor de rotas | 100.000 chamadas por dia. Arquivo estático não conta |
-| O que gasta chamada | 1 por convite aberto e 1 por entrada pelo endereço curto |
-| Ao passar do limite | O convite e os endereços curtos param até as 21h de Brasília. O app instalado continua. Não há cobrança |
-| Domínio próprio | Não iniciado. A troca é só de rota |
+| O que gasta chamada | 1 por convite aberto, 1 por endereço curto e 1 por página aberta (entrada e app). CSS, JS, imagem, fonte e dado não gastam |
+| Ao passar do limite | O convite, a entrada e o app param até as 21h de Brasília. Não há cobrança |
+| Domínio próprio | Pronto no código do ramo `fecho-b11`. Vai ao ar quando a zona ficar ativa na Cloudflare |
+| O que pertence a cada endereço | Sessão, tema e aplicativo instalado. Quem passa ao endereço novo entra e instala de novo |
 
 Publicação e volta em `publicacao/LEIA-ME.md`.
 
@@ -1047,7 +1051,7 @@ A avaliação segue as características da ISO/IEC 25010. Cada linha traz uma me
 
 | Característica | Métrica | Meta | Medido | Fonte |
 |---|---|---|---|---|
-| Adequação funcional | Requisitos funcionais com código pronto | 57 de 57 | 54 de 57 | Documento 07 |
+| Adequação funcional | Requisitos funcionais com código pronto | 57 de 57 | 55 de 57 | Documento 07 |
 | Adequação funcional | Números da tela iguais à conta feita por outro caminho | 0 diferença | 0 em 509 conferências | `numeros.py`, 26/12/2026 |
 | Desempenho | Tempo até a tela Hoje ficar pronta, com rede e CPU reduzidas e dados de exemplo | sem meta fixada | 2.326 ms | `tempo.py`, 24/12/2026 |
 | Desempenho | Tempo da função `inicio` com 30.000 pessoas, em Postgres local | teto de 3.000 ms do banco | 149,4 ms, mediana | `banco/LEIA-ME.md`, 11.2 |

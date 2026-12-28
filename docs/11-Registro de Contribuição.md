@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 11. Registro de Contribuição | 1.1 | 26/12/2026 | Bruno-LSO |
+| MultipliqueAi | 11. Registro de Contribuição | 1.2 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Publicação da versão 8, PR 20 a 22 e etapa 6 |
+| 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi |
 
 ## Visão Geral
 

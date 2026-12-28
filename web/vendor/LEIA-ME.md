@@ -14,6 +14,6 @@ Os arquivos desta pasta e da pasta `fontes/` são cópias locais. A página não
 3. Atualize a versão nesta tabela.
 4. Rode `node --test web/testes/` e `py -3.12 web/testes/navegador.py`.
 
-O supabase-js saiu na onda C: a camada de dados chama as funções do banco por `fetch` (`js/rpc.js`), com o login próprio da Multiplica.
+O supabase-js saiu na onda C: a camada de dados chama as funções do banco por `fetch` (`js/rpc.js`), com o login próprio da MultipliqueAi.
 
 A malha dos municípios em `dados/geo/` vem de `app/dados/geo/`, com o nome de `app/dados/municipios.json`. Ela não traz população: o número vem do banco. Para gerar de novo: `py -3.12 web/ferramentas/copiar_geo.py`.

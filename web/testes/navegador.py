@@ -3667,9 +3667,10 @@ def teste_acoes_convites(b):
     caso("Ação em Criar convite: o perfil escolhido fica no convite de equipe", "Perfil escolhido: Financeiro" in pg.locator("[data-link=equipe-de-contas]").inner_text())
     # o endereço que o cartão mostra abre o convite
     endereco = pg.locator("[data-link=feira-de-campinas] .link-endereco").inner_text()
-    pg.goto("http://" + endereco)
+    # o cartão mostra o domínio público; o teste abre o mesmo final de link no servidor daqui
+    pg.goto(apoio.BASE + endereco.removeprefix("multipliqueai.com.br/"))
     pg.wait_for_selector("h1.chamou")
-    caso("Convites: o endereço do cartão abre o convite", pg.url.endswith("/feira-de-campinas") and pg.locator("form.form-convite").count() == 1, endereco)
+    caso("Convites: o endereço do cartão abre o convite", endereco == "multipliqueai.com.br/feira-de-campinas" and pg.url.endswith("/feira-de-campinas") and pg.locator("form.form-convite").count() == 1, endereco)
     caso("Ações de Convites sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
     # os convites da organização

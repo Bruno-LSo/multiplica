@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 04. Projeto de Interface | 1.1 | 26/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 1.2 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,15 +10,13 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Web da versão 8 no ar |
+| 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Todas as capturas refeitas em 28/12/2026 |
 
 ## Visão geral
 
 A aplicação tem 4 páginas: convite, entrada, app e tela sem conexão. O app tem no máximo 4 destinos na barra: Hoje, Rede, Convites e Gestão. A busca e a conta ficam no topo.
 
-Todas as capturas usam dados fictícios. A origem de cada uma está na legenda:
-
-- **Web da versão 8**: código do PR 20, em 24/12/2026. No ar desde 26/12/2026.
-- **Onda anterior**: captura de 23 ou 24/12/2026, feita antes do código final. O lugar e a função são os mesmos. Alguns rótulos e o símbolo da marca mudaram depois.
+Todas as capturas usam dados fictícios. Elas foram refeitas em 28/12/2026, no ramo `fecho-b11`, com o modo exemplo.
 
 As telas foram desenhadas direto em código, sobre um visual aprovado pelo dono do produto em 23/12/2026. Não há wireframe separado.
 
@@ -152,150 +150,146 @@ O requisito RF-054 vale em toda tela que grava. O requisito RF-045 vale em toda 
 | Convite | Convite de equipe | Meus dados | Página não existe |
 |---|---|---|---|
 | ![Convite em 390 px, com o formulário em 1 tela](img/convite-390.jpg) | ![Convite de equipe, que pede também o e-mail](img/convite-equipe-390.jpg) | ![Meus dados, com as 2 opções do titular](img/meus-dados-390.jpg) | ![Página não existe](img/pagina-404-390.jpg) |
-| Web da versão 8 | Web da versão 8 | Onda anterior | Onda anterior |
-
 ![Convite pronto, com o link próprio, WhatsApp, copiar e QR](img/convite-pronto-1366.jpg)
 
-*Convite pronto, em 1366 px. Onda anterior.*
+*Convite pronto, em 1366 px.*
 
 ### Entrada e aplicativo
 
 ![Entrar, com os perfis de teste do modo exemplo](img/entrar-1366.jpg)
 
-*Entrar, em 1366 px. Web da versão 8. O quadro "Perfis para testar" só existe no modo exemplo.*
+*Entrar, em 1366 px. O quadro "Perfis para testar" só existe no modo exemplo.*
 
 | Instalar no iPhone | Sem conexão | Hoje, tema escuro | Hoje da Liderança |
 |---|---|---|---|
 | ![Passo a passo para instalar no iPhone](img/instalar-iphone-390.jpg) | ![Tela sem conexão](img/sem-conexao-390.jpg) | ![Hoje no celular, tema escuro](img/hoje-390-escuro.jpg) | ![Hoje da Liderança, com o link no alto](img/hoje-lideranca-390.jpg) |
-| Onda anterior | Onda anterior | Web da versão 8 | Onda anterior |
-
 ### Hoje e busca
 
 ![Hoje, com a rede, a meta, Fazer agora e os números](img/hoje-1366-claro.jpg)
 
-*Hoje, em 1366 px, tema claro. Web da versão 8.*
+*Hoje, em 1366 px, tema claro.*
 
 ![Busca aberta no centro, com telas, pessoas e ações](img/busca-1366.jpg)
 
-*Busca (Ctrl K). Onda anterior.*
+*Busca (Ctrl K).*
 
 ### Rede
 
 ![Rede, Lista](img/rede-lista-1366.jpg)
 
-*Lista, com a contagem, a busca, os filtros e a planilha no mesmo cabeçalho. Web da versão 8.*
+*Lista, com a contagem, a busca, os filtros e a planilha no mesmo cabeçalho.*
 
 ![Rede, Quem trouxe quem](img/rede-quem-trouxe-1366.jpg)
 
-*Quem trouxe quem. Cada linha mostra as diretas e a rede inteira. Web da versão 8.*
+*Quem trouxe quem. Cada linha mostra as diretas e a rede inteira.*
 
 ![Rede, Mapa](img/rede-mapa-1366.jpg)
 
-*Mapa por município, com a lista ao lado. Web da versão 8.*
+*Mapa por município, com a lista ao lado.*
 
 ![Rede, filtro Lideranças](img/rede-liderancas-1366.jpg)
 
-*Lideranças, da mais ativa para a menos ativa. Web da versão 8.*
+*Lideranças, da mais ativa para a menos ativa.*
 
 ![Janela Regiões](img/rede-regioes-1366.jpg)
 
-*Regiões, em janela. Onda anterior.*
+*Regiões, em janela.*
 
 ![Ficha da pessoa](img/ficha-1366.jpg)
 
-*Ficha, com o caminho até a fonte inicial, as autorizações e os contatos. Onda anterior.*
+*Ficha, com o caminho até a fonte inicial, as autorizações e os contatos.*
 
 ### Convites
 
 ![Convites](img/convites-1366.jpg)
 
-*Convites, com as visitas ao link e as pessoas que entraram. Web da versão 8.*
+*Convites, com as visitas ao link e as pessoas que entraram.*
 
 ![Janela Mudar convite](img/convite-mudar-1366.jpg)
 
-*Mudar convite. Web da versão 8.*
+*Mudar convite.*
 
 ![Janela Convite por dia](img/convite-por-dia-1366.jpg)
 
-*Convite por dia, com período. Web da versão 8.*
+*Convite por dia, com período.*
 
 ### Gestão
 
 ![Gestão, com 10 cartões](img/gestao-1366.jpg)
 
-*Gestão da candidatura, com 10 cartões. Web da versão 8.*
+*Gestão da candidatura, com 10 cartões.*
 
 ![Equipe, com 1 pedido de acesso](img/equipe-1366.jpg)
 
-*Equipe. O pedido de acesso fica acima da lista. Web da versão 8.*
+*Equipe. O pedido de acesso fica acima da lista.*
 
 ![Janela Aprovar o acesso](img/equipe-aprovar-1366.jpg)
 
-*Aprovar o acesso, com e-mail, perfil e região. Web da versão 8.*
+*Aprovar o acesso, com e-mail, perfil e região.*
 
 ![Perfis](img/perfis-1366.jpg)
 
-*Perfis, com o que cada um abre e pode fazer. Web da versão 8.*
+*Perfis, com o que cada um abre e pode fazer.*
 
 ![Metas](img/metas-1366.jpg)
 
-*Metas. Web da versão 8.*
+*Metas.*
 
 ![Cenários](img/cenarios-1366.jpg)
 
-*Cenários de votos. Web da versão 8.*
+*Cenários de votos.*
 
 ![Aliados](img/aliados-1366.jpg)
 
-*Aliados. Web da versão 8.*
+*Aliados.*
 
 ![Gastos](img/gastos-1366.jpg)
 
-*Gastos, com o combinado, o pago e o que falta pagar. Web da versão 8.*
+*Gastos, com o combinado, o pago e o que falta pagar.*
 
 ![Planilhas](img/planilhas-1366.jpg)
 
-*Planilhas, com a contagem de linhas de cada uma. Web da versão 8.*
+*Planilhas, com a contagem de linhas de cada uma.*
 
 ![Histórico](img/historico-1366.jpg)
 
-*Histórico. Web da versão 8.*
+*Histórico.*
 
 ![Ajustes, em 3 passos, com a prévia do convite](img/ajustes-1366.jpg)
 
-*Ajustes. Partido e número só aparecem aqui quando há Frente. Web da versão 8.*
+*Ajustes. Partido e número só aparecem aqui quando há Frente.*
 
 ![Frente](img/frente-1366.jpg)
 
-*Frente. Web da versão 8.*
+*Frente.*
 
 ### Organização
 
 ![Candidaturas da Frente](img/candidaturas-frente-1366.jpg)
 
-*Candidaturas de uma Frente, na prova real local, com pessoas fictícias. Onda anterior.*
+*Candidaturas de uma Frente.*
 
 ![Marca](img/marca-1366.jpg)
 
-*Marca, com a prévia do convite. Onda anterior.*
+*Marca, com a prévia do convite.*
 
 ### Plataforma
 
 ![Organizações](img/organizacoes-1366.jpg)
 
-*Organizações. Cada candidatura conta 1 vez na soma. Web da versão 8.*
+*Organizações. Cada candidatura conta 1 vez na soma.*
 
 ![Gestão da plataforma](img/gestao-plataforma-1366.jpg)
 
-*Gestão da plataforma. Web da versão 8.*
+*Gestão da plataforma.*
 
 ![Acessos da plataforma](img/plataforma-lugares-1366.jpg)
 
-*Acessos. Onda anterior.*
+*Acessos.*
 
 ![Histórico da plataforma](img/plataforma-historico-1366.jpg)
 
-*Histórico da plataforma. Onda anterior.*
+*Histórico da plataforma.*
 
 ## Sem captura neste documento
 

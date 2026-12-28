@@ -2,13 +2,14 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | Código Fonte | 1.0 | 24/12/2026 | Bruno-LSO |
+| MultipliqueAi | Código Fonte | 1.1 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | Alteração |
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
+| 1.1 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi |
 
 O código não fica nesta pasta. Cada parte tem a própria pasta na raiz do repositório.
 

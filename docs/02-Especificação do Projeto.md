@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 02. Especificação do Projeto | 1.8 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 1.9 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -17,6 +17,7 @@
 | 1.6 | 27/12/2026 | Bruno-LSO | Provas t49 e t50 e grupos novos do navegador na matriz |
 | 1.7 | 28/12/2026 | Bruno-LSO | Decisões de 27/12/2026: gastos só para quem tem a permissão (RF-035 e RNF-009), "Pediu para sair" (RF-023), base anual da população (RF-020), área de atuação (RF-018), entradas por link e por QR (RF-027) e campos do convite (RF-002). Provas t51 a t56 na matriz |
 | 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" em RF-025; grupo `link_pronto` na matriz |
+| 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio (RF-056) entra no escopo; prova `onda-b11` na matriz |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -100,7 +101,7 @@ A prioridade segue 3 níveis:
 
 | ID | Descrição | Prioridade | Origem |
 |---|---|---|---|
-| RF-009 | Entrar com e-mail e senha próprios da Multiplica. | Alta | Bruno, 06/12/2026 (D17) |
+| RF-009 | Entrar com e-mail e senha próprios da MultipliqueAi. | Alta | Bruno, 06/12/2026 (D17) |
 | RF-010 | Obrigar a troca da senha inicial na primeira entrada. | Alta | Cérebro, 06/12/2026 (desenho do login) |
 | RF-011 | Fazer esperar quem erra a senha 5 vezes seguidas, com a contagem na tela. | Alta | Cérebro, 06/12/2026 e Cérebro, 24/12/2026 |
 | RF-012 | Escolher e trocar o acesso quando a conta tem mais de um. | Alta | Cérebro, 06/12/2026 (desenho do login) |
@@ -181,13 +182,13 @@ A prioridade segue 3 níveis:
 | RF-052 | Instalar como aplicativo no celular e no computador. | Alta | Bruno, 23/12/2026 |
 | RF-053 | Mostrar tela própria sem internet, sem número guardado. | Média | Bruno, 23/12/2026 |
 | RF-054 | Gravar 1 vez só, mesmo quando a rede cai e o navegador repete o envio. | Alta | Cérebro, 24/12/2026 |
+| RF-056 | Usar domínio próprio: `multipliqueai.com.br` é o principal, o `www` leva a ele, e o endereço antigo continua. | Média | Bruno, 06/12/2026 (D2: domínio depois) e 28/12/2026 (domínio registrado) |
 
 **Fora desta entrega**
 
 | ID | Descrição | Prioridade | Origem |
 |---|---|---|---|
 | RF-055 | Confirmar o celular por SMS. | Baixa | Cérebro, 06/12/2026 (D9: fora por ter custo por mensagem) |
-| RF-056 | Usar domínio próprio. | Média | Bruno, 06/12/2026 (D2: domínio depois) |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Baixa | Bruno, 23/12/2026 (PWABuilder; loja depende de custo aprovado) |
 
 A situação de cada um está em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).
@@ -240,7 +241,7 @@ flowchart LR
     PC((Perfil criado))
     OR((Partido ou Frente))
     PL((Plataforma))
-    subgraph Multiplica
+    subgraph MultipliqueAi
         U1([UC-01 Entrar na rede pelo convite])
         U2([UC-02 Pedir para parar ou apagar])
         U3([UC-03 Entrar com login])
@@ -418,6 +419,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-052 | Entrar e Conta | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-053 | Sem conexão | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-054 | Todas as que gravam | `gasto_incluir`, `convite_cadastrar`, `equipe_incluir` | t4, t12, t17, t23, t27 | `gravacao_atrasada`, `gravacao_sem_resposta`, `senha_perdida` |
+| RF-056 | Convite, Entrar e todas as que mostram o link | não chama o banco | não se aplica | `acoes_convites`, `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 
 As funções `regiao_mudar`, `regiao_municipio_incluir` e `regiao_municipio_tirar` ganharam prova própria em 26/12/2026, a t34.
 
@@ -429,7 +431,7 @@ Datas reais do `git log`. A pausa vai de 07/12 a 23/12/2026.
 
 ```mermaid
 gantt
-    title Etapas da Multiplica
+    title Etapas da MultipliqueAi
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     section Ideia

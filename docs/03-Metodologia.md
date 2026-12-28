@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 03. Metodologia | 1.1 | 26/12/2026 | Bruno-LSO |
+| MultipliqueAi | 03. Metodologia | 1.2 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 26/12/2026 | Bruno-LSO | Ramos e ordem entre web e banco em 26/12/2026 |
+| 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio no ambiente de produção |
 
 ## Relação de Ambientes de Trabalho
 
@@ -19,7 +20,7 @@
 | Modo exemplo | Ver as telas sem banco | Qualquer página da aplicação com `?modo=exemplo` | Fictícios, na aba |
 | Banco de teste | Provar as migrações e as funções | PGlite, em `banco/testes` | Fictícios, em memória |
 | Prova real local | Web de verdade contra banco de verdade | `integracao/`, só em `127.0.0.1` | Fictícios, apagados no fim |
-| Produção | Uso real | <https://multiplica.bruno-ls.workers.dev> e projeto Supabase | Reais. Nenhum dado de demonstração entra |
+| Produção | Uso real | <https://multipliqueai.com.br>, a partir da publicação do ramo `fecho-b11`; <https://multiplica.bruno-ls.workers.dev>, no ar; e projeto Supabase | Reais. Nenhum dado de demonstração entra |
 
 Não há ambiente de homologação separado. A página de homologação está **não iniciada**.
 

@@ -1,4 +1,4 @@
-# Multiplica: base da web
+# MultipliqueAi: base da web
 
 Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
@@ -215,7 +215,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `app/` | As páginas do aplicativo e o `versao.json`, que liga e desliga o service worker. |
 | `sw.js` e `js/servico.js` | Service worker e o lado dele na página. Ver "Aplicativo instalável". |
 | `manifest.webmanifest`, `imagens/`, `favicon.svg` e `favicon.ico` | Manifesto, ícones, telas do manifesto e ícone da aba. |
-| `ferramentas/icones/` | Os 3 desenhos do ícone, em SVG: `icone.svg` (com volume), `simples.svg` (24 px) e `monocromatico.svg`. |
+| `ferramentas/icones/` | Os 3 desenhos do ícone, em SVG: `icone.svg` (com volume), `simples.svg` (24 px) e `monocromatico.svg`. E `nome.svg`, o contorno do nome para a logo. |
 | `dados/geo/` | Malha dos municípios, 1 arquivo por UF, só com a forma e o nome. A população vem do banco. Carrega só ao abrir o Mapa. Gerada por `ferramentas/copiar_geo.py`. Mato Grosso usa a malha do IBGE em `ferramentas/malha_ibge/MT.json`, com 142 municípios. |
 | `exemplo/` | Dados fictícios gerados por `ferramentas/gerar_exemplo.py`. `populacao.json` é a cópia da base do IBGE, gerada por `banco/cargas/populacao_anual.py`. |
 | `vendor/` e `fontes/` | Cópias locais das bibliotecas e das fontes. Ver `vendor/LEIA-ME.md`. |
@@ -225,9 +225,9 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 
 Sirva a pasta `web/` por HTTP. Módulo ES não abre por `file://`.
 
-No ar, a web fica em https://multiplica.bruno-ls.workers.dev (Worker da Cloudflare). O convite abre por `endereco/<slug>`; a entrada, por `/` ou `/entrar`; o app, por `/app`. A entrada e o app moram em `/app/`; os endereços antigos (`/entrar.html` e `/app.html`) levam para lá. Esta pasta não vai inteira ao ar: `testes/`, `ferramentas/` e os LEIA-ME ficam fora. Publicação, rotas, cabeçalhos e palavras reservadas em `publicacao/LEIA-ME.md`.
+A web fica em https://multipliqueai.com.br, o endereço principal a partir da publicação do ramo `fecho-b11`, e em https://multiplica.bruno-ls.workers.dev, o antigo. Os 2 são o mesmo Worker da Cloudflare. O convite abre por `endereco/<slug>`; a entrada, por `/` ou `/entrar`; o app, por `/app`. A entrada e o app moram em `/app/`; os endereços antigos (`/entrar.html` e `/app.html`) levam para lá. Esta pasta não vai inteira ao ar: `testes/`, `ferramentas/` e os LEIA-ME ficam fora. Publicação, rotas, cabeçalhos e palavras reservadas em `publicacao/LEIA-ME.md`.
 
-`js/config.js`: o modo padrão é `supabase`. `ENDERECO_PUBLICO` vazio usa o endereço em uso; com domínio próprio, fixe o domínio ali.
+`js/config.js`: o modo padrão é `supabase`. `ENDERECO_PUBLICO` é o domínio próprio: o link copiado, o do WhatsApp e o do QR saem sempre com ele. `NOME_PRODUTO` é o nome que a pessoa vê. As páginas HTML e o manifesto não leem módulo e repetem o nome; `testes/onda-b11.test.mjs` falha se ficar diferente.
 
 ## Como testar
 
@@ -268,7 +268,7 @@ py -3.12 web/ferramentas/copiar_geo.py
 
 ## Aplicativo instalável
 
-A Multiplica instala no celular e no computador pelo navegador. As lojas usam pacotes que o PWABuilder gera a partir do endereço no ar.
+A MultipliqueAi instala no celular e no computador pelo navegador. As lojas usam pacotes que o PWABuilder gera a partir do endereço no ar.
 
 ### Peças
 
@@ -305,6 +305,10 @@ A Multiplica instala no celular e no computador pelo navegador. As lojas usam pa
 
 Sem "Manter neste aparelho", o aplicativo pede o login de novo quando é fechado e aberto.
 
+### Trocar de endereço
+
+Tudo o que está na tabela acima pertence ao endereço. Quem usava o antigo entra de novo no domínio próprio e escolhe o tema de novo. O aplicativo já instalado continua no endereço antigo, com a versão nova: instale pelo domínio próprio e desinstale o anterior.
+
 ### Instalar
 
 | Aparelho | Passos |
@@ -321,19 +325,19 @@ O PWABuilder lê o endereço no ar. Publique antes. Ele guarda o HTML por 30 min
 Ele acha o service worker de 2 formas. Primeiro, baixa o HTML e procura `navigator.serviceWorker.register('...')`, sem abrir os scripts ligados. Se não acha, abre a página no Chrome e pergunta pelo registro por até 10 segundos. Não tire o registro do HTML: o grupo `pwabuilder` do `aplicativo.py` confere as 2 formas.
 
 1. Abra https://www.pwabuilder.com.
-2. Cole `https://multiplica.bruno-ls.workers.dev` e inicie o teste.
+2. Cole `https://multipliqueai.com.br` e inicie o teste.
 3. Confira o relatório. Clique em "Package For Stores".
 4. Escolha a loja, preencha os campos e baixe o pacote.
 
-O endereço do site entra no pacote. Defina o domínio definitivo antes de enviar a uma loja.
+O endereço do site entra no pacote. Use o domínio próprio, nunca o endereço antigo.
 
 **Android**
 
 | Campo | Valor |
 |---|---|
-| Package ID | Um nome único, por exemplo `br.com.<dominio>.multiplica`. Não muda depois da primeira publicação. |
-| App name | `Multiplica: rede de apoio` |
-| Short name | `Multiplica` |
+| Package ID | Um nome único, por exemplo `br.com.multipliqueai.app`. Não muda depois da primeira publicação. |
+| App name | `MultipliqueAi: rede de apoio` |
+| Short name | `MultipliqueAi` |
 | Host | O endereço no ar |
 | Start URL | `/app/app.html` |
 | App version e Version code | `1.0.0.0` e `1`. Suba os 2 a cada envio. |
@@ -378,4 +382,4 @@ py -3.12 web/ferramentas/gerar_icones.py [--provas <pasta>]
 py -3.12 web/ferramentas/tirar_telas.py
 ```
 
-Edite só os SVG de `ferramentas/icones/`. O primeiro comando gera todos os PNG e os 2 ícones da aba. O segundo refaz as 5 telas do manifesto com o modo exemplo.
+Edite só os SVG de `ferramentas/icones/`. O primeiro comando gera todos os PNG, os 2 ícones da aba e as 4 logos (`imagens/logo-*.svg`). Rodar de novo dá os mesmos arquivos. Se o nome ou a fonte mudar, rode antes `py -3.12 web/ferramentas/desenhar_nome.py`, que precisa de `fonttools` e `brotli`. O segundo refaz as 5 telas do manifesto com o modo exemplo.

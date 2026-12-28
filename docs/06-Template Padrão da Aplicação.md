@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 06. Template Padrão da Aplicação | 1.2 | 27/12/2026 | Bruno-LSO |
+| MultipliqueAi | 06. Template Padrão da Aplicação | 1.3 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -11,6 +11,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 27/12/2026 | Bruno-LSO | Medida em 360 px; filtros ligados e tabela de janela em tela estreita |
 | 1.2 | 27/12/2026 | Bruno-LSO | Faixa de filtros num componente só |
+| 1.3 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi e a logo: composições, cores e tamanhos |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço, sombra e tempo. Nenhuma tela escreve esses valores por conta própria.
 
@@ -109,6 +110,26 @@ As telas são medidas em 8 larguras: 280, 320, 360, 390, 768, 1366, 1920 e 2560 
 | Acima de 1.360 px | O conteúdo fica centralizado |
 
 O teste procura rolagem lateral da página, sobreposição, palavra quebrada e texto cortado.
+
+## Logo
+
+O símbolo é o do ícone do aplicativo: 2 faixas cruzadas, turquesa e coral, sobre azul-marinho. O nome tem 1 grafia só: MultipliqueAi, com M e A maiúsculos.
+
+| Composição | Arquivo em `web/imagens/` | Uso |
+|---|---|---|
+| Horizontal | `logo-claro.svg` e `logo-escuro.svg` | Fora da tela: documento, apresentação e rede social |
+| Empilhada | `logo-empilhada-claro.svg` e `logo-empilhada-escuro.svg` | Espaço quadrado ou estreito |
+| Símbolo | `icone-*.png` e `favicon.svg` | Ícone do aplicativo e da aba |
+
+Regras:
+
+- "claro" e "escuro" no nome do arquivo dizem o tema do fundo.
+- Nos arquivos SVG, o nome é contorno da fonte Geist, peso 700. O arquivo não depende de fonte instalada.
+- Na barra do app, o nome é texto em Geist, com o símbolo ao lado. Abaixo de 320 px, o símbolo mede 24 px e o nome 14 px. O nome fica em 1 linha.
+- Abaixo de 32 px, o símbolo usa o desenho simples, sem volume.
+- Não mude as cores das faixas, não separe "Multiplique" de "Ai" e não use só parte do nome.
+
+`web/ferramentas/gerar_icones.py` gera os arquivos. `desenhar_nome.py` refaz o contorno do nome, só quando o nome ou a fonte muda.
 
 ## Iconografia
 

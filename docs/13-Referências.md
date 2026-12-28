@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 13. Referências | 1.7 | 28/12/2026 | Bruno-LSO |
+| MultipliqueAi | 13. Referências | 1.8 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 27/12/2026 | Bruno-LSO | Contrato do banco na versão 13 |
 | 1.6 | 27/12/2026 | Bruno-LSO | Contrato do banco na versão 14 |
 | 1.7 | 28/12/2026 | Bruno-LSO | Estimativa da população de 2026 em todos os municípios; contrato do banco na versão 15 |
+| 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Documentação da Cloudflare sobre domínio próprio |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -51,6 +52,7 @@ A edição do guia da ANPD e da ISO/IEC 25010 consultada está **a confirmar**.
 | Referência | Onde |
 |---|---|
 | CLOUDFLARE. **Workers**: limits. Disponível em: <https://developers.cloudflare.com/workers/platform/limits/>. Acesso em: 7 dez. 2026. | 02, 05 |
+| CLOUDFLARE. **Workers**: custom domains. Disponível em: <https://developers.cloudflare.com/workers/configuration/routing/custom-domains/>. Acesso em: 28 dez. 2026. | 05, `publicacao/LEIA-ME.md` |
 | CLOUDFLARE. **Static assets**: billing and limitations. Disponível em: <https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/>. Acesso em: 7 dez. 2026. | 05 |
 | SUPABASE. **PostgREST**: release v17.2. Disponível em: <https://github.com/supabase/postgrest/releases/tag/v17.2>. | `integracao/LEIA-ME.md` |
 | MICROSOFT. **PWABuilder**. Disponível em: <https://www.pwabuilder.com>. Acesso em: 24 dez. 2026. | 05, 10 |
