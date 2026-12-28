@@ -4,6 +4,7 @@
 // Cada chamada roda numa transação desfeita. Função nova com grant tem de entrar em BASES. Sem isso, a prova falha.
 // Uso: node t37_erro_tratado.mjs [55]. Com 55, para na migração 55 e mostra os defeitos de antes.
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { novoBanco, aplicar, arquivos, placar, acessoDe, chamar, como, sessaoDe } from './base.mjs'
 
 const p = placar()
@@ -38,7 +39,7 @@ await fn(coord, `link_criar($1, 'link-da-prova', 'nomeado', 'Link da prova')`)
 await fn(coord, `link_criar($1, 'equipe-da-prova', 'equipe', 'Equipe', null, $2)`, [perfil])
 const conviteOrg = await um(`select slug from multiplica.link where organizacao_id = $1 and tipo = 'candidatura'`, [orgId])
 const linkPessoal = await um(`select slug from multiplica.link where dono_pessoa = $1 and tipo = 'pessoal'`, [pessoa])
-await q('update multiplica.campanha set campos_cadastro = $2 where id = $1', [c1, ['email', 'cpf', 'nascimento', 'segmento', 'endereco', 'titulo', 'redes']])
+await q('update multiplica.campanha set campos_cadastro = $2 where id = $1', [c1, ['email', 'cpf', 'nascimento', 'segmento', 'endereco', 'redes']])
 const pedido = await um(`insert into multiplica.pedido_acesso (campanha_id, pessoa_id, link_slug, perfil_id, email) values ($1, $2, 'equipe-da-prova', $3, 'pede.prova@example.com') returning id`, [c1, outraPessoa, perfil])
 const titular = await um(`insert into multiplica.pedido_titular (campanha_id, pessoa_id, tipo, prazo_em) values ($1, $2, 'excluir', now()) returning id`, [c1, outraPessoa])
 const segmento = await um('select chave from multiplica.segmento order by 1 limit 1')
@@ -46,7 +47,7 @@ const sigla = await um('select partido_sigla from multiplica.organizacao where i
 
 const A = coord.id, O = org.id, hoje = new Date().toISOString().slice(0, 10)
 const cadastro = { nome: 'Lia Prova Exemplo', nome_exibicao: 'Lia', celular: '11900004444', pais: 'BR', municipio, email: 'lia.prova@example.com', nascimento: '1990-01-02', segmento, cep: '01001000',
-  logradouro: 'Rua da Prova', numero: '10', sem_numero: false, complemento: 'casa', bairro: 'Centro', titulo_eleitor: '', zona: '1', secao: '2', canal: 'link', redes: [{ rede: 'instagram', conta: 'lia.prova' }], consentimentos: { cadastro: true, mensagens: true } }
+  logradouro: 'Rua da Prova', numero: '10', sem_numero: false, complemento: 'casa', bairro: 'Centro', titulo_eleitor: '', zona: '1', secao: '2', canal: 'link', redes: [{ rede: 'instagram', conta: 'lia.prova' }], tem_16_anos: true, consentimentos: { cadastro: true, mensagens: true } }
 const candidatura = { nome: 'Candidatura da Prova', nome_urna: 'Prova', cargo: 'depest', ufs: ['SP'], numero: '45999', slug: 'candidatura-prova', eleicao_ano: 2026, meta_pessoas: 100, campos_cadastro: ['email'], municipio: '' }
 const filtro = { chave: 'novos_7d', busca: 'a', regiao, cidade: municipio, sub_rede_de: pessoa, desde: hoje, ate: hoje }
 // função: [quem chama, argumentos pelo nome]
@@ -59,7 +60,7 @@ const BASES = {
   equipe_incluir: [coord, { p_acesso: A, p_nome: 'Bia Prova Exemplo', p_email: 'bia.prova@example.com', p_perfil: perfil, p_regiao: regiao, p_pessoa: pessoa }],
   equipe_listar: [coord, { p_acesso: A }], equipe_mudar: [coord, { p_acesso: A, p_membro: membro, p_dados: { perfil, regiao, pessoa, ativo: true } }],
   equipe_pedido_aprovar: [coord, { p_acesso: A, p_pedido: pedido, p_dados: { email: 'outro.prova@example.com', perfil, regiao } }], equipe_pedido_listar: [coord, { p_acesso: A }], equipe_pedido_recusar: [coord, { p_acesso: A, p_pedido: pedido }], equipe_senha_nova: [coord, { p_acesso: A, p_membro: membro }],
-  gasto_aprovar: [coord, { p_acesso: A, p_gasto: gasto }], gasto_incluir: [coord, { p_acesso: A, p_dados: { pessoa, tipo_gasto: 'material', valor_combinado: 10, contrato_arquivo: 'contrato.pdf', lancado_spce: false } }],
+  gasto_aprovar: [coord, { p_acesso: A, p_gasto: gasto }], gasto_incluir: [coord, { p_acesso: A, p_dados: { pessoa, tipo_gasto: 'material', valor_combinado: 10, lancado_spce: false } }],
   gasto_listar: [coord, { p_acesso: A }], gasto_mudar: [coord, { p_acesso: A, p_gasto: gasto, p_dados: { valor_combinado: 90, tipo_gasto: 'material' } }],
   gestao_resumo: [coord, { p_acesso: A }], historico_listar: [coord, { p_acesso: A, p_filtro: { desde: hoje, ate: hoje, acao: 'gasto_incluir' }, p_pagina: 1 }], inicio: [coord, { p_acesso: A }],
   liderancas_listar: [coord, { p_acesso: A, p_filtro: filtro, p_pagina: 1 }],
@@ -68,10 +69,10 @@ const BASES = {
   link_mudar: [coord, { p_acesso: A, p_slug: 'link-da-prova', p_dados: { rotulo: 'Link mudado', dono: pessoa, validade: '2030-01-01' } }], link_reativar: [coord, { p_acesso: A, p_slug: 'link-da-prova' }],
   listas_cadastro: [null, {}], mapa_dados: [coord, { p_acesso: A, p_indicador: 'rede_total', p_campanha: null, p_filtro: filtro }],
   meta_gravar: [coord, { p_acesso: A, p_dados: { alvo_tipo: 'municipio', alvo_id: municipio, pessoas: 30, ate: '2030-01-01' } }], meta_listar: [coord, { p_acesso: A }], meta_tirar: [coord, { p_acesso: A, p_meta: meta }], metricas: [coord, {}], meus_acessos: [coord, {}],
-  municipios_buscar: [null, { p_texto: 'sao', p_uf: 'SP' }], organizacao_ajustar: [org, { p_acesso: O, p_dados: { exibicao: 'marca', marca_nome: 'Marca', marca_logo: 'logo.png', responsavel_nome: 'Rui Prova Exemplo' } }],
+  municipios_buscar: [null, { p_texto: 'sao', p_uf: 'SP' }], populacao_listar: [coord, { p_acesso: A, p_uf: 'SP' }], organizacao_ajustar: [org, { p_acesso: O, p_dados: { exibicao: 'marca', marca_nome: 'Marca', marca_logo: 'logo.png', responsavel_nome: 'Rui Prova Exemplo' } }],
   organizacao_campanha_incluir: [coord, { p_acesso: A, p_slug_organizacao: conviteOrg }], organizacao_candidatura_ajustar: [org, { p_acesso: O, p_campanha: campOrg, p_dados: { partido_sigla: sigla, cargo: 'depest', ufs: ['SP'], municipio: '', numero: '45999' } }],
   organizacao_candidatura_criar: [org, { p_acesso: O, p_dados: candidatura, p_admin_nome: 'Lia Prova Exemplo', p_admin_email: 'lia.cand@example.com' }], organizacao_resumo: [org, { p_acesso: O }],
-  pagamento_incluir: [coord, { p_acesso: A, p_gasto: gasto, p_dados: { data: hoje, valor: 10, forma: 'pix', comprovante_arquivo: 'recibo.pdf' } }],
+  pagamento_incluir: [coord, { p_acesso: A, p_gasto: gasto, p_dados: { data: hoje, valor: 10, forma: 'pix' } }],
   perfil_criar: [coord, { p_acesso: A, p_dados: { nome: 'Perfil Novo', destinos: ['pessoas'], ver_dados_pessoais: false, editar: false, financeiro: false, so_propria_rede: false, preso_a_regiao: false } }], perfil_listar: [coord, { p_acesso: A }],
   perfil_mudar: [coord, { p_acesso: A, p_perfil: perfil, p_dados: { nome: 'Perfil Mudado', destinos: ['pessoas'], ver_dados_pessoais: false, editar: false, financeiro: false, so_propria_rede: false, preso_a_regiao: false } }],
   pessoa_abrir: [coord, { p_acesso: A, p_pessoa: pessoa }], pessoa_acao: [coord, { p_acesso: A, p_ids: [pessoa], p_acao: 'registrar_contato', p_valor: { tipo: 'visita', resultado: 'respondeu' } }],
@@ -167,7 +168,7 @@ const conta = async () => JSON.stringify(await q(`select (select count(*) from m
   (select count(*) from multiplica.link) l, (select count(*) from multiplica.auditoria) a, (select md5(string_agg(o::text, '|' order by o.id)) from multiplica.organizacao o) o`))
 const antes = await conta()
 const NOME = ['perfil_nome_invalido', 'O nome do perfil tem de 3 a 40 caracteres.'], REG = ['regiao_nome_invalido', 'O nome da região tem de 2 a 60 caracteres.']
-const COR = ['regiao_cor_invalida', 'Escolha a cor da região no seletor. O formato é # e 6 algarismos ou letras de a até f.'], NIVEL = ['regiao_nivel_invalido', 'A região fica em 1 de 3 níveis. Só a do primeiro nível não tem região acima.']
+const NIVEL = ['regiao_nivel_invalido', 'A região fica em 1 de 3 níveis. Só a do primeiro nível não tem região acima.']
 const novoPerfil = (a, nome, extra = {}) => [a, 'perfil_criar($1, $2)', [{ nome, destinos: [], ...extra }]], muda = (a, id, d) => [a, 'perfil_mudar($1, $2, $3)', [id, d]]
 const cria = (nome, nivel = 0, pai = null, cor = null) => [coord, 'regiao_criar($1, $2, $3, $4, $5)', [nome, nivel, pai, cor]], mudaR = (d) => [coord, 'regiao_mudar($1, $2, $3)', [regiao, d]]
 const gastar = (d) => [coord, 'gasto_incluir($1, $2)', [{ tipo_gasto: 'material', valor_combinado: 1, ...d }]], pagar = (d) => [coord, 'pagamento_incluir($1, $2, $3)', [gasto, { forma: 'pix', valor: 1, ...d }]]
@@ -177,14 +178,12 @@ const ESPERADO = [
   ['nome do perfil', ...novoPerfil(coord, ' Perfil da Prova '), 'perfil_repetido', 'Já existe um perfil com este nome. Escolha outro nome.'], ['nome do perfil', ...novoPerfil(coord, 'Perfil', { destinos: ['cofre'] }), 'perfil_telas_invalidas', 'Escolha as telas do perfil na lista.'],
   ['nome do perfil', ...muda(org, perfilOrg, { preso_a_regiao: true }), 'perfil_so_da_candidatura', 'O perfil da organização não fica preso à própria rede nem a uma região.'],
   ...[null, '', ' x ', 'n'.repeat(61)].map((n) => ['região', ...cria(n), ...REG]), ...['', 'x', 'n'.repeat(61)].map((nome) => ['região', ...mudaR({ nome }), ...REG]),
-  ...['azul', '#12345', '#gggggg'].flatMap((cor) => [['região', ...cria('Norte', 0, null, cor), ...COR], ['região', ...mudaR({ cor }), ...COR]]),
   ['região', ...cria('Norte', 1), ...NIVEL], ['região', ...cria('Norte', null), ...NIVEL], ['região', ...cria('Norte', -1), ...NIVEL],
   ...[null, -1].map((valor_combinado) => ['gasto e pagamento', ...gastar({ valor_combinado }), 'valor_invalido', 'Informe o valor combinado em reais, 0 ou mais.']), ...[null, 0, -5].map((valor) => ['gasto e pagamento', ...pagar({ valor }), 'valor_invalido', 'Informe o valor do pagamento em reais, maior que 0.']),
-  ['gasto e pagamento', ...gastar({ contrato_arquivo: 'a'.repeat(301) }), 'arquivo_invalido', 'O endereço do arquivo tem até 300 caracteres.'], ['gasto e pagamento', ...pagar({ comprovante_arquivo: 'a'.repeat(301) }), 'arquivo_invalido', 'O endereço do arquivo tem até 300 caracteres.'],
   ['gasto e pagamento', ...gastar({ valor_combinado: 1e12 }), 'dados_invalidos', 'Um campo veio fora do formato. Confira os dados.'], ['gasto e pagamento', ...pagar({ data: 'ontem' }), 'dados_invalidos', 'Um campo veio fora do formato. Confira os dados.'],
   ...['x', 'n'.repeat(61)].map((n) => ['convite', ...link('nomeado', n), 'rotulo_invalido', 'O nome do convite tem de 2 a 60 caracteres.']), ['convite', ...link(null, 'Convite'), 'tipo_de_link_invalido', 'Escolha o tipo de link: nomeado ou de equipe.'],
   ['convite', ...link('equipe', 'Equipe'), 'perfil_obrigatorio', 'Escolha o perfil de quem entra por este convite.'], ['convite', ...link('nomeado', 'Convite', null, 'link-da-prova'), 'slug_em_uso', 'Este endereço já está em uso. Escolha outro.'],
-  ...[null, '', 'x', 'n'.repeat(81)].map((marca_nome) => ['organização', ...marca({ exibicao: 'marca', marca_nome }), 'marca_nome_invalido', 'O nome da marca tem de 2 a 80 caracteres.']), ['organização', ...marca({ marca_logo: 'a'.repeat(301) }), 'arquivo_invalido', 'O endereço do arquivo tem até 300 caracteres.'],
+  ...[null, '', 'x', 'n'.repeat(81)].map((marca_nome) => ['organização', ...marca({ exibicao: 'marca', marca_nome }), 'marca_nome_invalido', 'O nome da marca tem de 2 a 80 caracteres.']),
 ]
 for (const [grupo, a, sql, args, cod, texto] of ESPERADO) {
   const e = await fn(a, sql, args).then(() => ({ message: 'gravou' }), (x) => x)
@@ -200,7 +199,8 @@ p.ok('região', (await comChave('x')) === 'regiao_nome_invalido' && (await comCh
 // A regra é interna: quem chama pela API não a alcança.
 p.ok('regra única', (await um(`select has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('public', p.oid, 'execute') from pg_proc p where p.proname = 'erro_de_gravacao'`)) === false, 'erro_de_gravacao não tem grant')
 
-// ---------- população de MT ----------
+// ---------- população de MT: a estimativa do IBGE em uso ----------
+const POP = JSON.parse(readFileSync(new URL('../cargas/populacao.json', import.meta.url), 'utf8')).municipios
 const pop = await q(`select cod_ibge c, populacao p from multiplica.municipio where cod_ibge in ('5101837', '5106240', '5107925') order by 1`)
-p.ok('população', JSON.stringify(pop.map((x) => [x.c, Number(x.p)])) === JSON.stringify([['5101837', 5877], ['5106240', 9760], ['5107925', 124665]]), JSON.stringify(pop))
+p.ok('população', JSON.stringify(pop.map((x) => [x.c, Number(x.p)])) === JSON.stringify(['5101837', '5106240', '5107925'].map((c) => [c, POP[c]])), JSON.stringify(pop))
 process.exit(p.imprimir('Prova 37: erro tratado nas funções com grant (onda B4)') ? 1 : 0)

@@ -149,7 +149,7 @@ p.ok('destino do perfil', (await contato(await novoAcesso(db, { campanha: c1 }, 
 await q(`update multiplica.campanha set campos_cadastro = array['email', 'cpf', 'redes', 'nascimento'] where id = $1`, [c1])
 const mun = await um(`select municipio_cod from multiplica.pessoa where id = $1`, [pessoa])
 const ip = (() => { let i = 0; return () => `198.18.${Math.floor(++i / 200)}.${i % 200 + 1}` })()
-const base = (x) => ({ pais: 'BR', municipio: mun, consentimentos: { cadastro: true, mensagens: true }, ...x })
+const base = (x) => ({ pais: 'BR', municipio: mun, tem_16_anos: true, consentimentos: { cadastro: true, mensagens: true }, ...x })
 const convidar = (x, slug = slugC) => anon('select multiplica.convite_cadastrar($1, $2) r', [slug, base(x)], ip())
 const abrir = (slug) => anon('select multiplica.convite_abrir($1) r', [slug], ip())
 const CPF = '52998224725'
@@ -179,8 +179,8 @@ for (const [nome, [comDado, livre, nasce]] of Object.entries(CASOS)) {
   p.ok('convite sem aviso', limpo(va) === limpo(vb), `${nome}: o link recebido abre igual nos 2 casos, sem o nome nem a conta de quem já estava`)
   const ra = await convidar({ ...comDado, celular: cA }); const rb = await convidar({ ...livre, celular: cB })
   p.ok('convite sem aviso', ra.erro === 'celular_ja_na_rede' && rb.erro === ra.erro && ra.link === a.slug && rb.link === b.slug && ra.mensagem === rb.mensagem, `${nome}: enviar de novo também responde igual`)
-  const ia = await convidar({ ...comDado, celular: String(++cel), nascimento: '2020-01-01' }); const ib = await convidar({ ...livre, nome: livre.nome, email: undefined, cpf: undefined, redes: [], celular: String(++cel), nascimento: '2020-01-01' })
-  p.ok('convite sem aviso', ia.erro === 'menor_de_16' && ib.erro === ia.erro, `${nome}: erro de outro campo sai igual`)
+  const ia = await convidar({ ...comDado, celular: String(++cel), tem_16_anos: false }); const ib = await convidar({ ...livre, nome: livre.nome, email: undefined, cpf: undefined, redes: [], celular: String(++cel), tem_16_anos: false })
+  p.ok('convite sem aviso', ia.erro === 'idade_nao_declarada' && ib.erro === ia.erro, `${nome}: erro de outro campo sai igual`)
 }
 const doisInsta = [{ rede: 'instagram', conta: 'dalva.prova' }, { rede: 'instagram', conta: 'outra.conta' }]
 p.ok('convite sem aviso', (await convidar({ nome: 'Marcos Rede', celular: '11900008100', redes: doisInsta })).erro === 'rede_repetida', '2 contas da mesma rede: o mesmo erro, com ou sem dado repetido')

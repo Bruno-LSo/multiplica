@@ -22,8 +22,8 @@ for (const e of emails) acessos.push([e.email, await acessoDe(db, e.email)])
 const regiao = (await q('select id from multiplica.regiao where campanha_id = $1 limit 1', [c1]))[0]?.id
 for (const [nome, pf, ex] of [
   ['todos os destinos, sem financeiro', { destinos: TODOS, ver: true, editar: true }], ['só planilhas, sem dado pessoal', { destinos: ['planilhas'] }],
-  ['só início', { destinos: ['inicio'] }], ['só ajustes', { destinos: ['ajustes'] }], ['só a própria rede', { destinos: TODOS, ver: true, so_rede: true, financeiro: true }, { pessoa }],
-  ['só a região', { destinos: TODOS, ver: true, preso: true, financeiro: true }, { regiao }], ['nada', { destinos: [] }]]) acessos.push([nome, await novoAcesso(db, { campanha: c1 }, pf, ex)])
+  ['só início', { destinos: ['inicio'] }], ['só ajustes', { destinos: ['ajustes'] }], ['só a própria rede', { destinos: TODOS, ver: true, so_rede: true }, { pessoa }],
+  ['só a região', { destinos: TODOS, ver: true, preso: true }, { regiao }], ['nada', { destinos: [] }]]) acessos.push([nome, await novoAcesso(db, { campanha: c1 }, pf, ex)])
 
 for (const [nome, a] of acessos) {
   // ---------- contagem das planilhas contra as próprias planilhas ----------

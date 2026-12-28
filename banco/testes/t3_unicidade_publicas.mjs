@@ -22,7 +22,7 @@ const cpfDe = (base9) => {
 const base = {
   nome: 'Marta Sampaio Rocha', pais: 'BR', celular: '(11) 90000-0101', municipio: '3550308',
   email: 'marta@example.com', cpf: cpfDe('000000201'), redes: [{ rede: 'instagram', conta: '@marta.exemplo' }],
-  consentimentos: { cadastro: true, mensagens: true },
+  tem_16_anos: true, consentimentos: { cadastro: true, mensagens: true },
 }
 const com = (extra) => ({ ...base, ...extra })
 
@@ -93,8 +93,8 @@ const e2 = await cadastrar('teste-um', com({ nome: 'Sem Cidade Teste', celular: 
 p.ok('convite_cadastrar', e2.erro === 'municipio_vazio', 'sem cidade, recusa')
 const e3 = await cadastrar('teste-um', com({ nome: 'Cidade Errada Teste', celular: '11900000104', email: '', cpf: '', redes: [], municipio: '9999999' }))
 p.ok('convite_cadastrar', e3.erro === 'municipio_invalido', `cidade fora da lista, recusa (${e3.erro})`)
-const e4 = await cadastrar('teste-um', com({ nome: 'Menor Idade Teste', celular: '11900000104', email: '', cpf: '', redes: [], nascimento: new Date(Date.now() - 15 * 365.25 * 864e5).toISOString().slice(0, 10) }))
-p.ok('convite_cadastrar', e4.erro === 'menor_de_16', `menor de 16 anos, recusa (${e4.erro})`)
+const e4 = await cadastrar('teste-um', com({ nome: 'Menor Idade Teste', celular: '11900000104', email: '', cpf: '', redes: [], tem_16_anos: false }))
+p.ok('convite_cadastrar', e4.erro === 'idade_nao_declarada', `sem a declaração de 16 anos ou mais, recusa (${e4.erro})`)
 const e5 = await cadastrar('teste-um', com({ nome: 'Ddd Errado Teste', celular: '(10) 90000-0104', email: '', cpf: '', redes: [] }))
 p.ok('convite_cadastrar', e5.erro === 'ddd_invalido' && /DDD 10/.test(e5.mensagem), 'DDD inexistente com mensagem clara')
 const e6 = await cadastrar('teste-tres', com({ nome: 'Campos Fechados Teste', celular: '11900000105' }))

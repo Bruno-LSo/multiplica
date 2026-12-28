@@ -171,3 +171,42 @@ export async function novoAcesso(db, lugar, perfil = {}, { pessoa = null, regiao
     [conta, lugar.campanha || null, lugar.organizacao || null, pf, pessoa, regiao])
   return { id, usuario: conta, perfil: pf }
 }
+
+// Medida estável de tempo (provas 20, 26, 45 e 56). Cada rodada alterna pares de chamadas dos 2 lados e dá 1 razão,
+// a mediana de depois sobre a mediana de antes. O resultado é a mediana das razões de todas as rodadas: 1 rodada com a
+// máquina ocupada não muda o veredito. "antes" e "depois" são funções que fazem 1 chamada e devolvem o tempo em ms.
+const mediana = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
+export async function rodadaDeTempo(antes, depois, pares = 9) {
+  await antes(); await depois()
+  const a = [], d = []
+  for (let i = 0; i < pares; i++) {
+    if (i % 2) { a.push(await antes()); d.push(await depois()) } else { d.push(await depois()); a.push(await antes()) }
+  }
+  return { antes: mediana(a), depois: mediana(d) }
+}
+// Piora é mais de 20% E 1 ms ou mais, os 2 limites de sempre, agora sobre a mediana das rodadas. "teto" só muda numa
+// chamada com o custo já medido e explicado ao lado dela.
+export function resumoDeTempo(rodadas, teto = 1.2) {
+  const antes = mediana(rodadas.map((r) => r.antes)), razao = mediana(rodadas.map((r) => r.depois / r.antes))
+  return { antes, depois: antes * razao, razao, piorou: razao > teto && antes * (razao - 1) >= 1 }
+}
+export async function medirPares(antes, depois, { rodadas = 7, pares = 9, teto = 1.2 } = {}) {
+  const v = []
+  for (let r = 0; r < rodadas; r++) v.push(await rodadaDeTempo(antes, depois, pares))
+  return resumoDeTempo(v, teto)
+}
+// Prova da própria medida: a mesma chamada contra ela mesma não acusa, e com 35% de trabalho a mais, feito pelo banco, acusa.
+export async function pioraPlantada(db, acesso, chamada) {
+  await db.exec(`create or replace function public.trabalho_extra(ms float8) returns void language plpgsql volatile as $$
+    declare t0 timestamptz := clock_timestamp(); begin loop exit when clock_timestamp() >= t0 + ms * interval '1 millisecond'; end loop; end $$;
+    grant execute on function public.trabalho_extra(float8) to anon`)
+  const uma = async (extra) => {
+    const t = performance.now()
+    await como(db, 'anon', acesso.usuario, (tx) => tx.query(`select multiplica.${chamada} r, public.trabalho_extra(${extra}) x`, [acesso.id]))
+    return performance.now() - t
+  }
+  const base = await rodadaDeTempo(() => uma(0), () => uma(0)), extra = base.antes * 0.35
+  const r = { igual: await medirPares(() => uma(0), () => uma(0)), pior: await medirPares(() => uma(0), () => uma(extra)) }
+  await db.exec('drop function public.trabalho_extra(float8)')
+  return r
+}

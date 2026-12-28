@@ -245,7 +245,7 @@ for (const [sql, args, esperado, desc] of [
   for (const qual of ['pessoas', 'liderancas']) saidas.push(JSON.stringify(await chamar(db, partido, `select multiplica.planilha($1, $2, $3) r`, [qual, { campanha: C.c1 }])))
   const ruim = saidas.filter((s) => HASH.test(s) || /senha_hash|token_hash|"senha"/.test(s)).length
   p.ok('planilhas sem senha', ruim === 0 && saidas.length === 13, `${saidas.length} planilhas (7 da campanha, 6 da organização) sem hash nem senha (${ruim})`)
-  for (const [qual, esperado] of [['gastos', 'sem_permissao'], ['equipe', 'sem_permissao'], ['historico', 'sem_permissao']]) {
+  for (const [qual, esperado] of [['gastos', 'planilha_invalida'], ['equipe', 'sem_permissao'], ['historico', 'sem_permissao']]) {
     const e = await err(lid1, `select multiplica.planilha($1, $2) r`, [qual])
     p.ok('planilhas sem senha', e === esperado, `planilha ${qual} pela Liderança: ${e}`)
   }

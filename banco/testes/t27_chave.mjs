@@ -103,7 +103,7 @@ p.ok('limpeza', voltas < 3000, `as chaves vencidas saíram depois de ${voltas} g
 const slug = await n(`select slug n from multiplica.link where campanha_id = $1 and tipo = 'nomeado' and ativo and (validade is null or validade > now()) limit 1`, [c1])
 const mun = await n(`select municipio_cod n from multiplica.pessoa where id = $1`, [pessoa])
 const convidar = (nome, cel, extra, ip) => como(db, 'anon', null, async (tx) => (await tx.query('select multiplica.convite_cadastrar($1, $2) r',
-  [slug, { nome, celular: cel, pais: 'BR', municipio: mun, consentimentos: { cadastro: true } }])).rows[0].r, ip, undefined, extra)
+  [slug, { nome, celular: cel, pais: 'BR', municipio: mun, tem_16_anos: true, consentimentos: { cadastro: true } }])).rows[0].r, ip, undefined, extra)
 const total = () => n(`select count(*)::int n from multiplica.pessoa`)
 const t0 = await total(); const kc = chave()
 const r1 = await convidar('Prova Da Chave', '11900007001', kc); const r2 = await convidar('Prova Da Chave', '11900007001', kc)

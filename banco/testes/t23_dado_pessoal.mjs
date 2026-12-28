@@ -11,7 +11,7 @@ const TUDO = { destinos: DESTINOS, ver: false, editar: true, financeiro: true }
 
 const ISENTAS = {
   convite_abrir: 'pública: mostra o primeiro nome de quem convidou, como diz o contrato', convite_cadastrar: 'pública: devolve só o cadastro de quem envia',
-  listas_cadastro: 'pública, sem pessoa', municipios_buscar: 'pública, sem pessoa', titular_pedir: 'pública: a mesma resposta com e sem par', entrar: 'a própria conta', sair: 'a própria conta',
+  listas_cadastro: 'pública, sem pessoa', municipios_buscar: 'pública, sem pessoa', populacao_listar: 'a população do IBGE por município, sem pessoa', titular_pedir: 'pública: a mesma resposta com e sem par', entrar: 'a própria conta', sair: 'a própria conta',
   conta_minha: 'a própria conta', conta_nome_mudar: 'a própria conta', senha_trocar: 'a própria conta', slug_livre: 'só diz se o endereço está livre',
   plataforma_resumo: 'só números', plataforma_acessos: 'administrador da plataforma (D16)', plataforma_planilha: 'administrador da plataforma (D16)', plataforma_historico: 'administrador da plataforma (D16), com o próprio corte',
   plataforma_organizacao_criar: 'administrador da plataforma', plataforma_organizacao_mudar: 'administrador da plataforma', plataforma_candidatura_mudar: 'administrador da plataforma',
@@ -117,8 +117,8 @@ for (const f of ['pessoas_listar', 'liderancas_listar', 'pessoa_abrir', 'rede_ab
 const regiao = (await q(`select r.id from multiplica.regiao r where campanha_id = $1 and nivel = 0 and exists (select 1 from multiplica.regiao_municipios(r.id) m join multiplica.pessoa p on p.municipio_cod = m where p.id = $2)`, [c1, x.id]))[0]?.id
 const org = (await q(`select o.id from multiplica.organizacao o join multiplica.organizacao_campanha oc on oc.organizacao_id = o.id where oc.campanha_id = $1 and o.tipo = 'partido'`, [c1]))[0].id
 const perfis = [['campanha inteira', await novoAcesso(db, { campanha: c1 }, TUDO), 24]]
-if (regiao) perfis.push(['preso à região', await novoAcesso(db, { campanha: c1 }, { ...TUDO, preso: true }, { regiao }), 20])
-perfis.push(['só a própria rede', await novoAcesso(db, { campanha: c1 }, { ...TUDO, so_rede: true }, { pessoa: x.id }), 20])
+if (regiao) perfis.push(['preso à região', await novoAcesso(db, { campanha: c1 }, { ...TUDO, financeiro: false, preso: true }, { regiao }), 20])
+perfis.push(['só a própria rede', await novoAcesso(db, { campanha: c1 }, { ...TUDO, financeiro: false, so_rede: true }, { pessoa: x.id }), 20])
 const daOrg = await novoAcesso(db, { organizacao: org }, { destinos: ['candidaturas', 'convites', 'acessos', 'marca', 'historico'], ver: false, editar: true, financeiro: true })
 perfis.push(['pela organização', { ...daOrg, id: c1 }, 16], ['na organização', daOrg, 6], ['organização, só números', await acessoDe(db, 'frente-numeros@example.com'), 4])
 for (const [rotulo, a, minimo] of perfis) {
