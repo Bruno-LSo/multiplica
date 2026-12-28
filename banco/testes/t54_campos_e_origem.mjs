@@ -54,6 +54,8 @@ p.ok('não é aceito', (await um('select cor is null and nome = \'Região Nova\'
 p.ok('não é aceito', (await um(`select count(*)::int from information_schema.columns where table_schema = 'multiplica' and (table_name, column_name) in (('pessoa','nascimento'),('pessoa','logradouro'),('pessoa','numero'),('pessoa','sem_numero'),('pessoa','complemento'),('pessoa','bairro'),('pessoa','titulo_eleitor'),('pessoa','zona'),('pessoa','secao'),('gasto','contrato_arquivo'),('pagamento','comprovante_arquivo'),('organizacao','marca_logo'),('regiao','cor'))`)) === 13, 'as 13 colunas continuam na tabela')
 
 // ---------- área de atuação ----------
+const listas = await como(db, 'anon', null, async (tx) => (await tx.query('select multiplica.listas_cadastro() r')).rows[0].r)
+p.ok('área de atuação', listas.filtra_segmento === true && listas.segmentos.some((x) => x.chave === 'saude'), 'as listas dizem que o banco filtra por área')
 await q(`update multiplica.pessoa p set segmento = (array['saude', 'educacao', null])[1 + p.seq % 3] where campanha_id = $1 and papel <> 'candidato'`, [c1])
 for (const [quem, a] of [['Acesso total', coord], ['Liderança', lider]]) {
   const todos = (await fn(a, `planilha($1, 'pessoas')`)).linhas, saude = todos.filter((x) => x.segmento === 'Saúde')
