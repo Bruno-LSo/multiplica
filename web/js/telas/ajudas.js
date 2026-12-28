@@ -64,7 +64,7 @@ export const AJUDAS = {
     exemplo: 'Rafael Campos pediu a exclusão em 05/12. Prazo até 07/12 às 23h.',
   },
   mapa: {
-    oque: 'O mapa mostra quantas pessoas a rede tem em cada município, com os filtros do alto. A cor mais forte tem o maior valor.',
+    oque: 'O mapa mostra quantas pessoas a rede tem em cada município, com os filtros do alto. A cor mais forte tem o maior valor. Na medida por 1.000 habitantes, a população é a do IBGE, com o ano na legenda.',
     como: 'Escolha a medida acima do mapa. Toque em um município para ligar o filtro Cidade nas 3 visões. Toque de novo para desligar. Regiões abre a gestão das regiões.',
     exemplo: 'Toque em Campinas: 48 pessoas. A Lista e Quem trouxe quem passam a mostrar só Campinas.',
   },
@@ -75,7 +75,7 @@ export const AJUDAS = {
   },
   links: {
     oque: 'Os seus convites. O nomeado serve a um evento, um lugar ou uma pessoa. O de equipe cadastra quem vai trabalhar na campanha e abre um pedido de acesso.',
-    como: 'Toque em Criar convite e dê um nome curto. Copie o link, mande no WhatsApp ou mostre o QR. Pausar tira o link do ar e tem Desfazer. Mudar convite troca o nome, o dono e o prazo. Ver por dia mostra visitas e entradas no período que você escolher. Quem pediu acesso espera em Gestão, Equipe.',
+    como: 'Toque em Criar convite e dê um nome curto. Copie o link, mande no WhatsApp ou mostre o QR. Pausar tira o link do ar e tem Desfazer. Mudar convite troca o nome, o dono e o prazo. Ver por dia mostra visitas e entradas no período que você escolher. As entradas saem divididas: pelo link e pelo QR. Quem pediu acesso espera em Gestão, Equipe.',
     exemplo: 'festa-do-peao: 120 visitas e 18 pessoas que entraram. Ver quem entrou abre as 18 pessoas na Rede.',
   },
   equipe: {

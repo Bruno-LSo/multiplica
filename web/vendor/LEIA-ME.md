@@ -16,4 +16,4 @@ Os arquivos desta pasta e da pasta `fontes/` são cópias locais. A página não
 
 O supabase-js saiu na onda C: a camada de dados chama as funções do banco por `fetch` (`js/rpc.js`), com o login próprio da Multiplica.
 
-A malha dos municípios em `dados/geo/` vem de `app/dados/geo/`, com nome e população do Censo 2022 de `app/dados/municipios.json`. Para gerar de novo: `py -3.12 web/ferramentas/copiar_geo.py`.
+A malha dos municípios em `dados/geo/` vem de `app/dados/geo/`, com o nome de `app/dados/municipios.json`. Ela não traz população: o número vem do banco. Para gerar de novo: `py -3.12 web/ferramentas/copiar_geo.py`.

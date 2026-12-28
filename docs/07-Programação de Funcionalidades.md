@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| Multiplica | 07. Programação de Funcionalidades | 1.6 | 27/12/2026 | Bruno-LSO |
+| Multiplica | 07. Programação de Funcionalidades | 1.7 | 28/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b6`: só a própria área, seleção da Lista, frase da meta e redes sociais da ficha |
 | 1.5 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b7`: Histórico só da área, planilha de cenários, modo exemplo por região, pagamentos e filtros no celular |
 | 1.6 | 27/12/2026 | Bruno-LSO | Ramo `fecho-b8`: árvore que fecha com a Lista, Quem trouxe com valor e filtros iguais em toda tela |
+| 1.7 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b9`: decisões de 27/12/2026. Pendências 1, 2, 12 e 17 da versão 1.6 resolvidas |
 
 ## Como ler este documento
 
@@ -107,7 +108,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança. | No ar | `web/js/telas/metas.js` | `navegador teste_ajustes` |
 | RF-033 | Calcular cenários de votos e comparar 2 de cada vez. | No ar | `web/js/telas/simular.js` | `navegador teste_simular teste_simular_celular teste_acoes_cenarios` |
 | RF-034 | Registrar aliados, com a força do apoio. | No ar | `web/js/telas/aliados.js` | `navegador teste_simular teste_acoes_cenarios` |
-| RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. | No ar | `web/js/telas/gastos.js`, `web/js/campos/dinheiro.js` | `navegador teste_gastos teste_acoes_gastos` |
+| RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. Só para quem tem a permissão. | No ar, com melhoria pronta | `web/js/total/` | `navegador teste_gastos teste_acoes_gastos teste_gastos_so_com_permissao teste_perfil_com_gastos` |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | No ar | `web/js/telas/planilhas.js`, `web/js/telas/baixar-lista.js`, `web/js/csv.js` | `navegador teste_planilhas teste_rede_planilha teste_planilha_paginas` |
 | RF-037 | Mostrar quem fez o quê e quando. | No ar | `web/js/telas/historico.js` | `navegador teste_historico teste_historico_cortado teste_historico_periodo` |
 | RF-038 | Mudar o nome de exibição, o texto do convite, os campos opcionais e a situação da candidatura. | No ar | `web/js/telas/ajustes.js`, `web/js/componentes/previa.js` | `navegador teste_ajustes teste_acoes_ajustes` |
@@ -151,11 +152,25 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-056 | Usar domínio próprio. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b8`
+## O que muda com o ramo `fecho-b9`
 
-Publique a web antes de aplicar as migrações 51 a 66. A web nova atende o banco com 50, com 55, com 59, com 63, com 64, com 65 e com 66 migrações.
+Publique a web antes de aplicar as migrações 67 a 73. A web nova atende o banco com 66 e com 73 migrações.
 
-| Requisito | No ar hoje | Com o ramo `fecho-b8` e a migração 66 |
+| Requisito | No ar hoje | Com o ramo `fecho-b9` e a migração 73 |
+|---|---|---|
+| RF-002 | O convite pede endereço inteiro, data de nascimento e, se ligado, título de eleitor | Pede só o CEP e a declaração de 16 anos ou mais. Mostra o ano da eleição e o nome completo de quem concorre |
+| RF-018 e RF-036 | A área de atuação é pedida e só aparece na ficha | Filtro nas 3 visões da Rede e coluna na planilha |
+| RF-020 | População do Censo 2022 em 5.568 municípios e estimativa de 2025 em 3 | Estimativa do IBGE para 2026 nos 5.571 municípios, com o ano e a fonte na legenda. A troca anual é 1 comando |
+| RF-023 | "Pediu para sair" fica no registro, e a pessoa continua a autorizar mensagens | A autorização sai na mesma gravação. Só a pessoa a devolve, pelo convite |
+| RF-027 | Só o total de entradas de cada convite | Entradas divididas entre o link e o QR |
+| RF-031 e RF-035 | Qualquer perfil com Equipe pode ver que a permissão financeira existe | Só o Acesso total dá a permissão. Ela não combina com área restrita. Quem não a tem não recebe sinal de que gastos existem |
+| RF-037 | "pessoa fora da sua área" | "Pessoa de fora da sua área", como nas outras telas |
+
+## O que mudou com o ramo `fecho-b8`
+
+No ar desde 27/12/2026, com a migração 66.
+
+| Requisito | Antes | Com o ramo `fecho-b8` e a migração 66 |
 |---|---|---|
 | RF-018 | No perfil preso à região, quem foi trazido por pessoa de fora conta no alto e não aparece na árvore | Aparece no grupo "Trazidas por pessoas de fora da sua área", com a contagem. Alto, soma dos ramos e Lista dão o mesmo total |
 | RF-018 e RF-019 | "Quem trouxe:" sai sozinho quando quem trouxe está fora da área | "Pessoa de fora da sua área", na Lista, na ficha e nas planilhas de pessoas e de lideranças |
@@ -249,14 +264,14 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 
 ## Pendências conhecidas
 
-Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
+Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b8`
+### Para publicar o ramo `fecho-b9`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
 | 1 | Integrar o PR e publicar a web | Coordenação |
-| 2 | Aplicar as migrações 51 a 66 na produção, juntas, depois da web | Dono do produto |
+| 2 | Aplicar as migrações 67 a 73 na produção, juntas, depois da web | Dono do produto |
 
 ### Espera o dono do produto
 
@@ -264,15 +279,13 @@ Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 |---|---|---|
 | 3 | Primeira Frente e a conta de 1 das pessoas que a administram | Confirmar os dados. Os nomes ficam no registro da operação, porque este repositório é público |
 | 4 | E-mail do responsável pela primeira Frente | Informar o endereço para criar a conta |
-| 5 | Texto de autorização do cadastro | Validação por advogado eleitoral |
+| 5 | Texto de autorização do cadastro, na versão 2 | Validação por advogado eleitoral |
 | 6 | Domínio próprio (RF-056) | Aprovar o custo do registro |
 | 7 | Confirmação do celular por SMS (RF-055) | Aprovar o custo por mensagem |
 | 8 | Node 22 na máquina de publicação | Autorizar a instalação. Hoje ela usa Node 20, e o Wrangler fica em 4.86.0 |
 | 9 | Lojas (RF-057): Google Play, US$ 25 uma vez; Microsoft Store, sem taxa; App Store, US$ 99 por ano | Aprovar o custo. Preços lidos em 23/12/2026 |
 | 10 | Página de homologação | Decidir se entra |
 | 11 | Origem de parte dos requisitos do documento 02 | Conferir os 15 requisitos revistos em 26/12/2026 |
-
-| 12 | Base da população: hoje, Censo 2022 em 5.568 municípios e estimativa de 2025 em 3 | Decidir a troca para a estimativa de 2025 no país inteiro (`banco/LEIA-ME.md`, seção 8.16) |
 
 ### Defeitos abertos
 
@@ -287,7 +300,7 @@ Lista em 26/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 14 | "Esqueci a senha" não tem autoatendimento. A pessoa pede senha nova à equipe | Depende de alguém da equipe |
 | 15 | Quem envia um CPF já cadastrado recebe um link ligado à pessoa existente. Ele mostra só o nome do envio | Baixo |
 | 16 | A prova local não passa pela Cloudflare nem tem a extensão `safeupdate` do Supabase | Diferença de ambiente |
-| 17 | 3 municípios de MT usam a estimativa de 2025, e os outros, o Censo 2022 | A taxa por 1.000 habitantes dos 3 sai cerca de 5,8% menor que a dos vizinhos, só pelo ano da base |
+| 17 | O código da tela Gastos é um arquivo público do site. Ele só é pedido por quem tem a permissão, mas abre para quem souber o endereço | Baixo: o arquivo não traz dado, e o banco recusa a leitura |
 
 ### Teste não iniciado
 
