@@ -49,9 +49,10 @@ export async function telaRede(alvo, ctx, params) {
     <div data-filtros>${veLista ? toque('minha', 'Minha rede') : ''}${TOQUES.map((t) => toque(t.id, nomes.chaves[t.chave])).join('')}${vePedidos ? toque('pedidos', nomes.chaves.pedidos_abertos) : ''}
       <span class="toque-duplo" data-escolha="municipio"></span>${lider ? '' : '<span class="toque-duplo" data-escolha="regiao"></span>'}<button type="button" class="toque" data-mais aria-haspopup="dialog">Mais filtros</button>
       <span class="chips" role="group" aria-label="Outros filtros ativos"></span><button type="button" class="bt link" data-limpar hidden>Limpar filtros</button></div></header>`);
-  const filtros = FaixaFiltros();
+  const filtros = FaixaFiltros({ aoAbrir: (b) => abrirFiltros(b, true) });
   filtros.arrumar([...topo.querySelector('[data-filtros]').children]); // a ordem dos filtros, que não muda
   topo.querySelector('[data-filtros]').replaceWith(filtros);
+  topo.querySelector('.rede-busca').after(filtros.botao);
   const area = html('<div class="rede-miolo" tabindex="0"></div>');
   const rede = html('<div class="rede"></div>');
   rede.append(topo, area);
@@ -106,7 +107,7 @@ export async function telaRede(alvo, ctx, params) {
     if (baixar) { baixar.disabled = pedidos; baixar.querySelector('.txt').textContent = pedidos ? 'Pedidos não têm planilha' : 'Baixar planilha'; }
     ajuda();
     filtros.arrumar();
-    if (antes) $('[data-mais]').focus();
+    if (antes) filtros.focar($('[data-mais]'));
   }
 
   /* ---------- contagem ---------- */
@@ -224,30 +225,37 @@ export async function telaRede(alvo, ctx, params) {
   }
 
   /* ---------- controles ---------- */
+  // Cidade e Região: a lista com busca, a mesma no cabeçalho e na janela "Filtros"
+  const escolherLugar = (campo, atual, origem) => {
+    const cidade = campo === 'municipio';
+    return escolherNaLista({ titulo: cidade ? 'Filtrar por cidade' : 'Filtrar por região', rotulo: cidade ? 'Cidade com pessoas na rede' : 'Região', atual, origem,
+      pedir: async () => { const l = cidade ? await cidadesDaRede(ctx) : (await regioesDaRede(ctx)).map((r) => [r.id, r.nome]); Object.assign(nomes[campo], Object.fromEntries(l)); return l; },
+      vazio: cidade ? 'Ainda não há cidade com pessoas na rede.' : 'Nenhuma região ainda. Crie a primeira no Mapa, em Regiões.' });
+  };
+  // "Mais filtros", ou "Filtros" no celular, com os que no computador ficam no cabeçalho
+  async function abrirFiltros(b, todos = false) {
+    const naTela = lugarDoToque(b), { abrirMaisFiltros } = await import('./mais-filtros.js');
+    if (naTela()) abrirMaisFiltros({ st, nomes, origem: b, aplicar: (filtro) => mudar({ ...st, pedidos: false, filtro }),
+      todos: todos && { lugares: lider ? ['municipio'] : ['municipio', 'regiao'], escolherLugar, minha: lider ? 'sempre' : eu,
+        verPedidos: vePedidos && !st.pedidos ? () => mudar({ ...st, visao: 'lista', pedidos: true, filtro: {} }) : null } });
+  }
   topo.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.getAttribute('aria-disabled') === 'true') { anunciar(b.textContent); return; }
     const { visao, toque: id, tirar, abreEscolha: campo } = b.dataset;
     if (visao) { if (visao !== st.visao) mudar({ ...st, visao, pedidos: false }); return; }
-    if (tirar) { mudar(comFiltro(st, tirar, b.dataset.valor, true)); $(`[data-abre-escolha="${tirar}"]`)?.focus(); return; }
+    if (tirar) { mudar(comFiltro(st, tirar, b.dataset.valor, true)); const e = $(`[data-abre-escolha="${tirar}"]`); if (e?.checkVisibility()) e.focus(); else filtros.focar(); return; }
     if (id === 'pedidos') { mudar(st.pedidos ? { ...st, pedidos: false } : { ...st, visao: 'lista', pedidos: true, filtro: {} }); return; }
     if (id === 'minha') { mudar(comFiltro(st, 'sub_rede_de', st.filtro.sub_rede_de === eu ? '' : eu)); return; }
     if (id) { const t = TOQUES.find((x) => x.id === id); mudar(comFiltro(st, t.campo, t.valor, ligado(st.filtro, t.campo, t.valor))); return; }
     if (campo) {
-      const cidade = campo === 'municipio';
-      const valor = await escolherNaLista({ titulo: cidade ? 'Filtrar por cidade' : 'Filtrar por região', rotulo: cidade ? 'Cidade com pessoas na rede' : 'Região', atual: st.filtro[campo], origem: b,
-        pedir: async () => { const l = cidade ? await cidadesDaRede(ctx) : (await regioesDaRede(ctx)).map((r) => [r.id, r.nome]); Object.assign(nomes[campo], Object.fromEntries(l)); return l; },
-        vazio: cidade ? 'Ainda não há cidade com pessoas na rede.' : 'Nenhuma região ainda. Crie a primeira no Mapa, em Regiões.' });
+      const valor = await escolherLugar(campo, st.filtro[campo], b);
       if (valor && valor !== st.filtro[campo]) mudar(comFiltro(st, campo, valor));
       return;
     }
-    if ('mais' in b.dataset) {
-      const naTela = lugarDoToque(b), { abrirMaisFiltros } = await import('./mais-filtros.js');
-      if (naTela()) abrirMaisFiltros({ st, nomes, origem: b, aplicar: (filtro) => mudar({ ...st, pedidos: false, filtro }) });
-      return;
-    }
-    if ('limpar' in b.dataset) { mudar({ ...st, filtro: {}, pedidos: false }); $('[data-mais]').focus(); return; }
+    if ('mais' in b.dataset) { abrirFiltros(b); return; }
+    if ('limpar' in b.dataset) { mudar({ ...st, filtro: {}, pedidos: false }); filtros.focar($('[data-mais]')); return; }
     if ('baixar' in b.dataset) baixar(b);
   });
   async function baixar(b) {

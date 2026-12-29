@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.2 | 29/12/2026 | Bruno-LSO | RNF-012 de 280 a 5120 px. RNF-024 e RNF-025: tudo à vista e material de vidro num lugar só |
+| MultipliqueAi | 02. Especificação do Projeto | 2.3 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -21,6 +20,8 @@
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio (RF-056) entra no escopo; prova `onda-b11` na matriz |
 | 2.0 | 28/12/2026 | Bruno-LSO | Requisitos RF-058 a RF-060 e RNF-020 a RNF-022: senha por código, aviso por e-mail, prévia do link e site fora dos buscadores |
 | 2.1 | 29/12/2026 | Bruno-LSO | Requisito RNF-023: botão de gravar e erro sempre à vista na janela |
+| 2.2 | 29/12/2026 | Bruno-LSO | RNF-012 de 280 a 5120 px. RNF-024 e RNF-025: tudo à vista e material de vidro num lugar só |
+| 2.3 | 29/12/2026 | Bruno-LSO | RNF-026 e RNF-027: conteúdo à vista no celular e tela larga sem vazio |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -228,6 +229,8 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
 | RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem |
 | RNF-025 | O vidro tem 3 alturas, definidas num lugar só. O efeito não atrasa a leitura nem o toque | Alta | Bruno, 28/12/2026 (onda B14) | `onda-b14.test.mjs`, `teste_efeitos` e `fluidez.py` |
+| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista | Alta | Bruno, 28/12/2026 (onda B15) | `teste_janela_de_filtros` |
+| RNF-027 | Em tela de 1920 px ou mais, a maior faixa só com o fundo tem até 25% da altura do miolo. No bloco centrado, as 2 margens somam até 50% | Alta | Bruno, 28/12/2026 (onda B15) | `larguras.py` e `teste_tela_larga` |
 
 ## Restrições
 

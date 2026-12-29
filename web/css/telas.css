@@ -104,3 +104,10 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 
 /* o slug vai inteiro para a linha de baixo e quebra só depois de cada hífen */
 .slug { display: inline-block; max-width: 100%; }
+
+/* ---------- tela larga, 1920 px ou mais: o bloco cresce inteiro, sem deformar, e fica no centro ---------- */
+@media (min-width: 1920px) {
+  .pagina-entrar > main { zoom: 1.2; }
+  .convite:not(:has(.convite-grade)) { zoom: 1.35; align-content: safe center; }
+  :is(.pagina-entrar, .pagina-convite) > main > .estado { align-content: center; justify-items: center; text-align: center; min-height: 38dvh; }
+}

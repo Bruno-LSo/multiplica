@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 13. Referências | 1.9 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Referências do material de vidro; contrato do banco na versão 18 |
+| MultipliqueAi | 13. Referências | 2.1 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -20,6 +19,7 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Documentação da Cloudflare sobre domínio próprio |
 | 1.9 | 28/12/2026 | Bruno-LSO | Fontes sobre `noindex`, envio de e-mail e `pg_net`; contrato do banco na versão 16 |
 | 2.0 | 29/12/2026 | Bruno-LSO | Contrato do banco na versão 17 |
+| 2.1 | 29/12/2026 | Bruno-LSO | Referências do material de vidro; contrato do banco na versão 18 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 

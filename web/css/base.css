@@ -232,6 +232,7 @@ dialog.janela[open] { display: flex; flex-direction: column; }
 .janela-corpo:has(.pe-janela) { padding-bottom: 0; scroll-padding-bottom: 6rem; }
 .janela-corpo .pe-janela { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(-1 * var(--lado)); padding: var(--espaco-3) var(--lado); border-top: 1px solid var(--linha); background: var(--solido); }
 @media (max-width: 400px) { .janela-corpo .pe-janela .bt { padding-inline: var(--espaco-3); } }
+@media (max-width: 319px) { .janela-corpo .pe-janela .acoes .bt { flex: 1 1 auto; padding-inline: 0.375rem; font-size: 0.8125rem; } }
 /* tela baixa (celular deitado): o miolo fica com a altura */
 @media (max-height: 520px) {
   dialog.janela { max-height: calc(100dvh - 2 * var(--espaco-2) - var(--seguro-topo) - var(--seguro-baixo)); }

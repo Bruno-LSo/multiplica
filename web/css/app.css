@@ -313,6 +313,50 @@
   .rede-fim { order: 0; } .rede-linha-1 .visoes { grid-column: 1 / -1; }
   .rede-fim .bt { width: var(--alvo); padding: 0; } .rede-fim .bt .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* celular: a busca e "Filtros" na mesma linha; os filtros desligados ficam na janela (js/componentes/faixa-filtros.js) */
+@media (max-width: 599.98px) {
+  .rede-linha-1:has(> .bt-filtros:not([hidden])):not(.sem-visoes) { grid-template-columns: minmax(0, 1fr) auto; }
+  .rede-linha-1 .rede-busca:has(+ .bt-filtros:not([hidden])) { grid-column: 1; }
+  .rede-linha-1 .bt-filtros { order: 3; justify-content: center; }
+  .rede-busca[hidden] + .bt-filtros { grid-column: 1 / -1; justify-self: start; }
+  .rede-linha-1.sem-visoes .bt-filtros { order: 2; }
+  .sem-visoes .rede-busca:has(+ .bt-filtros:not([hidden])) { flex-basis: 12.5rem; }
+  .rede-filtros.vazia { display: none; }
+  .rede-topo { gap: var(--espaco-1); }
+  .rede-linha-1 { gap: var(--espaco-1) var(--espaco-2); }
+}
+@media (max-width: 339px) {
+  .rede-linha-1:not(.sem-visoes) .rede-busca:has(+ .bt-filtros:not([hidden])) { padding-inline: 0.625rem; }
+  .rede-linha-1:not(.sem-visoes) .rede-busca:has(+ .bt-filtros:not([hidden])) .icone { display: none; }
+  .rede-linha-1 .rede-busca input::placeholder { font-size: 0.8125rem; }
+  .rede-linha-1 .visoes { gap: 0; }
+  .rede-linha-1 .visoes .visao { padding-inline: 0.25rem; font-size: 0.8125rem; }
+  .rede-topo h1 small { font-size: 0.8125rem; }
+}
+/* celular pequeno e baixo: o cabeçalho afina e cada pessoa ocupa menos altura, para 2 linhas inteiras caberem */
+@media (max-width: 599.98px) and (max-height: 560px) {
+  .rede:only-child > .rede-topo.rede-topo { margin-top: 2px; padding-block: 0.25rem; }
+  .rede-linha-1 { row-gap: 2px; }
+  .rede-linha-1 .visoes { padding-block: 0; }
+  .rede:only-child > .rede-miolo.rede-miolo { padding-top: 0; }
+  .rede:only-child.rede { gap: var(--espaco-1); }
+  .conteudo:has(> .tela > .rede) { padding-top: 0; }
+  .rede-miolo .lista.lista.lista { padding: 0.125rem var(--espaco-2); }
+  .rede-miolo .tabela tr { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); position: relative; padding: 0 0 2px; }
+  .rede-miolo .tabela td { padding: 0; font: 400 0.75rem/1rem var(--sans); }
+  .rede-miolo .tabela td.sel { position: absolute; left: 0; top: 0; }
+  .rede-miolo .tabela td.principal { flex-basis: 100%; font-size: 0.875rem; }
+  .rede-miolo .tabela td.sel + td.principal { padding-left: 2.75rem; }
+  .rede-miolo .tabela td[data-rotulo="Celular"] { order: 1; flex-basis: 100%; } .rede-miolo .tabela td[data-rotulo="Quem trouxe"] { order: 2; }
+  .rede-miolo .tabela .situacao { padding-block: 0; }
+  .rede-miolo .tabela .sem-mensagem { display: inline; margin: 0 0 0 0.25rem; font: inherit; }
+  .rede-miolo .tabela.tabela td.sel ~ td:is([data-rotulo="Cidade"], [data-rotulo="Celular"], [data-rotulo="Papel"], [data-rotulo="Entrada"])::before { content: none; }
+}
+/* o botão de apagar da busca vazia não ocupa lugar */
+.rede-busca input:placeholder-shown::-webkit-search-cancel-button { display: none; }
+/* Cidade e Região na janela "Filtros": o valor abre a lista com busca, e o "x" tira */
+.lugar-linha { display: flex; align-items: center; gap: var(--espaco-1); }
+.lugar-linha .entrada { flex: 1; text-align: left; cursor: pointer; }
 /* tela baixa: os filtros ligados vêm antes das visões, e "Limpar filtros" é o primeiro deles, para ficar à vista */
 @media (max-width: 899px) and (max-height: 520px) { .sem-visoes ~ .visoes { order: 1; } .ligados [data-limpar] { order: -1; } }
 
@@ -423,6 +467,12 @@
 .indicadores { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
 /* a mesma linha: as medidas à esquerda, Regiões à direita */
 .mapa-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espaco-2); }
+/* a medida do mapa: botões quando há espaço, 1 escolha só no celular */
+.mapa-topo > .mapa-medida { display: none; }
+@media (max-width: 599.98px) {
+  /* a escolha já diz a medida: o título fica para o leitor de tela */
+  .mapa-topo + .t-subtitulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mapa-topo > .indicadores { display: none; } .mapa-topo > .mapa-medida { display: grid; flex: 1 1 auto; } .mapa-topo > .mapa-medida select { width: 100%; padding-inline: var(--espaco-2) 0; } }
 .mapa-lado { display: grid; gap: var(--espaco-4); align-content: start; min-width: 0; }
 .foco-nome b { font: var(--t-titulo); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .indicadores .visao { border-color: var(--linha-forte); }
@@ -633,3 +683,32 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 .rotulo-ajuda { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); }
 .rotulo-ajuda > label { font-weight: 600; font-size: 0.875rem; color: var(--tinta); }
 .resultado dt:has(.bt-ajuda) { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); }
+
+/* ---------- tela larga, 1920 px ou mais: o conteúdo ocupa a altura ---------- */
+/* js/componentes/encher.js acha --z, de 1 a 1,6: letra, número, ícone e espaço crescem juntos, sem deformar. O que sobra
+   da altura vai para as linhas dos cartões e das tabelas. Formulário curto, vazio e erro ficam no centro */
+@media (min-width: 1920px) {
+  .conteudo > .tela > :not(h1, .secao-topo:has(h1), .rede), .rede-miolo > * { zoom: var(--z, 1); }
+  .tela:not(:has(> .hoje-topo), :has(> .rede:only-child:not(.tudo-rola))) { min-height: 100%; }
+  .tela:not(:has(> .hoje-topo), :has(> .rede:only-child:not(.tudo-rola))), .tela > .secao:last-child, .visao-area > .secao { display: flex; flex-direction: column; }
+  .tela > :last-child:not(h1, .secao-topo, .estado), .tela > .secao:last-child > :last-child, .visao-area > .secao > :last-child { flex: 1 0 auto; }
+  .rede:not(.tudo-rola) > .rede-miolo, .visao-area { align-content: stretch; }
+  :is(.rede-miolo, .visao-area):has(> p:first-child + :last-child) { grid-template-rows: auto 1fr; }
+  /* cartões vizinhos: o nome na mesma altura, no alto, e os botões no pé */
+  :is(.gestao, .links, .perfis, .metas, .cenarios, .planilhas, .candidaturas, .regioes, .lado-a-lado) { grid-auto-rows: 1fr; }
+  .gestao { grid-template-columns: repeat(auto-fit, minmax(max(17rem, 18%), 1fr)); }
+  .gestao .cartao { grid-template-rows: auto auto 1fr; } .gestao .cartao > .apoio { align-self: end; }
+  :is(.link-cartao, .perfil-cartao, .meta-item, .regiao, .candidatura-linha) { display: flex; flex-direction: column; } :is(.link-cartao, .perfil-cartao, .meta-item, .regiao, .candidatura-linha) > .acoes { margin-top: auto; }
+  :is(.metas, .planilhas, .candidaturas):not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(max(30rem, 45%), 1fr)); } :is(.metas, .planilhas, .candidaturas) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cenarios:not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); } :is(.links, .perfis):has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hoje-base > .secao { grid-template-rows: auto minmax(0, 1fr); }
+  /* tabela, árvore e fila: as linhas dividem a altura */
+  .tela .lista:not(.cartao .lista) { display: flex; flex-direction: column; } .tela .lista > .lista-corpo { flex: 1 0 auto; display: grid; }
+  .arvore, .arvore li { align-content: stretch; } .arvore li { display: grid; grid-template-rows: auto 1fr; } .arvore li:not(:has(> .arvore)) { grid-template-rows: 1fr; }
+  .conteudo > .esqueleto { min-height: 100%; }
+  .visao-area .fazer { align-content: center; } .visao-area .fazer li { min-height: 15rem; }
+  .com-previa { align-items: stretch; } .com-previa > :is(form, .previa-convite), .tela .form-vinculo { align-content: center; }
+  /* vazio, erro e sem permissão: bloco no centro, com perto de metade da altura */
+  .estado { justify-items: center; align-content: center; text-align: center; }
+  .tela > .estado, .visao-area > .estado, .rede-miolo > .estado, .sem-linhas > .estado { margin: auto; width: min(100%, 45rem); max-width: none; min-height: calc(50dvh / var(--z, 1)); }
+}

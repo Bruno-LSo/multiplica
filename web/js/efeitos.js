@@ -25,7 +25,7 @@ const aoEntrar = (el, fazer) => { if (el.isConnected) fazer(); else requestAnima
 // final. Na 3ª vez, não começa outro até a página recarregar. Um atraso solto é a tela carregando, não o aparelho. Fora da conta: os
 // 2 primeiros (a montagem da tela) e a volta de outra aba.
 let lento = false, vigiando = false, quedas = 0;
-const acabar = () => { for (const a of [...finitas]) a.finish(); for (const fim of [...contagens]) fim(); };
+const acabar = () => { for (const a of [...finitas]) a.finish(); for (const c of [...contagens]) c.fim(); };
 function vigiar() {
   if (vigiando) return;
   vigiando = true;
@@ -100,26 +100,30 @@ export function contar(alvo, valor, { duracao = tempo('--t-contagem'), casas = 0
 // Os números que começam juntos medem o próprio tamanho de uma vez e só depois mudam a página. Enquanto sobe, cada
 // número fica numa caixa de tamanho fixo (.subindo, em app.css): trocar o texto não refaz a conta da tela.
 let fila = null;
+// 1 relógio para todos os números e o anel: a página refaz o estilo 1 vez a cada 48 ms, não 1 vez por efeito e por quadro
+let batendo = false, batida = 0;
+function avancar(duracao, mostrar, acabou) {
+  const c = { inicio: performance.now(), duracao, mostrar, fim() { contagens.delete(c); acabou(); } };
+  contagens.add(c);
+  mostrar(0);
+  vigiar();
+  if (!batendo) { batendo = true; requestAnimationFrame(bater); }
+}
+function bater(t) {
+  if (!contagens.size) { batendo = false; return; }
+  requestAnimationFrame(bater);
+  if (t - batida < 48) return;
+  batida = t;
+  for (const c of [...contagens]) { const p = Math.max(0, (t - c.inicio) / c.duracao); if (p >= 1) c.fim(); else c.mostrar(1 - (1 - p) ** 3); }
+}
 function subir(alvo, valor, duracao, casas, formatar) {
   const comecar = (r) => {
-    alvo.style.width = `${r.width}px`; alvo.style.height = `${r.height}px`;
+    const z = alvo.currentCSSZoom || 1; // tela larga: o conteúdo aumentado (componentes/encher.js) já multiplica esta medida
+    alvo.style.width = `${r.width / z}px`; alvo.style.height = `${r.height / z}px`;
     alvo.classList.add('subindo');
-    const texto = alvo.firstChild, inicio = performance.now(), f = 10 ** casas;
-    let vivo = true, mudou = 0;
-    const fim = () => { vivo = false; contagens.delete(fim); texto.data = formatar(valor); alvo.classList.remove('subindo'); alvo.style.width = alvo.style.height = ''; };
-    contagens.add(fim);
-    vigiar();
-    const passo = (t) => {
-      if (!vivo) return;
-      const p = Math.max(0, (t - inicio) / duracao);
-      if (p >= 1) { fim(); return; }
-      requestAnimationFrame(passo);
-      if (t - mudou < 40) return; // cada troca de texto repinta o cartão
-      mudou = t;
-      const novo = formatar(Math.floor(valor * (1 - (1 - p) ** 3) * f) / f);
-      if (novo !== texto.data) texto.data = novo;
-    };
-    requestAnimationFrame(passo);
+    const texto = alvo.firstChild, f = 10 ** casas;
+    avancar(duracao, (e) => { const novo = formatar(Math.floor(valor * e * f) / f); if (novo !== texto.data) texto.data = novo; },
+      () => { texto.data = formatar(valor); alvo.classList.remove('subindo'); alvo.style.width = alvo.style.height = ''; });
   };
   if (!fila) { fila = []; queueMicrotask(() => { const lote = fila; fila = null; lote.map(([el]) => el.getBoundingClientRect()).forEach((r, i) => lote[i][1](r)); }); }
   fila.push([alvo, comecar]);
@@ -140,8 +144,9 @@ export const contarAoVer = (elemento, alvo, valor, opcoes) => quandoVir(elemento
 /* ---------- anel, faixas e barras ---------- */
 // parte: de 0 a 100. O CSS desenha o arco pela propriedade registrada --anel, no próprio arco.
 export function desenharAnel(arco, parte) {
-  arco.style.setProperty('--anel', String(parte / 100));
-  aoEntrar(arco, () => animar(arco, [{ '--anel': 0 }, { '--anel': parte / 100 }], { duration: tempo('--t-contagem') }));
+  const por = (e) => arco.style.setProperty('--anel', String(e * parte / 100));
+  por(1);
+  aoEntrar(arco, () => { if (!semEfeito()) avancar(tempo('--t-contagem'), por, () => por(1)); });
 }
 // faixa horizontal: a cor entra pela esquerda até a parte
 export function encherFaixa(cor, parte, atraso = 0) {
@@ -208,9 +213,9 @@ export function luzDoPonteiro() {
   const pintar = () => {
     pedido = 0;
     if (!cartao?.isConnected) return;
-    const r = cartao.getBoundingClientRect();
-    cartao.style.setProperty('--mx', `${x - r.left}px`);
-    cartao.style.setProperty('--my', `${y - r.top}px`);
+    const r = cartao.getBoundingClientRect(), z = cartao.currentCSSZoom || 1;
+    cartao.style.setProperty('--mx', `${(x - r.left) / z}px`);
+    cartao.style.setProperty('--my', `${(y - r.top) / z}px`);
     cartao.dataset.luz = '';
     if (!cartao.matches(INCLINA)) return;
     cartao.style.setProperty('--rx', `${(0.5 - (y - r.top) / r.height) * GRAUS}deg`);

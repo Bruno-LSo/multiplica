@@ -97,7 +97,7 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 - `css/tokens.css` é a versão 10 da identidade e o único lugar com cor, fonte, raio, espaço, sombra e tempo. O tema claro é o padrão. O escuro é azul-marinho.
 - O fundo tem 3 luzes que derivam devagar. O cartão é translúcido sobre elas. O desfoque (`backdrop-filter`) fica onde passa conteúdo atrás: barras e janela. Sem suporte a desfoque, as superfícies ficam opacas.
 - A fonte é uma só, Geist, com algarismos de largura igual.
-- `js/efeitos.js` tem todos os efeitos. Nenhuma tela escreve animação própria. Com "reduzir movimento", nada roda. Se os quadros atrasarem, o módulo leva tudo ao estado final.
+- `js/efeitos.js` tem todos os efeitos. Nenhuma tela escreve animação própria. Com "reduzir movimento", nada roda. Se os quadros atrasarem, o módulo leva tudo ao estado final. Os números e o anel andam num relógio só (`avancar`): efeito novo que troca texto ou desenho entra nele.
 
 ## Modo dos dados
 
@@ -127,7 +127,8 @@ Versão 14 na tela:
 - **Quem trouxe quem**: o ramo com gente trazida por quem não está à vista abre com um grupo no alto. O nome diz o caso: "Trazidas por pessoas de fora da sua área", "Trazidas por quem saiu da rede" ou os 2 juntos. O alto, a soma dos ramos e a Lista dão o mesmo total. Com banco de 50 a 65 migrações, no lugar do grupo vai uma frase com a contagem.
 - **Quem trouxe**: `quemTrouxe`, em `js/regras.js`, é a regra única da Lista, da ficha e das planilhas. Quem está fora sai como "Pessoa de fora da sua área". Quem está no topo da rede não tem quem trouxe, e o rótulo não aparece.
 - **Rótulo sem valor**: em tela estreita, a célula vazia de qualquer tabela some com o rótulo. A regra está em `css/app.css`, num lugar só.
-- **Faixa de filtros** (`js/componentes/faixa-filtros.js`): 1 componente para a Rede e para toda tela com `Painel`. O corte de 1240 px está em 2 lugares, `css/app.css` e o componente: mude os 2 juntos.
+- **Faixa de filtros** (`js/componentes/faixa-filtros.js`): 1 componente para a Rede e para toda tela com `Painel`. O corte de 1240 px está em 2 lugares, `css/app.css` e o componente: mude os 2 juntos. Abaixo de 600 px, com 4 filtros ou mais, os desligados saem da faixa e o botão "Filtros" abre a janela. A Rede usa `js/telas/mais-filtros.js`; as outras telas, `js/componentes/janela-filtros.js`. Tela com `Painel` ganha isso sozinha: se o campo de um filtro de 1 toque é novo, dê o nome dele em `NOME_DO_CAMPO`, em `cabecalho.js`.
+- **Tela larga** (`js/componentes/encher.js`): em 1920 px ou mais, acha o maior tamanho do conteúdo em que o miolo não rola, de 1 a 1,6 vez, e grava em `--z`. O CSS está no fim de `css/app.css`, "tela larga". Medida lida com `getBoundingClientRect` e escrita em `style` precisa ser dividida por `currentCSSZoom`.
 
 Versão 13 na tela:
 
@@ -256,6 +257,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `teste_quatro_estados` confere os 4 estados em cada tela que os tem.
 - `crypto.randomUUID()` só existe em página segura. `apoio.py` marca `http://teste.local` como segura na opção `SEGURO`.
 - `paralelo.py numeros [bloco ...]` divide `numeros.py` em partes, num Chrome só.
+- `onda-b15.test.mjs` falha quando o anel volta a ter animação própria, quando `encher.js` entra na abertura do app ou quando algum aumento vale abaixo de 1920 px.
 - `onda-b14.test.mjs` falha quando uma folha define vidro fora do bloco "material" de `css/base.css`, medida fixa em px ou faixa que rola de lado.
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
 - `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo. "App" vai até a tela Hoje pronta. "App inteiro" soma a janela da lista e a ficha, que carregam 1 segundo depois.

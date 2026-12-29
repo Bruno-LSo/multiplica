@@ -3,6 +3,7 @@
 # (683 x 384), nos 2 temas: rolagem lateral, sobreposição com a rolagem no início, no meio e no fim (barra fixa contra
 # conteúdo também), palavra quebrada, texto cortado ou fora da janela, linha com mais de 80 letras, botão principal fora da
 # vista na janela, alvo de toque menor que 44 px, contraste no pior pixel atrás de cada texto e erro no console.
+# Em 1920 px ou mais, mede também o vazio: a maior faixa só de fundo, de lado a lado do miolo (VAZIO, abaixo).
 # Com --capturas <pasta>, salva as capturas das larguras de CAPTURAR.
 # A medição inteira, mais rápida: py -3.12 web/testes/paralelo.py larguras. Uma parte:
 # Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
@@ -21,7 +22,7 @@ import apoio  # noqa: E402
 import navegador as nav  # noqa: E402
 
 LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 430: 932, 683: 384, 768: 1024, 844: 390, 1024: 768, 1365: 600, 1366: 768, 1920: 1080, 2560: 1440, 3840: 2160, 5120: 2160}
-CAPTURAR = {280, 390, 1366, 3840, 5120}
+CAPTURAR = {280, 390, 1366, 1920, 3840, 5120}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
 PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"
@@ -112,8 +113,8 @@ MEDIR = r"""(soSobrepostos) => {
   // o texto de exemplo do campo vazio também cabe inteiro
   for (const el of raiz.querySelectorAll('input[placeholder]')) {
     if (!visivel(el) || el.value) continue;
-    const s = getComputedStyle(el);
-    regua.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const s = getComputedStyle(el), e = getComputedStyle(el, '::placeholder');
+    regua.font = `${e.fontWeight} ${e.fontSize} ${e.fontFamily}`;
     const util = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     if (regua.measureText(el.placeholder).width > util) cortes.push(`EXEMPLO:"${el.placeholder}" ${Math.round(regua.measureText(el.placeholder).width)} em ${Math.round(util)} px`);
   }
@@ -199,6 +200,38 @@ TEXTOS = r"""() => { const raiz = [...document.querySelectorAll('dialog[open]')]
 SEM_TEXTO = "*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; caret-color: transparent !important; } svg { visibility: hidden !important; }"
 
 
+# Vazio da tela larga: junta na vertical tudo o que tem desenho no miolo (superfície, borda, imagem ou texto) e acha a
+# maior faixa onde só há o fundo, de um lado ao outro. Limite: 25% da altura do miolo. Bloco único centrado (2 margens
+# iguais, com diferença de até 4% do miolo): as 2 somadas, até 50%. Com janela aberta não mede: a tela de trás tem a
+# própria medição.
+VAZIO = r"""() => {
+  if (innerWidth < 1920 || document.querySelector('dialog[open]')) return [];
+  const m = document.querySelector('.conteudo, body > main'); if (!m) return [];
+  const q = m.getBoundingClientRect(), H = q.height, faixas = [];
+  const cor = (c) => c !== 'transparent' && !/^rgba\(.*, 0\)$/.test(c);
+  for (const el of m.querySelectorAll('*')) {
+    const s = getComputedStyle(el), r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || s.visibility === 'hidden' || s.opacity === '0' || s.clipPath !== 'none' || el.closest('svg svg, .so-leitor')) continue;
+    const texto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    const pinta = cor(s.backgroundColor) || s.backgroundImage !== 'none' || (s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0) || /^(svg|IMG|INPUT|SELECT|TEXTAREA)$/i.test(el.tagName);
+    if (!texto && !pinta) continue;
+    let a = [[r.top, r.bottom]];
+    if (texto && !pinta) { const g = document.createRange(); g.selectNodeContents(el); a = [...g.getClientRects()].map((x) => [x.top, x.bottom]); }
+    for (const [x, y] of a) if (y > q.top && x < q.bottom) faixas.push([Math.max(x, q.top), Math.min(y, q.bottom)]);
+  }
+  if (!faixas.length) return ['tela sem nada'];
+  faixas.sort((x, y) => x[0] - y[0]);
+  const vaos = []; let fim = q.top;
+  for (const [x, y] of faixas) { if (x > fim) vaos.push([fim, x]); fim = Math.max(fim, y); }
+  if (q.bottom > fim) vaos.push([fim, q.bottom]);
+  const partes = vaos.map(([x, y]) => (y - x) / H), maior = Math.max(0, ...partes);
+  if (maior <= 0.25) return [];
+  const grandes = partes.filter((v) => v > 0.1), soma = grandes.reduce((t, v) => t + v, 0);
+  if (grandes.length === 2 && Math.abs(grandes[0] - grandes[1]) <= 0.04 && soma <= 0.5) return [];
+  return [`${Math.round(maior * 100)}% da altura do miolo só com o fundo${grandes.length === 2 ? `, ${Math.round(soma * 100)}% nas 2 margens` : ''}`];
+}"""
+
+
 def contraste_no_pixel(pg):
     """O contraste de cada texto com o pior pixel que está atrás dele, sem somar camada na conta: vale o que o navegador pinta."""
     textos = pg.evaluate(TEXTOS)
@@ -226,7 +259,7 @@ def contraste_no_pixel(pg):
     return [f"{n} {r:.2f} no pixel" for n, r in fracos.items()]
 
 
-PROBLEMAS = ("lateral", "sobreposicoes", "fora", "longas", "quebras", "cortes", "foraDaVista", "pequenos", "contraste", "console")
+PROBLEMAS = ("lateral", "sobreposicoes", "fora", "longas", "quebras", "cortes", "foraDaVista", "pequenos", "contraste", "vazio", "console")
 TEMAS = [sys.argv[sys.argv.index("--tema") + 1]] if "--tema" in sys.argv else ["claro", "escuro"]
 SO_LARGURAS = [int(x) for x in sys.argv[sys.argv.index("--larguras") + 1].split(",")] if "--larguras" in sys.argv else list(LARGURAS)
 # --telas a,b: mede e captura só essas telas (as outras abrem, mas não entram na conta)
@@ -284,7 +317,7 @@ def encerrar(medidas):
     print("rolagem lateral:", sum(1 for m in medidas if m["lateral"]), "| sobreposições:", sum(len(m["sobreposicoes"]) for m in medidas),
           "| palavras quebradas:", sum(len(m["quebras"]) for m in medidas), "| cortes:", sum(len(m["cortes"]) for m in medidas),
           "| botão fora da vista:", sum(len(m["foraDaVista"]) for m in medidas), "| toque menor que 44 px:", sum(len(m["pequenos"]) for m in medidas),
-          "| contraste baixo:", sum(len(m["contraste"]) for m in medidas), "| erro no console:", sum(len(m["console"]) for m in medidas))
+          "| contraste baixo:", sum(len(m["contraste"]) for m in medidas), "| vazio grande:", sum(len(m["vazio"]) for m in medidas), "| erro no console:", sum(len(m["console"]) for m in medidas))
     sys.exit(1 if ruins else 0)
 
 
@@ -305,7 +338,10 @@ def main():
                     if SO_TELAS and tela not in SO_TELAS:
                         return
                     pg.wait_for_timeout(250)
+                    # com a máquina cheia, o quadro atrasa: a medida espera o tamanho da tela larga (encher.js) assentar
+                    pg.evaluate("() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
                     m = pg.evaluate(MEDIR)
+                    m["vazio"] = pg.evaluate(VAZIO)
                     m["contraste"] += contraste_no_pixel(pg)
                     for ponto in (0.5, 1):
                         if pg.evaluate(ROLAR, ponto):
@@ -315,7 +351,7 @@ def main():
                     console.clear()
                     medidas.append(m)
                     ruim = any(m[k] for k in PROBLEMAS)
-                    print(f"{tema:6} {largura:5} {tela:22} lateral {m['lateral']:3}  sobre {len(m['sobreposicoes']):2}  fora {len(m['fora'])}  longas {len(m['longas'])}  quebras {len(m['quebras']):2}  cortes {len(m['cortes']):2}  botão {len(m['foraDaVista'])}  toque {len(m['pequenos']):2}  contraste {len(m['contraste']):2}  console {len(m['console'])}  reticências {len(m['reticencias'])}" + ("  <<" if ruim else ""))
+                    print(f"{tema:6} {largura:5} {tela:22} lateral {m['lateral']:3}  sobre {len(m['sobreposicoes']):2}  fora {len(m['fora'])}  longas {len(m['longas'])}  quebras {len(m['quebras']):2}  cortes {len(m['cortes']):2}  botão {len(m['foraDaVista'])}  toque {len(m['pequenos']):2}  contraste {len(m['contraste']):2}  vazio {len(m['vazio'])}  console {len(m['console'])}  reticências {len(m['reticencias'])}" + ("  <<" if ruim else ""))
                     if ruim:
                         print("        ", json.dumps({k: m[k][:4] for k in PROBLEMAS[1:] if m[k]}, ensure_ascii=False)[:600])
                     if PASTA and largura in CAPTURAR:
@@ -481,14 +517,24 @@ def main():
                 registrar("rede-selecao")
                 tela_app("rede?visao=lista&cidade=3509502&regiao=r-campinas&papel=apoiador&rede=instagram&celular=pendente", topo, "rede-muitos-filtros")
                 tela_app("rede?visao=lista&cidade=3509502&regiao=r-litoral", ".conteudo [data-estado=vazio]", "rede-lista-vazia")
-                pg.locator("[data-abre-escolha=municipio]").click()
+                # abaixo de 600 px, Cidade está dentro da janela "Filtros"
+                celular = pg.locator("[data-filtros]").is_visible()
+                if celular:
+                    pg.locator("[data-filtros]").click()
+                    pg.locator("dialog[open] [data-lugar=municipio]").click()
+                else:
+                    pg.locator("[data-abre-escolha=municipio]").click()
                 pg.locator("dialog[open] [role=option]").first.wait_for()
                 registrar("rede-escolher-cidade")
+                if celular:
+                    pg.locator("dialog.janela[open]").last.get_by_role("button", name="Voltar").click()
                 fechar()
-                pg.locator("[data-mais]").click()
+                pg.locator("[data-filtros]" if celular else "[data-mais]").click()
                 pg.locator("dialog[open] #mf-papel").wait_for()
                 registrar("rede-mais-filtros")
                 fechar()
+                for v in ("lista", "rede", "mapa"):
+                    tela_app(f"rede?visao={v}&cidade=3509502&celular=pendente", topo, f"rede-2-filtros-{v}")
                 # autorização de mensagens: o filtro, a ficha sem o botão, o contato sem Mensagem e a lista de quem chamar
                 tela_app("rede?visao=lista&mensagens=sem_mensagens", ".conteudo .sem-mensagem", "rede-nao-autorizou")
                 pg.locator(".conteudo tbody .linha-abrir").first.click()
@@ -562,6 +608,8 @@ def main():
                 registrar("busca-cidade")
                 pg.keyboard.press("Escape")
                 tela_app("convites", ".link-cartao", "convites")
+                if pg.locator("[data-filtros]").is_visible():
+                    janela(pg.locator("[data-filtros]"), "convites-filtros")
                 pg.get_by_role("button", name="Criar convite").click()
                 pg.get_by_label("Nome do convite").press_sequentially("Festa do Bairro Jardim das Flores")
                 pg.wait_for_function("document.querySelector('#lk-slug-r').textContent.includes('Livre')")
@@ -830,7 +878,11 @@ def main():
                 pg.wait_for_timeout(400)
                 registrar("equipe-pedidos", longa=True)
                 tela_app("rede?visao=mapa&cidade=5101837", ".foco-nome", "rede-mapa-municipio-novo")
-                pg.get_by_role("button", name="Pessoas por 1.000 habitantes").click()
+                # no celular, a medida do mapa é 1 campo de escolha
+                if pg.locator(".mapa-medida select").is_visible():
+                    pg.locator(".mapa-medida select").select_option(label="Pessoas por 1.000 habitantes")
+                else:
+                    pg.get_by_role("button", name="Pessoas por 1.000 habitantes").click()
                 pg.wait_for_timeout(400)
                 registrar("rede-mapa-municipio-novo-taxa", longa=True)
                 ctx.close()

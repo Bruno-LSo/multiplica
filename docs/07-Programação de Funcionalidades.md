@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: vidro com profundidade, tudo à vista e perfis do lugar |
+| MultipliqueAi | 07. Programação de Funcionalidades | 2.3 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -21,6 +20,8 @@
 | 1.9 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b11`: nome MultipliqueAi, logo e domínio próprio (RF-056). Pendências 1, 2 e 6 da versão 1.8 em dia |
 | 2.0 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b12`: RF-058 a RF-060. RF-056 no ar. "Melhoria pronta" sai: os ramos `fecho-b3` a `fecho-b9` estão no ar |
 | 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: 15 defeitos de tela corrigidos. RF-058 a RF-060 no ar |
+| 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: vidro com profundidade, tudo à vista e perfis do lugar |
+| 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: filtros do celular em janela, tela larga sem vazio e abertura da Hoje |
 
 ## Como ler este documento
 
@@ -159,7 +160,20 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b14`
+## O que muda com o ramo `fecho-b15`
+
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b15` |
+|---|---|---|
+| Rede, Convites, Aliados e Histórico da Plataforma, abaixo de 600 px | Os filtros tomavam a altura da lista | 1 botão "Filtros" abre a janela com todos. Os ligados ficam à vista, com o "x" |
+| Mapa, abaixo de 600 px | 4 botões de medida | 1 campo de escolha com as 4 medidas |
+| Rede em celular pequeno e baixo | Nenhuma pessoa inteira à vista em 280 × 480 px | 2 pessoas inteiras |
+| Todas, de 1920 px em diante | Conteúdo curto no alto, com o resto vazio | O conteúdo cresce e ocupa a altura. Vazio, erro e formulário curto ficam no centro |
+| Metas e Planilhas, de 1920 px em diante | 1 coluna | 2 colunas |
+| Hoje, ao abrir | Cada número e o anel tinham relógio próprio | 1 relógio para todos |
+
+## O que mudou com o ramo `fecho-b14`
 
 A web nova atende o banco com 78 e com 79 migrações. A ordem entre as 2 é livre.
 
@@ -345,7 +359,7 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-009 | Atendido | Provas t4, t43, t46 e t49 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 538 conferências, 0 diferença |
 | RNF-011 | Atendido | Navegador com a CSP: 2.338 casos, 0 violação |
-| RNF-012 | Atendido | `larguras.py`: 5.220 medições em 15 tamanhos de tela, 0 problema |
+| RNF-012 | Atendido | `larguras.py`: 5.320 medições em 15 tamanhos de tela, 0 problema |
 | RNF-013 | Atendido | `contraste.py`: 568 pares, 0 abaixo do mínimo. `larguras.py`: 0 texto abaixo do mínimo no pior pixel. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |
@@ -354,8 +368,10 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-018 | Atendido | `teste_efeitos` e `teste_fundo` |
 | RNF-019 | Atendido | `formato.test.mjs`: 7 casos |
 | RNF-023 | Atendido | `teste_janelas_a_vista` |
-| RNF-024 | Pronto no ramo `fecho-b14` | `larguras.py` |
-| RNF-025 | Pronto no ramo `fecho-b14` | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
+| RNF-024 | Atendido | `larguras.py` |
+| RNF-025 | Atendido | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
+| RNF-026 | Pronto no ramo `fecho-b15` | `teste_janela_de_filtros` |
+| RNF-027 | Pronto no ramo `fecho-b15` | `larguras.py` e `teste_tela_larga` |
 
 ## Pendências conhecidas
 
@@ -398,6 +414,7 @@ Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 15 | Quem envia um CPF já cadastrado recebe um link ligado à pessoa existente. Ele mostra só o nome do envio | Baixo |
 | 16 | A prova local não passa pela Cloudflare nem tem a extensão `safeupdate` do Supabase | Diferença de ambiente |
 | 17 | O código da tela Gastos é um arquivo público do site. Ele só é pedido por quem tem a permissão, mas abre para quem souber o endereço | Baixo: o arquivo não traz dado, e o banco recusa a leitura |
+| 17a | Com 500 linhas numa página só, a rolagem da lista cai para perto de 20 quadros por segundo na CPU 4 vezes mais lenta. Desenhar só as linhas à vista quebra o leitor de tela e a busca do navegador | Nenhum hoje: o banco manda páginas de 50 pessoas, que rolam acima de 100 quadros por segundo |
 
 ### Teste não iniciado
 

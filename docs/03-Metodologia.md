@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 03. Metodologia | 1.3 | 28/12/2026 | Bruno-LSO |
-| 1.5 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b14` entre web e banco |
+| MultipliqueAi | 03. Metodologia | 1.5 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -14,6 +13,7 @@
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio no ambiente de produção |
 | 1.3 | 28/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b12` entre web e banco e serviço de envio de e-mail na produção |
 | 1.4 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b13` entre web e banco |
+| 1.5 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b14` entre web e banco |
 
 ## Relação de Ambientes de Trabalho
 

@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 1.3 | 28/12/2026 | Bruno-LSO |
-| 1.5 | 29/12/2026 | Bruno-LSO | Só o miolo rola; capturas com o vidro novo |
+| MultipliqueAi | 04. Projeto de Interface | 1.5 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -14,6 +13,7 @@
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Todas as capturas refeitas em 28/12/2026 |
 | 1.3 | 28/12/2026 | Bruno-LSO | "Esqueci a senha" por código: fluxo e 2 capturas novas |
 | 1.4 | 29/12/2026 | Bruno-LSO | Pé fixo da janela e foco ao trocar de passo; capturas das telas mudadas |
+| 1.5 | 29/12/2026 | Bruno-LSO | Só o miolo rola; capturas com o vidro novo |
 
 ## Visão geral
 

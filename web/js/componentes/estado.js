@@ -6,10 +6,10 @@ import { esc, html } from '../util.js';
 
 const FORMATOS = {
   // cada formato imita a tela que vai chegar
-  inicio: '<div class="bloco" style="height:120px"></div><div class="grade"><div class="bloco" style="height:108px"></div><div class="bloco" style="height:108px"></div><div class="bloco" style="height:108px"></div><div class="bloco" style="height:108px"></div></div><div class="bloco" style="height:180px"></div>',
+  inicio: '<div class="bloco" style="min-height:120px"></div><div class="grade"><div class="bloco" style="min-height:108px"></div><div class="bloco" style="min-height:108px"></div><div class="bloco" style="min-height:108px"></div><div class="bloco" style="min-height:108px"></div></div><div class="bloco" style="min-height:180px"></div>',
   lista: '<div class="linha-e" style="width:40%"></div><div class="linha-e"></div><div class="linha-e"></div><div class="linha-e"></div><div class="linha-e"></div><div class="linha-e" style="width:70%"></div>',
-  convite: '<div class="linha-e" style="width:30%"></div><div class="bloco" style="height:96px"></div><div class="linha-e" style="width:80%"></div><div class="linha-e" style="width:60%"></div><div class="bloco" style="height:48px"></div>',
-  cartoes: '<div class="grade"><div class="bloco" style="height:96px"></div><div class="bloco" style="height:96px"></div></div>',
+  convite: '<div class="linha-e" style="width:30%"></div><div class="bloco" style="min-height:96px"></div><div class="linha-e" style="width:80%"></div><div class="linha-e" style="width:60%"></div><div class="bloco" style="min-height:48px"></div>',
+  cartoes: '<div class="grade"><div class="bloco" style="min-height:96px"></div><div class="bloco" style="min-height:96px"></div></div>',
 };
 
 function botao(acao, classe = 'bt') {
