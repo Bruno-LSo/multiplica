@@ -58,6 +58,8 @@
   .bt-conta .txt > span { font-size: 0.75rem; color: var(--tinta-3); }
   .bt-conta .txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* tela baixa e estreita: a conta fica só com as iniciais, para os destinos caberem */
+@media (max-width: 819px) { .bt-conta { padding: 0; border: 0; } .bt-conta .txt { display: none; } .bt-conta .avatar { width: var(--alvo); height: var(--alvo); } }
 @media (min-width: 1200px) {
   .bt-busca { display: flex; align-items: center; gap: var(--espaco-2); width: 19.375rem; padding: 0 var(--espaco-2) 0 var(--espaco-4); }
   .bt-busca .txt { display: block; flex: 1; text-align: left; white-space: nowrap; }
@@ -130,8 +132,7 @@
 @media (min-width: 1000px) { .faixa-numeros:has(> :nth-child(9):last-child) > :first-child { grid-column: span 2; } }
 @media (min-width: 768px) and (max-width: 999px) { .faixa-numeros:has(> :nth-child(5):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .faixa-numeros:has(> :nth-child(5):last-child) > :first-child { grid-column: span 2; } }
 @media (max-width: 767px) {
-  .numeros.faixa-numeros { display: flex; gap: var(--espaco-2); padding: var(--espaco-3); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--espaco-3); scrollbar-width: thin; }
-  .faixa-numeros > .numero { flex: 0 0 8.75rem; scroll-snap-align: start; min-height: 0; padding: var(--espaco-3); }
+  .faixa-numeros > .numero { min-height: 0; padding: var(--espaco-3); }
 }
 .numero { display: grid; align-content: start; gap: 0.375rem; text-align: left; width: 100%; min-height: 7.25rem; padding: var(--espaco-4); color: var(--tinta); cursor: pointer; transition: transform var(--t-rapido) var(--curva); }
 .numero:active { transform: scale(0.98); }
@@ -207,6 +208,10 @@
   .hoje-topo > .cartao-rede:only-child { grid-column: 1 / -1; }
   .hoje-topo > .da-acao { grid-row: calc(1 + var(--n)); grid-column: 2 / -1; align-content: start; }
   .tela:has(> .hoje-topo) > .faixa-numeros { grid-row: calc(2 + var(--n)); grid-column: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* 6, 7 e 8 números: 2 linhas cheias */
+  .tela > .faixa-numeros:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tela > .faixa-numeros:is(:has(> :nth-child(7):last-child), :has(> :nth-child(8):last-child)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tela > .faixa-numeros:has(> :nth-child(7):last-child) > :first-child { grid-column: span 2; }
   .hoje-base > .larga.larga { grid-row: calc(3 + var(--n)); grid-column: 1; }
   .hoje-base > .de-quem { grid-row: calc(2 + var(--n)) / span 2; grid-column: 3; }
   .hoje-base > .das-fontes { grid-row: calc(2 + var(--n)) / span 2; grid-column: 2; }
@@ -282,7 +287,7 @@
   .rede-busca { grid-column: 1 / -1; order: 3; }
   .rede-linha-1 .visoes { order: 1; } .rede-fim { order: 2; }
   .rede-topo h1 { grid-column: 1 / -1; }
-  /* js/componentes/faixa-filtros.js: os filtros ligados quebram linha, sempre à vista; só os outros rolam de lado */
+  /* js/componentes/faixa-filtros.js: os filtros ligados ficam na caixa de cima. As 2 caixas quebram linha: nenhum filtro sai da tela */
   .rede-filtros { display: grid; grid-template-columns: minmax(0, 1fr); }
   .ligados { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) 0.375rem; min-width: 0; }
   .ligados:empty, .faixa:empty { display: none; }
@@ -292,8 +297,7 @@
   .ligados :is(.toque, .chip) { max-width: 100%; padding-block: 0.3125rem; white-space: normal; overflow-wrap: break-word; }
   .ligados :is(.toque, .chip, .toque-duplo) { border-radius: calc(var(--alvo) / 2); }
   .ligados .toque-duplo .toque { flex: 1; min-width: 0; }
-  .faixa { display: flex; gap: 0.375rem; margin: 0 calc(-1 * var(--borda, var(--espaco-4))); padding: 0.1875rem var(--borda, var(--espaco-4)); overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
-  .faixa > * { flex: none; }
+  .faixa { display: flex; flex-wrap: wrap; gap: 0.375rem; }
   .faixa > [aria-pressed="true"] { order: -1; }
 }
 @media (min-width: 700px) and (max-width: 1240px) {
@@ -308,7 +312,6 @@
   .rede-topo h1 { grid-column: 1; font-size: 1.5rem; line-height: 1.75rem; }
   .rede-fim { order: 0; } .rede-linha-1 .visoes { grid-column: 1 / -1; }
   .rede-fim .bt { width: var(--alvo); padding: 0; } .rede-fim .bt .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .faixa { --borda: var(--espaco-3); }
 }
 /* tela baixa: os filtros ligados vêm antes das visões, e "Limpar filtros" é o primeiro deles, para ficar à vista */
 @media (max-width: 899px) and (max-height: 520px) { .sem-visoes ~ .visoes { order: 1; } .ligados [data-limpar] { order: -1; } }
@@ -328,7 +331,7 @@
   .sem-visoes .rede-busca { order: 2; max-width: none; } .rede-acoes { order: 3; }
   .sem-visoes::after { content: ""; order: 1; flex-basis: 100%; height: 0; margin-top: calc(-1 * var(--espaco-2)); }
 }
-.visoes { display: flex; gap: var(--espaco-1); padding: 0.25rem; border-radius: var(--raio-pilula); background: var(--cheio); max-width: 100%; }
+.visoes { display: flex; gap: var(--espaco-1); padding: 0.25rem; border-radius: calc(var(--alvo) / 2 + 0.25rem); background: var(--cheio); max-width: 100%; }
 .visao { min-height: var(--alvo); padding: 0 var(--espaco-4); border: 1px solid transparent; border-radius: var(--raio-pilula); color: var(--tinta-2); font-weight: 600; cursor: pointer; }
 .visao:not([aria-pressed="true"], .indicadores .visao) { background: none; }
 .visao:focus-visible { border-radius: var(--raio-pilula); }
@@ -336,7 +339,7 @@
 .indicadores .visao[aria-pressed="true"] { color: var(--no-botao); border-color: var(--botao); }
 @media (max-width: 699px) {
   .visoes { padding: 2px; }
-  .visoes .visao { flex: 1 1 auto; padding: 0 var(--espaco-2); }
+  .visoes .visao { flex: 1 1 auto; padding: 0.25rem var(--espaco-2); border-radius: calc(var(--alvo) / 2); }
 }
 .avatar[data-iniciais]::before { content: attr(data-iniciais); }
 .com-avatar { display: flex; align-items: center; gap: var(--espaco-3); min-width: 0; }
@@ -503,8 +506,12 @@
 .tabela .sel input { width: 1.25rem; height: 1.25rem; accent-color: var(--multiplica); margin: 0; }
 .tabela tr.marcada { background: var(--multiplica-suave); }
 .situacao { display: inline-block; padding: 2px var(--espaco-2); border-radius: var(--raio-pilula); font-size: 0.75rem; white-space: nowrap; background: var(--cheio); color: var(--tinta-2); }
+.marcada .situacao { background: var(--solido); } /* na linha marcada, o fundo é colorido */
 .situacao.confirmado { color: var(--bom); }
 .situacao.pendente { color: var(--alerta); }
+/* nome nunca quebra no meio da palavra; em tabela apertada, quem desce de linha é o título da coluna */
+.tabela td.principal, .tabela td.principal * { overflow-wrap: break-word; }
+@container (max-width: 62rem) { .tabela th { white-space: normal; vertical-align: bottom; } }
 /* 6 colunas não cabem abaixo de 760 px sem quebrar nome: a tabela vira lista */
 @container (max-width: 47.5rem) {
   .tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -527,7 +534,7 @@
   .barra-acao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .barra-acao .quantas { grid-area: 1 / 1; }
   .barra-acao .limpar { grid-area: 1 / 2; }
-  .barra-acao .bt { padding-inline: var(--espaco-2); }
+  .barra-acao .bt { padding: 0.375rem var(--espaco-2); }
 }
 .paginas { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); flex-wrap: wrap; }
 

@@ -20,8 +20,8 @@ body {
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 h1, h2, h3 { text-wrap: balance; }
-/* linha de até 80 letras em qualquer tela */
-p { max-width: 72ch; text-wrap: pretty; }
+/* até 80 letras por linha: 1ch é a largura do zero, maior que a da letra média */
+p { max-width: 54ch; text-wrap: pretty; }
 img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--multiplica); text-underline-offset: 0.1875rem; text-decoration-thickness: from-font; }
@@ -40,6 +40,8 @@ body, .app { display: flex; flex-direction: column; min-width: 0; }
 body { height: 100dvh; overflow: hidden; }
 .app, body > main, .conteudo { flex: 1 1 0; min-height: 0; }
 body > main, .conteudo, .rede-miolo { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--linha-forte) transparent; }
+/* tela de densidade 1 redesenharia o miolo a cada passo da rolagem: camada própria evita. Na lista longa da Rede ela pesa mais do que ajuda */
+@media (max-resolution: 1.49dppx) { body > main, .conteudo:not(:has(> .rede)) { will-change: transform; } }
 .avisos { flex: none; display: grid; gap: var(--espaco-2); width: min(32.5rem, 100% - 2 * var(--margem)); margin: 0 auto; }
 .avisos:not(:empty) { padding: var(--espaco-2) 0 calc(var(--espaco-3) + var(--seguro-baixo)); }
 
@@ -70,11 +72,12 @@ a.marca { min-height: var(--alvo); }
    superfície (cartão), elevada (barras e cabeçalho) e janela. Todas têm luz em cima, espessura embaixo, sombra de contato
    e sombra ambiente; quanto mais alta, mais longa a sombra. As cores vêm de tokens.css.
    Desfoque só existe atrás da janela, que é o único lugar com conteúdo passando atrás: as barras têm a linha delas e o
-   conteúdo não passa por baixo. Atrás do cartão só há o fundo vivo, que já nasce difuso. */
+   conteúdo não passa por baixo. Atrás do cartão só há o fundo vivo, que já nasce difuso.
+   Sombra de dentro sempre fina: a larga e difusa custava 16% dos quadros na rolagem. O brilho de dentro é o degradê do fundo. */
 :root {
-  --alto-1: inset 0 0.1rem 0 var(--aresta), inset 0.06rem 0 0 var(--aro), inset 0 0 1.6rem var(--brilho), 0 0.2rem 0 -0.03rem var(--espessura), 0 0.35rem 0.5rem var(--contato), 0 1.5rem 3rem -0.6rem var(--ambiente);
+  --alto-1: inset 0 0.1rem 0 var(--aresta), inset 0.06rem 0 0 var(--aro), 0 0.2rem 0 -0.03rem var(--espessura), 0 0.35rem 0.5rem var(--contato), 0 1.5rem 3rem -0.6rem var(--ambiente);
   --alto-2: inset 0 0.1rem 0 var(--aresta), 0 0.2rem 0 -0.03rem var(--espessura), 0 0.5rem 0.8rem var(--contato), 0 1.8rem 3.4rem -0.6rem var(--ambiente);
-  --alto-3: inset 0 0.12rem 0 var(--aresta), inset 0 0 2rem var(--brilho), 0 0.25rem 0 -0.03rem var(--espessura), 0 1rem 1.6rem var(--contato), 0 3.5rem 7rem var(--ambiente);
+  --alto-3: inset 0 0.12rem 0 var(--aresta), 0 0.25rem 0 -0.03rem var(--espessura), 0 1rem 1.6rem var(--contato), 0 3.5rem 7rem var(--ambiente);
   --relevo: inset 0 0.06rem 0 var(--aresta), 0 0.1rem 0 var(--espessura), 0 0.2rem 0.4rem var(--contato);
   --relevo-botao: inset 0 0.08rem 0 var(--polido), 0 0.14rem 0 var(--linha-forte), 0 0.35rem 0.6rem var(--contato);
   --fundido: inset 0 0.12rem 0.3rem var(--contato);
@@ -107,7 +110,7 @@ dialog.janela::backdrop { background: var(--veu); -webkit-backdrop-filter: var(-
 .crescimento .barra-dia:not(.zero) { box-shadow: inset 0.08rem 0.08rem 0 var(--polido), 0 0.15rem 0.3rem var(--contato); }
 .avatar, .gestao .ic { box-shadow: inset 0 0.08rem 0 var(--polido), 0 0.15rem 0.3rem var(--contato); }
 /* direto sobre o fundo com luz: texto só na tinta cheia e borda de controle na tinta 2, que têm contraste em todas as cores dele */
-:is(.apoio, .t-legenda, .rotulo, .meta-linha, .rodape-convite, .quem-ve, .retorno, .dica, .bt.link, .legenda li):not(:is(.cartao, .estado, .cartao-acesso, .lista, .mapa-cidades, .form-vinculo, .com-previa > form, .topo, .barra, .rede-topo, .faixa-via, .previa-convite, .barra-acao, .arvore, dialog, .aviso) *) { color: var(--tinta); }
+:is(.apoio, .t-abertura, .t-legenda, .rotulo, .meta-linha, .rodape-convite, .quem-ve, .retorno, .dica, .bt.link, .legenda li):not(:is(.cartao, .estado, .cartao-acesso, .lista, .mapa-cidades, .form-vinculo, .com-previa > form, .topo, .barra, .rede-topo, .faixa-via, .previa-convite, .barra-acao, .arvore, dialog, .aviso) *) { color: var(--tinta); }
 :is(.bt.sec, .bt-ajuda, .visao):not(:is(.cartao, .estado, .cartao-acesso, .lista, .mapa-cidades, .form-vinculo, .com-previa > form, .topo, .barra, .rede-topo, .faixa-via, .previa-convite, .barra-acao, .arvore, dialog, .aviso) *) { --linha-forte: var(--tinta-2); }
 /* reflexo que cruza o vidro 1 vez, na entrada (js/efeitos.js cria e tira) */
 .reflexo { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; }
@@ -134,7 +137,7 @@ dialog.janela::backdrop { background: var(--veu); -webkit-backdrop-filter: var(-
 /* ---------- botões ---------- */
 .bt {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-2);
-  min-height: var(--alvo); padding: 0 var(--espaco-4); border: 1px solid transparent; border-radius: var(--raio-pilula);
+  min-height: var(--alvo); padding: 0.25rem var(--espaco-4); border: 1px solid transparent; border-radius: calc(var(--alvo) / 2);
   color: var(--no-botao); font-weight: 600; text-decoration: none; cursor: pointer;
   touch-action: manipulation; text-align: center; line-height: 1.2;
   transition: transform var(--t-rapido) var(--curva);
@@ -259,10 +262,6 @@ dialog.janela[open] { display: flex; flex-direction: column; }
 .bt-ajuda:focus-visible { border-radius: 50%; }
 
 /* ---------- movimento ---------- */
-/* a troca de tela: o movimento vem de js/efeitos.js; o miolo troca em profundidade e as barras ficam paradas */
-.trocando { view-transition-name: miolo; }
-::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--t-troca); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

@@ -7,7 +7,7 @@ import { join, posix } from 'node:path';
 import { decidirRota, ehSlug, saidaDoWww, PELO_WORKER, RESERVADAS, WWW } from '../rotas.mjs';
 import worker from '../worker.mjs';
 import { CSP, SEGURANCA, SCRIPTS_EMBUTIDOS, textoHeaders, cabecalhosDoWorker } from '../cabecalhos.mjs';
-import { montar, scriptsEmbutidos, WEB, PACOTE } from '../montar.mjs';
+import { montar, scriptsEmbutidos, semComentarios, WEB, PACOTE } from '../montar.mjs';
 import { ENDERECO_PUBLICO, SUPABASE_URL } from '../../web/js/config.js';
 import { RESERVADAS as DA_TELA } from '../../web/js/regras.js';
 
@@ -211,6 +211,19 @@ test('pacote: fora testes, ferramentas, LEIA-ME e Python; raiz só com reservada
   // todo arquivo do pacote é arquivo para a rota, nunca convite
   const conjunto = new Set(arquivos);
   for (const f of arquivos) assert.equal(decidirRota(f, conjunto).tipo, 'arquivo', f);
+});
+
+test('pacote: o CSS sai sem comentário e com as mesmas regras', () => {
+  const { arquivos } = montar({ silencioso: true });
+  const folhas = arquivos.filter((f) => f.endsWith('.css'));
+  assert.ok(folhas.length >= 5);
+  const juntar = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
+  for (const f of folhas) {
+    const [de, para] = [readFileSync(join(WEB, f), 'utf8'), readFileSync(join(PACOTE, f), 'utf8')];
+    assert.doesNotMatch(para, /\/\*/, f);
+    assert.equal(juntar(para), juntar(de), f);
+  }
+  assert.equal(semComentarios('a::before { content: "/* fica */"; } /* sai */\n\n/* sai\n */\nb { top: 0; }\n'), 'a::before { content: "/* fica */"; } \nb { top: 0; }\n');
 });
 
 test('pacote: cada página avisa todos os módulos que usa ao abrir, e só eles', () => {

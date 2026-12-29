@@ -36,7 +36,7 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 78 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 79 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |

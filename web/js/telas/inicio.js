@@ -212,7 +212,7 @@ export async function telaHoje(alvo, ctx) {
   if (rede) topo.append(cartaoDaRede(d, ctx, rede, recarregar));
   if (acoes.length) { const c = cartao('Fazer agora', AJUDAS.fazer, fazerAgora(acoes, ctx)); c.classList.add('da-acao'); topo.append(c); }
   if (topo.children.length) partes.push(topo);
-  // no celular, os números secundários ficam em 1 faixa que desliza de lado, dentro do próprio quadro
+  // os números secundários ficam num quadro só, todos à vista
   const outros = grade(d.numeros.filter((n) => n !== rede), ctx);
   outros.classList.add('faixa-numeros');
   outros.setAttribute('role', 'group');

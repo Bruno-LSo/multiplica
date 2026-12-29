@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 05. Arquitetura da Solução | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Migração 78: nome de perfil sem repetição e rede social com 1 sinal; migrações 74 a 77 na produção |
+| 2.2 | 29/12/2026 | Bruno-LSO | Migração 79: perfis do lugar em Incluir acesso |
 
 **Histórico de versões**
 
@@ -20,6 +20,7 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" do convite; o nome da coluna no banco não muda |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio, `www` com 301 e páginas que passam pelo Worker |
 | 2.0 | 28/12/2026 | Bruno-LSO | Senha por código, envio de e-mail, migrações 74 a 77 e site fora dos buscadores |
+| 2.1 | 29/12/2026 | Bruno-LSO | Migração 78: nome de perfil sem repetição e rede social com 1 sinal; migrações 74 a 77 na produção |
 
 ## Visão geral
 
@@ -250,11 +251,17 @@ As migrações 74 a 77 estão na produção desde 28/12/2026. Elas criam 3 tabel
 | 76 | Quem ganha conta ou senha nova recebe 1 aviso por e-mail, sem a senha |
 | 77 | "Esqueci a senha" por código. Tabela `senha_codigo`, com 1 linha por conta |
 
-A migração 78 aguarda aplicação. Ela cria 2 índices únicos em `perfil` e muda 2 funções internas, `erro_de_gravacao` e `norm_rede`. As funções continuam 236.
+A migração 78 está na produção desde 29/12/2026. Ela cria 2 índices únicos em `perfil` e muda 2 funções internas, `erro_de_gravacao` e `norm_rede`. As funções continuam 236.
 
 | Migração | O que muda |
 |---|---|
 | 78 | O nome do perfil não se repete na mesma candidatura ou organização, sem contar maiúscula, acento e espaço a mais. "@@maria" grava "maria" |
+
+A migração 79 aguarda aplicação. Ela cria 1 função da tela, `plataforma_perfis`: são 237 funções, e a tela chama 88.
+
+| Migração | O que muda |
+|---|---|
+| 79 | A administração da plataforma lê todos os perfis do lugar ao incluir um acesso, também os que ninguém usa. A resposta traz o nome e o tipo, sem as permissões |
 
 ### Modelo ER: relações entre todas as tabelas
 
@@ -916,12 +923,12 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 78 migrações, em ordem |
+| `banco/migracoes` | 79 migrações, em ordem |
 | `banco/voltas` | 78 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 17. O contrato na produção é a versão 16. A web deste ramo atende as 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 18. O contrato na produção é a versão 17. A web deste ramo atende as 2.
 
 ## Funções do banco, por área
 

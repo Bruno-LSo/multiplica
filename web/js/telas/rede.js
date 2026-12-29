@@ -52,7 +52,7 @@ export async function telaRede(alvo, ctx, params) {
   const filtros = FaixaFiltros();
   filtros.arrumar([...topo.querySelector('[data-filtros]').children]); // a ordem dos filtros, que não muda
   topo.querySelector('[data-filtros]').replaceWith(filtros);
-  const area = html('<div class="rede-miolo"></div>');
+  const area = html('<div class="rede-miolo" tabindex="0"></div>');
   const rede = html('<div class="rede"></div>');
   rede.append(topo, area);
   alvo.replaceChildren(rede);

@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 03. Metodologia | 1.3 | 28/12/2026 | Bruno-LSO |
-| 1.4 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b13` entre web e banco |
+| 1.5 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b14` entre web e banco |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Ramos e ordem entre web e banco em 26/12/2026 |
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio no ambiente de produção |
 | 1.3 | 28/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b12` entre web e banco e serviço de envio de e-mail na produção |
+| 1.4 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b13` entre web e banco |
 
 ## Relação de Ambientes de Trabalho
 
@@ -94,6 +95,7 @@ flowchart LR
 4. O ramo `fecho-b3` está no caso 1: publique a web e depois aplique as migrações 51 a 55.
 5. O ramo `fecho-b12` também está no caso 1: publique a web e, logo depois, aplique as migrações 74 a 77. O e-mail de aviso manda usar "Esqueci a senha", que só a web nova tem.
 6. O ramo `fecho-b13` aceita as 2 ordens. A web nova atende o banco com 77 e com 78 migrações, e a web anterior também.
+7. O ramo `fecho-b14` também aceita as 2 ordens. Sem a migração 79, "Incluir acesso" na plataforma mostra só os perfis em uso.
 
 **Conferência de cada entrega.**
 

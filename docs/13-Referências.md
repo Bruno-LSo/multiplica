@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 13. Referências | 1.9 | 28/12/2026 | Bruno-LSO |
-| 2.0 | 29/12/2026 | Bruno-LSO | Contrato do banco na versão 17 |
+| 2.1 | 29/12/2026 | Bruno-LSO | Referências do material de vidro; contrato do banco na versão 18 |
 
 **Histórico de versões**
 
@@ -19,6 +19,7 @@
 | 1.7 | 28/12/2026 | Bruno-LSO | Estimativa da população de 2026 em todos os municípios; contrato do banco na versão 15 |
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Documentação da Cloudflare sobre domínio próprio |
 | 1.9 | 28/12/2026 | Bruno-LSO | Fontes sobre `noindex`, envio de e-mail e `pg_net`; contrato do banco na versão 16 |
+| 2.0 | 29/12/2026 | Bruno-LSO | Contrato do banco na versão 17 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -48,6 +49,17 @@ A edição do guia da ANPD e da ISO/IEC 25010 consultada está **a confirmar**.
 | INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **API de malhas geográficas**, versão 4: Mato Grosso, com 142 municípios. Disponível em: <https://servicodados.ibge.gov.br/api/docs/malhas?versao=4>. Acesso em: 26 dez. 2026. | `web/dados/geo/MT.json` |
 | BRASIL. Tribunal Superior Eleitoral. **Portal de Dados Abertos**: candidatos, 2026. Disponível em: <https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip>. Acesso em: 6 dez. 2026. | Carga dos partidos |
 | VIACEP. **Webservice CEP**. Disponível em: <https://viacep.com.br>. | Campo de CEP |
+
+## Referências de interface
+
+Consultadas em 28/12/2026 para o material de vidro. O projeto não copia marca, desenho nem código delas.
+
+| Referência | O que serviu |
+|---|---|
+| COMEAU, Josh. **Next-level frosted glass with backdrop-filter**. Disponível em: <https://www.joshwcomeau.com/css/backdrop-filter/>. | Aresta com luz e queda para superfície opaca |
+| GOOGLE. **Create OS-style backgrounds with backdrop-filter**. Disponível em: <https://web.dev/articles/backdrop-filter>. | Custo do desfoque e teste de suporte |
+| MICROSOFT. **Acrylic material**: Windows apps. Disponível em: <https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic>. | Camadas do material e uso só em superfície pequena |
+| LINEAR. **A Linear spin on Liquid Glass**. Disponível em: <https://linear.app/now/linear-liquid-glass>. | Brilho e sombra no lugar da refração |
 
 ## Documentação técnica
 
@@ -85,6 +97,6 @@ PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação d
 | Documento | Conteúdo |
 |---|---|
 | `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
-| `banco/LEIA-ME.md` | Contrato do banco, versão 17 |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 18 |
 | `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
 | `integracao/LEIA-ME.md` | Prova real local |

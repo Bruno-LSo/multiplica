@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 06. Template Padrão da Aplicação | 1.4 | 28/12/2026 | Bruno-LSO |
-| 1.5 | 29/12/2026 | Bruno-LSO | Pé da janela (`pe-janela.js`): erro e botões sempre à vista |
+| 1.6 | 29/12/2026 | Bruno-LSO | Material de vidro em 3 alturas, regra do espaço, tempos dos efeitos e 15 larguras |
 
 **Histórico de versões**
 
@@ -14,12 +14,13 @@
 | 1.2 | 27/12/2026 | Bruno-LSO | Faixa de filtros num componente só |
 | 1.3 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi e a logo: composições, cores e tamanhos |
 | 1.4 | 28/12/2026 | Bruno-LSO | Figura da prévia do link |
+| 1.5 | 29/12/2026 | Bruno-LSO | Pé da janela (`pe-janela.js`): erro e botões sempre à vista |
 
-O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço, sombra e tempo. Nenhuma tela escreve esses valores por conta própria.
+O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço e tempo. A forma do vidro (luz, aresta, espessura e sombra) fica no bloco "material" de `web/css/base.css`. Nenhuma tela escreve esses valores por conta própria.
 
 ## Identidade visual
 
-O visual é de vidro: cartões translúcidos sobre um fundo com 3 luzes que se movem devagar. O dono do produto aprovou o visual em 23/12/2026, com o tema claro como padrão.
+O visual é de vidro com espessura: peças translúcidas sobre um fundo com luzes que se movem devagar. O dono do produto aprovou o visual em 23/12/2026, com o tema claro como padrão. Em 28/12/2026, ele pediu mais profundidade e efeitos.
 
 ![Ícone do aplicativo: duas faixas cruzadas, turquesa e coral, sobre azul-marinho](img/icone-512.jpg)
 
@@ -29,7 +30,7 @@ O visual é de vidro: cartões translúcidos sobre um fundo com 3 luzes que se m
 |---|---|
 | Marca | Turquesa e coral, só como destaque |
 | Tema escuro | Azul-marinho, nunca preto |
-| Desfoque | Só onde passa conteúdo atrás: barras e janela |
+| Desfoque | Só atrás da janela, o único lugar com conteúdo atrás. As barras têm lugar próprio |
 | Navegador sem desfoque | As superfícies ficam opacas e legíveis |
 
 ### Cores dos temas
@@ -37,23 +38,39 @@ O visual é de vidro: cartões translúcidos sobre um fundo com 3 luzes que se m
 | Token | Uso | Claro | Escuro |
 |---|---|---|---|
 | `--fundo` | Fundo da página | `#e9f0f3` | `#0a1524` |
-| `--vidro` | Cartão | `rgba(255, 255, 255, 0.62)` | `rgba(24, 42, 66, 0.62)` |
-| `--vidro-forte` | Barra e janela | `rgba(248, 252, 253, 0.86)` | `rgba(16, 30, 50, 0.88)` |
+| `--vidro` | Cartão | `rgba(255, 255, 255, 0.56)` | `rgba(18, 34, 56, 0.56)` |
+| `--vidro-forte` | Barra e janela | `rgba(248, 252, 253, 0.86)` | `rgba(16, 30, 50, 0.86)` |
 | `--solido` | Superfície opaca | `#ffffff` | `#16263d` |
 | `--tinta` | Texto principal | `#0d1f24` | `#eef5f6` |
-| `--tinta-2` | Texto de apoio | `#3a5055` | `#c3d1d8` |
+| `--tinta-2` | Texto de apoio | `#3a5055` | `#c9d6dc` |
 | `--botao` | Botão principal | `#0d1f24` | `#eef5f6` |
 | `--multiplica-vivo` | Turquesa da marca | `#14b8a6` | `#2dd4bf` |
 | `--abraco-vivo` | Coral da marca | `#ff7a59` | `#ff8f73` |
 | `--critico` | Erro e prazo vencido | `#a01c19` | `#ffb9b5` |
 | `--bom` | Confirmado | `#0f5e2a` | `#8ff0b0` |
-| `--foco` | Contorno do foco | `#0a7468` | `#5eead4` |
+| `--foco` | Contorno do foco | `#05463f` | `#5eead4` |
 | `--grafico-1` | Gráfico, 1ª cor | `#0a857a` | `#2dd4bf` |
 | `--grafico-2` | Gráfico, 2ª cor | `#3f6fe0` | `#7aa2ff` |
 
+### Material
+
+O vidro tem 3 alturas. Quanto mais alta a peça, mais longa a sombra.
+
+| Altura | Onde | O que tem |
+|---|---|---|
+| Superfície | Cartão, lista e formulário | Luz dentro, aresta clara em cima, espessura embaixo, sombra de contato e sombra ambiente |
+| Elevada | Topo, barra, cabeçalho da tela e aviso | Vidro mais denso e sombra mais longa |
+| Janela | Janela no centro | Sombra maior, com o fundo escurecido e desfocado |
+
+1. O bloco entre `material:inicio` e `material:fim`, em `web/css/base.css`, é o único lugar com vidro, luz, aresta, sombra e desfoque.
+2. O teste `onda-b14.test.mjs` falha quando outra folha define vidro.
+3. O botão é saliente e afunda no toque. O campo de texto é cavado.
+4. A lista longa é 1 superfície só. A linha não tem vidro próprio.
+5. O texto direto sobre o fundo usa só `--tinta`. O texto de apoio em `--tinta-2` fica sobre vidro.
+
 ### Contraste
 
-`web/ferramentas/contraste.py` mede cada texto e cada borda sobre o pior fundo, com a luz mais forte atrás do vidro. Em 24/12/2026, mediu 504 pares. Nenhum ficou abaixo do mínimo. O mínimo do texto é 4,5:1.
+`web/ferramentas/contraste.py` mede cada texto e cada borda sobre o pior fundo, com a luz mais forte atrás do vidro. Em 29/12/2026, mediu 568 pares. Nenhum ficou abaixo do mínimo. O mínimo do texto é 4,5:1. `larguras.py` repete a medida na tela pronta, no pior pixel atrás de cada texto.
 
 ### Tipografia
 
@@ -77,16 +94,17 @@ A fonte é 1 só, Geist, servida pelo próprio site. Os algarismos têm largura 
 |---|---|
 | Espaço | 4, 8, 12, 16, 24 e 32 px |
 | Raio | 10, 14, 18 e 22 px, e pílula |
-| Sombra | pequena, média, padrão e alta |
-| Tempo | rápido 180 ms, entrada 500 ms, barra 700 ms, contagem 1.400 ms, luz do fundo 16.000 ms |
+| Sombra | 1 por altura do material: `--alto-1`, `--alto-2` e `--alto-3` |
+| Tempo | rápido 180 ms; troca de tela 240 ms; entrada, barra, contagem e pulso 320 ms; 1 volta do fundo 48.000 ms |
 
 ## Layout
 
 | Peça | Medida |
 |---|---|
-| Largura máxima do conteúdo | 1.360 px |
-| Barra do topo | 66 px, a partir de 900 px de largura |
-| Barra do rodapé | 68 px, abaixo de 900 px |
+| Largura do conteúdo | A tela inteira, com margem de 12 a 48 px (`--margem`) |
+| Linha de texto | Até 80 letras |
+| Destinos no topo | A partir de 900 px de largura, e no celular deitado |
+| Destinos no rodapé | Abaixo de 900 px |
 | Alvo de toque | 44 px |
 | Área segura | Respeita o recorte da câmera e a barra de gestos |
 
@@ -102,16 +120,24 @@ Regras de composição:
 
 ## Responsividade
 
-As telas são medidas em 8 larguras: 280, 320, 360, 390, 768, 1366, 1920 e 2560 px, nos 2 temas.
+As telas são medidas em 15 tamanhos, nos 2 temas. As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
+
+A regra do espaço fica em 1 linha de `tokens.css`, `--letra`. Toda medida é em `rem` e segue a letra.
+
+| Tela | Letra base |
+|---|---|
+| Até 1920 × 1080 px | 16 px |
+| 2560 × 1440 px | 20,7 px |
+| 3840 × 2160 e 5120 × 2160 px | 30 px |
 
 | Faixa | Comportamento |
 |---|---|
-| Até 767 px | Destinos no rodapé. Os números de Hoje ficam numa faixa que desliza |
-| De 768 a 899 px | Destinos no rodapé. Os números de Hoje ficam em grade |
+| Até 899 px | Destinos no rodapé. Números e filtros quebram linha, todos à vista |
+| Altura até 520 px | Destinos no topo e barras finas. O cabeçalho alto rola com o miolo |
 | De 900 px em diante | Destinos no topo |
-| Acima de 1.360 px | O conteúdo fica centralizado |
+| Tela larga | O conteúdo ganha colunas: Hoje, Gestão e Mapa |
 
-O teste procura rolagem lateral da página, sobreposição, palavra quebrada e texto cortado.
+O teste procura rolagem lateral, sobreposição no início, no meio e no fim da rolagem, palavra quebrada, texto cortado, linha com mais de 80 letras e contraste baixo.
 
 ## Logo
 
@@ -148,7 +174,7 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 | Número | `numero.js` | Valor, medida e a lista que abre |
 | Lista | `lista.js` | Tabela no computador, cartões no celular |
 | Cabeçalho | `cabecalho.js` | Contagem, busca, filtros com "x" e ação principal |
-| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" quebram linha, sempre à vista. Os desligados rolam de lado. Vale em toda tela com filtro |
+| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro |
 | Passos | `passos.js` | Formulário longo dividido |
 | Estado | `estado.js` | Carregando, vazio e erro, sempre com a próxima ação |
 | Aviso | `aviso.js` | Resposta curta, com Desfazer quando cabe |
@@ -172,7 +198,17 @@ Todos os efeitos ficam em `web/js/efeitos.js`.
 1. O valor final já está na página. O efeito não segura a leitura nem o clique.
 2. Com "reduzir movimento" ligado no aparelho, nada roda.
 3. Se o aparelho não acompanha, o módulo leva tudo ao estado final.
-4. Nada se move com a aba escondida.
+4. Nada se move com a aba escondida nem com a janela aberta.
+5. Todo efeito dura de 120 a 320 ms. Só o fundo é lento, numa camada só.
+
+| Efeito | Quando |
+|---|---|
+| Fundo vivo | Sempre, 1 volta em 48 s |
+| Entrada em sequência e reflexo no vidro | 1 vez, ao abrir a tela |
+| Anel, barras e números que contam | 1 vez, ao abrir a tela |
+| Troca de tela com profundidade | Ao mudar de destino |
+| Janela que nasce do botão tocado | Ao abrir a janela |
+| Luz do ponteiro e inclinação do cartão | Só com mouse |
 
 ## Acessibilidade
 

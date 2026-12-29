@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Sem opção, o banco recebe todas as migrações do repositório. A produção está com 77. Para provar a web nova nos 2 bancos, rode `--banco 77,78`. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Sem opção, o banco recebe todas as migrações do repositório. A produção está com 78. Para provar a web nova nos 2 bancos, rode `--banco 78,79`. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16 e `78` é a versão 17. Com menos de 73, o roteiro para no passo 16: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
+| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16, `78` é a versão 17 e `79` é a versão 18. Com menos de 73, o roteiro para no passo 16: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |

@@ -1,7 +1,7 @@
 /* web/js/componentes/faixa-filtros.js
    A faixa de filtros do cabeçalho, uma só para a Rede, Convites e os assuntos de Gestão.
-   Até 1240 px, os filtros desligados rolam de lado. Os ligados e o "Limpar filtros" ficam na caixa de cima, que quebra
-   linha: sempre à vista e inteiros. Mais larga que isso, os 2 lugares somem no desenho e vale a ordem de sempre.
+   Até 1240 px, os ligados e o "Limpar filtros" ficam na caixa de cima, e os desligados, na de baixo. As 2 quebram linha:
+   todo filtro fica à vista e inteiro. Mais larga que isso, os 2 lugares somem no desenho e vale a ordem de sempre.
    arrumar(pecas): põe cada peça no lugar dela. Sem argumento, usa as mesmas peças, que mudaram de estado. */
 import { html } from '../util.js';
 
@@ -21,7 +21,6 @@ export function FaixaFiltros() {
       const suas = pecas.filter((p) => (estreita.matches && estaLigada(p)) === dela);
       if (suas.length !== caixa.children.length || suas.some((p, i) => caixa.children[i] !== p)) caixa.replaceChildren(...suas);
     }
-    faixa.scrollLeft = 0;
     if (foco !== document.activeElement && el.contains(foco)) foco.focus({ preventScroll: true }); // mudar de caixa tira o foco
   };
   estreita.addEventListener('change', function mudouLargura() { if (el.isConnected) el.arrumar(); else estreita.removeEventListener('change', mudouLargura); });

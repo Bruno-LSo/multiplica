@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 09. Registro de Testes de Integração | 1.9 | 28/12/2026 | Bruno-LSO |
-| 2.0 | 29/12/2026 | Bruno-LSO | Prova t60 e prova real com 77 e com 78 migrações |
+| 2.1 | 29/12/2026 | Bruno-LSO | Prova t61 e prova real com 78 e com 79 migrações |
 
 **Histórico de versões**
 
@@ -19,6 +19,7 @@
 | 1.7 | 28/12/2026 | Bruno-LSO | Provas t51 a t56, varredura de Gastos na sonda, provas de tempo com a mediana e piora plantada, e prova real com 66 e com 73 migrações |
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Prova real do ramo `fecho-b11`, com 73 migrações |
 | 1.9 | 28/12/2026 | Bruno-LSO | Provas t57 a t59, passo 7c do roteiro e prova real com 73 e com 77 migrações |
+| 2.0 | 29/12/2026 | Bruno-LSO | Prova t60 e prova real com 77 e com 78 migrações |
 
 ## Escopo
 
@@ -121,6 +122,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-136 | t58 | Envio de e-mail: limites, registro só de inclusão, resposta conferida, texto dos 3 e-mails, aviso nas funções que criam conta e chave que não sai | RF-059, RNF-021, RNF-022 | 52 |
 | CT-137 | t59 | Volta e nova ida de cada migração da versão 16 | R-02 | 13 |
 | CT-140 | t60 | Nome de perfil igual em outra escrita é recusado na criação e na mudança, na candidatura e na organização; banco com nomes repetidos para a migração; "@@" grava 1 vez sem sinal; volta e nova ida da 78 | RF-002, RF-031, R-02 | 34 |
+| CT-145 | t61 | Perfis do lugar para a plataforma, também sem uso; recusa aos outros perfis; perfil com a permissão financeira oculto; volta e nova ida da 79 | RF-048 |
 | | **Total** | | | **4.660** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
@@ -147,6 +149,8 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+@@09@@
 
 ### Ramo `fecho-b13`, 29/12/2026
 

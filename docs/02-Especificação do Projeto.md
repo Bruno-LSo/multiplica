@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 02. Especificação do Projeto | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Requisito RNF-023: botão de gravar e erro sempre à vista na janela |
+| 2.2 | 29/12/2026 | Bruno-LSO | RNF-012 de 280 a 5120 px. RNF-024 e RNF-025: tudo à vista e material de vidro num lugar só |
 
 **Histórico de versões**
 
@@ -20,6 +20,7 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | "Final do link" no lugar de "endereço" em RF-025; grupo `link_pronto` na matriz |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio (RF-056) entra no escopo; prova `onda-b11` na matriz |
 | 2.0 | 28/12/2026 | Bruno-LSO | Requisitos RF-058 a RF-060 e RNF-020 a RNF-022: senha por código, aviso por e-mail, prévia do link e site fora dos buscadores |
+| 2.1 | 29/12/2026 | Bruno-LSO | Requisito RNF-023: botão de gravar e erro sempre à vista na janela |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -213,7 +214,7 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-009 | Uma candidatura não vê a base de outra | Alta | Resolução TSE nº 23.610/2019, art. 31, e D5 | Prova t4 e sonda |
 | RNF-010 | Cada número tem 1 conta só, e a lista dele tem o mesmo total | Alta | Bruno, 23/12/2026 | Provas t6, t14 e t22, e `numeros.py` |
 | RNF-011 | A página recusa script de fora e script embutido sem hash | Alta | Bruno, 23/12/2026 (segurança) | Bateria com a CSP ligada: 0 violação |
-| RNF-012 | As telas cabem de 280 a 2560 px, nos 2 temas | Alta | Bruno, 23/12/2026 | `larguras.py`: 0 problema |
+| RNF-012 | As telas cabem de 280 a 5120 px, no celular deitado e no zoom de 200%, nos 2 temas | Alta | Bruno, 23/12/2026 e 28/12/2026 (onda B14) | `larguras.py`: 0 problema |
 | RNF-013 | O texto tem contraste mínimo de 4,5:1, e o toque tem 44 px | Alta | Padrão de documentação do projeto e WCAG | `contraste.py` e `teste_acessibilidade` |
 | RNF-014 | O aplicativo passa no PWABuilder sem erro | Alta | Bruno, 23/12/2026 | Relatório do PWABuilder |
 | RNF-015 | A hospedagem não tem custo mensal | Alta | Bruno, 06/12/2026 (D2) | Plano grátis da Cloudflare |
@@ -225,6 +226,8 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-021 | A chave do envio de e-mail fica só no cofre do banco. Nenhuma função aberta a devolve | Alta | Cérebro, 28/12/2026 (onda B12) | Provas t57 e t58 |
 | RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total | Alta | Cérebro, 28/12/2026 (onda B12) | Prova t58 |
 | RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
+| RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem |
+| RNF-025 | O vidro tem 3 alturas, definidas num lugar só. O efeito não atrasa a leitura nem o toque | Alta | Bruno, 28/12/2026 (onda B14) | `onda-b14.test.mjs`, `teste_efeitos` e `fluidez.py` |
 
 ## Restrições
 
@@ -421,7 +424,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-045 | Todas as telas da Frente | `convite_abrir`, `inicio`, `organizacao_resumo` | t4, t5, t12, t18, t28 | `frente_e_nomeado`, `nada` |
 | RF-046 | Organizações | `plataforma_resumo`, `plataforma_organizacao_criar`, `plataforma_organizacao_mudar` | t12, t18, t21, t23, t24 | `plataforma`, `acoes_plataforma`, `link_pronto` |
 | RF-047 | Administradores | `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_planilha` | t12, t23, t24 | `plataforma`, `acoes_plataforma` |
-| RF-048 | Acessos | `plataforma_acessos`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` | t12, t15, t17, t21, t23 | `plataforma`, `acoes_plataforma` |
+| RF-048 | Acessos | `plataforma_acessos`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar`, `plataforma_perfis` | t12, t15, t17, t21, t23, t61 | `plataforma`, `acoes_plataforma`, `perfis_do_lugar` |
 | RF-049 | Histórico da plataforma | `plataforma_historico` | t12, t15, t17, t21, t23 | `plataforma` |
 | RF-050 | Busca | `pessoas_listar`, `municipios_buscar` | t3, t4, t5, t12, t23 | `busca` |
 | RF-051 | Conta e Entrar | não chama o banco | não se aplica | `entrada`, `acessibilidade` |

@@ -16,8 +16,8 @@ import apoio  # noqa: E402
 
 QUADROS = """async (ms) => { const t = []; let a = await new Promise(requestAnimationFrame); const fim = a + ms;
   while (a < fim) { const b = await new Promise(requestAnimationFrame); t.push(b - a); a = b; } return t; }"""
-ROLAR = """async (ms) => { const t = []; let a = await new Promise(requestAnimationFrame); const ini = a, max = document.documentElement.scrollHeight - innerHeight;
-  while (a < ini + ms) { const b = await new Promise(requestAnimationFrame); t.push(b - a); a = b; scrollTo(0, max * (1 - Math.cos((a - ini) / ms * 2 * Math.PI)) / 2); } return t; }"""
+ROLAR = """async (ms) => { const t = []; let a = await new Promise(requestAnimationFrame); const ini = a, m = """ + apoio.MIOLO + """, max = m.scrollHeight - m.clientHeight;
+  while (a < ini + ms) { const b = await new Promise(requestAnimationFrame); t.push(b - a); a = b; m.scrollTo(0, max * (1 - Math.cos((a - ini) / ms * 2 * Math.PI)) / 2); } return t; }"""
 # começa quando a tela entra na página: antes disso, quem trabalha é o servidor de exemplo, que em produção é o banco
 ABRIR = """async (ms) => { const entrou = new Promise((ok) => new MutationObserver((_, o) => { if (document.querySelector('.crescimento')) { o.disconnect(); ok(performance.now()); } }).observe(document.querySelector('#conteudo'), { childList: true, subtree: true }));
   location.hash = '#/hoje'; let a = await entrou; const t = [], fim = a + ms; while (a < fim) { await new Promise(requestAnimationFrame); const b = performance.now(); t.push(b - a); a = b; } return t; }"""

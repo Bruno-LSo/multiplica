@@ -22,6 +22,9 @@ from urllib.parse import urljoin
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "web" / "testes"))
+from apoio import rolar_miolo  # noqa: E402
+
 RAIZ = Path(__file__).resolve().parents[2]
 PACOTE = RAIZ / "publicacao" / "pacote"
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
@@ -481,12 +484,11 @@ def area_segura(nav, site):
     pg.wait_for_timeout(200)
     m = pg.evaluate("({ topo: document.querySelector('.topo').getBoundingClientRect().top, barra: innerHeight - document.querySelector('.barra').getBoundingClientRect().bottom })")
     caso("área segura: o topo fica abaixo do recorte e a barra acima dos gestos", m["topo"] >= 59 and m["barra"] >= 34, str(m))
-    # em Hoje quem fica parado é o topo; na Rede, no celular, o topo rola e quem fica parado é o cabeçalho dela
-    for tela, parado in (("hoje", ".topo"), ("rede?visao=lista", ".rede-topo")):
+    # o topo fica parado em toda tela: só o miolo rola
+    for tela, parado in (("hoje", ".topo"), ("rede?visao=lista", ".topo")):
         ir(pg, tela)
-        pg.evaluate("scrollTo(0, 600)")
-        pg.wait_for_timeout(200)
-        rolou, alto = pg.evaluate("(q) => [scrollY, document.querySelector(q).getBoundingClientRect().top]", parado)
+        rolou = rolar_miolo(pg, 600)
+        alto = pg.evaluate("(q) => document.querySelector(q).getBoundingClientRect().top", parado)
         caso(f"área segura: rolando em {tela}, o que fica parado continua abaixo do recorte", rolou > 100 and 59 <= alto <= 90, f"rolou {rolou} px, {parado} a {alto} px")
     capturar(pg, "area-segura-390-claro")
     pg.locator("[data-buscar]").click()

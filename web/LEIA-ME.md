@@ -15,8 +15,9 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
 `js/rotas-app.js` é o mapa: destinos da barra, visões da Rede, cartões de Gestão, ações da busca e endereços antigos. Quem vê o quê vem de `destinos`, em `meus_acessos`. O mapa só diz qual destino do banco abre cada tela.
 
-- **Barra**: no topo, a partir de 900 px. Abaixo disso, fixa no rodapé.
-- **Hoje** (`#/hoje`): a rede e a meta, Fazer agora, os outros números de `inicio` (no celular, numa faixa que desliza de lado), entradas por dia, quem entrou agora e as fontes que mais cresceram.
+- **Rolagem**: a página não rola. Só o miolo rola (`.conteudo`, `.rede-miolo` ou o corpo da janela). Topo, barra, avisos e barra de seleção têm linha própria e não cobrem o conteúdo.
+- **Barra**: no topo, a partir de 900 px e no celular deitado. Nos outros casos, no rodapé.
+- **Hoje** (`#/hoje`): a rede e a meta, Fazer agora, os outros números de `inicio`, todos à vista, entradas por dia, quem entrou agora e as fontes que mais cresceram.
 - **Rede** (`#/rede?visao=`): 1 cabeçalho fixo e 3 visões, `lista`, `rede` (Quem trouxe quem) e `mapa`, com os mesmos filtros. Detalhe em "Tela Rede".
 - **Convites** (`#/convites`): 1 tela com o cabeçalho fixo. Detalhe em "Convites por dentro".
 - **Gestão** (`#/gestao`): 1 cartão por assunto, com 1 número ou 1 situação. Candidatura: Equipe, Perfis, Metas, Cenários, Aliados, Planilhas, Histórico, Ajustes e Frente. O acesso com a permissão financeira tem também Gastos. Organização: Acessos, Perfis, Marca e Histórico. Plataforma: Administradores, Acessos e Histórico. Cada assunto tem endereço próprio e "Voltar para Gestão". Detalhe em "Gestão por dentro". A Liderança não tem Gestão: Planilhas fica no fim da Lista. Planilhas traz só as que não têm lista própria: pessoas e lideranças saem da Rede. O perfil que não abre a Lista continua com as 2 em Planilhas.
@@ -102,7 +103,7 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 17 do banco, com 78 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 16, com 77 migrações, que está em produção. A ordem entre publicar a web e aplicar a migração 78 é livre. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 18 do banco, com 79 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 17, com 78 migrações, que está em produção. A ordem entre publicar a web e aplicar a migração 79 é livre. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
 
 Versão 16 na tela:
 
@@ -255,6 +256,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `teste_quatro_estados` confere os 4 estados em cada tela que os tem.
 - `crypto.randomUUID()` só existe em página segura. `apoio.py` marca `http://teste.local` como segura na opção `SEGURO`.
 - `paralelo.py numeros [bloco ...]` divide `numeros.py` em partes, num Chrome só.
+- `onda-b14.test.mjs` falha quando uma folha define vidro fora do bloco "material" de `css/base.css`, medida fixa em px ou faixa que rola de lado.
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
 - `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo. "App" vai até a tela Hoje pronta. "App inteiro" soma a janela da lista e a ficha, que carregam 1 segundo depois.
 - `fluidez.py` mede o tempo de quadro em 390 px com a CPU 4 vezes mais lenta.
@@ -262,7 +264,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `tempo.py` mede o tempo até a tela ficar pronta e as chamadas ao banco, com rede e CPU reduzidas. Com `--raiz`, mede outra cópia da web, para comparar antes e depois.
 - O grupo `teste_texto_com_codigo`, do `navegador.py`, põe código HTML em todo texto do exemplo. Nenhum elemento pode nascer dele. Texto do banco entra na página sempre por `esc()`.
 
-Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select` e no texto de exemplo do campo. Valor em reais conta como 1 palavra. Mede também botão principal fora da vista na janela, alvo de toque menor que 44 px, contraste e erro no console. As larguras vão de 280 a 2560 px, com 844 × 390 px para o celular deitado.
+Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select` e no texto de exemplo do campo. Valor em reais conta como 1 palavra. Mede também botão principal fora da vista na janela, alvo de toque menor que 44 px, contraste e erro no console. Compara todo par de elementos, inclusive as barras, no início, no meio e no fim da rolagem. Aponta linha com mais de 80 letras. O contraste sai da foto da tela sem as letras: vale o pior pixel atrás de cada texto. As larguras vão de 280 a 5120 px, com 844 × 390 px para o celular deitado, 1365 × 600 px para o notebook baixo e 683 × 384 px para o zoom de 200%.
 
 Para gerar de novo os dados de exemplo e a malha do mapa:
 

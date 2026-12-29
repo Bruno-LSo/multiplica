@@ -1,22 +1,27 @@
 # web/testes/larguras.py
-# Mede em cada tela, de 280 a 2560 px e no celular deitado (844 x 390), nos 2 temas: rolagem lateral, sobreposição, palavra
-# quebrada, texto cortado, botão principal fora da vista na janela, alvo de toque menor que 44 px, contraste e erro no console.
-# Com --capturas <pasta>, salva as capturas em 280, 360, 390, 768, 1366 e 1920 px.
+# Mede em cada tela, de 280 a 5120 px, no celular deitado (844 x 390), no notebook baixo (1365 x 600) e no zoom de 200%
+# (683 x 384), nos 2 temas: rolagem lateral, sobreposição com a rolagem no início, no meio e no fim (barra fixa contra
+# conteúdo também), palavra quebrada, texto cortado ou fora da janela, linha com mais de 80 letras, botão principal fora da
+# vista na janela, alvo de toque menor que 44 px, contraste no pior pixel atrás de cada texto e erro no console.
+# Com --capturas <pasta>, salva as capturas das larguras de CAPTURAR.
 # A medição inteira, mais rápida: py -3.12 web/testes/paralelo.py larguras. Uma parte:
 # Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
 import json
 import re
 import sys
+from io import BytesIO
 from pathlib import Path
 
+import numpy as np
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
 import navegador as nav  # noqa: E402
 
-LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 768: 1024, 844: 390, 1024: 768, 1366: 768, 1920: 1080, 2560: 1440}
-CAPTURAR = {280, 360, 390, 768, 844, 1366, 1920}
+LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 430: 932, 683: 384, 768: 1024, 844: 390, 1024: 768, 1365: 600, 1366: 768, 1920: 1080, 2560: 1440, 3840: 2160, 5120: 2160}
+CAPTURAR = {280, 360, 390, 683, 768, 844, 1365, 1366, 1920, 3840, 5120}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
 PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"
@@ -24,29 +29,54 @@ PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"
 GESTAO = ".gestao:not(:has(.resumo[aria-busy]))"
 NOVA = [{"#nc-nome": "Pessoa de Larguras", "#nc-urna": "Pessoa Larguras"}, {"#nc-cargo": "depest", "#nc-uf": "SP"}]
 
-MEDIR = r"""() => {
+MEDIR = r"""(soSobrepostos) => {
   const raiz = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
   // fora da conta: o que está em <details> fechado e o que um ancestral recorta (cabeçalho oculto da tabela, texto só para leitor de tela)
   const recortado = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.clipPath !== 'none' || (e.tagName === 'DETAILS' && !e.open && !el.closest('summary'))) return true; } return false; };
   const visivel = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0' && !recortado(el); };
-  // o que fica parado passa por cima do conteúdo por desenho: cada peça se compara só com as da mesma barra ou cabeçalho
-  const parado = (el) => { for (let e = el; e && e !== raiz; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; };
+  // o que está à vista: a caixa menos o que cada ancestral que rola ou corta esconde, e menos o pé da janela, que é opaco
+  const aVista = (el, r) => {
+    let v = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    const cortar = (c) => { v = { left: Math.max(v.left, c.left), right: Math.min(v.right, c.right), top: Math.max(v.top, c.top), bottom: Math.min(v.bottom, c.bottom) }; };
+    for (let e = el.parentElement; e && e !== document.documentElement; e = e.parentElement) if (getComputedStyle(e).overflow !== 'visible') cortar(e.getBoundingClientRect());
+    const pe = el.closest('.pe-janela') ? null : el.closest('.janela-corpo')?.querySelector('.pe-janela');
+    if (pe && visivel(pe)) cortar({ left: -1e6, right: 1e6, top: -1e6, bottom: pe.getBoundingClientRect().top });
+    return v;
+  };
   const temTexto = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   const alvos = [...raiz.querySelectorAll('*')].filter((el) => (temTexto(el) || /^(INPUT|SELECT|TEXTAREA|SVG|IMG)$/i.test(el.tagName)) && visivel(el) && !(el.closest('svg') && el.tagName.toLowerCase() !== 'svg'));
-  // o que rolou para trás do título da janela não está à vista: conta só a parte dentro do corpo que rola
-  const rets = alvos.map((el) => { const r = el.getBoundingClientRect(), c = el.closest('.janela-corpo')?.getBoundingClientRect();
-    return c && !el.matches('.janela-corpo') ? { left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) } : r; });
-  const donos = alvos.map(parado);
+  const rets = alvos.map((el) => aVista(el, el.getBoundingClientRect()));
   const sobre = [];
   for (let i = 0; i < alvos.length; i++) for (let j = i + 1; j < alvos.length; j++) {
     const a = alvos[i], b = alvos[j];
-    if (donos[i] !== donos[j] || a.contains(b) || b.contains(a)) continue;
+    if (rets[i].bottom <= rets[i].top || rets[i].right <= rets[i].left) break;
+    if (a.contains(b) || b.contains(a)) continue;
     // o número no meio do anel da meta fica sobre o desenho do anel por desenho
     if (a.matches('.anel > svg') && a.parentElement.contains(b)) continue;
     const r = rets[i], s = rets[j];
     const w = Math.min(r.right, s.right) - Math.max(r.left, s.left), h = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top);
     if (w > 1 && h > 1) sobre.push(`${a.tagName}.${a.className}:"${(a.textContent || '').trim().slice(0, 20)}" x ${b.tagName}.${b.className}:"${(b.textContent || '').trim().slice(0, 20)}"`);
+  }
+  if (soSobrepostos) return sobre;
+  // fora da janela: texto que passa do limite de um ancestral que esconde a sobra, sem rolagem que o alcance
+  const fora = [], longas = [];
+  for (const el of alvos) {
+    if (el.matches('.pular') && el !== document.activeElement) continue; // o atalho do teclado só aparece com o foco
+    const r = el.getBoundingClientRect(); let x = true, y = true;
+    for (let e = el.parentElement; e && (x || y); e = e.parentElement) {
+      const s = getComputedStyle(e), c = e === document.documentElement ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : e.getBoundingClientRect();
+      if (x && s.overflowX !== 'visible') { if (/auto|scroll/.test(s.overflowX)) x = false; else if (r.left < c.left - 1.5 || r.right > c.right + 1.5) { fora.push(`${el.tagName}.${el.className}:"${(el.textContent || '').trim().slice(0, 24)}"`); break; } }
+      if (y && s.overflowY !== 'visible') { if (/auto|scroll/.test(s.overflowY)) y = false; else if (r.top < c.top - 1.5 || r.bottom > c.bottom + 1.5) { fora.push(`${el.tagName}.${el.className}:"${(el.textContent || '').trim().slice(0, 24)}"`); break; } }
+    }
+  }
+  // linha de até 80 letras: conta as letras da linha mais cheia de cada parágrafo de 2 linhas ou mais
+  for (const el of raiz.querySelectorAll('p')) {
+    if (!visivel(el) || el.textContent.trim().length < 81) continue;
+    const linhas = new Map(), it = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
+    for (let n = it.nextNode(); n; n = it.nextNode()) for (let i = 0; i < n.length; i++) { rg.setStart(n, i); rg.setEnd(n, i + 1); const q = rg.getClientRects()[0]; if (q) { const k = Math.round(q.bottom / 8); linhas.set(k, (linhas.get(k) || 0) + 1); } }
+    const maior = Math.max(...linhas.values());
+    if (maior > 80) longas.push(`P.${el.className}:"${el.textContent.trim().slice(0, 24)}" ${maior} letras`);
   }
   const quebras = [];
   const it = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
@@ -109,7 +139,7 @@ MEDIR = r"""() => {
     const r = alvo.getBoundingClientRect();
     if (r.height < 43.5 || r.width < 43.5) pequenos.push(`${alvo.tagName}.${alvo.className}:"${(alvo.textContent || alvo.getAttribute('aria-label') || '').trim().slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
   }
-  // contraste do texto sobre as camadas de fundo, somadas. Fundo com imagem fica fora: teste_axe e contraste.py cuidam dele
+  // contraste do texto sobre as camadas de fundo, somadas. Fundo com imagem ou luz é medido no pixel (contraste_no_pixel)
   const tela = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), cores = new Map();
   const rgba = (c) => { if (!cores.has(c)) { tela.clearRect(0, 0, 1, 1); tela.fillStyle = c; tela.fillRect(0, 0, 1, 1); const d = tela.getImageData(0, 0, 1, 1).data; cores.set(c, [d[0], d[1], d[2], d[3] / 255]); } return cores.get(c); };
   const sobreCor = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
@@ -135,12 +165,68 @@ MEDIR = r"""() => {
     if (razao < (px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5) - 0.01) fracos.add(`${el.tagName}.${el.className}:"${el.textContent.trim().slice(0, 24)}" ${razao.toFixed(2)}`);
   }
   const doc = document.documentElement;
-  const lateral = Math.max(doc.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open] .janela-corpo')].map((c) => c.scrollWidth - c.clientWidth));
-  return { lateral: Math.max(0, lateral), sobreposicoes: sobre, quebras, cortes, reticencias, foraDaVista, pequenos, contraste: [...fracos], altura: doc.scrollHeight };
+  const lateral = Math.max(doc.scrollWidth - innerWidth, ...[...document.querySelectorAll('body, .app, body > main, .conteudo, .rede-miolo, dialog[open] .janela-corpo')].map((c) => c.scrollWidth - c.clientWidth));
+  return { lateral: Math.max(0, lateral), sobreposicoes: sobre, fora, longas, quebras, cortes, reticencias, foraDaVista, pequenos, contraste: [...fracos], altura: Math.max(...[...document.querySelectorAll('body > main, .conteudo, .rede-miolo')].map((c) => c.scrollHeight - c.clientHeight)) + innerHeight };
 }"""
 
+# leva cada miolo que rola ao meio (0.5) ou ao fim (1). Devolve se algum rolou
+ROLAR = """(p) => { let rolou = false; const raiz = [...document.querySelectorAll('dialog[open]')].at(-1) || document;
+  for (const e of raiz.querySelectorAll('body > main, .conteudo, .rede-miolo, .janela-corpo')) { const m = e.scrollHeight - e.clientHeight; if (m > 1) { e.scrollTop = m * p; rolou = true; } } return rolou; }"""
 
-PROBLEMAS = ("lateral", "sobreposicoes", "quebras", "cortes", "foraDaVista", "pequenos", "contraste", "console")
+# cada texto à vista: cor, tamanho e os retângulos das linhas. Depois, a folha SEM_TEXTO apaga as letras e a foto mostra só o que há atrás
+TEXTOS = r"""() => { const raiz = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body, saida = [];
+  const tela = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const rgb = (c) => { tela.clearRect(0, 0, 1, 1); tela.fillStyle = c; tela.fillRect(0, 0, 1, 1); return [...tela.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const it = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  for (let n = it.nextNode(); n; n = it.nextNode()) {
+    const el = n.parentElement;
+    if (!n.textContent.trim() || !el || el.closest('script, style, svg, .so-leitor, :disabled, [aria-disabled=true], option, [aria-hidden=true]')) continue;
+    let opaco = 1, limite = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, fora = false;
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const s = getComputedStyle(e); opaco *= Number(s.opacity);
+      if (s.visibility === 'hidden' || s.display === 'none' || s.clipPath !== 'none' || (e.tagName === 'DETAILS' && !e.open && !el.closest('summary'))) { fora = true; break; }
+      if (s.overflow !== 'visible') { const c = e.getBoundingClientRect(); limite = { left: Math.max(limite.left, c.left), top: Math.max(limite.top, c.top), right: Math.min(limite.right, c.right), bottom: Math.min(limite.bottom, c.bottom) }; }
+    }
+    if (fora || opaco < 1) continue;
+    const pe = el.closest('.pe-janela') ? null : el.closest('.janela-corpo')?.querySelector('.pe-janela');
+    if (pe) limite.bottom = Math.min(limite.bottom, pe.getBoundingClientRect().top);
+    const rg = document.createRange(); rg.selectNodeContents(n);
+    const s = getComputedStyle(el), px = parseFloat(s.fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize) * 16;
+    const caixas = [...rg.getClientRects()].map((r) => [Math.max(r.left, limite.left), Math.max(r.top, limite.top), Math.min(r.right, limite.right), Math.min(r.bottom, limite.bottom)]).filter((r) => r[2] - r[0] > 4 && r[3] - r[1] > 4);
+    if (caixas.length) saida.push({ nome: `${el.tagName}.${el.className}:"${n.textContent.trim().slice(0, 24)}"`, cor: rgb(s.color), minimo: px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5, caixas });
+  }
+  return saida; }"""
+SEM_TEXTO = "*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; caret-color: transparent !important; } svg { visibility: hidden !important; }"
+
+
+def contraste_no_pixel(pg):
+    """O contraste de cada texto com o pior pixel que está atrás dele, sem somar camada na conta: vale o que o navegador pinta."""
+    textos = pg.evaluate(TEXTOS)
+    folha = pg.add_style_tag(content=SEM_TEXTO)
+    im = Image.open(BytesIO(pg.screenshot(type="jpeg", quality=100)))
+    folha.evaluate("(e) => e.remove()")
+    a = np.asarray(im.convert("RGB")).astype(np.float32) / 255
+    fracos = {}
+
+    def claridade(v):
+        v = np.where(v <= 0.03928, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+        return v @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    for t in textos:
+        frente = float(claridade(np.array(t["cor"], dtype=np.float32) / 255))
+        for x0, y0, x1, y1 in t["caixas"]:
+            faixa = a[int(y0) + 1:int(y1), int(x0) + 1:int(x1)]
+            if not faixa.size:
+                continue
+            fundo = claridade(faixa.reshape(-1, 3))
+            # 0,5% dos pixels fica fora: é a ponta de uma borda vizinha, não o fundo da letra
+            escuro, claro = np.quantile(fundo, 0.005), np.quantile(fundo, 0.995)
+            razao = min((max(frente, f) + 0.05) / (min(frente, f) + 0.05) for f in (escuro, claro))
+            if razao < t["minimo"] - 0.02:
+                fracos[t["nome"]] = min(razao, fracos.get(t["nome"], 99))
+    return [f"{n} {r:.2f} no pixel" for n, r in fracos.items()]
+
+
+PROBLEMAS = ("lateral", "sobreposicoes", "fora", "longas", "quebras", "cortes", "foraDaVista", "pequenos", "contraste", "console")
 TEMAS = [sys.argv[sys.argv.index("--tema") + 1]] if "--tema" in sys.argv else ["claro", "escuro"]
 SO_LARGURAS = [int(x) for x in sys.argv[sys.argv.index("--larguras") + 1].split(",")] if "--larguras" in sys.argv else list(LARGURAS)
 # --telas a,b: mede e captura só essas telas (as outras abrem, mas não entram na conta)
@@ -186,6 +272,22 @@ def fora_do_app(pg, registrar):
     registrar("sem-conexao")
 
 
+def encerrar(medidas):
+    # rodada parcial (--tema, --larguras) grava num arquivo próprio, para juntar depois
+    sufixo = ("-" + "-".join(TEMAS) + "-" + "-".join(map(str, SO_LARGURAS))) if ("--tema" in sys.argv or "--larguras" in sys.argv or SO_TELAS) else ""
+    saida = Path(__file__).parent / f"larguras-resultado{sufixo}.json"
+    if PASTA:
+        saida = PASTA.parent / f"larguras-resultado{sufixo}.json"
+    saida.write_text(json.dumps(medidas, ensure_ascii=False, indent=1), encoding="utf-8")
+    ruins = [m for m in medidas if any(m[k] for k in PROBLEMAS)]
+    print(f"\nTelas medidas: {len(medidas)}. Com problema: {len(ruins)}.")
+    print("rolagem lateral:", sum(1 for m in medidas if m["lateral"]), "| sobreposições:", sum(len(m["sobreposicoes"]) for m in medidas),
+          "| palavras quebradas:", sum(len(m["quebras"]) for m in medidas), "| cortes:", sum(len(m["cortes"]) for m in medidas),
+          "| botão fora da vista:", sum(len(m["foraDaVista"]) for m in medidas), "| toque menor que 44 px:", sum(len(m["pequenos"]) for m in medidas),
+          "| contraste baixo:", sum(len(m["contraste"]) for m in medidas), "| erro no console:", sum(len(m["console"]) for m in medidas))
+    sys.exit(1 if ruins else 0)
+
+
 def main():
     medidas = []
 
@@ -204,20 +306,29 @@ def main():
                         return
                     pg.wait_for_timeout(250)
                     m = pg.evaluate(MEDIR)
+                    m["contraste"] += contraste_no_pixel(pg)
+                    for ponto in (0.5, 1):
+                        if pg.evaluate(ROLAR, ponto):
+                            m["sobreposicoes"] += [f"rolagem {ponto}: {x}" for x in pg.evaluate(MEDIR, True)]
+                    pg.evaluate(ROLAR, 0)
                     m.update(tela=tela, largura=largura, tema=tema, console=console[:])
                     console.clear()
                     medidas.append(m)
                     ruim = any(m[k] for k in PROBLEMAS)
-                    print(f"{tema:6} {largura:5} {tela:22} lateral {m['lateral']:3}  sobre {len(m['sobreposicoes']):2}  quebras {len(m['quebras']):2}  cortes {len(m['cortes']):2}  botão {len(m['foraDaVista'])}  toque {len(m['pequenos']):2}  contraste {len(m['contraste']):2}  console {len(m['console'])}  reticências {len(m['reticencias'])}" + ("  <<" if ruim else ""))
+                    print(f"{tema:6} {largura:5} {tela:22} lateral {m['lateral']:3}  sobre {len(m['sobreposicoes']):2}  fora {len(m['fora'])}  longas {len(m['longas'])}  quebras {len(m['quebras']):2}  cortes {len(m['cortes']):2}  botão {len(m['foraDaVista'])}  toque {len(m['pequenos']):2}  contraste {len(m['contraste']):2}  console {len(m['console'])}  reticências {len(m['reticencias'])}" + ("  <<" if ruim else ""))
                     if ruim:
                         print("        ", json.dumps({k: m[k][:4] for k in PROBLEMAS[1:] if m[k]}, ensure_ascii=False)[:600])
                     if PASTA and largura in CAPTURAR:
                         PASTA.mkdir(parents=True, exist_ok=True)
                         pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}.png"))
                         if longa and m["altura"] > altura + 4:
-                            pg.add_style_tag(content=".barra{position:absolute!important} .topo-fixo,.rede-topo{position:static!important} body{position:relative} .fundo-vivo{position:absolute!important}")
+                            pg.add_style_tag(content=".pagina-inteira{} body, .app, body > main, .conteudo, .tela, .rede, .rede-miolo { display: block !important; height: auto !important; overflow: visible !important }")
                             pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}-pagina.png"), full_page=True)
-                            pg.evaluate("document.querySelectorAll('style').forEach(s => s.textContent.includes('.barra{position:absolute') && s.remove())")
+                            pg.evaluate("document.querySelectorAll('style').forEach(s => s.textContent.includes('.pagina-inteira') && s.remove())")
+                    # rodada de poucas telas, 1 tema e 1 largura: acaba quando mediu todas
+                    if SO_TELAS and len(TEMAS) == len(SO_LARGURAS) == 1 and SO_TELAS <= {x["tela"] for x in medidas}:
+                        b.close()
+                        encerrar(medidas)
 
                 def tela_app(rota, seletor, nome, longa=True):
                     pg.goto(apoio.BASE + "app/app.html#/" + rota)
@@ -724,20 +835,7 @@ def main():
                 registrar("rede-mapa-municipio-novo-taxa", longa=True)
                 ctx.close()
         b.close()
-
-    # rodada parcial (--tema, --larguras) grava num arquivo próprio, para juntar depois
-    sufixo = ("-" + "-".join(TEMAS) + "-" + "-".join(map(str, SO_LARGURAS))) if ("--tema" in sys.argv or "--larguras" in sys.argv or SO_TELAS) else ""
-    saida = Path(__file__).parent / f"larguras-resultado{sufixo}.json"
-    if PASTA:
-        saida = PASTA.parent / f"larguras-resultado{sufixo}.json"
-    saida.write_text(json.dumps(medidas, ensure_ascii=False, indent=1), encoding="utf-8")
-    ruins = [m for m in medidas if any(m[k] for k in PROBLEMAS)]
-    print(f"\nTelas medidas: {len(medidas)}. Com problema: {len(ruins)}.")
-    print("rolagem lateral:", sum(1 for m in medidas if m["lateral"]), "| sobreposições:", sum(len(m["sobreposicoes"]) for m in medidas),
-          "| palavras quebradas:", sum(len(m["quebras"]) for m in medidas), "| cortes:", sum(len(m["cortes"]) for m in medidas),
-          "| botão fora da vista:", sum(len(m["foraDaVista"]) for m in medidas), "| toque menor que 44 px:", sum(len(m["pequenos"]) for m in medidas),
-          "| contraste baixo:", sum(len(m["contraste"]) for m in medidas), "| erro no console:", sum(len(m["console"]) for m in medidas))
-    sys.exit(1 if ruins else 0)
+    encerrar(medidas)
 
 
 if __name__ == "__main__":

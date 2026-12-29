@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 12. Apresentação do Projeto | 1.2 | 28/12/2026 | Bruno-LSO |
-| 1.3 | 29/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b13` |
+| 1.4 | 29/12/2026 | Bruno-LSO | Capturas com o vidro novo |
 
 **Histórico de versões**
 
@@ -12,6 +12,7 @@
 | 1.0 | 24/12/2026 | Bruno-LSO | Primeira versão no modelo de documentação do projeto |
 | 1.1 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi e domínio próprio |
 | 1.2 | 28/12/2026 | Bruno-LSO | Domínio próprio no ar e 2 capturas novas |
+| 1.3 | 29/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b13` |
 
 ## Título do Projeto
 

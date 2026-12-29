@@ -128,7 +128,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
   }
   desenharFiltros();
   const raiz = html('<div class="rede painel"></div>');
-  const area = html('<div class="rede-miolo"></div>');
+  const area = html('<div class="rede-miolo" tabindex="0"></div>');
   area.append(...(antes ? [antes] : []), miolo);
   raiz.append(topo, area);
   seguirAltura(raiz);

@@ -21,9 +21,10 @@ const lacos = new Map(); // elemento -> { quadros, opcoes, a }
 const aoEntrar = (el, fazer) => { if (el.isConnected) fazer(); else requestAnimationFrame(() => { if (el.isConnected) fazer(); }); };
 
 /* ---------- vigia: aparelho lento fica sem os efeitos com fim ---------- */
-// Enquanto há efeito com fim, olha o intervalo entre os quadros. 4 quadros acima de 32 ms: leva tudo ao estado final e
-// não começa outro até a página recarregar. Fora da conta: os 2 primeiros (a montagem da tela) e a volta de outra aba.
-let lento = false, vigiando = false;
+// Enquanto há efeito com fim, olha o intervalo entre os quadros. 4 quadros seguidos acima de 32 ms: leva tudo ao estado
+// final. Na 3ª vez, não começa outro até a página recarregar. Um atraso solto é a tela carregando, não o aparelho. Fora da conta: os
+// 2 primeiros (a montagem da tela) e a volta de outra aba.
+let lento = false, vigiando = false, quedas = 0;
 const acabar = () => { for (const a of [...finitas]) a.finish(); for (const fim of [...contagens]) fim(); };
 function vigiar() {
   if (vigiando) return;
@@ -32,8 +33,9 @@ function vigiar() {
   const olhar = (t) => {
     const passou = t - antes;
     antes = t;
-    if (++vistos > 3 && passou > 32 && passou < 500 && ++atrasos >= 4) { lento = true; acabar(); }
-    if (lento || !(finitas.size || contagens.size)) { vigiando = false; return; }
+    if (++vistos > 3) atrasos = passou > 32 && passou < 500 ? atrasos + 1 : 0;
+    if (atrasos >= 4) { lento = ++quedas >= 3; acabar(); }
+    if (!(finitas.size || contagens.size)) { vigiando = false; return; }
     requestAnimationFrame(olhar);
   };
   requestAnimationFrame(olhar);
@@ -103,7 +105,7 @@ function subir(alvo, valor, duracao, casas, formatar) {
     alvo.style.width = `${r.width}px`; alvo.style.height = `${r.height}px`;
     alvo.classList.add('subindo');
     const texto = alvo.firstChild, inicio = performance.now(), f = 10 ** casas;
-    let vivo = true;
+    let vivo = true, mudou = 0;
     const fim = () => { vivo = false; contagens.delete(fim); texto.data = formatar(valor); alvo.classList.remove('subindo'); alvo.style.width = alvo.style.height = ''; };
     contagens.add(fim);
     vigiar();
@@ -111,9 +113,11 @@ function subir(alvo, valor, duracao, casas, formatar) {
       if (!vivo) return;
       const p = Math.max(0, (t - inicio) / duracao);
       if (p >= 1) { fim(); return; }
+      requestAnimationFrame(passo);
+      if (t - mudou < 40) return; // cada troca de texto repinta o cartão
+      mudou = t;
       const novo = formatar(Math.floor(valor * (1 - (1 - p) ** 3) * f) / f);
       if (novo !== texto.data) texto.data = novo;
-      requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
   };
@@ -121,10 +125,14 @@ function subir(alvo, valor, duracao, casas, formatar) {
   fila.push([alvo, comecar]);
 }
 
-// faz quando o elemento aparece na tela pela primeira vez
+// Faz quando o elemento aparece na tela pela primeira vez. Se ele aparece porque a pessoa está rolando, não faz: o valor
+// final já está lá, e o efeito no meio da rolagem custava até metade dos quadros em CPU lenta.
 const aoVer = new WeakMap();
+let rolouEm = -Infinity;
+if (typeof document !== 'undefined') document.addEventListener('scroll', () => { rolouEm = performance.now(); }, { capture: true, passive: true });
+const rolando = () => performance.now() - rolouEm < 150;
 const observador = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((itens) => {
-  for (const i of itens) if (i.isIntersecting) { observador.unobserve(i.target); aoVer.get(i.target)?.(); aoVer.delete(i.target); }
+  for (const i of itens) if (i.isIntersecting) { observador.unobserve(i.target); if (!rolando()) aoVer.get(i.target)?.(); aoVer.delete(i.target); }
 }) : null;
 const quandoVir = (elemento, fazer) => { if (observador) { aoVer.set(elemento, fazer); observador.observe(elemento); } };
 export const contarAoVer = (elemento, alvo, valor, opcoes) => quandoVir(elemento, () => contar(alvo, valor, opcoes));
@@ -154,34 +162,31 @@ export function acender(formas) {
 /* ---------- entrada e troca de tela, janela ---------- */
 // cada seção vem de trás e de baixo, com um passo curto entre elas; depois, um reflexo cruza os cartões à vista 1 vez
 export function entrarSecoes(alvo) {
-  [...alvo.children].filter((el) => !el.matches('.so-leitor')).forEach((el, i) => animar(el, [{ opacity: 0, transform: 'translateY(1rem) scale(0.98)' }, { opacity: 1, transform: 'none' }],
-    { duration: tempo('--t-entrada'), delay: Math.min(i, 4) * 40 }));
-  if (semEfeito()) return;
+  [...alvo.children].filter((el) => !el.matches('.so-leitor')).forEach((el, i) => animar(el, [{ opacity: 0, transform: 'translateY(1.25rem)' }, { opacity: 1, transform: 'none' }],
+    { duration: tempo('--t-entrada'), delay: Math.min(i, 3) * 40 }));
+  // só depois do 1º desenho: medir antes obrigava o navegador a montar a página 2 vezes
+  if (!semEfeito()) requestAnimationFrame(() => requestAnimationFrame(() => refletir(alvo)));
+}
+function refletir(alvo) {
+  if (!alvo.isConnected || semEfeito()) return;
   const cartoes = [...alvo.querySelectorAll('.cartao, .lista')].filter((c) => !c.parentElement.closest('.cartao, .lista'));
   const lugares = cartoes.map((c) => c.getBoundingClientRect()); // mede todos antes de mexer na página
-  cartoes.filter((c, i) => lugares[i].top < innerHeight && lugares[i].width).slice(0, 12).forEach((c, i) => {
+  cartoes.filter((c, i) => lugares[i].top < innerHeight && lugares[i].width).slice(0, 4).forEach((c, i) => {
     const r = document.createElement('span');
     r.className = 'reflexo';
     r.setAttribute('aria-hidden', 'true');
     r.append(document.createElement('i'));
     c.append(r);
-    const a = animar(r.firstChild, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: tempo('--t-entrada'), delay: 120 + i * 40, easing: 'ease-in-out' });
+    const a = animar(r.firstChild, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: tempo('--t-entrada'), delay: 80 + i * 40, easing: 'ease-in-out' });
     const tirar = () => r.remove();
     if (a) a.finished.then(tirar, tirar); else tirar();
   });
 }
-// Troca o conteúdo de el em profundidade: o que sai recua, o que entra chega à frente. O resto da página não se move.
-// Sem View Transitions, ou com movimento reduzido, a troca é imediata. Devolve a promessa da troca feita.
+// Troca o conteúdo de el em profundidade: a tela nova chega de trás para a frente. A foto das 2 telas (View Transitions)
+// custava 30% dos quadros em CPU lenta, por isso só a que entra se move.
 export function trocarTela(el, fazer) {
-  if (!document.startViewTransition || semEfeito()) { fazer(); return Promise.resolve(); }
-  el.classList.add('trocando');
-  const t = document.startViewTransition(fazer);
-  const mover = (qual, quadros) => document.documentElement.animate(quadros, { duration: tempo('--t-troca'), easing: CURVA, fill: 'both', pseudoElement: `::view-transition-${qual}(miolo)` });
-  // outra troca no meio pula esta: não é erro
-  t.ready.then(() => { mover('old', [{ transform: 'none' }, { transform: 'scale(0.96)' }]); mover('new', [{ transform: 'scale(1.03)' }, { transform: 'none' }]); }).catch(() => {});
-  const fim = () => el.classList.remove('trocando');
-  t.finished.then(fim, fim);
-  return t.updateCallbackDone;
+  fazer();
+  animar(el.childElementCount === 1 ? el.firstElementChild : el, [{ transform: 'scale(0.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: tempo('--t-troca') });
 }
 // a janela nasce do elemento que a abriu, e o fundo escurece junto
 export function nascerDe(janela, origem) {

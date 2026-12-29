@@ -5,7 +5,8 @@
 /* o miolo ocupa a tela inteira e rola; --coluna é a largura do que está no meio dele */
 .pagina-convite > main, .pagina-entrar > main { --borda-v: var(--espaco-4); padding: calc(var(--borda-v) + var(--seguro-topo)) max(var(--espaco-4), var(--seguro-direita), 50% - var(--coluna) / 2) calc(var(--borda-v) + var(--seguro-baixo)) max(var(--espaco-4), var(--seguro-esquerda), 50% - var(--coluna) / 2); }
 .pagina-convite > main { --borda-v: var(--espaco-2); --coluna: 30rem; }
-.convite { display: grid; gap: var(--espaco-3); align-content: start; }
+/* a linha tem sempre a altura do que está nela: o miolo rola, não espreme */
+.convite { display: grid; grid-auto-rows: max-content; gap: var(--espaco-3); align-content: start; }
 .convite-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--espaco-2); min-height: 2rem; }
 .convite-topo:has(.voltar) { display: grid; justify-items: start; }
 .convite-topo .voltar, .rodape-convite .bt.link { padding-inline: 0; justify-content: flex-start; text-align: left; }

@@ -21,7 +21,7 @@ from apoio import SEGURO
 
 AQUI = Path(__file__).resolve().parent
 PORTA = 9337
-LARGURAS = (280, 320, 360, 390, 768, 844, 1024, 1366, 1920, 2560)
+LARGURAS = (280, 320, 360, 390, 430, 683, 768, 844, 1024, 1365, 1366, 1920, 2560, 3840, 5120)
 # os grupos mais longos saem primeiro
 LONGOS = ["teste_gastos_so_com_permissao", "teste_gastos_so_com_permissao_celular", "teste_rede_grande", "teste_rede_contas_mais", "teste_rede_contas_toques", "teste_rede_contas_lugar", "teste_rede_filtros", "teste_rede_lideres", "teste_acessibilidade", "teste_casca_candidatura", "teste_casca_equipe", "teste_casca_organizacao", "teste_busca", "teste_fundo", "teste_nada", "teste_estados", "teste_pessoas"]
 

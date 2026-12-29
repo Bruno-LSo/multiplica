@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 11. Registro de Contribuição | 1.3 | 28/12/2026 | Bruno-LSO |
-| 1.4 | 29/12/2026 | Bruno-LSO | Etapa 7, com o ramo `fecho-b13` |
+| 1.5 | 29/12/2026 | Bruno-LSO | PR do ramo `fecho-b14` |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Publicação da versão 8, PR 20 a 22 e etapa 6 |
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi |
 | 1.3 | 28/12/2026 | Bruno-LSO | Etapa 7, com os PR 30, 31 e 32 |
+| 1.4 | 29/12/2026 | Bruno-LSO | Etapa 7, com o ramo `fecho-b13` |
 
 ## Visão Geral
 
@@ -96,14 +97,15 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | Prova da origem inventada na produção | Bruno-LSO | 26/12/2026 | Concluído |
 | Fecho: migrações 51 a 55, itens pequenos da web e documentação (ramo `fecho-b3`) | Bruno-LSO | 26/12/2026 | Concluído e no ar |
 
-## Etapa 7: ondas B3 a B13 (26/12 a 29/12/2026)
+## Etapa 7: ondas B3 a B14 (26/12 a 29/12/2026)
 
 | PR | Entrega | Responsável | Situação |
 |---|---|---|---|
 | 30 | Ramo `fecho-b10`: link de convite pronto e um termo só | Bruno-LSO | Concluído e no ar |
 | 31 | Ramo `fecho-b11`: nome MultipliqueAi, logo e domínio próprio | Bruno-LSO | Concluído e no ar |
 | 32 | Ramo `fecho-b12`: senha por código, aviso por e-mail, `noindex` e prévia do link. Migrações 74 a 77 | Bruno-LSO | Concluído e no ar |
-| 33 | Ramo `fecho-b13`: 15 defeitos de tela corrigidos, janelas com os botões sempre à vista, nome de perfil sem repetição. Migração 78 | Bruno-LSO | Em conferência |
+| 33 | Ramo `fecho-b13`: 15 defeitos de tela corrigidos, janelas com os botões sempre à vista, nome de perfil sem repetição. Migração 78 | Bruno-LSO | Concluído e no ar |
+| @@PR@@ | Ramo `fecho-b14`: vidro com 3 alturas, efeitos, tudo à vista de 280 a 5120 px e perfis do lugar. Migração 79 | Bruno-LSO | Em conferência |
 
 Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
@@ -111,8 +113,8 @@ Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
 | Tarefa | Depende de | Situação |
 |---|---|---|
-| Integrar e publicar o ramo `fecho-b13` | Conferência da coordenação | Não iniciado |
-| Aplicar a migração 78 | Conferência da coordenação | Não iniciado |
+| Integrar e publicar o ramo `fecho-b14` | Conferência da coordenação | Não iniciado |
+| Aplicar a migração 79 | Conferência da coordenação | Não iniciado |
 | Corrigir o defeito 13 do documento 07 | Nova frente do banco | Não iniciado |
 | Página de homologação | Decisão do dono do produto | Não iniciado |
 | Teste em aparelhos reais | Aparelhos | Não iniciado |
