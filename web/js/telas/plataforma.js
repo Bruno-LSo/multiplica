@@ -4,7 +4,7 @@
    Criar Frente e Criar Partido trazem o primeiro acesso com a senha 1 vez. Ativar e desativar com "Desfazer".
    Administradores: incluir e tirar; o último não sai. Na Frente, nem partido nem número de urna. */
 import dados from '../dados.js';
-import { fNum, fData, plural } from '../formato.js';
+import { fNum, fData, fLista, plural } from '../formato.js';
 import { tituloCriado } from '../regras.js';
 import { esc, html } from '../util.js';
 import { Numero, textoMedida } from '../componentes/numero.js';
@@ -215,14 +215,17 @@ export async function telaAcessosPlataforma(alvo, ctx, params = new URLSearchPar
       vazio: { titulo: 'Nenhuma organização ou candidatura', texto: 'Crie a primeira em Organizações.' } }));
     return;
   }
-  const crus = await dados.plataforma_acessos(a.id), membros = esconderPerfis(crus);
+  // todos os perfis do lugar, também os que ninguém usa ainda. O banco com menos de 79 migrações não tem a função: valem os já usados
+  const [crus, todos] = await Promise.all([dados.plataforma_acessos(a.id), dados.plataforma_perfis(a.id).catch((e) => { if (e.codigo === 'funcao_ausente') return null; throw e; })]);
+  const membros = esconderPerfis(crus);
   const recarregar = recarregador(telaAcessosPlataforma, alvo, ctx);
-  const perfis = [...new Map(crus.filter((m) => m.perfil_id).map((m) => [m.perfil_id, { id: m.perfil_id, nome: m.perfil, tipo: m.perfil_tipo }])).values()];
+  const perfis = todos || [...new Map(crus.filter((m) => m.perfil_id).map((m) => [m.perfil_id, { id: m.perfil_id, nome: m.perfil, tipo: m.perfil_tipo }])).values()];
+  const nota = `${todos ? `Perfis deste lugar: ${fLista(perfis.map((p) => p.nome))}` : 'Aparecem os perfis já em uso neste lugar'}. Para criar outro, entre nele com Acesso total e abra Gestão, Perfis.`;
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Acessos', ajuda: AJUDAS.acessosPlataforma, medida: ['acesso', 'acessos'], busca: 'Buscar pelo nome', fixos: { alvo: a.id },
     linhas: membros.map((m) => ({ ...m, id: m.acesso, situacao: m.ativo ? 'Ativo' : 'Tirado' })),
     toques: [{ campo: 'situacao', valor: 'Ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'Tirado', nome: 'Tirados' }],
     escolhas: [{ campo: 'perfil', nome: 'Perfil', opcoes: opcoesDePerfil(membros) }].filter((e) => e.opcoes.length > 1),
-    botoes: [botaoAcao('Incluir acesso', 'incluir-acesso', (b) => (perfis.length ? janelaIncluir({ titulo: `Incluir acesso em ${a.nome}`, perfis, origem: b, depois: recarregar,
+    botoes: [botaoAcao('Incluir acesso', 'incluir-acesso', (b) => (perfis.length ? janelaIncluir({ titulo: `Incluir acesso em ${a.nome}`, perfis, nota, origem: b, depois: recarregar,
       incluir: ({ nome, email, perfil }) => dados.plataforma_acesso_incluir(a.id, nome, email, perfil), gerar: (email) => gerarPelaLista(a.id, email) }) : avisar('Este lugar ainda não tem perfil com acesso. Crie o primeiro acesso pela organização.')))],
     baixar: baixadorLocal({ nome: 'acessos', titulo: `Acessos de ${a.nome}`, chave: 'acesso', ler: () => dados.plataforma_planilha('acessos', a.id), arrumar: esconderPerfis, colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { nome: 'Situação', valor: (m) => (m.ativo ? 'Ativo' : 'Tirado') }] }),
     antes: html(`<p class="lugar-atual"><b>${esc(a.nome)}</b>. ${esc(a.tipo)}. <a class="bt link" href="#/plataforma_acessos">Escolher outro lugar</a></p>`),

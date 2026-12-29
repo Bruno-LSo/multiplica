@@ -862,6 +862,13 @@ export function funcoesGestao(S) {
         return { acesso: m.id, conta: co.email, nome: S.nomeMostrar(co), nome_completo: co.nome, email: co.email, ...perfilVisto(null, pf), perfil_tipo: pf.tipo, ativo: m.ativo !== false, conta_ativa: true, criado_em: m.criado_em || null };
       });
     },
+    // todos os perfis do lugar, também os que ninguém usa ainda (migração 79)
+    plataforma_perfis({ p_alvo = null }, token) {
+      exigirPlataforma(token);
+      if (!p_alvo || (!S.org(p_alvo) && !S.camp(p_alvo))) erro('alvo_nao_existe');
+      return B().perfis.filter((pf) => (pf.organizacao_id === p_alvo || pf.campanha_id === p_alvo) && !S.perfilOculto(null, pf))
+        .map((pf) => ({ id: pf.id, nome: pf.nome, tipo: pf.tipo, fixo: !!pf.fixo })).sort((a, b) => b.fixo - a.fixo || a.nome.localeCompare(b.nome, 'pt-BR'));
+    },
     plataforma_acesso_incluir({ p_alvo, p_nome, p_email, p_perfil }, token) {
       const pc = exigirPlataforma(token);
       const pf = perfil(p_perfil);

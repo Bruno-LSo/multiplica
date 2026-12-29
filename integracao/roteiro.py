@@ -1010,7 +1010,9 @@ def passo15_varreduras(p):
     esperados = re.compile("ERR_TIMED_OUT|ERR_EMPTY_RESPONSE|status of 400" + ("|status of 404" if p.banco < 70 else ""))
     # e, antes da 77, 1 resposta 404 ao pedir o código da senha: a função não existe
     sem_codigo = next((e for e in p.erros if p.banco < 77 and e["aparelho"] == "esqueci" and "status of 404" in e["texto"] and e["url"].endswith("/rpc/senha_codigo_pedir")), None)
-    p.igual("0 erro no console fora do que o roteiro provoca", sorted({e["texto"][:120] for e in p.erros if not esperados.search(e["texto"]) and e is not sem_codigo}), [])
+    # e, antes da 79, o 404 dos perfis do lugar em Incluir acesso: a tela cai para a lista antiga
+    sem_perfis = [e for e in p.erros if p.banco < 79 and "status of 404" in e["texto"] and e["url"].endswith("/rpc/plataforma_perfis")]
+    p.igual("0 erro no console fora do que o roteiro provoca", sorted({e["texto"][:120] for e in p.erros if not esperados.search(e["texto"]) and e is not sem_codigo and e not in sem_perfis}), [])
     p.igual("0 pedido para fora do aparelho", sorted(k for k in p.enderecos if not re.search(r"127\.0\.0\.1|^(blob|data):", k)), ["https://viacep.com.br"])
 
 

@@ -14,7 +14,7 @@ const ISENTAS = {
   listas_cadastro: 'pública, sem pessoa', municipios_buscar: 'pública, sem pessoa', populacao_listar: 'a população do IBGE por município, sem pessoa', titular_pedir: 'pública: a mesma resposta com e sem par', entrar: 'a própria conta', sair: 'a própria conta',
   senha_codigo_pedir: 'pública: a mesma resposta com e sem conta', senha_codigo_usar: 'pública: só diz se gravou', plataforma_emails: 'administrador da plataforma; situação do envio, sem o e-mail por inteiro',
   conta_minha: 'a própria conta', conta_nome_mudar: 'a própria conta', senha_trocar: 'a própria conta', slug_livre: 'só diz se o endereço está livre',
-  plataforma_resumo: 'só números', plataforma_acessos: 'administrador da plataforma (D16)', plataforma_planilha: 'administrador da plataforma (D16)', plataforma_historico: 'administrador da plataforma (D16), com o próprio corte',
+  plataforma_resumo: 'só números', plataforma_acessos: 'administrador da plataforma (D16)', plataforma_perfis: 'administrador da plataforma; nome e tipo dos perfis, sem pessoa', plataforma_planilha: 'administrador da plataforma (D16)', plataforma_historico: 'administrador da plataforma (D16), com o próprio corte',
   plataforma_organizacao_criar: 'administrador da plataforma', plataforma_organizacao_mudar: 'administrador da plataforma', plataforma_candidatura_mudar: 'administrador da plataforma',
   plataforma_acesso_incluir: 'administrador da plataforma', plataforma_acesso_tirar: 'administrador da plataforma', plataforma_senha_nova: 'administrador da plataforma',
   plataforma_admin_incluir: 'administrador da plataforma', plataforma_admin_tirar: 'administrador da plataforma',
