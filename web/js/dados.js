@@ -78,6 +78,7 @@ export const PARAMS = {
   plataforma_organizacao_mudar: ['p_organizacao', 'p_dados'],
   plataforma_candidatura_mudar: ['p_campanha', 'p_dados'],
   plataforma_acessos: ['p_alvo'],
+  plataforma_perfis: ['p_alvo'],
   plataforma_acesso_incluir: ['p_alvo', 'p_nome', 'p_email', 'p_perfil'],
   plataforma_acesso_tirar: ['p_membro'],
   plataforma_senha_nova: ['p_conta'],

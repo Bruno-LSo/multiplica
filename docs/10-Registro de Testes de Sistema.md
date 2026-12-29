@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 10. Registro de Testes de Sistema | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: varredura de todas as telas em 10 larguras, com 4 medidas novas |
+| 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: varredura em 15 larguras, com sobreposição em 3 pontos da rolagem e contraste no pixel |
 
 **Histórico de versões**
 
@@ -20,6 +20,7 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link pronto ao criar Frente, Partido e candidatura, e em Ajustes |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Ramo `fecho-b11`: nome e logo nas telas, domínio próprio, `www` e endereço antigo |
 | 2.0 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b12`: "Esqueci a senha" por código, `noindex` e `robots.txt` |
+| 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: varredura de todas as telas em 10 larguras, com 4 medidas novas |
 
 ## Escopo
 
@@ -106,9 +107,10 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-141 | `navegador.py`, `teste_janelas_a_vista` | O link pronto, "Concluir", "Aplicar os filtros" e os botões das janelas à vista sem rolar, em 390 × 660, 346 × 462 e 844 × 390 px | RF-018, RF-029, RF-042, RF-046, RNF-023 |
 | CT-142 | `navegador.py`, `teste_onda_b13` | Rede social com 1 sinal, legenda, barra de seleção, "Ver por dia", nome de perfil repetido, perfil que o acesso não vê e código da senha em 280 px | RF-002, RF-017, RF-020, RF-027, RF-031, RF-058 |
 | CT-143 | `navegador.py`, `teste_foco_visivel` | A tecla Tab mostra onde está em 24 telas, nos 2 temas | RNF-013 |
+| CT-146 | `navegador.py`, `teste_perfis_do_lugar` | "Incluir acesso" na Frente mostra os 2 perfis. Com o banco antigo, mostra os em uso e avisa | RF-048 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
-| CT-88 | `larguras.py` | 10 larguras, com o celular deitado, 2 temas: rolagem lateral, texto cortado, palavra partida, sobreposição, botão fora da vista na janela, alvo menor que 44 px, contraste e erro no console | RNF-012 |
+| CT-88 | `larguras.py` | 15 tamanhos, 2 temas: rolagem lateral, sobreposição em 3 pontos da rolagem, texto cortado ou fora da janela, palavra partida, linha com mais de 80 letras, botão fora da vista na janela, alvo menor que 44 px, contraste no pior pixel e erro no console | RNF-012, RNF-013, RNF-024 |
 | CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
 | CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
 | CT-91 | `conferir_rotas.mjs` | Rotas, cabeçalhos, `noindex` e `robots.txt` no servidor, no principal, no `www` e no endereço antigo | RF-001, RF-008, RF-056, RF-060, RNF-020 |
@@ -116,9 +118,32 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-93 | `tempo.py` e `peso.py` | Tempo até a tela pronta, chamadas e tamanho | RNF-016 |
 | CT-94 | PWABuilder, no endereço publicado | Manifesto, ícones e service worker | RNF-014 |
 
-As larguras são 280, 320, 360, 390, 768, 1024, 1366, 1920 e 2560 px, e o celular deitado, 844 × 390 px.
+As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 29/12/2026, ramo `fecho-b14`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 418 de 418 |
+| Navegador, dados de exemplo | Todos os grupos, 111 partes | 2.591 casos, 0 falha |
+| Larguras | 174 telas, janelas e estados, 15 tamanhos, 2 temas | 5.220 medições, 0 problema |
+| Contraste | Texto e borda sobre o pior fundo, 2 temas | 568 pares, 0 abaixo do mínimo |
+| Números | 10 blocos, cada número por 2 caminhos | 544 conferidos, 0 diferença |
+| Aplicativo instalável | 16 grupos | 67 casos, 0 falha |
+| Movimento reduzido | Hoje e janela, 390 e 1366 px | 0 animação |
+
+Quadros por segundo em 390 px, densidade 3, com a CPU 4 vezes mais lenta. Mediana, `main` antes e `fecho-b14` depois:
+
+| Medida | Claro, antes | Claro, depois | Escuro, antes | Escuro, depois |
+|---|---|---|---|---|
+| Hoje, primeiro segundo | 115,3 | 93,5 | 103,2 | 103,2 |
+| Hoje, 1ª rolagem | 138,8 | 130,9 | 139,2 | 131,2 |
+| Hoje, 2ª rolagem | 144,1 | 144,1 | 144,1 | 144,1 |
+| Rede com 500 linhas, rolagem | 21,7 | 31,1 | 18,1 | 33,0 |
+
+No claro, o primeiro segundo da Hoje tem 18,9% menos quadros que antes. É o preço dos efeitos na CPU limitada: a versão anterior os desligava antes. O CSS publicado, com gzip, caiu 15,6% no aplicativo, 12,1% em Entrar e 10,2% no convite. Não houve teste em iPhone nem em Android físico.
 
 ### 29/12/2026, ramo `fecho-b13`
 

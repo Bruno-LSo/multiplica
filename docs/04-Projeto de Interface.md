@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 04. Projeto de Interface | 1.3 | 28/12/2026 | Bruno-LSO |
-| 1.4 | 29/12/2026 | Bruno-LSO | Pé fixo da janela e foco ao trocar de passo; capturas das telas mudadas |
+| 1.5 | 29/12/2026 | Bruno-LSO | Só o miolo rola; capturas com o vidro novo |
 
 **Histórico de versões**
 
@@ -13,6 +13,7 @@
 | 1.1 | 26/12/2026 | Bruno-LSO | Web da versão 8 no ar |
 | 1.2 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Todas as capturas refeitas em 28/12/2026 |
 | 1.3 | 28/12/2026 | Bruno-LSO | "Esqueci a senha" por código: fluxo e 2 capturas novas |
+| 1.4 | 29/12/2026 | Bruno-LSO | Pé fixo da janela e foco ao trocar de passo; capturas das telas mudadas |
 
 ## Visão geral
 
@@ -107,7 +108,7 @@ flowchart LR
 2. Só 1 janela fica aberta. Abrir outra troca o conteúdo da mesma janela.
 3. O filtro vai no endereço. O Voltar do navegador desfaz 1 passo.
 4. Tela que o perfil não pode abrir não aparece na barra, na Gestão nem na busca.
-5. Em toda janela, só o miolo rola. O erro e os botões ficam no pé, sempre à vista.
+5. Em toda tela e em toda janela, só o miolo rola. O topo, a barra, o aviso e o pé da janela têm lugar próprio e não cobrem o conteúdo.
 6. No formulário em passos, o passo abre no alto. O foco vai ao 1º campo. Se o passo começa por algo pronto, como o link, o foco vai ao nome do passo.
 7. Os endereços antigos (`#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa`) levam ao lugar novo.
 

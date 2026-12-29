@@ -1,11 +1,9 @@
 /* web/css/aplicativo.css: aplicativo instalado. Tela sem conexão, passo a passo de instalar, aviso que fica e área segura
    da entrada. Só as páginas de /app/ carregam; o convite não paga por isto. Cor e medida vêm de tokens.css. */
 
-.pagina-entrar { padding: calc(var(--espaco-4) + var(--seguro-topo)) calc(var(--espaco-4) + var(--seguro-direita)) calc(var(--espaco-4) + var(--seguro-baixo)) calc(var(--espaco-4) + var(--seguro-esquerda)); }
-
-.sem-conexao { width: 100%; max-width: 520px; display: grid; gap: var(--espaco-4); }
+.pagina-entrar > .sem-conexao { --coluna: 32.5rem; }
 .sem-conexao .estado h1 { font: var(--t-titulo); letter-spacing: -0.02em; }
-.sem-conexao .retorno { min-height: 36px; }
+.sem-conexao .retorno { min-height: 2.25rem; }
 
 .instalar { display: grid; gap: var(--espaco-4); }
 .instalar ol { display: grid; gap: var(--espaco-3); }

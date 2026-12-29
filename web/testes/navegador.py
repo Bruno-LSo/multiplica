@@ -37,11 +37,11 @@ def caso(nome, ok, detalhe=""):
 
 
 def sem_rolagem(pg):
-    return pg.evaluate("document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth")
+    return pg.evaluate("[document.documentElement, ...document.querySelectorAll('body > main, .conteudo, .rede-miolo')].every((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth)")
 
 
 def sem_lateral(pg):
-    return pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    return pg.evaluate("[document.documentElement, ...document.querySelectorAll('body, .app, body > main, .conteudo, .rede-miolo')].every((e) => e.scrollWidth <= e.clientWidth)")
 
 
 def nova_pagina(b, largura=390, altura=844, viacep="ok", tema="claro", **kw):
@@ -130,9 +130,14 @@ def abrir_conta(pg):
     return d
 
 
+def nav_de(pg):
+    v = pg.viewport_size
+    return ".topo-nav" if v["width"] >= 900 or (v["width"] >= 680 and v["height"] <= 520) else ".barra"
+
+
 def destinos_a_vista(pg):
-    # os nomes da barra que a tela mostra: a do topo no computador, a do rodapé no celular
-    nav = ".topo-nav" if pg.viewport_size["width"] >= 900 else ".barra"
+    # os nomes da barra que a tela mostra: a do topo no computador e no celular deitado, a do rodapé no celular
+    nav = nav_de(pg)
     return [t.strip() for t in pg.locator(f"{nav} .item").all_inner_texts()]
 
 
@@ -680,7 +685,7 @@ def teste_pessoas(b):
     entrar(pg, "Acesso total")
     ir(pg, "pessoas")
     pg.evaluate("window.marca = 1")
-    lista = pg.locator(".conteudo .lista")
+    lista, volume = pg.locator(".conteudo .lista"), pg.locator(".app > .barra-acao")  # a barra da seleção tem linha própria, fora do que rola
     total, _ = contagem(pg)
     caso("Lista: páginas de 50", "Página 1 de" in lista.locator(".paginas").inner_text() and lista.locator("tbody tr").count() == 50)
     lista.get_by_role("button", name="Próxima").click()
@@ -694,32 +699,32 @@ def teste_pessoas(b):
     pendentes, base = contagem(pg)
     caso("Lista: 2 filtros mostram 'x de y'", base == total and 2 < pendentes < total, f"{pendentes} de {base}")
     lista.locator("[data-todas]").check()
-    caso("Lista: marcar todas da página", lista.locator(".barra-acao .quantas").inner_text() == f"{pendentes} selecionadas")
-    lista.get_by_role("button", name="Limpar seleção").click()
-    caso("Lista: Limpar seleção", not lista.locator(".barra-acao").is_visible())
+    caso("Lista: marcar todas da página", volume.locator(".quantas").inner_text() == f"{pendentes} selecionadas")
+    volume.get_by_role("button", name="Limpar seleção").click()
+    caso("Lista: Limpar seleção", not volume.is_visible())
     lista.locator("tbody input[type=checkbox]").nth(0).check()
     lista.locator("tbody input[type=checkbox]").nth(1).check()
-    lista.get_by_role("button", name="Marcar celular confirmado").click()
+    volume.get_by_role("button", name="Marcar celular confirmado").click()
     pg.wait_for_selector(".aviso")
     pg.locator(".aviso").first.get_by_role("button", name="Desfazer").click()
     pg.wait_for_timeout(300)
     caso("Ação em volume: Desfazer não grava", contagem(pg)[0] == pendentes)
     lista.locator("tbody input[type=checkbox]").nth(0).check()
     lista.locator("tbody input[type=checkbox]").nth(1).check()
-    lista.get_by_role("button", name="Marcar celular confirmado").click()
+    volume.get_by_role("button", name="Marcar celular confirmado").click()
     pg.wait_for_function(f"+document.querySelector('.rede-topo [data-total]')?.dataset.total === {pendentes - 2}", timeout=12000)
     caso("Ação em volume: grava quando o aviso some, e a contagem e a lista acompanham", lista.locator("tbody tr").count() == pendentes - 2 and contagem(pg) == (pendentes - 2, total))
     # Mudar papel e Registrar contato em volume: o filtro mostra o resultado
     lista.locator("tbody input[type=checkbox]").nth(0).check()
     k = lista.locator("tbody tr").first.get_attribute("data-k")
-    lista.get_by_role("button", name="Mudar papel").click()
+    volume.get_by_role("button", name="Mudar papel").click()
     j = pg.locator("dialog.janela[open]")
     j.get_by_label("Papel novo").select_option("coordenacao")
     j.get_by_role("button", name="Mudar papel").click()
     pg.wait_for_function("(k) => document.querySelector(`tr[data-k='${k}'] td[data-rotulo=Papel]`)?.textContent === 'Coordenação'", arg=k, timeout=12000)
     caso("Mudar papel em volume: a lista mostra o papel novo", True)
     lista.locator("tbody input[type=checkbox]").nth(0).check()
-    lista.get_by_role("button", name="Registrar contato feito").click()
+    volume.get_by_role("button", name="Registrar contato feito").click()
     j.get_by_label("Como foi o contato").select_option("visita"); j.get_by_label("Resultado").select_option("respondeu")
     j.get_by_role("button", name="Registrar contato").click()
     caso("Registrar contato em volume: aviso com Desfazer", "Contato registrado para 1 pessoa" in pg.locator(".aviso").last.inner_text())
@@ -939,8 +944,8 @@ def teste_convites(b):
     caso("Convites: 1 tela, com contagem, busca, filtros e Criar convite no cabeçalho", titulo(pg) == "Convites" and n == base == pg.locator(".link-cartao").count() and pg.locator(".rede-topo [data-acao=criar-link]").count() == 1 and pg.locator(".rede-topo input").count() == 1)
     caso("Convites: filtros de 1 toque", pg.locator(".rede-topo .toque").all_inner_texts() == ["Ativos", "Pausados", "Nomeados", "De equipe"], str(pg.locator(".rede-topo .toque").all_inner_texts()))
     pg.set_viewport_size({"width": 1366, "height": 600})
-    pg.evaluate("scrollTo(0, 400)"); pg.wait_for_timeout(150)
-    caso("Convites: o cabeçalho fica parado e só o miolo rola", pg.evaluate("scrollY") > 50 and 0 <= pg.locator(".rede-topo").bounding_box()["y"] < 130)
+    rolou = apoio.rolar_miolo(pg, 400)
+    caso("Convites: o cabeçalho fica parado e só o miolo rola", rolou > 50 and pg.evaluate("scrollY") == 0 and 0 <= pg.locator(".rede-topo").bounding_box()["y"] < 130)
     pg.set_viewport_size({"width": 1366, "height": 900})
     # filtros: contagem "x de y", x para tirar e endereço
     toque(pg, "equipe")
@@ -1098,8 +1103,9 @@ def teste_lideranca(b):
     qual = pg.locator("[data-planilha]").evaluate_all("(l) => l.map((e) => e.dataset.planilha)")
     caso("Liderança em Planilhas: números e links; a de pessoas sai da Rede", qual == ["numeros", "links"] and pg.locator(".conteudo a[href='#/rede']").count() == 1, str(qual))
     caso("Planilhas da Liderança: volta para Rede, com Rede marcada", pg.locator("#volta a").inner_text() == "Voltar para Rede" and pg.locator(".barra .item[aria-current=page]").inner_text().strip() == "Rede")
-    caso("barra do rodapé não cobre conteúdo (folga embaixo maior que a barra)",
-         pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.conteudo')).paddingBottom) >= document.querySelector('.barra').offsetHeight"))
+    # a barra tem linha própria: o que rola termina antes dela
+    caso("barra do rodapé não cobre conteúdo (o que rola termina acima dela)",
+         pg.evaluate("document.querySelector('#conteudo').getBoundingClientRect().bottom <= document.querySelector('.barra').getBoundingClientRect().top"))
     caso("Liderança sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 
@@ -2443,7 +2449,7 @@ CASCAS = {
 
 def percorrer(pg, perfil, destinos, cartoes, largura):
     caso(f"{perfil} em {largura}: só os destinos dele", destinos_a_vista(pg) == destinos, str(destinos_a_vista(pg)))
-    nav = ".topo-nav" if largura >= 900 else ".barra"
+    nav = nav_de(pg)
     abertos = []
     for d in destinos:
         pg.locator(f"{nav} .item", has_text=d).click()
@@ -2956,9 +2962,12 @@ def teste_rede_filtros(b):
     esperar_rede(pg)
     caso("Voltar desfaz a busca inteira de 1 vez, e o campo esvazia", campo.input_value() == "" and contagem(pg)[0] == total)
     trocar_visao(pg, "Quem trouxe quem")
-    pg.evaluate("scrollTo(0, 600)")
-    pg.wait_for_timeout(200)
-    caso("Cabeçalho fixo: só o miolo rola", pg.evaluate("(() => { const r = document.querySelector('.rede-topo').getBoundingClientRect(), t = document.querySelector('.topo').getBoundingClientRect(); return r.top >= t.bottom && r.top - t.bottom < 20; })()"))
+    # em 900 px de altura a árvore fechada cabe inteira: a janela baixa obriga a rolar
+    tamanho = pg.viewport_size
+    pg.set_viewport_size({"width": tamanho["width"], "height": 560})
+    rolou = apoio.rolar_miolo(pg, 600)
+    caso("Cabeçalho fixo: só o miolo rola", rolou > 100 and pg.evaluate("scrollY") == 0 and pg.evaluate("(() => { const r = document.querySelector('.rede-topo').getBoundingClientRect(), t = document.querySelector('.topo').getBoundingClientRect(); return r.top >= t.bottom && r.top - t.bottom < 20; })()"), str(rolou))
+    pg.set_viewport_size(tamanho)
     # Pedidos
     trocar_visao(pg, "Lista")
     toque(pg, "pedidos")
@@ -3039,12 +3048,17 @@ def teste_rede_perfis(b):
         abrir_rede(pg)
     caso("390: sem rolagem lateral", sem_lateral(pg))
     pg.locator(".conteudo tbody input[type=checkbox]").first.check()
-    caixas = [pg.locator(x).bounding_box() for x in (".conteudo .barra-acao", ".barra")]
+    caixas = [pg.locator(x).bounding_box() for x in (".app > .barra-acao", ".barra")]
     caso("390: a barra de seleção fica acima da barra do rodapé", caixas[0]["y"] + caixas[0]["height"] <= caixas[1]["y"], str(caixas))
     toque(pg, "chamar")
-    caso("390: o filtro ligado aparece no começo da faixa", pg.locator("[data-toque=chamar]").bounding_box()["x"] >= 0 and pg.evaluate("document.querySelector('.rede-filtros').scrollLeft") == 0)
-    pg.evaluate("scrollTo(0, 500)"); pg.wait_for_timeout(200)
-    caso("390: o cabeçalho da Rede fica no alto quando a lista rola", 0 <= pg.evaluate("document.querySelector('.rede-topo').getBoundingClientRect().top") <= 16)
+    caso("390: o filtro ligado aparece no começo dos filtros", pg.locator(".ligados [data-toque=chamar]").count() == 1)
+    # ordem do dono (28/12/2026): tudo sempre visível. Nenhum filtro sai da tela, e nada rola de lado
+    fora = pg.locator(".rede-filtros button:visible").evaluate_all("(l) => l.filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map((e) => e.textContent)")
+    caso("390: todos os filtros à vista, sem faixa que rola de lado", not fora and pg.evaluate("(() => { const f = document.querySelector('.rede-filtros .faixa'); return f.scrollWidth <= f.clientWidth; })()"), str(fora))
+    # o cabeçalho que passa de 40% da altura rola com a lista, para sobrar tela. O topo e a barra ficam parados
+    rolou = apoio.rolar_miolo(pg, 500)
+    m = pg.evaluate("(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { topo: r('.topo').top, cab: r('.rede-topo').bottom, alto: r('.rede-topo').height, area: document.querySelector('#conteudo').offsetHeight, barra: innerHeight - r('.barra').bottom, rola: !!document.querySelector('.tudo-rola') }; })()")
+    caso("390: com a lista rolada, o topo e a barra ficam parados e o cabeçalho alto dá lugar à lista", rolou > 100 and 0 <= m["topo"] <= 16 and 0 <= m["barra"] <= 16 and m["rola"] == (m["alto"] > m["area"] * 0.4), str(m))
     ctx.close()
     # Financeiro não abre a Rede; a organização vê números, nunca nomes
     ctx, pg = nova_pagina(b, 1366, 900)
@@ -3343,19 +3357,20 @@ RODANDO = "document.getAnimations().filter((a) => a.playState === 'running').len
 
 
 def teste_hoje_celular(b):
-    # celular: a próxima ação e o anel cabem na primeira tela; os números secundários deslizam no próprio quadro
+    # celular: a próxima ação e o anel cabem na primeira tela; os números secundários quebram linha, todos à vista
     ctx, pg = nova_pagina(b, 390, 844)
     entrar(pg, "Acesso total")
     pg.wait_for_timeout(300)
     m = pg.evaluate("""() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const f = document.querySelector('.faixa-numeros');
       return { anel: r('.anel').bottom, acao: r('.fazer li').bottom, barra: r('.barra').top, alto: f.offsetHeight, largo: f.scrollWidth, cabe: f.clientWidth, tela: document.documentElement.scrollWidth - innerWidth }; }""")
     caso("Hoje em 390 x 844: o anel e a próxima ação cabem acima da barra", m["anel"] < m["barra"] and m["acao"] <= m["barra"], str(m))
-    caso("Hoje em 390: os números secundários ficam em 1 faixa que desliza no próprio quadro", m["largo"] > m["cabe"] and m["alto"] < 170 and m["tela"] <= 0, str(m))
+    # ordem do dono (28/12/2026): tudo sempre visível. O quadro não rola de lado
+    caso("Hoje em 390: os números secundários cabem no quadro, sem rolar de lado", m["largo"] <= m["cabe"] and m["tela"] <= 0, str(m))
     ultimo = pg.locator(".faixa-numeros .numero").last
     ultimo.focus()
     pg.wait_for_timeout(400)
     caixa = ultimo.bounding_box()
-    caso("Hoje em 390: o teclado chega ao último número da faixa e ele aparece", caixa["x"] >= 0 and caixa["x"] + caixa["width"] <= 390, str(caixa))
+    caso("Hoje em 390: o teclado chega ao último número do quadro e ele aparece", caixa["x"] >= 0 and caixa["x"] + caixa["width"] <= 390, str(caixa))
     cid = pg.locator(".faixa-numeros .numero", has_text=re.compile("Municípios com pessoas", re.I))
     caso("Hoje: Municípios com pessoas traz a unidade embaixo", cid.locator(".medida").inner_text() == "municípios")
     ctx.close()
@@ -3395,7 +3410,7 @@ def teste_paginas_de_erro(b):
                 pg.goto(apoio.BASE + "a/b/c")
                 r = pg.evaluate("""() => { const c = document.querySelector('.estado'), s = getComputedStyle(c); return { tema: document.documentElement.dataset.tema, vidro: s.backgroundColor, raio: parseFloat(s.borderTopLeftRadius), luzes: document.querySelectorAll('.fundo-vivo i').length, lateral: document.documentElement.scrollWidth - innerWidth, alvo: document.querySelector('.bt').offsetHeight }; }""")
                 de_fora = [u for u in pedidos if not u.startswith(apoio.BASE)]
-                caso(f"{arquivo} em {largura}, tema guardado {guardado}: abre em {tema}, com vidro, sem erro e sem nada de fora", r["tema"] == tema and pg.locator("h1").inner_text() == h1 and "rgba" in r["vidro"] and r["raio"] >= 16 and r["luzes"] == 3 and r["lateral"] <= 0 and r["alvo"] >= 44 and not erros and not de_fora, f"{r} {erros} {de_fora}")
+                caso(f"{arquivo} em {largura}, tema guardado {guardado}: abre em {tema}, com vidro, sem erro e sem nada de fora", r["tema"] == tema and pg.locator("h1").inner_text() == h1 and "rgba" in r["vidro"] and r["raio"] >= 16 and r["luzes"] == 1 and r["lateral"] <= 0 and r["alvo"] >= 44 and not erros and not de_fora, f"{r} {erros} {de_fora}")
                 ctx.close()
 
 
@@ -3437,7 +3452,7 @@ def teste_efeitos(b):
             fechar_janela(pg)
             pg.wait_for_timeout(2600)
             lacos = pg.evaluate(RODANDO)
-            caso("efeitos: depois da entrada só ficam as 3 luzes e o pulso", lacos == 4, str(lacos))
+            caso("efeitos: depois da entrada só fica o fundo vivo, numa camada", lacos == 1, str(lacos))
             caso("número chega ao valor final", pg.evaluate("[...document.querySelectorAll('.numero[data-valor]')].every((e) => e.querySelector('.valor').textContent.replace(/\\D/g, '') === e.dataset.valor) && document.querySelector('.anel-meio b').textContent === '80,0%'"))
             c = pg.locator(".cartao-rede").bounding_box()
             pg.mouse.move(c["x"] + 60, c["y"] + 70); pg.wait_for_timeout(100)
@@ -3457,12 +3472,12 @@ def teste_efeitos(b):
             pg.evaluate("Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
             caso("aba escondida: nenhum laço roda", pg.evaluate(RODANDO) == 0, str(pg.evaluate(RODANDO)))
             pg.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
-            caso("aba de volta: os laços voltam", pg.evaluate(RODANDO) == 4, str(pg.evaluate(RODANDO)))
+            caso("aba de volta: os laços voltam", pg.evaluate(RODANDO) == 1, str(pg.evaluate(RODANDO)))
             # a preferência muda no meio do uso
             pg.emulate_media(reduced_motion="reduce"); pg.wait_for_timeout(100)
             caso("reduzir movimento ligado no meio do uso: tudo para na hora", pg.evaluate("document.getAnimations().length") == 0)
-            pg.emulate_media(reduced_motion="no-preference"); pg.wait_for_timeout(100)
-            caso("reduzir movimento desligado: os laços voltam", pg.evaluate(RODANDO) == 4)
+            pg.emulate_media(reduced_motion="no-preference"); pg.wait_for_timeout(400)  # o cartão sob o ponteiro volta a inclinar em 180 ms
+            caso("reduzir movimento desligado: o fundo volta", pg.evaluate(RODANDO) == 1, str(pg.evaluate(RODANDO)))
         ctx.close()
     # aparelho lento: 45 ms de trabalho por quadro. O vigia leva tudo ao estado final e deixa só os laços
     ctx = apoio.novo_contexto(b, 1366, 900, movimento="no-preference"); apoio.preparar(ctx); pg = ctx.new_page()
@@ -3472,7 +3487,7 @@ def teste_efeitos(b):
     final = pg.evaluate("""async () => { const pesar = () => { const f = performance.now() + 45; while (performance.now() < f); if (!window.solto) requestAnimationFrame(pesar); }; requestAnimationFrame(pesar);
       location.hash = '#/hoje'; while (!document.querySelector('.arco')) await new Promise((r) => setTimeout(r, 5)); await new Promise((r) => setTimeout(r, 700)); window.solto = true;
       return [document.querySelector('.anel-meio b').textContent, document.querySelector('.numero.grande .valor').textContent, document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSTransition)).length]; }""")
-    caso("aparelho lento: em 0,7 s tudo está no estado final, só com os laços", final == ["80,0%", "160", 4], str(final))
+    caso("aparelho lento: em 0,7 s tudo está no estado final, só com os laços", final == ["80,0%", "160", 1], str(final))
     ctx.close()
     # toque: a luz do ponteiro não existe
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
@@ -3500,7 +3515,7 @@ def teste_fundo(b):
             t = temas[tema]
             previsto = {n: min(contraste.razao(contraste.cor(t[n]), contraste._pilha(t, "vidro", f)) for f in contraste.fundos(t)) for n in ("tinta-2", "tinta-3", "multiplica", "abraco", "alerta", "critico", "bom")}
             pior = {n: 99 for n in previsto}
-            for momento in (0, 8000, 16000, 25000):  # começo, meio e fim da deriva das luzes
+            for momento in (0, 12000, 24000, 36000, 47000):  # a volta inteira das luzes tem 48 s
                 pg.evaluate("(m) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = m; })", momento)
                 pg.wait_for_timeout(80)
                 im = Image.open(BytesIO(pg.screenshot())).convert("RGB").resize((max(1, largura // 8), max(1, altura // 8)))
@@ -3516,7 +3531,8 @@ def teste_fundo(b):
     entrar(pg, "Acesso total")
     pg.wait_for_timeout(300)
     um = Image.open(BytesIO(pg.screenshot())).convert("RGB")
-    pg.evaluate("document.querySelectorAll('.cartao').forEach((e) => { e.style.backdropFilter = 'blur(22px)'; })")
+    # .grande é o número solto dentro do cartão: não tem vidro
+    pg.evaluate("document.querySelectorAll('.cartao:not(.grande)').forEach((e) => { e.style.backdropFilter = 'blur(22px)'; })")
     pg.wait_for_timeout(300)
     dois = Image.open(BytesIO(pg.screenshot())).convert("RGB")
     from PIL import ImageChops
@@ -4322,7 +4338,7 @@ def teste_selecao_a_vista(b):
     abrir_rede(pg, "visao=lista")
     na_tela = lambda: pg.locator(".conteudo tbody tr").evaluate_all("(l) => l.map((x) => x.dataset.k)")
     marcadas = lambda: pg.locator(".conteudo tbody input:checked").evaluate_all("(l) => l.map((x) => x.dataset.k)")
-    barra = pg.locator(".conteudo .lista .barra-acao")
+    barra = pg.locator(".app > .barra-acao")
 
     def marcar(n=2):
         for i in range(n):
@@ -4387,7 +4403,7 @@ def teste_selecao_a_vista(b):
         ctx, pg, _ = pagina_espiada(b)
         entrar(pg, "Acesso total")
         abrir_rede(pg, "visao=lista")
-        barra = pg.locator(".conteudo .lista .barra-acao")
+        barra = pg.locator(".app > .barra-acao")
         marcar()
         barra.get_by_role("button", name=acao).click()
         d = pg.locator("dialog.janela[open]")
@@ -4408,7 +4424,7 @@ def teste_selecao_a_vista(b):
     ctx, pg, _ = pagina_espiada(b)
     entrar(pg, "Acesso total")
     abrir_rede(pg, "visao=lista")
-    barra = pg.locator(".conteudo .lista .barra-acao")
+    barra = pg.locator(".app > .barra-acao")
     antes = marcar(3)
     toque(pg, "confirmar")
     agora = marcar(2)
@@ -4855,6 +4871,30 @@ def entrar_por(pg, email, senha="exemplo-2026"):
     pg.get_by_label("E-mail", exact=True).fill(email)
     pg.locator("input[type=password]").first.fill(senha)
     pg.locator("#entrar-ok").click()
+
+
+def teste_perfis_do_lugar(b):
+    """Incluir acesso, na plataforma, mostra todos os perfis do lugar, também os que ninguém usa ainda"""
+    def abrir(lugar, falha=None):
+        ctx, pg = nova_pagina(b, 1366, 900)
+        entrar(pg, "Plataforma", 1)
+        if falha:
+            apoio.falhar(pg, plataforma_perfis=falha)
+        ir(pg, "organizacoes")
+        pg.locator(".conteudo .cartao", has_text=lugar).get_by_role("link", name="Ver acessos").first.click()
+        pg.locator(".lugar-atual").wait_for()
+        esperar_rede(pg)
+        pg.locator("[data-acao=incluir-acesso]").click()
+        d = pg.locator("dialog.janela[open]")
+        nomes = [t for t in d.get_by_label("Perfil", exact=True).locator("option").all_inner_texts() if not t.startswith("Escolha")]
+        return ctx, nomes, d.inner_text()
+    ctx, nomes, texto = abrir("Frente Cidade Viva")
+    caso("Incluir acesso na Frente: os 2 perfis do lugar, também o que ninguém usa", nomes == ["Acesso total", "Organização (só números)"], str(nomes))
+    caso("Incluir acesso: a janela diz quais perfis existem e onde criar outro", "Perfis deste lugar: Acesso total e Organização (só números)" in texto and "abra Gestão, Perfis" in texto, texto[:300])
+    ctx.close()
+    ctx, nomes, texto = abrir("Frente Cidade Viva", "funcao_ausente")
+    caso("Incluir acesso com o banco antigo: valem os perfis em uso, sem erro na tela", nomes == ["Acesso total"] and "Aparecem os perfis já em uso neste lugar" in texto, f"{nomes} {texto[:200]}")
+    ctx.close()
 
 
 def espiar_copia(ctx):
@@ -6162,7 +6202,7 @@ def teste_janelas_a_vista(b):
         for rota in ("gastos?tipo=coordenacao", "aliados?forca=forte", "equipe?situacao=ativo"):
             ir(pg, rota)
             limpar = pg.locator("[data-limpar]")
-            caso(f"{t}, {rota}: Limpar filtros à vista ao abrir", limpar.evaluate("(e) => e.getBoundingClientRect().bottom <= document.querySelector('.barra').getBoundingClientRect().top"), str(limpar.bounding_box()))
+            caso(f"{t}, {rota}: Limpar filtros à vista ao abrir", limpar.evaluate("(e) => { const b = document.querySelector('.barra'); return e.getBoundingClientRect().bottom <= (b.offsetHeight ? b.getBoundingClientRect().top : innerHeight); }"), str(limpar.bounding_box()))
         ctx.close()
 
 
@@ -6269,7 +6309,7 @@ def teste_foco_visivel(b):
             entrar(pg, perfil, int(perfil == "Plataforma"))
             for rota in rotas:
                 ir(pg, rota)
-                pg.evaluate("document.body.tabIndex = -1; document.body.focus(); document.body.removeAttribute('tabindex'); scrollTo(0, 0)")  # o Tab começa do alto da página
+                pg.evaluate("document.body.tabIndex = -1; document.body.focus(); document.body.removeAttribute('tabindex')"); apoio.rolar_miolo(pg, 0)  # o Tab começa do alto da página
                 sem, vistos = set(), 0
                 for _ in range(30):
                     pg.keyboard.press("Tab")

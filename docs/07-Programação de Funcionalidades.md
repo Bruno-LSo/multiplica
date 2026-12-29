@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 07. Programação de Funcionalidades | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: 15 defeitos de tela corrigidos. RF-058 a RF-060 no ar |
+| 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: vidro com profundidade, tudo à vista e perfis do lugar |
 
 **Histórico de versões**
 
@@ -20,6 +20,7 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b10`: link de convite pronto ao criar Frente, Partido e candidatura, e um termo só |
 | 1.9 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b11`: nome MultipliqueAi, logo e domínio próprio (RF-056). Pendências 1, 2 e 6 da versão 1.8 em dia |
 | 2.0 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b12`: RF-058 a RF-060. RF-056 no ar. "Melhoria pronta" sai: os ramos `fecho-b3` a `fecho-b9` estão no ar |
+| 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: 15 defeitos de tela corrigidos. RF-058 a RF-060 no ar |
 
 ## Como ler este documento
 
@@ -158,9 +159,25 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b13`
+## O que muda com o ramo `fecho-b14`
 
-A web nova atende o banco com 77 e com 78 migrações. A ordem entre as 2 é livre.
+A web nova atende o banco com 78 e com 79 migrações. A ordem entre as 2 é livre.
+
+| Tela | Antes | Com o ramo `fecho-b14` |
+|---|---|---|
+| Todas | Vidro plano, com pouca sombra | Vidro com 3 alturas: aresta com luz, espessura, sombra de contato e sombra ambiente |
+| Todas | A página inteira rolava, com barras por cima do conteúdo | Só o miolo rola. Topo, barra, avisos e barra de seleção têm lugar próprio |
+| Todas, em tela grande | Conteúdo de até 1.360 px, com faixa vazia dos lados | O conteúdo usa a tela inteira. Letra, espaço e alvo crescem acima de 1920 × 1080 px |
+| Hoje no celular | Os números deslizavam de lado | Todos à vista, em 2 colunas |
+| Rede até 1240 px | Os filtros desligados rolavam de lado | Quebram linha, todos à vista |
+| Celular deitado | Barra no rodapé | Destinos no topo. A altura fica com o miolo |
+| Troca de tela e janela | A tela trocava e a janela só aparecia | A tela troca com profundidade. A janela nasce do botão tocado |
+| Plataforma, "Incluir acesso" | Só os perfis que já tinham alguém | Todos os perfis do lugar, com a migração 79. A janela diz onde criar outro |
+
+## O que mudou com o ramo `fecho-b13`
+
+No ar desde 29/12/2026, com a migração 78.
+
 
 | Tela | Antes | Com o ramo `fecho-b13` |
 |---|---|---|
@@ -328,15 +345,17 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-009 | Atendido | Provas t4, t43, t46 e t49 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 538 conferências, 0 diferença |
 | RNF-011 | Atendido | Navegador com a CSP: 2.338 casos, 0 violação |
-| RNF-012 | Atendido | `larguras.py`: 3.460 medições em 10 larguras, 0 problema |
-| RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 67 telas e janelas |
+| RNF-012 | Atendido | `larguras.py`: 5.220 medições em 15 tamanhos de tela, 0 problema |
+| RNF-013 | Atendido | `contraste.py`: 568 pares, 0 abaixo do mínimo. `larguras.py`: 0 texto abaixo do mínimo no pior pixel. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |
 | RNF-016 | Atendido no computador de teste. Celular real a confirmar | `tempo.py` e `peso.py` |
 | RNF-017 | Atendido | Provas t4 e t28 |
 | RNF-018 | Atendido | `teste_efeitos` e `teste_fundo` |
 | RNF-019 | Atendido | `formato.test.mjs`: 7 casos |
-| RNF-023 | Pronto no ramo `fecho-b13` | `teste_janelas_a_vista` |
+| RNF-023 | Atendido | `teste_janelas_a_vista` |
+| RNF-024 | Pronto no ramo `fecho-b14` | `larguras.py` |
+| RNF-025 | Pronto no ramo `fecho-b14` | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
 
 ## Pendências conhecidas
 

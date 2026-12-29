@@ -2,6 +2,7 @@
    Monta o pacote publicado em publicacao/pacote a partir de web/.
    Entra só o que está na lista ENTRA. Testes, ferramentas, LEIA-ME e scripts Python ficam fora.
    Acrescenta: 404.html, erro.html, _headers e, em cada página, o aviso dos módulos que ela usa (modulepreload). / leva à entrada pelo Worker (rotas.mjs, LEVA).
+   Tira os comentários do CSS: quem abre a tela baixa só as regras.
    Escreve a versão do pacote (resumo do conteúdo) e a lista da casca em sw.js e em app/versao.json.
    Uso: node publicacao/montar.mjs */
 import { createHash } from 'node:crypto';
@@ -78,6 +79,9 @@ function avisarModulos(paginas) {
   }
 }
 
+// CSS sem comentário e sem linha vazia. Texto entre aspas fica como está.
+export const semComentarios = (css) => css.replace(/("[^"\n]*"|'[^'\n]*')|\/\*[\s\S]*?\*\//g, (_, texto) => texto ?? '').replace(/^\s*\n/gm, '');
+
 const hashDe = (texto) => 'sha256-' + createHash('sha256').update(texto).digest('base64');
 export function scriptsEmbutidos(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => hashDe(m[1]));
@@ -96,6 +100,7 @@ export function montar({ silencioso = false } = {}) {
 
   const arquivos = listar(PACOTE);
   const problemas = [];
+  for (const f of arquivos.filter((a) => a.startsWith('/css/'))) writeFileSync(join(PACOTE, f), semComentarios(readFileSync(join(PACOTE, f), 'utf8')));
   avisarModulos(arquivos.filter((a) => a.endsWith('.html')));
   const versao = carimbar(arquivos);
   // Buscador: toda página diz que não entra. CSP: todo script embutido precisa estar liberado pelo hash

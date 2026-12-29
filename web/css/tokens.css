@@ -1,8 +1,11 @@
 /* web/css/tokens.css
    Tokens da identidade Multiplica versão 10. Único lugar com cor, fonte, raio, espaço, sombra e tempo.
    Tema claro é o padrão. Tema escuro: azul-marinho, nunca preto. Marca: turquesa e coral, só como destaque.
-   Vidro: --vidro é o cartão, --vidro-2 é a peça dentro do cartão, --vidro-forte é o que tem conteúdo passando atrás
-   (barra do topo, barra do rodapé, janela). Sem backdrop-filter, as 3 ficam opacas (fim do arquivo).
+   Vidro: --vidro é o cartão, --vidro-2 é a peça dentro do cartão, --vidro-forte é o que flutua (barras, cabeçalho,
+   janela). A luz e a sombra que dão a espessura têm cor aqui e forma no bloco "material" de base.css. Sem
+   backdrop-filter, as superfícies ficam opacas (fim do arquivo).
+   Espaço: toda medida é em rem, e --letra é o tamanho do rem. Até 1920 x 1080 vale 16 px; daí em diante cresce com a
+   tela, até 40 px. Letra, espaço, alvo de toque e raio crescem juntos, só por esta linha.
    web/ferramentas/contraste.py lê os valores daqui e mede o texto sobre o pior fundo. */
 
 @font-face {
@@ -14,15 +17,25 @@
 
 :root {
   color-scheme: light;
+  /* o menor dos 2 lados manda: tela larga e baixa não ganha letra que não cabe na altura */
+  --letra: clamp(100%, min(100% + (100vw - 1920px) * 0.0073, 100% + (100vh - 1080px) * 0.013), 250%);
   /* cor */
   --fundo: #e9f0f3;
-  --vidro: rgba(255, 255, 255, 0.62);
+  --vidro: rgba(255, 255, 255, 0.56);
   --vidro-2: rgba(255, 255, 255, 0.45);
   --vidro-forte: rgba(248, 252, 253, 0.86);
   --solido: #ffffff;
   --campo: rgba(255, 255, 255, 0.78);
   --cheio: rgba(13, 31, 36, 0.06);
-  --aro: rgba(255, 255, 255, 0.9);
+  /* material: brilho de dentro, aresta com luz em cima, lado, espessura embaixo, sombra de contato e sombra ambiente */
+  --brilho: rgba(255, 255, 255, 0.6);
+  --aresta: rgba(255, 255, 255, 1);
+  --aro: rgba(255, 255, 255, 0.65);
+  --espessura: rgba(255, 255, 255, 0.75);
+  --contato: rgba(13, 50, 66, 0.22);
+  --ambiente: rgba(16, 62, 84, 0.24);
+  --polido: rgba(255, 255, 255, 0.28); /* luz em cima do botão cheio */
+  --reflexo: rgba(255, 255, 255, 0.7);
   --linha: rgba(13, 31, 36, 0.12);
   --linha-forte: #586f76;
   --tinta: #0d1f24;
@@ -44,7 +57,7 @@
   --na-critico: #ffffff;
   --bom: #0f5e2a;
   --veu: rgba(13, 31, 36, 0.42);
-  --foco: #0a7468;
+  --foco: #05463f;
   --logo-vidro: #0d2c50;
   --logo-a: #2dd4bf;
   --logo-a2: #066158;
@@ -68,52 +81,48 @@
   --luz-1: #2dd4bf;
   --luz-2: #ff7a59;
   --luz-3: #5b8cff;
-  --luz-1-forca: 0.55;
-  --luz-2-forca: 0.42;
-  --luz-3-forca: 0.42;
-  --luz-ponteiro: rgba(45, 212, 191, 0.14);
+  --luz-1-forca: 0.8;
+  --luz-2-forca: 0.66;
+  --luz-3-forca: 0.7;
+  --luz-ponteiro: rgba(255, 255, 255, 0.6);
 
   /* tipo: 1 família. Número usa algarismos de largura igual (tabular-nums). */
   --sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --t-display: 700 40px/42px var(--sans);
-  --t-titulo: 700 30px/34px var(--sans);
-  --t-subtitulo: 650 18px/24px var(--sans);
-  --t-abertura: 400 16px/24px var(--sans);
-  --t-corpo: 400 14px/21px var(--sans);
-  --t-legenda: 400 13px/18px var(--sans);
-  --t-numero-grande: 700 clamp(44px, 6vw, 76px)/1 var(--sans);
-  --t-numero: 700 clamp(28px, 3vw, 38px)/1.1 var(--sans);
-  --t-rotulo: 600 12px/16px var(--sans);
+  --t-display: 700 2.5rem/2.625rem var(--sans);
+  --t-titulo: 700 1.875rem/2.125rem var(--sans);
+  --t-subtitulo: 650 1.125rem/1.5rem var(--sans);
+  --t-abertura: 400 1rem/1.5rem var(--sans);
+  --t-corpo: 400 0.875rem/1.3125rem var(--sans);
+  --t-legenda: 400 0.8125rem/1.125rem var(--sans);
+  --t-numero-grande: 700 clamp(2.75rem, 6vw, 4.75rem)/1 var(--sans);
+  --t-numero: 700 clamp(1.75rem, 3vw, 2.375rem)/1.1 var(--sans);
+  --t-rotulo: 600 0.75rem/1rem var(--sans);
   --espaco-rotulo: 0.08em;
 
   /* espaço */
-  --espaco-1: 4px;
-  --espaco-2: 8px;
-  --espaco-3: 12px;
-  --espaco-4: 16px;
-  --espaco-6: 24px;
-  --espaco-8: 32px;
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-6: 1.5rem;
+  --espaco-8: 2rem;
 
   /* raio */
-  --raio-p: 10px;
-  --raio: 14px;
-  --raio-m: 18px;
-  --raio-g: 22px;
-  --raio-pilula: 999px;
+  --raio-p: 0.625rem;
+  --raio: 0.875rem;
+  --raio-m: 1.125rem;
+  --raio-g: 1.375rem;
+  --raio-pilula: 62.4375rem;
 
-  /* sombra e desfoque */
-  --sombra: 0 18px 50px rgba(20, 60, 80, 0.14);
-  --sombra-m: 0 8px 24px rgba(20, 60, 80, 0.09);
-  --sombra-p: 0 2px 8px rgba(13, 31, 36, 0.14);
-  --sombra-alta: 0 24px 70px rgba(20, 60, 80, 0.28);
-  --desfoque: blur(22px) saturate(1.4);
-  --halo-foco: 0 0 0 2px var(--fundo), 0 0 0 5px var(--foco);
+  /* desfoque */
+  --desfoque: blur(1.1rem) saturate(1.3);
+  --halo-foco: 0 0 0 2px var(--fundo), 0 0 0 0.3125rem var(--foco);
 
   /* medidas de interface */
-  --alvo: 44px;
-  --topo: 66px;
-  --barra-baixo: 68px;
-  --largura: 1360px;
+  --alvo: 2.75rem;
+  --topo: 4.125rem;
+  --barra-baixo: 4.25rem;
+  --margem: clamp(0.75rem, 2.4vw, 3rem); /* entre o conteúdo e a borda da tela */
   /* área segura do aparelho (recorte da câmera, barra de gestos) */
   --seguro-topo: env(safe-area-inset-top, 0px);
   --seguro-direita: env(safe-area-inset-right, 0px);
@@ -122,30 +131,38 @@
 
   /* tempo: a entrada e os efeitos moram em js/efeitos.js, que lê estes valores */
   --t-rapido: 180ms;
-  --t-entrada: 500ms;
-  --t-contagem: 1400ms;
-  --t-barra: 700ms;
-  --t-passo: 25ms;
-  --t-luz: 16000ms;
-  --t-pulso: 1600ms;
+  --t-troca: 240ms;
+  --t-entrada: 320ms;
+  --t-contagem: 320ms;
+  --t-barra: 320ms;
+  --t-passo: 8ms;
+  --t-luz: 48000ms; /* o fundo: 1 volta */
+  --t-pulso: 320ms;
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :root[data-tema="escuro"] {
   color-scheme: dark;
   --fundo: #0a1524;
-  --vidro: rgba(24, 42, 66, 0.62);
-  --vidro-2: rgba(255, 255, 255, 0.04);
-  --vidro-forte: rgba(16, 30, 50, 0.88);
+  --vidro: rgba(18, 34, 56, 0.56);
+  --vidro-2: rgba(255, 255, 255, 0.05);
+  --vidro-forte: rgba(16, 30, 50, 0.86);
   --solido: #16263d;
   --campo: rgba(10, 21, 36, 0.55);
   --cheio: rgba(255, 255, 255, 0.07);
-  --aro: rgba(255, 255, 255, 0.16);
+  --brilho: rgba(255, 255, 255, 0.1);
+  --aresta: rgba(255, 255, 255, 0.42);
+  --aro: rgba(255, 255, 255, 0.14);
+  --espessura: rgba(255, 255, 255, 0.1);
+  --contato: rgba(0, 4, 12, 0.6);
+  --ambiente: rgba(0, 4, 12, 0.55);
+  --polido: rgba(255, 255, 255, 0.5);
+  --reflexo: rgba(255, 255, 255, 0.16);
   --linha: rgba(255, 255, 255, 0.14);
-  --linha-forte: #90a5b8;
+  --linha-forte: #9fb3c4;
   --tinta: #eef5f6;
-  --tinta-2: #c3d1d8;
-  --tinta-3: #b4c4cc;
+  --tinta-2: #c9d6dc;
+  --tinta-3: #c0ced5;
   --botao: #eef5f6;
   --no-botao: #0a1524;
   --multiplica-vivo: #2dd4bf;
@@ -168,14 +185,10 @@
   --grafico-1: #2dd4bf;
   --grafico-2: #7aa2ff;
   --grafico-foco: #ff8f73;
-  --luz-1-forca: 0.34;
-  --luz-2-forca: 0.22;
-  --luz-3-forca: 0.22;
-  --luz-ponteiro: rgba(45, 212, 191, 0.1);
-  --sombra: 0 18px 50px rgba(3, 8, 18, 0.4);
-  --sombra-m: 0 8px 24px rgba(3, 8, 18, 0.3);
-  --sombra-p: 0 2px 8px rgba(3, 8, 18, 0.4);
-  --sombra-alta: 0 24px 70px rgba(3, 8, 18, 0.7);
+  --luz-1-forca: 0.5;
+  --luz-2-forca: 0.4;
+  --luz-3-forca: 0.45;
+  --luz-ponteiro: rgba(45, 212, 191, 0.12);
 }
 
 /* navegador sem desfoque: superfície opaca e legível */

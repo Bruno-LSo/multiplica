@@ -174,12 +174,12 @@ function campoPessoa(ctx, form) {
 }
 
 /* ---------- incluir pessoa ---------- */
-export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, incluir = null, gerar = null, titulo = 'Incluir pessoa' }) {
+export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, incluir = null, gerar = null, titulo = 'Incluir pessoa', nota = '' }) {
   const org = !ctx || ctx.tipo === 'organizacao';
   const form = html(`<form class="secao form-equipe" novalidate>
     <div class="campo"><label for="eq-nome">Nome completo</label><input id="eq-nome" autocomplete="off" maxlength="80"></div>
     <div class="campo"><label for="eq-email">E-mail</label><p class="dica" id="eq-email-d">A pessoa entra na ${NOME_PRODUTO} com este <span class="nw">e-mail</span>.</p><input id="eq-email" type="email" inputmode="email" autocomplete="off" aria-describedby="eq-email-d"></div>
-    <div class="campo"><label for="eq-perfil">Perfil</label><select id="eq-perfil">${opcoesPerfil(perfis.filter((p) => p.tipo !== 'lideranca' || !org))}</select></div>
+    <div class="campo"><label for="eq-perfil">Perfil</label>${nota ? `<p class="dica" id="eq-perfil-d">${esc(nota)}</p>` : ''}<select id="eq-perfil"${nota ? ' aria-describedby="eq-perfil-d"' : ''}>${opcoesPerfil(perfis.filter((p) => p.tipo !== 'lideranca' || !org))}</select></div>
     ${org ? '' : campoRegiao('eq-regiao', regioes)}
     </form>`);
   const lerPessoa = ctx && !org && ctx.pode.verDados ? campoPessoa(ctx, form) : () => null;

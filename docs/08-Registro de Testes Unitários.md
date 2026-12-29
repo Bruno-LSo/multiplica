@@ -3,7 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 08. Registro de Testes Unitários | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Execução com a onda B13: 412 casos |
+| 2.2 | 29/12/2026 | Bruno-LSO | Execução com a onda B14 |
 
 **Histórico de versões**
 
@@ -20,6 +20,7 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | Execução com a onda B10: 375 casos |
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Execução com a onda B11: 385 casos |
 | 2.0 | 28/12/2026 | Bruno-LSO | Execução com a onda B12: 401 casos |
+| 2.1 | 29/12/2026 | Bruno-LSO | Execução com a onda B13: 412 casos |
 
 ## Escopo
 
@@ -69,6 +70,7 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-133 | `publicacao/testes/buscadores.test.mjs` | `noindex` em toda rota, nos 3 endereços, em toda página e na resposta de erro; `robots.txt`; prévia igual em todo convite; figura de 1200 por 630 px até 100 KB | RF-060, RNF-020 | 10 |
 | CT-134 | `web/testes/onda-b12.test.mjs` | Código no modo exemplo, aviso na janela da senha, banco antigo, textos do final do link e nenhum sinal do serviço de envio na web | RF-058, RF-059, RNF-021 | 7 |
 | CT-139 | `web/testes/onda-b13.test.mjs` | Título sem tipo repetido, rede social com 1 sinal, casas da legenda, 1 unidade na frase do ritmo, termo da prestação de contas, nome de perfil, texto do perfil que o acesso não vê, dados do exemplo e pé da janela em toda janela que grava | RF-002, RF-020, RF-027, RF-031, RF-032, RF-035, RNF-023 | 10 |
+| CT-144 | `web/testes/onda-b14.test.mjs` | Vidro só no bloco "material", 3 alturas, letra base decidida em 1 linha, medida em `rem`, efeitos de 120 a 320 ms e nenhuma faixa que rola de lado | RNF-012, RNF-018, RNF-024, RNF-025 |
 | | **Total** | | | **412** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
@@ -111,3 +113,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 28/12/2026 | ramo `fecho-b10` | 375 de 375 | Execução feita para a versão 1.8 deste documento |
 | 28/12/2026 | ramo `fecho-b11` | 385 de 385 | Execução feita para a versão 1.9 deste documento |
 | 28/12/2026 | ramo `fecho-b12` | 401 de 401 | Execução feita para a versão 2.0 deste documento |
+| 29/12/2026 | ramo `fecho-b14` | 417 de 417 | Execução feita para a versão 2.2 deste documento |

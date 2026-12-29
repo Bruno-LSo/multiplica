@@ -1,45 +1,57 @@
 /* web/css/base.css
    Base e componentes que toda página usa (convite, entrada, app, 404). Toda cor, fonte, raio e tempo vem de tokens.css.
    Direção: vidro sobre um fundo com luz. O que só o app usa fica em app.css, para não pesar no convite.
-   O cartão é translúcido sobre luzes já desfocadas: o resultado é o do vidro, sem pedir o desfoque quadro a quadro.
-   O desfoque (backdrop-filter) fica onde passa conteúdo atrás: barras, janela e aviso. */
+   O vidro, a luz e a sombra moram no bloco "material". Só o miolo da página rola (bloco "casca"). */
 
 /* propriedades que js/efeitos.js anima */
 @property --anel { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --mx { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --my { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --rx { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --ry { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { font-size: var(--letra); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-  margin: 0; min-height: 100dvh; background: var(--fundo); color: var(--tinta);
+  margin: 0; background: var(--fundo); color: var(--tinta);
   font: var(--t-corpo); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   overflow-wrap: break-word;
 }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 h1, h2, h3 { text-wrap: balance; }
-p { text-wrap: pretty; }
+/* até 80 letras por linha: 1ch é a largura do zero, maior que a da letra média */
+p { max-width: 54ch; text-wrap: pretty; }
 img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
-a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickness: from-font; }
+a { color: var(--multiplica); text-underline-offset: 0.1875rem; text-decoration-thickness: from-font; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 2px solid transparent; box-shadow: var(--halo-foco); border-radius: var(--raio-p); }
-/* alvo de foco só programático (título, área de conteúdo): sem halo */
-[tabindex="-1"]:focus-visible { box-shadow: none; }
+/* o halo está no fim do bloco "material". Foco só programático (tabindex -1) fica sem halo */
+:focus-visible { outline: 2px solid transparent; border-radius: var(--raio-p); }
 ::selection { background: var(--multiplica-vivo); color: var(--na-multiplica); }
 
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.pular { position: absolute; left: var(--espaco-2); top: -60px; display: inline-flex; align-items: center; min-height: var(--alvo); z-index: 50; background: var(--botao); color: var(--no-botao); padding: var(--espaco-2) var(--espaco-4); border-radius: var(--raio-pilula); }
+.pular { position: absolute; left: var(--espaco-2); top: -3.75rem; display: inline-flex; align-items: center; min-height: var(--alvo); z-index: 50; background: var(--botao); color: var(--no-botao); padding: var(--espaco-2) var(--espaco-4); border-radius: var(--raio-pilula); }
 .pular:focus { top: var(--espaco-2); }
 
-/* ---------- fundo vivo: a camada e o movimento nascem em js/efeitos.js ---------- */
+/* ---------- casca: a página tem a altura da tela e só o miolo rola ---------- */
+/* o que é fixo (barras, avisos) tem linha própria: nunca cobre o miolo */
+body, .app { display: flex; flex-direction: column; min-width: 0; }
+body { height: 100dvh; overflow: hidden; }
+.app, body > main, .conteudo { flex: 1 1 0; min-height: 0; }
+body > main, .conteudo, .rede-miolo { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--linha-forte) transparent; }
+/* tela de densidade 1 redesenharia o miolo a cada passo da rolagem: camada própria evita. Na lista longa da Rede ela pesa mais do que ajuda */
+@media (max-resolution: 1.49dppx) { body > main, .conteudo:not(:has(> .rede)) { will-change: transform; } }
+.avisos { flex: none; display: grid; gap: var(--espaco-2); width: min(32.5rem, 100% - 2 * var(--margem)); margin: 0 auto; }
+.avisos:not(:empty) { padding: var(--espaco-2) 0 calc(var(--espaco-3) + var(--seguro-baixo)); }
+
+/* ---------- fundo vivo: 1 camada maior que a tela; o movimento nasce em js/efeitos.js ---------- */
 .fundo-vivo { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--fundo); contain: strict; }
-.fundo-vivo i { position: absolute; width: var(--d); height: var(--d); border-radius: 50%; opacity: var(--forca); will-change: transform;
-  background: radial-gradient(closest-side, var(--cor), color-mix(in srgb, var(--cor) 84%, transparent) 28%, color-mix(in srgb, var(--cor) 50%, transparent) 52%, color-mix(in srgb, var(--cor) 16%, transparent) 76%, transparent); }
-.fundo-vivo i:nth-child(1) { --cor: var(--luz-1); --forca: var(--luz-1-forca); --d: clamp(400px, 50vw, 1200px); left: calc(var(--d) * -0.32); top: calc(var(--d) * -0.4); }
-.fundo-vivo i:nth-child(2) { --cor: var(--luz-2); --forca: var(--luz-2-forca); --d: clamp(360px, 44vw, 1050px); right: calc(var(--d) * -0.4); top: 16%; }
-.fundo-vivo i:nth-child(3) { --cor: var(--luz-3); --forca: var(--luz-3-forca); --d: clamp(380px, 52vw, 1250px); left: 24%; bottom: calc(var(--d) * -0.52); }
+.fundo-vivo i {
+  --l1: color-mix(in srgb, var(--luz-1) calc(var(--luz-1-forca) * 100%), transparent); --l2: color-mix(in srgb, var(--luz-2) calc(var(--luz-2-forca) * 100%), transparent); --l3: color-mix(in srgb, var(--luz-3) calc(var(--luz-3-forca) * 100%), transparent);
+  position: absolute; inset: -20%; will-change: transform;
+  background: radial-gradient(38% 46% at 16% 14%, var(--l1), transparent), radial-gradient(34% 44% at 86% 38%, var(--l2), transparent), radial-gradient(42% 46% at 52% 92%, var(--l3), transparent), radial-gradient(22% 26% at 60% 22%, var(--l3), transparent), radial-gradient(24% 28% at 14% 78%, var(--l2), transparent);
+}
 
 /* ---------- tipo ---------- */
 .t-titulo { font: var(--t-titulo); letter-spacing: -0.02em; }
@@ -51,19 +63,74 @@ a { color: var(--multiplica); text-underline-offset: 3px; text-decoration-thickn
 .apoio { color: var(--tinta-2); }
 
 /* ---------- marca ---------- */
-.marca { display: inline-flex; align-items: center; gap: var(--espaco-2); font: 700 17px/1.1 var(--sans); letter-spacing: -0.02em; color: var(--tinta); text-decoration: none; white-space: nowrap; }
+.marca { display: inline-flex; align-items: center; gap: var(--espaco-2); font: 700 1.0625rem/1.1 var(--sans); letter-spacing: -0.02em; color: var(--tinta); text-decoration: none; white-space: nowrap; }
 a.marca { min-height: var(--alvo); }
-.marca svg { width: 28px; height: 28px; flex: none; }
+.marca svg { width: 1.75rem; height: 1.75rem; flex: none; }
 
-/* ---------- vidro ---------- */
-.cartao, .estado, .cartao-acesso, details.completar { position: relative; background: var(--vidro); border: 1px solid var(--aro); border-radius: var(--raio-g); box-shadow: var(--sombra); }
-.cartao { padding: var(--espaco-4); min-width: 0; }
+/* material:inicio
+   O vidro inteiro mora aqui: nenhuma tela define vidro, brilho, aresta, sombra nem desfoque. São 3 alturas:
+   superfície (cartão), elevada (barras e cabeçalho) e janela. Todas têm luz em cima, espessura embaixo, sombra de contato
+   e sombra ambiente; quanto mais alta, mais longa a sombra. As cores vêm de tokens.css.
+   Desfoque só existe atrás da janela, que é o único lugar com conteúdo passando atrás: as barras têm a linha delas e o
+   conteúdo não passa por baixo. Atrás do cartão só há o fundo vivo, que já nasce difuso.
+   Sombra de dentro sempre fina: a larga e difusa custava 16% dos quadros na rolagem. O brilho de dentro é o degradê do fundo. */
+:root {
+  --alto-1: inset 0 0.1rem 0 var(--aresta), inset 0.06rem 0 0 var(--aro), 0 0.2rem 0 -0.03rem var(--espessura), 0 0.35rem 0.5rem var(--contato), 0 1.5rem 3rem -0.6rem var(--ambiente);
+  --alto-2: inset 0 0.1rem 0 var(--aresta), 0 0.2rem 0 -0.03rem var(--espessura), 0 0.5rem 0.8rem var(--contato), 0 1.8rem 3.4rem -0.6rem var(--ambiente);
+  --alto-3: inset 0 0.12rem 0 var(--aresta), 0 0.25rem 0 -0.03rem var(--espessura), 0 1rem 1.6rem var(--contato), 0 3.5rem 7rem var(--ambiente);
+  --relevo: inset 0 0.06rem 0 var(--aresta), 0 0.1rem 0 var(--espessura), 0 0.2rem 0.4rem var(--contato);
+  --relevo-botao: inset 0 0.08rem 0 var(--polido), 0 0.14rem 0 var(--linha-forte), 0 0.35rem 0.6rem var(--contato);
+  --fundido: inset 0 0.12rem 0.3rem var(--contato);
+}
+.cartao, .estado, .cartao-acesso, .esqueleto .bloco, .tela .lista, .tela .mapa-cidades, .tela .com-previa > form, .tela .form-vinculo {
+  position: relative; border: 1px solid var(--aro); border-radius: var(--raio-g); background: linear-gradient(165deg, var(--brilho), transparent 42%), var(--vidro); box-shadow: var(--alto-1);
+}
+.topo, .barra, .rede-topo, .faixa-via { border: 1px solid var(--aro); background: linear-gradient(180deg, var(--brilho), transparent 60%), var(--vidro-forte); box-shadow: var(--alto-2); }
+/* 2 camadas do vidro denso: com 1 só, o véu escurecia o corpo da janela e o rodapé virava uma faixa */
+dialog.janela { border: 1px solid var(--aro); background: linear-gradient(170deg, var(--brilho), transparent 34%), linear-gradient(var(--vidro-forte), var(--vidro-forte)), var(--vidro-forte); box-shadow: var(--alto-3); }
+dialog.janela::backdrop { background: var(--veu); -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque); }
+.opcoes ul { border: 1px solid var(--linha); background: var(--solido); box-shadow: var(--alto-3); }
+.aviso { background: linear-gradient(180deg, var(--polido), transparent 55%), var(--botao); box-shadow: var(--alto-2); }
+/* peça dentro do cartão: relevo baixo, sem sombra longa */
+.cartao .cartao, .fazer li, .no, .perfil-teste { border: 1px solid var(--linha); background: var(--vidro-2); box-shadow: var(--relevo); }
+.no.grupo { border-style: dashed; box-shadow: none; }
+.previa-convite { border: 1px dashed var(--linha-forte); background: var(--vidro-2); }
+/* já está dentro de outro vidro, ou é só texto */
+.tela .cartao .lista, .numero.grande { padding: 0; border: 0; background: none; box-shadow: none; }
+/* botão: luz em cima, borda grossa embaixo. O toque afunda a borda */
+.bt { background: linear-gradient(180deg, var(--polido), transparent 55%), var(--botao); box-shadow: var(--relevo-botao); }
+.bt.perigo { background: linear-gradient(180deg, var(--polido), transparent 55%), var(--critico); }
+.bt.sec, .bt.fantasma, .bt-ajuda, .bt-busca, .toque, .indicadores .visao { background: linear-gradient(180deg, var(--brilho), transparent 60%), var(--vidro-2); box-shadow: var(--relevo-botao); }
+.visao[aria-pressed="true"], .barra .item[aria-current="page"] { background: linear-gradient(180deg, var(--brilho), transparent 60%), var(--solido); box-shadow: var(--relevo-botao); }
+.topo-nav .item[aria-current="page"], .indicadores .visao[aria-pressed="true"] { background: linear-gradient(180deg, var(--polido), transparent 55%), var(--botao); box-shadow: var(--relevo-botao); }
+.bt.link, .toque-duplo.ligado .toque { background: none; box-shadow: none; }
+.toque[aria-pressed="true"]:not(.toque-duplo .toque), .toque-duplo.ligado { background: var(--multiplica-suave); }
+.bt[disabled], .bt[aria-disabled="true"], .toque[aria-disabled="true"], .indicadores .visao[aria-disabled="true"] { box-shadow: none; }
+/* o que recebe texto ou guarda opções é cavado, não saliente */
+.entrada, .campo select, .campo textarea, .campo input:not([type="checkbox"]):not([type="radio"]), .com-prefixo, .rede-busca, .visoes, .meta-barra, input[type="checkbox"] { box-shadow: var(--fundido); }
+.crescimento .barra-dia:not(.zero) { box-shadow: inset 0.08rem 0.08rem 0 var(--polido), 0 0.15rem 0.3rem var(--contato); }
+.avatar, .gestao .ic { box-shadow: inset 0 0.08rem 0 var(--polido), 0 0.15rem 0.3rem var(--contato); }
+/* direto sobre o fundo com luz: texto só na tinta cheia e borda de controle na tinta 2, que têm contraste em todas as cores dele */
+:is(.apoio, .t-abertura, .t-legenda, .rotulo, .meta-linha, .rodape-convite, .quem-ve, .retorno, .dica, .bt.link, .legenda li):not(:is(.cartao, .estado, .cartao-acesso, .lista, .mapa-cidades, .form-vinculo, .com-previa > form, .topo, .barra, .rede-topo, .faixa-via, .previa-convite, .barra-acao, .arvore, dialog, .aviso) *) { color: var(--tinta); }
+:is(.bt.sec, .bt-ajuda, .visao):not(:is(.cartao, .estado, .cartao-acesso, .lista, .mapa-cidades, .form-vinculo, .com-previa > form, .topo, .barra, .rede-topo, .faixa-via, .previa-convite, .barra-acao, .arvore, dialog, .aviso) *) { --linha-forte: var(--tinta-2); }
+/* reflexo que cruza o vidro 1 vez, na entrada (js/efeitos.js cria e tira) */
+.reflexo { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.reflexo i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(105deg, transparent 30%, var(--reflexo) 50%, transparent 70%); }
 /* luz que segue o ponteiro: só com ponteiro fino. A posição vem de js/efeitos.js */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cartao::before, .cartao-acesso::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 250ms;
-    background: radial-gradient(420px circle at var(--mx) var(--my), var(--luz-ponteiro), transparent 60%); }
-  .cartao[data-luz]::before, .cartao-acesso[data-luz]::before { opacity: 1; }
+  /* cartão que é botão inclina para o ponteiro e chega mais perto */
+  .cartao-acesso { transition: transform var(--t-rapido) var(--curva); }
+  .cartao[data-inclina], .cartao-acesso[data-inclina] { transform: perspective(50rem) translateY(-0.2rem) rotateX(var(--rx)) rotateY(var(--ry)); }
+  /* a luz é parte do fundo do cartão: não passa por cima do texto */
+  .cartao[data-luz]:not(.grande), .cartao-acesso[data-luz] { background: radial-gradient(22rem circle at var(--mx) var(--my), var(--luz-ponteiro), transparent 70%), linear-gradient(165deg, var(--brilho), transparent 42%), var(--vidro); }
 }
+/* o foco aparece por cima de qualquer relevo */
+:root :focus-visible:focus-visible { box-shadow: var(--halo-foco); }
+:root [tabindex="-1"]:focus-visible, :root .com-prefixo input:focus-visible, :root .rede-busca input:focus-visible { box-shadow: none; }
+/* material:fim */
+
+/* ---------- cartão e seção ---------- */
+.cartao { padding: var(--espaco-4); min-width: 0; }
 .secao { display: grid; gap: var(--espaco-3); align-content: start; min-width: 0; }
 .secao-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); min-height: var(--alvo); }
 .secao-topo h2 { font: var(--t-subtitulo); }
@@ -71,32 +138,31 @@ a.marca { min-height: var(--alvo); }
 /* ---------- botões ---------- */
 .bt {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-2);
-  min-height: var(--alvo); padding: 0 var(--espaco-4); border: 1px solid transparent; border-radius: var(--raio-pilula);
-  background: var(--botao); color: var(--no-botao); font-weight: 600; text-decoration: none; cursor: pointer;
+  min-height: var(--alvo); padding: 0.25rem var(--espaco-4); border: 1px solid transparent; border-radius: calc(var(--alvo) / 2);
+  color: var(--no-botao); font-weight: 600; text-decoration: none; cursor: pointer;
   touch-action: manipulation; text-align: center; line-height: 1.2;
   transition: transform var(--t-rapido) var(--curva);
 }
 .bt:focus-visible { border-radius: var(--raio-pilula); }
-.bt:active { transform: scale(0.97); }
-.bt.sec { background: var(--vidro-2); color: var(--tinta); border-color: var(--linha-forte); }
-.bt.fantasma { background: transparent; color: var(--tinta); border-color: var(--linha-forte); }
-.bt.link { background: none; color: var(--multiplica); padding: 0 var(--espaco-1); min-width: var(--alvo); text-decoration: underline; font-weight: 600; }
+.bt:active { transform: translateY(0.14rem) scale(0.98); }
+.bt.sec, .bt.fantasma { color: var(--tinta); border-color: var(--linha-forte); }
+.bt.link { color: var(--multiplica); padding: 0 var(--espaco-1); min-width: var(--alvo); text-decoration: underline; font-weight: 600; }
 .bt.cheio { width: 100%; }
-.bt.perigo { background: var(--critico); color: var(--na-critico); }
+.bt.perigo { color: var(--na-critico); }
 .bt[disabled], .bt[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
 .bt .ic { display: grid; place-items: center; flex: none; }
-.ic .icone { width: 22px; height: 22px; }
-.bt .carrega { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: girar 700ms linear infinite; }
+.ic .icone { width: 1.375rem; height: 1.375rem; }
+.bt .carrega { width: 0.875rem; height: 0.875rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: girar 700ms linear infinite; }
 @keyframes girar { to { transform: rotate(1turn); } }
 .acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
 
 /* ---------- campos ---------- */
 .campo { display: grid; gap: var(--espaco-1); min-width: 0; }
-.campo > label, .campo legend { font-weight: 600; font-size: 14px; color: var(--tinta); padding: 0; }
+.campo > label, .campo legend { font-weight: 600; font-size: 0.875rem; color: var(--tinta); padding: 0; }
 .campo .opc { font-weight: 400; color: var(--tinta-3); }
 .entrada, .campo select, .campo textarea, .campo input:not([type="checkbox"]):not([type="radio"]) {
-  width: 100%; min-width: 0; min-height: 46px; padding: 0 var(--espaco-3);
-  border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--campo); color: var(--tinta); font-size: 16px;
+  width: 100%; min-width: 0; min-height: 2.875rem; padding: 0 var(--espaco-3);
+  border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--campo); color: var(--tinta); font-size: 1rem;
 }
 .campo select { padding-right: var(--espaco-2); }
 .campo select option { background: var(--solido); color: var(--tinta); }
@@ -118,45 +184,43 @@ fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .linha-campos > .bt { flex: none; }
 .com-prefixo { display: flex; align-items: stretch; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--campo); min-width: 0; }
 .com-prefixo:focus-within { box-shadow: var(--halo-foco); }
-.com-prefixo .prefixo { display: flex; align-items: center; padding: 0 0 0 var(--espaco-3); color: var(--tinta-3); font-size: 14px; white-space: nowrap; }
+.com-prefixo .prefixo { display: flex; align-items: center; padding: 0 0 0 var(--espaco-3); color: var(--tinta-3); font-size: 0.875rem; white-space: nowrap; }
 .com-prefixo input { border: 0 !important; background: none !important; box-shadow: none !important; padding-left: 2px !important; }
-.retorno { min-height: 18px; font: var(--t-legenda); color: var(--tinta-2); }
+.retorno { min-height: 1.125rem; font: var(--t-legenda); color: var(--tinta-2); }
 .retorno b { color: var(--tinta); font-weight: 600; }
 .retorno.erro { color: var(--critico); }
 .dica { font: var(--t-legenda); color: var(--tinta-3); }
-.caixa { display: flex; align-items: flex-start; gap: var(--espaco-3); min-height: var(--alvo); padding: 10px 0; cursor: pointer; }
-.caixa input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--multiplica); cursor: pointer; }
+.caixa { display: flex; align-items: flex-start; gap: var(--espaco-3); min-height: var(--alvo); padding: 0.625rem 0; cursor: pointer; }
+.caixa input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--multiplica); cursor: pointer; }
 /* caixa de marcar própria: a nativa fica cinza-escura no tema escuro */
-input[type="checkbox"] { appearance: none; display: inline-grid; place-content: center; flex: none; border: 1.5px solid var(--linha-forte); border-radius: 6px; background: var(--campo); cursor: pointer; }
-input[type="checkbox"]::before { content: ""; width: 12px; height: 12px; background: var(--no-botao); clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%); transform: scale(0); }
+input[type="checkbox"] { appearance: none; display: inline-grid; place-content: center; flex: none; border: 1.5px solid var(--linha-forte); border-radius: 0.375rem; background: var(--campo); cursor: pointer; }
+input[type="checkbox"]::before { content: ""; width: 0.75rem; height: 0.75rem; background: var(--no-botao); clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%); transform: scale(0); }
 input[type="checkbox"]:checked { background: var(--botao); border-color: var(--botao); }
 input[type="checkbox"]:checked::before { transform: scale(1); }
 .caixa span { flex: 1; min-width: 0; }
 .opcoes { position: relative; }
-.opcoes ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); max-height: 264px; overflow: auto; background: var(--solido); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra-alta); padding: var(--espaco-1); }
+.opcoes ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 0.25rem); max-height: 16.5rem; overflow: auto; border-radius: var(--raio); padding: var(--espaco-1); }
 .opcoes li { display: flex; justify-content: space-between; gap: var(--espaco-2); min-height: var(--alvo); align-items: center; padding: 0 var(--espaco-3); border-radius: var(--raio-p); cursor: pointer; }
 .opcoes li[aria-selected="true"] { background: var(--multiplica-suave); }
-.opcoes li .uf { color: var(--tinta-3); font-size: 12px; }
+.opcoes li .uf { color: var(--tinta-3); font-size: 0.75rem; }
 .opcoes li.nada { cursor: default; color: var(--tinta-2); }
 .rede-linha { display: grid; gap: var(--espaco-2); padding: var(--espaco-3); border-radius: var(--raio); background: var(--cheio); }
 .rede-linha .topo-rede { display: flex; flex-wrap: wrap; gap: var(--espaco-2); align-items: center; }
-.rede-linha .topo-rede select { flex: 1 1 130px; }
+.rede-linha .topo-rede select { flex: 1 1 8.125rem; }
 
 /* ---------- Janela ---------- */
 dialog.janela {
-  width: min(720px, calc(100% - 2 * var(--espaco-4))); max-height: calc(100dvh - 2 * var(--espaco-4) - var(--seguro-topo) - var(--seguro-baixo)); padding: 0;
-  border: 1px solid var(--aro); border-radius: var(--raio-g); background: var(--vidro-forte); color: var(--tinta); box-shadow: var(--sombra-alta);
-  -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque);
+  width: min(45rem, calc(100% - 2 * var(--espaco-4))); max-height: calc(100dvh - 2 * var(--espaco-4) - var(--seguro-topo) - var(--seguro-baixo)); padding: 0;
+  border-radius: var(--raio-g); color: var(--tinta);
   overflow: hidden; overscroll-behavior: contain;
 }
-dialog.janela.estreita { width: min(460px, calc(100% - 2 * var(--espaco-4))); }
+dialog.janela.estreita { width: min(28.75rem, calc(100% - 2 * var(--espaco-4))); }
 dialog.janela[open] { display: flex; flex-direction: column; }
 /* cada página da janela; só a de cima aparece (nunca 2 janelas empilhadas) */
 .janela-pagina { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-dialog.janela::backdrop { background: var(--veu); }
 .janela-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); padding: var(--espaco-3) var(--espaco-3) var(--espaco-3) var(--espaco-6); border-bottom: 1px solid var(--linha); }
 .janela-topo h2 { font: var(--t-subtitulo); min-width: 0; }
-@media (max-width: 300px) { .janela-topo { gap: var(--espaco-2); } .janela-topo h2 { font-size: 16px; line-height: 20px; } }
+@media (max-width: 300px) { .janela-topo { gap: var(--espaco-2); } .janela-topo h2 { font-size: 1rem; line-height: 1.25rem; } }
 .janela-corpo { --lado: var(--espaco-6); padding: var(--espaco-4) var(--lado) var(--espaco-6); overflow: auto; display: grid; gap: var(--espaco-4); align-content: start; }
 /* tela muito estreita: o miolo usa a margem do título, para a tabela caber */
 @media (max-width: 320px) { .janela-corpo { --lado: var(--espaco-4); } .janela-topo { padding-left: var(--espaco-4); } }
@@ -165,7 +229,7 @@ dialog.janela::backdrop { background: var(--veu); }
 /* pé da janela: o erro e os botões não rolam. Fora da janela, só empilha */
 .pe-janela { display: grid; gap: var(--espaco-2); }
 .pe-janela > .retorno:empty { display: none; }
-.janela-corpo:has(.pe-janela) { padding-bottom: 0; scroll-padding-bottom: 96px; }
+.janela-corpo:has(.pe-janela) { padding-bottom: 0; scroll-padding-bottom: 6rem; }
 .janela-corpo .pe-janela { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(-1 * var(--lado)); padding: var(--espaco-3) var(--lado); border-top: 1px solid var(--linha); background: var(--solido); }
 @media (max-width: 400px) { .janela-corpo .pe-janela .bt { padding-inline: var(--espaco-3); } }
 /* tela baixa (celular deitado): o miolo fica com a altura */
@@ -177,31 +241,28 @@ dialog.janela::backdrop { background: var(--veu); }
 }
 
 /* ---------- Estado ---------- */
-.estado { display: grid; justify-items: start; gap: var(--espaco-3); padding: var(--espaco-6); max-width: 560px; }
+.estado { display: grid; justify-items: start; gap: var(--espaco-3); padding: var(--espaco-6); max-width: 35rem; }
 /* na janela e dentro do cartão da visão, o quadro acompanha a largura */
 .janela-corpo .estado, .visao-area > .estado, .lista .estado { max-width: none; }
 .estado h1, .estado h2 { font: var(--t-subtitulo); }
-.estado .selo { font: var(--t-rotulo); letter-spacing: var(--espaco-rotulo); text-transform: uppercase; padding: 4px var(--espaco-3); border-radius: var(--raio-pilula); background: var(--cheio); color: var(--tinta-2); }
+.estado .selo { font: var(--t-rotulo); letter-spacing: var(--espaco-rotulo); text-transform: uppercase; padding: 0.25rem var(--espaco-3); border-radius: var(--raio-pilula); background: var(--cheio); color: var(--tinta-2); }
 .estado.erro .selo { color: var(--critico); }
 .estado.sem-permissao .selo { color: var(--alerta); }
 .esqueleto { display: grid; gap: var(--espaco-3); }
-.esqueleto .bloco { border-radius: var(--raio-g); background: var(--vidro); border: 1px solid var(--aro); min-height: 20px; }
-.esqueleto .linha-e { height: 14px; border-radius: var(--raio-pilula); background: var(--cheio); }
-.esqueleto .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--espaco-3); }
+.esqueleto .bloco { min-height: 1.25rem; }
+.esqueleto .linha-e { height: 0.875rem; border-radius: var(--raio-pilula); background: var(--cheio); }
+.esqueleto .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.375rem), 1fr)); gap: var(--espaco-3); }
 
 /* ---------- Aviso ---------- */
-.avisos { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(var(--espaco-4) + var(--fundo-livre, 0px)); width: min(520px, calc(100% - 2 * var(--espaco-4))); display: grid; gap: var(--espaco-2); pointer-events: none; }
-.aviso { pointer-events: auto; display: flex; align-items: center; gap: var(--espaco-3); padding: var(--espaco-2) var(--espaco-2) var(--espaco-2) var(--espaco-4); border-radius: var(--raio-m); background: var(--botao); color: var(--no-botao); box-shadow: var(--sombra-alta); }
+.aviso { display: flex; align-items: center; gap: var(--espaco-3); padding: var(--espaco-2) var(--espaco-2) var(--espaco-2) var(--espaco-4); border-radius: var(--raio-m); color: var(--no-botao); }
 .aviso p { flex: 1; min-width: 0; }
-.aviso .bt { background: transparent; color: var(--no-botao); text-decoration: underline; padding: 0 var(--espaco-3); }
+.aviso .bt { background: none; box-shadow: none; color: var(--no-botao); text-decoration: underline; padding: 0 var(--espaco-3); }
 
 /* ---------- Ajuda ---------- */
-.bt-ajuda { flex: none; width: var(--alvo); height: var(--alvo); border-radius: 50%; border: 1px solid var(--linha-forte); background: var(--vidro-2); color: var(--tinta-2); font-weight: 650; cursor: pointer; }
+.bt-ajuda { flex: none; width: var(--alvo); height: var(--alvo); border-radius: 50%; border: 1px solid var(--linha-forte); color: var(--tinta-2); font-weight: 650; cursor: pointer; }
 .bt-ajuda:focus-visible { border-radius: 50%; }
 
 /* ---------- movimento ---------- */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

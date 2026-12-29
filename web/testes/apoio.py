@@ -20,6 +20,14 @@ CEPS = {  # respostas de exemplo do ViaCEP
     "13465000": {"cep": "13465-000", "logradouro": "", "bairro": "", "localidade": "Americana", "uf": "SP", "ibge": "3501608"},
 }
 
+# a página não rola: quem rola é o miolo da tela. No endereço antigo, sem miolo, vale a página
+MIOLO = "([...document.querySelectorAll('.rede-miolo, .conteudo, body > main')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) || document.scrollingElement)"
+
+
+def rolar_miolo(pg, y):
+    """rola o miolo até y e devolve quanto rolou"""
+    return pg.evaluate(f"async (y) => {{ const m = {MIOLO}; m.scrollTo(0, y); await new Promise((ok) => setTimeout(ok, 200)); return m.scrollTop; }}", y)
+
 
 def frase_ritmo(total, meta, entradas7, dias):
     """A frase do ritmo da meta escrita de novo, com fração exata: numeros.py e a prova real comparam a tela com esta.

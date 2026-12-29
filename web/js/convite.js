@@ -8,11 +8,11 @@
    Meus dados: no link pessoal, a pessoa confirma o celular e pede para parar as mensagens ou apagar o cadastro. */
 import dados from './dados.js';
 import { enderecoDoConvite, NOME_PRODUTO } from './config.js';
-import { $, esc, html, linkHtml, semMovimento } from './util.js';
+import { $, esc, html, linkHtml, rolarAoAlto } from './util.js';
 import { marcaHtml } from './componentes/tema.js';
 import { Estado } from './componentes/estado.js';
 import { abrirJanela } from './componentes/janela.js';
-import { fundoVivo } from './efeitos.js';
+import { fundoVivo, trocarTela } from './efeitos.js';
 import { CaixaQr } from './componentes/qr.js';
 import { copiarLink, mandarNoWhatsApp } from './componentes/copiar.js';
 import { CampoNome } from './campos/nome.js';
@@ -42,8 +42,8 @@ const textoConvite = (conv) => `Entre comigo na rede de apoio de ${nomeCandidatu
 
 // troca de tela com View Transitions; o foco vai para o título novo
 function trocar(montar) {
-  const fazer = () => { raiz.replaceChildren(...montar()); window.scrollTo(0, 0); raiz.querySelector('h1, h2')?.setAttribute('tabindex', '-1'); raiz.querySelector('h1, h2')?.focus(); };
-  if (document.startViewTransition && !semMovimento()) document.startViewTransition(fazer); else fazer();
+  const fazer = () => { raiz.replaceChildren(...montar()); rolarAoAlto(); raiz.querySelector('h1, h2')?.setAttribute('tabindex', '-1'); raiz.querySelector('h1, h2')?.focus(); };
+  trocarTela(raiz, fazer);
 }
 const topo = (voltar = null) => {
   const t = html(`<header class="convite-topo">${marcaHtml()}</header>`);

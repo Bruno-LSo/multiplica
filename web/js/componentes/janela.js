@@ -7,7 +7,7 @@
    origem: elemento de onde a janela nasce (o cartão de número), para o movimento de abrir.
    Devolve { el, corpo, fechar, titulo(texto) }. */
 import { esc, novoId } from '../util.js';
-import { nascerDe } from '../efeitos.js';
+import { nascerDe, cuidarDosLacos } from '../efeitos.js';
 
 let aberta = null; // { d, paginas: [{ id, el, corpo, estreita, aoFechar, quemAbriu }] }
 
@@ -28,7 +28,7 @@ function tirar(ate = null) {
     p.el.remove();
     p.fechada = true;
     const ultima = !paginas.length;
-    if (ultima) { d.close(); d.remove(); aberta = null; }
+    if (ultima) { d.close(); d.remove(); aberta = null; cuidarDosLacos(); }
     else mostrarTopo();
     if (p.quemAbriu && p.quemAbriu.isConnected) p.quemAbriu.focus();
     p.aoFechar?.();
@@ -85,7 +85,8 @@ export function abrirJanela({ titulo, conteudo, estreita = false, origem = null,
 
   d.showModal();
   dispatchEvent(new Event('multiplica:janela')); // o aplicativo instalado liga o Voltar do aparelho (instalar.js)
-  nascerDe(d, origem);
+  cuidarDosLacos();
+  nascerDe(d, origem || p.quemAbriu);
   return api(p);
 }
 
