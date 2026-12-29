@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.2 | 29/12/2026 | Bruno-LSO | Migração 79: perfis do lugar em Incluir acesso |
+| MultipliqueAi | 05. Arquitetura da Solução | 2.3 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -21,6 +20,8 @@
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Domínio próprio, `www` com 301 e páginas que passam pelo Worker |
 | 2.0 | 28/12/2026 | Bruno-LSO | Senha por código, envio de e-mail, migrações 74 a 77 e site fora dos buscadores |
 | 2.1 | 29/12/2026 | Bruno-LSO | Migração 78: nome de perfil sem repetição e rede social com 1 sinal; migrações 74 a 77 na produção |
+| 2.2 | 29/12/2026 | Bruno-LSO | Migração 79: perfis do lugar em Incluir acesso |
+| 2.3 | 29/12/2026 | Bruno-LSO | `encher.js`: tamanho do conteúdo em tela de 1920 px ou mais, carregado sob demanda |
 
 ## Visão geral
 
@@ -79,6 +80,7 @@ flowchart TB
     CA --> RE[js/regras.js: formato]
     CP --> FO[js/formato.js: número, data e moeda]
     CP --> EF[js/efeitos.js: movimento]
+    TE -.-> EN[js/componentes/encher.js: só em 1920 px ou mais]
 ```
 
 ### Sequência: gravação com a rede instável

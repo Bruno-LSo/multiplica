@@ -1,9 +1,12 @@
 /* web/js/telas/mais-filtros.js
    "Mais filtros" da Rede, em janela no centro: Celular, Papel, Rede social, Área de atuação, Autorização de mensagens e Grupo, valendo nas 3 visões. Os grupos somam:
-   dá para marcar mais de 1. As opções de rede social, de área, de autorização e de grupo vêm do banco. Aplicar muda tudo de 1 vez. */
+   dá para marcar mais de 1. As opções de rede social, de área, de autorização e de grupo vêm do banco. Aplicar muda tudo de 1 vez.
+   No celular a janela é "Filtros" e traz também o que o computador mostra no cabeçalho. todos: { lugares: Cidade e Região,
+   escolherLugar(campo, atual, origem), minha: 'sempre', o id da pessoa do login ou nulo, verPedidos(): abre a fila de exclusão }. */
 import dados from '../dados.js';
 import { esc, html } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { campoDeFiltro, peDosFiltros } from '../componentes/janela-filtros.js';
 import { Estado } from '../componentes/estado.js';
 import { PAPEIS, SITUACOES, AUTORIZACOES } from './filtros.js';
 import { nomeDoCampo, normalizar } from './rede-estado.js';
@@ -13,9 +16,9 @@ const CAMPOS = ['situacao', 'papel', 'rede', 'segmento', 'consentimento'];
 // a rede inteira não é filtro; a situação do celular tem o próprio campo
 const FORA = ['rede_total', 'pendentes', 'confirmados'];
 
-export function abrirMaisFiltros({ st, nomes, aplicar, origem }) {
+export function abrirMaisFiltros({ st, nomes, aplicar, origem, todos = null }) {
   const caixa = html('<div></div>');
-  const j = abrirJanela({ titulo: 'Mais filtros', estreita: true, conteudo: caixa, origem });
+  const j = abrirJanela({ titulo: todos ? 'Filtros' : 'Mais filtros', estreita: true, conteudo: caixa, origem });
   const carregar = async () => {
     caixa.replaceChildren(Estado.carregando('lista'));
     try {
@@ -32,21 +35,50 @@ export function abrirMaisFiltros({ st, nomes, aplicar, origem }) {
   };
   function desenhar(opcoes, grupos) {
     const campos = CAMPOS.filter((c) => opcoes[c].length);
-    const form = html(`<form class="secao" novalidate>${campos.map((c) => {
-      return `<div class="campo"><label for="mf-${c}">${esc(nomeDoCampo(c))}</label><select id="mf-${c}" name="${c}"><option value="">${['rede', 'segmento'].includes(c) ? 'Todas' : 'Todos'}</option>${opcoes[c].map(([v, t]) => `<option value="${esc(v)}" ${st.filtro[c] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
-    }).join('')}<fieldset class="campo"><legend>${esc(nomeDoCampo('chaves'))}</legend><p class="dica">Com 2 ou mais marcados, a lista traz quem está em todos.</p><div class="caixas">${grupos.map(([v, t]) => `<label class="caixa"><input type="checkbox" name="grupo" value="${esc(v)}" ${st.filtro.chaves?.includes(v) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></fieldset><div class="pe-janela"><div class="acoes"><button type="submit" class="bt">Aplicar os filtros</button><button type="button" class="bt sec" data-limpar-estes>Limpar estes</button></div></div></form>`);
-    form.querySelector('[data-limpar-estes]').addEventListener('click', () => { form.querySelectorAll('select').forEach((s) => { s.value = ''; }); form.querySelectorAll('[name="grupo"]').forEach((x) => { x.checked = false; }); });
+    const caixaDeMarcar = (nome, valor, texto, marcada) => `<label class="caixa"><input type="checkbox" name="${nome}" value="${esc(valor)}" ${marcada ? 'checked' : ''}><span>${esc(texto)}</span></label>`;
+    const form = html(`<form class="secao" novalidate>${campos.map((c) => campoDeFiltro({ campo: c, nome: nomeDoCampo(c), todos: ['rede', 'segmento'].includes(c) ? 'Todas' : 'Todos', opcoes: opcoes[c] }, st.filtro[c])).join('')}<fieldset class="campo"><legend>${esc(nomeDoCampo('chaves'))}</legend><p class="dica">Com 2 ou mais marcados, a lista traz quem está em todos.</p><div class="caixas">${grupos.map(([v, t]) => caixaDeMarcar('grupo', v, t, st.filtro.chaves?.includes(v))).join('')}</div></fieldset>${peDosFiltros()}</form>`);
+    const lugares = {}; // o que a pessoa escolheu nesta janela, ainda sem aplicar
+    const pintarLugar = (campo) => {
+      const b = form.querySelector(`[data-lugar="${campo}"]`), v = lugares[campo];
+      b.querySelector('.escolhido').textContent = v ? nomes[campo][v] || v : 'Todas';
+      b.nextElementSibling.hidden = !v;
+    };
+    if (todos) {
+      const partes = todos.lugares.map((c) => html(`<div class="campo"><label for="mf-${c}">${esc(nomeDoCampo(c))}</label><div class="lugar-linha"><button type="button" class="entrada" id="mf-${c}" data-lugar="${c}" aria-haspopup="dialog"><span class="so-leitor">${esc(nomeDoCampo(c))}: </span><span class="escolhido"></span></button><button type="button" class="tirar" data-sem-lugar="${c}" aria-label="Tirar ${esc(nomeDoCampo(c))}"><span aria-hidden="true">×</span></button></div></div>`));
+      if (todos.minha === 'sempre') partes.push(html('<p class="nota">Minha rede: sempre ligado no seu perfil.</p>'));
+      else if (todos.minha) partes.push(html(`<div>${caixaDeMarcar('minha', todos.minha, 'Minha rede', st.filtro.sub_rede_de === todos.minha)}</div>`));
+      form.prepend(...partes);
+      if (todos.verPedidos) {
+        const b = html('<button type="button" class="bt sec" data-ver-pedidos>Ver os pedidos de exclusão</button>');
+        b.addEventListener('click', () => { j.fechar(); todos.verPedidos(); });
+        form.querySelector('.pe-janela').before(b);
+      }
+      for (const c of todos.lugares) { lugares[c] = st.filtro[c] || ''; pintarLugar(c); }
+      form.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-lugar], [data-sem-lugar]');
+        if (!b) return;
+        const c = b.dataset.lugar || b.dataset.semLugar;
+        if (b.dataset.semLugar) { lugares[c] = ''; form.querySelector(`[data-lugar="${c}"]`).focus(); } else lugares[c] = await todos.escolherLugar(c, lugares[c], b) || lugares[c];
+        pintarLugar(c);
+      });
+    }
+    form.querySelector('[data-limpar-estes]').addEventListener('click', () => {
+      form.querySelectorAll('select').forEach((s) => { s.value = ''; }); form.querySelectorAll('[type="checkbox"]').forEach((x) => { x.checked = false; });
+      for (const c of Object.keys(lugares)) { lugares[c] = ''; pintarLugar(c); }
+    });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const f = { ...st.filtro };
+      const f = { ...st.filtro, ...lugares };
       for (const c of campos) { const v = form.elements[c].value; if (v) f[c] = v; else delete f[c]; }
       f.chaves = [...form.querySelectorAll('[name="grupo"]:checked')].map((x) => x.value);
+      const minha = form.elements.minha;
+      if (minha?.checked) f.sub_rede_de = minha.value; else if (minha && f.sub_rede_de === minha.value) delete f.sub_rede_de;
       j.fechar();
       const novo = normalizar(f);
-      if (JSON.stringify(Object.entries(novo).sort()) !== JSON.stringify(Object.entries(st.filtro).sort())) aplicar(novo);
+      if (st.pedidos || JSON.stringify(Object.entries(novo).sort()) !== JSON.stringify(Object.entries(st.filtro).sort())) aplicar(novo);
     });
     caixa.replaceChildren(form);
-    form.querySelector('select').focus();
+    form.querySelector('select, [data-lugar]').focus();
   }
   carregar();
 }

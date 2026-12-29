@@ -66,6 +66,9 @@ export async function visaoMapa(area, st, tela) {
     return s;
   }
   const seletor = html(`<div class="indicadores" role="group" aria-label="Medida do mapa">${medidas.map((i) => `<button type="button" class="visao" data-ind="${i.chave}"></button>`).join('')}</div>`);
+  // no celular, as mesmas medidas numa escolha só, para o mapa ficar com a tela
+  const escolha = html('<label class="campo mapa-medida"><span class="so-leitor">Medida do mapa</span><select></select></label>'), lista = escolha.lastChild;
+  lista.append(...medidas.map((i) => new Option(nomeDa(i), i.chave)));
   const titulo = html('<h2 class="t-subtitulo"></h2>');
   const svg = html(`<svg class="mapa-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa dos municípios. A lista ao lado traz os mesmos valores."><g>${features.map((f) => `<path d="${caminho(f, lim, W)}" data-cod="${f.id}"><title>${esc(f.properties.nome)}</title></path>`).join('')}</g></svg>`);
   const info = html('<div class="mapa-info cartao" aria-live="polite"></div>');
@@ -77,7 +80,7 @@ export async function visaoMapa(area, st, tela) {
   grade.firstChild.append(legenda);
   grade.lastChild.append(info, cidades);
   const s = comRegioes(titulo, grade);
-  s.firstChild.prepend(seletor);
+  s.firstChild.prepend(seletor, escolha);
 
   let agora = st, vez = 0;
   async function pintar(estado) {
@@ -101,6 +104,7 @@ export async function visaoMapa(area, st, tela) {
       b.setAttribute('aria-pressed', String(i === ind));
       b.textContent = nomeDa(i);
     });
+    lista.value = ind.chave;
     titulo.textContent = `${nomeDa(ind)}, por município${ind.filtro && f.chaves.length === 1 && Object.keys(f).length === 1 ? '' : doFiltro}`;
 
     // cores
@@ -154,11 +158,12 @@ export async function visaoMapa(area, st, tela) {
     info.scrollIntoView({ block: 'nearest', behavior: semMovimento() ? 'auto' : 'smooth' });
   }
   svg.addEventListener('click', (e) => { const p = e.target.closest('path'); if (p) escolher(p.dataset.cod); });
+  const medir = (chave) => tela.mudar(comMedida(agora, INDICADORES.find((i) => i.chave === chave)));
   seletor.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ind]');
-    if (!b || b.getAttribute('aria-pressed') === 'true') return;
-    tela.mudar(comMedida(agora, INDICADORES.find((i) => i.chave === b.dataset.ind)));
+    if (b && b.getAttribute('aria-pressed') !== 'true') medir(b.dataset.ind);
   });
+  lista.addEventListener('change', () => medir(lista.value));
 
   await pintar(st);
   area.replaceChildren(s);

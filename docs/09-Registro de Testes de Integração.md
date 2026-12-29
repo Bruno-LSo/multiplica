@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 09. Registro de Testes de Integração | 1.9 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Prova t61 e prova real com 78 e com 79 migrações |
+| MultipliqueAi | 09. Registro de Testes de Integração | 2.1 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -20,6 +19,7 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Prova real do ramo `fecho-b11`, com 73 migrações |
 | 1.9 | 28/12/2026 | Bruno-LSO | Provas t57 a t59, passo 7c do roteiro e prova real com 73 e com 77 migrações |
 | 2.0 | 29/12/2026 | Bruno-LSO | Prova t60 e prova real com 77 e com 78 migrações |
+| 2.1 | 29/12/2026 | Bruno-LSO | Prova t61 e prova real com 78 e com 79 migrações |
 
 ## Escopo
 

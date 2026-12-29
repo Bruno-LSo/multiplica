@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 2.0 | 28/12/2026 | Bruno-LSO |
-| 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: varredura em 15 larguras, com sobreposição em 3 pontos da rolagem e contraste no pixel |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 2.3 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -21,6 +20,8 @@
 | 1.9 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Ramo `fecho-b11`: nome e logo nas telas, domínio próprio, `www` e endereço antigo |
 | 2.0 | 28/12/2026 | Bruno-LSO | Ramo `fecho-b12`: "Esqueci a senha" por código, `noindex` e `robots.txt` |
 | 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: varredura de todas as telas em 10 larguras, com 4 medidas novas |
+| 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: varredura em 15 larguras, com sobreposição em 3 pontos da rolagem e contraste no pixel |
+| 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: janela de filtros no celular, medida de vazio na tela larga e abertura da Hoje |
 
 ## Escopo
 
@@ -108,9 +109,11 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-142 | `navegador.py`, `teste_onda_b13` | Rede social com 1 sinal, legenda, barra de seleção, "Ver por dia", nome de perfil repetido, perfil que o acesso não vê e código da senha em 280 px | RF-002, RF-017, RF-020, RF-027, RF-031, RF-058 |
 | CT-143 | `navegador.py`, `teste_foco_visivel` | A tecla Tab mostra onde está em 24 telas, nos 2 temas | RNF-013 |
 | CT-146 | `navegador.py`, `teste_perfis_do_lugar` | "Incluir acesso" na Frente mostra os 2 perfis. Com o banco antigo, mostra os em uso e avisa | RF-048 |
+| CT-148 | `navegador.py`, `teste_janela_de_filtros` | Celular: 1 botão "Filtros", janela com todos os filtros, etiquetas com "x", foco de volta, e a lista, a árvore e o mapa com 55% ou mais do miolo. De 600 px em diante, a faixa de antes | RF-018, RNF-026 |
+| CT-149 | `navegador.py`, `teste_tela_larga` | 1920 px: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
-| CT-88 | `larguras.py` | 15 tamanhos, 2 temas: rolagem lateral, sobreposição em 3 pontos da rolagem, texto cortado ou fora da janela, palavra partida, linha com mais de 80 letras, botão fora da vista na janela, alvo menor que 44 px, contraste no pior pixel e erro no console | RNF-012, RNF-013, RNF-024 |
+| CT-88 | `larguras.py` | 15 tamanhos, 2 temas: rolagem lateral, sobreposição em 3 pontos da rolagem, texto cortado ou fora da janela, palavra partida, linha com mais de 80 letras, botão fora da vista na janela, alvo menor que 44 px, contraste no pior pixel e erro no console. De 1920 px em diante, faixa só com o fundo acima de 25% da altura do miolo | RNF-012, RNF-013, RNF-024, RNF-027 |
 | CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
 | CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
 | CT-91 | `conferir_rotas.mjs` | Rotas, cabeçalhos, `noindex` e `robots.txt` no servidor, no principal, no `www` e no endereço antigo | RF-001, RF-008, RF-056, RF-060, RNF-020 |
@@ -121,6 +124,41 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 29/12/2026, ramo `fecho-b15`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 421 de 421 |
+| Navegador, dados de exemplo | Todos os grupos, 113 partes | 2.620 casos, 0 falha |
+| Larguras, com a medida do vazio | 178 telas, janelas e estados abaixo de 600 px e 177 de 600 px em diante, 15 tamanhos, 2 temas | 5.320 medições, 0 problema |
+| Contraste | Texto e borda sobre o pior fundo, 2 temas | 568 pares, 0 abaixo do mínimo |
+| Números | 10 blocos, cada número por 2 caminhos | 544 conferidos, 0 diferença |
+| Aplicativo instalável | 16 grupos | 67 casos, 0 falha |
+| Movimento reduzido | Hoje, Rede, Mapa, Convites, Gestão e Gastos, 1366 px | 0 animação |
+
+Quadros por segundo em 390 px, com a CPU 4 vezes mais lenta. Mediana de 15 amostras por rodada. "Antes" é a versão `cebcdeb`, anterior à B14; "agora" é o ramo `fecho-b15`:
+
+| Medida | Tema | Densidade | Rodada 1: antes | Rodada 1: agora | Diferença | Rodada 2: antes | Rodada 2: agora | Diferença |
+|---|---|---|---|---|---|---|---|---|
+| Hoje, 1º segundo | claro | 3 | 77,6 | 76,8 | -1,0% | 45,7 | 67,9 | +48,6% |
+| Hoje, 1º segundo | claro | 1 | 79,6 | 74,9 | -5,9% | 94,4 | 83,6 | -11,4% |
+| Hoje, 1º segundo | escuro | 3 | 73,0 | 75,7 | +3,7% | 52,7 | 82,9 | +57,3% |
+| Hoje, 1º segundo | escuro | 1 | 96,0 | 75,9 | -20,9% | 48,0 | 87,9 | +83,1% |
+| Hoje, 1ª rolagem | claro | 3 | 122,2 | 126,2 | +3,3% | 117,6 | 126,2 | +7,3% |
+| Hoje, 1ª rolagem | claro | 1 | 113,6 | 119,6 | +5,3% | 116,3 | 126,9 | +9,1% |
+| Hoje, 1ª rolagem | escuro | 3 | 128,9 | 126,9 | -1,6% | 115,6 | 128,9 | +11,5% |
+| Hoje, 1ª rolagem | escuro | 1 | 134,8 | 125,5 | -6,9% | 121,6 | 128,9 | +6,0% |
+| Hoje, 2ª rolagem | claro | 3 | 135,5 | 144,1 | +6,3% | 132,2 | 142,8 | +8,0% |
+| Hoje, 2ª rolagem | claro | 1 | 118,9 | 142,2 | +19,6% | 126,2 | 144,1 | +14,2% |
+| Hoje, 2ª rolagem | escuro | 3 | 134,8 | 143,5 | +6,5% | 144,1 | 144,1 | +0,0% |
+| Hoje, 2ª rolagem | escuro | 1 | 137,5 | 141,5 | +2,9% | 136,8 | 144,1 | +5,3% |
+| Rede com 500 linhas, rolagem | claro | 3 | 13,8 | 28,6 | +107,2% | 14,9 | 29,2 | +96,0% |
+| Rede com 500 linhas, rolagem | claro | 1 | 15,1 | 20,6 | +36,4% | 17,7 | 22,9 | +29,4% |
+| Rede com 500 linhas, rolagem | escuro | 3 | 15,3 | 25,2 | +64,7% | 19,4 | 28,6 | +47,4% |
+| Rede com 500 linhas, rolagem | escuro | 1 | 17,2 | 24,6 | +43,0% | 21,1 | 25,2 | +19,4% |
+
+A meta é perder no máximo 10% dos quadros contra a versão `cebcdeb`. Ela foi cumprida em 30 das 32 comparações. As 2 fora são da abertura da Hoje na densidade 1: 20,9% a menos no escuro (rodada 1) e 11,4% a menos no claro (rodada 2). Com as 30 amostras das 2 rodadas juntas, a pior das 4 combinações da abertura perde 6,6%. Outros programas ocupavam o computador durante as medidas. Não houve teste em iPhone nem em Android físico.
 
 ### 29/12/2026, ramo `fecho-b14`
 

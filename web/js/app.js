@@ -265,6 +265,11 @@ async function iniciar() {
   if (casca.inicial && (!location.hash || location.hash === '#/')) history.replaceState(null, '', `#/${casca.inicial}`);
   await irPara(lerRota(), false);
 }
+// tela larga: o conteúdo curto cresce até ocupar a altura. O arquivo só chega quando a janela passa de 1920 px
+const larga = matchMedia('(min-width: 1920px)');
+const ligarEncher = () => { if (larga.matches) { larga.removeEventListener('change', ligarEncher); import('./componentes/encher.js').then((m) => m.encher(conteudo)).catch(() => larga.addEventListener('change', ligarEncher)); } };
+larga.addEventListener('change', ligarEncher);
+ligarEncher();
 fundoVivo();
 luzDoPonteiro();
 voltarFechaJanela();

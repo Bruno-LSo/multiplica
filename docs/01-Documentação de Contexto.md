@@ -2,8 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 1.9 | 28/12/2026 | Bruno-LSO |
-| 2.1 | 29/12/2026 | Bruno-LSO | Situação com a onda B14: web e migração 78 da B13 na produção, migração 79 à espera |
+| MultipliqueAi | 01. Documentação de Contexto | 2.2 | 29/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -20,6 +19,8 @@
 | 1.8 | 28/12/2026 | Bruno-LSO | Nome MultipliqueAi. Situação com a onda B11: web da B10 no ar, banco na migração 73, domínio próprio à espera da publicação |
 | 1.9 | 28/12/2026 | Bruno-LSO | Situação com a onda B12: web da B11 no ar no domínio próprio, banco na migração 73, migrações 74 a 77 à espera |
 | 2.0 | 29/12/2026 | Bruno-LSO | Situação com a onda B13: web da B12 no ar, banco na migração 77, migração 78 à espera |
+| 2.1 | 29/12/2026 | Bruno-LSO | Situação com a onda B14: web e migração 78 da B13 na produção, migração 79 à espera |
+| 2.2 | 29/12/2026 | Bruno-LSO | Situação com a onda B15: web da B14 e migração 79 na produção. A B15 não tem migração |
 
 ## Introdução
 

@@ -942,7 +942,7 @@ def teste_convites(b):
     ir(pg, "convites")
     n, base = contagem(pg)
     caso("Convites: 1 tela, com contagem, busca, filtros e Criar convite no cabeçalho", titulo(pg) == "Convites" and n == base == pg.locator(".link-cartao").count() and pg.locator(".rede-topo [data-acao=criar-link]").count() == 1 and pg.locator(".rede-topo input").count() == 1)
-    caso("Convites: filtros de 1 toque", pg.locator(".rede-topo .toque").all_inner_texts() == ["Ativos", "Pausados", "Nomeados", "De equipe"], str(pg.locator(".rede-topo .toque").all_inner_texts()))
+    caso("Convites: filtros de 1 toque", pg.locator(".rede-topo .toque:visible").all_inner_texts() == ["Ativos", "Pausados", "Nomeados", "De equipe"], str(pg.locator(".rede-topo .toque:visible").all_inner_texts()))
     pg.set_viewport_size({"width": 1366, "height": 600})
     rolou = apoio.rolar_miolo(pg, 400)
     caso("Convites: o cabeçalho fica parado e só o miolo rola", rolou > 50 and pg.evaluate("scrollY") == 0 and 0 <= pg.locator(".rede-topo").bounding_box()["y"] < 130)
@@ -1312,7 +1312,13 @@ def baixar_do_topo(pg):
 
 
 def escolher_filtro(pg, campo, texto):
-    pg.locator(f"[data-escolha={campo}]").click()
+    b = pg.locator(f"[data-escolha={campo}]")
+    if not b.is_visible():
+        d = abrir_filtros(pg)
+        d.locator(f"#mf-{campo}").select_option(label=texto)
+        aplicar_filtros(pg, d)
+        return
+    b.click()
     d = pg.locator("dialog.janela[open]")
     d.locator("input").first.fill(texto)
     d.get_by_role("option", name=texto, exact=True).first.click()
@@ -2743,22 +2749,62 @@ def trocar_visao(pg, nome):
     esperar_rede(pg)
 
 
-def toque(pg, id_):
-    pg.locator(f"[data-toque={id_}]").click()
+# abaixo de 600 px, o filtro desligado fica na janela "Filtros": campo e valor dele lá. Fora da Rede, o valor é o do toque
+NA_JANELA = {"confirmar": ("situacao", "pendente"), "novos": ("grupo", "novos_7d"), "chamar": ("grupo", "sem_contato"), "liderancas": ("grupo", "liderancas")}
+
+
+def abrir_filtros(pg):
+    pg.locator("[data-filtros]").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("form").wait_for()
+    return d
+
+
+def aplicar_filtros(pg, d):
+    d.get_by_role("button", name="Aplicar os filtros").click()
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
     esperar_rede(pg)
 
 
+def toque(pg, id_):
+    b = pg.locator(f"[data-toque={id_}]")
+    if b.is_visible():
+        b.click()
+        esperar_rede(pg)
+        return
+    d = abrir_filtros(pg)
+    if id_ == "pedidos":
+        d.locator("[data-ver-pedidos]").click()
+        pg.wait_for_function("!document.querySelector('dialog[open]')")
+        esperar_rede(pg)
+        return
+    campo, valor = NA_JANELA.get(id_, (None, id_))
+    if id_ == "minha" or campo == "grupo":
+        d.locator("[name=minha]" if id_ == "minha" else f"[name=grupo][value={valor}]").check()
+    else:
+        d.locator("select", has=pg.locator(f"option[value='{valor}']")).select_option(valor)
+    aplicar_filtros(pg, d)
+
+
 def escolher_na_lista(pg, campo, texto):
-    pg.locator(f"[data-abre-escolha={campo}]").click()
-    d = pg.locator("dialog.janela[open]")
+    b = pg.locator(f"[data-abre-escolha={campo}]")
+    celular = not b.is_visible()
+    if celular:
+        abrir_filtros(pg).locator(f"[data-lugar={campo}]").click()
+    else:
+        b.click()
+    d = pg.locator("dialog.janela[open]").last
     d.locator("[role=option]").first.wait_for()
     d.locator("#escolha-campo").fill(texto)
     d.locator("[role=option]").first.click()
+    if celular:
+        pg.wait_for_function("document.querySelectorAll('dialog[open]').length === 1")
+        aplicar_filtros(pg, pg.locator("dialog.janela[open]"))
     esperar_rede(pg)
 
 
 def mais_filtros(pg, **valores):
-    pg.locator("[data-mais]").click()
+    pg.locator("[data-mais]:visible, [data-filtros]:visible").click()
     d = pg.locator("dialog.janela[open]")
     d.locator("form").wait_for()
     for rotulo, valor in valores.items():
@@ -3034,11 +3080,19 @@ def teste_rede_perfis(b):
     ctx, pg = nova_pagina(b, 390, 844)
     entrar(pg, "Liderança")
     abrir_rede(pg)
+    # no celular, a janela "Filtros" diz por que Minha rede não desliga; em 600 px ou mais, o botão continua na faixa
+    d = abrir_filtros(pg)
+    caso("Liderança, 390: a janela diz que Minha rede está sempre ligado, sem caixa para desligar", "Minha rede: sempre ligado" in d.inner_text() and d.locator("[name=minha]").count() == 0)
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
+    pg.set_viewport_size({"width": 768, "height": 1024})
     minha = pg.locator("[data-toque=minha]")
+    minha.wait_for()
     caso("Liderança: Minha rede ligado, com o motivo de não desligar", minha.get_attribute("aria-pressed") == "true" and "sempre ligado" in minha.inner_text())
     antes = pg.url
     minha.click(force=True)
     caso("Liderança: tocar em Minha rede não desliga", pg.url == antes and minha.get_attribute("aria-pressed") == "true")
+    pg.set_viewport_size({"width": 390, "height": 844})
     caso("Liderança: sem Região, sem Pedidos, sem Mapa", pg.locator("[data-abre-escolha=regiao], [data-toque=pedidos], [data-visao=mapa]").count() == 0)
     caso("Liderança: a contagem diz de quem é", "da sua rede" in pg.locator(".rede-topo h1").inner_text())
     for alvo in ("rede?visao=mapa", "rede?visao=lista&pedidos=1"):
@@ -3414,6 +3468,94 @@ def teste_paginas_de_erro(b):
                 ctx.close()
 
 
+# parte do miolo que sobra para o conteúdo, linhas e nós inteiros à vista
+ESPACO = """() => { const q = document.querySelector('#conteudo').getBoundingClientRect(), t = document.querySelector('.rede-topo').getBoundingClientRect();
+  return { parte: (q.bottom - t.bottom) / q.height, inteiras: [...document.querySelectorAll('.conteudo tbody tr, .arvore .no')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= t.bottom && r.bottom <= q.bottom + 0.5; }).length }; }"""
+
+
+def teste_janela_de_filtros(b):
+    """Celular: os filtros ficam na janela "Filtros", e a lista, a árvore e o mapa ocupam 55% ou mais do miolo. De 600 px em diante, na faixa"""
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    for visao in ("lista", "rede", "mapa"):
+        ir(pg, f"rede?visao={visao}")
+        esperar_rede(pg)
+        m = pg.evaluate(ESPACO)
+        caso(f"390 x 844, {visao}: o conteúdo ocupa 55% ou mais do miolo", m["parte"] >= 0.55, str(m))
+        caso(f"390 x 844, {visao}: 1 botão Filtros, sem filtro desligado à vista", pg.locator("[data-filtros]").inner_text() == "Filtros" and pg.locator(".faixa").is_hidden())
+    ir(pg, "rede?visao=lista")
+    d = abrir_filtros(pg)
+    caso("Filtros: 1 janela só, com todos os filtros da Rede", pg.locator("dialog[open]").count() == 1 and d.locator("[data-lugar=municipio], [data-lugar=regiao], #mf-situacao, #mf-papel, #mf-rede, #mf-segmento, #mf-consentimento, [data-ver-pedidos]").count() == 8
+         and d.locator("[name=grupo]").count() >= 4, d.inner_text()[:200])
+    d.locator("[data-lugar=municipio]").click()
+    caso("Filtros: escolher a cidade mostra 1 janela por vez", pg.locator("dialog[open]").evaluate_all("(l) => l.filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length") == 1)
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("document.querySelectorAll('dialog[open]').length === 1")
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
+    caso("Filtros: Esc fecha, e o foco volta ao botão", pg.evaluate("document.activeElement.matches('[data-filtros]')"))
+    abrir_filtros(pg).get_by_role("button", name="Fechar").click()
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
+    caso("Filtros: Fechar devolve o foco ao botão", pg.evaluate("document.activeElement.matches('[data-filtros]')"))
+    abrir_filtros(pg)
+    pg.mouse.click(3, 3)
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
+    caso("Filtros: clicar fora fecha", True)
+    d = abrir_filtros(pg)
+    d.locator("#mf-situacao").select_option("pendente")
+    d.locator("#mf-papel").select_option("apoiador")
+    aplicar_filtros(pg, d)
+    n, base = contagem(pg)
+    caso("2 filtros: o botão diz quantos, as 2 etiquetas e a contagem ficam à vista", pg.locator("[data-filtros]").inner_text() == "Filtros (2)" and n == len(pessoas_do_exemplo(celular="pendente", papel="apoiador")) and base > n
+         and pg.evaluate(LIGADOS)["n"] == 3 and pg.locator("[data-limpar]").is_visible(), str((n, base)))
+    pg.locator(".ligados [data-tirar]").first.click()
+    esperar_rede(pg)
+    caso("O x da etiqueta tira só aquele filtro", pg.locator("[data-filtros]").inner_text() == "Filtros (1)")
+    pg.locator("[data-limpar]").click()
+    esperar_rede(pg)
+    caso("Limpar filtros: sem etiqueta e sem número no botão, com o foco nele", pg.locator("[data-filtros]").inner_text() == "Filtros" and pg.evaluate("document.activeElement.matches('[data-filtros]')"))
+    for rota in ("convites", "aliados"):
+        ir(pg, rota)
+        d = abrir_filtros(pg)
+        caso(f"{rota}: a mesma janela, com 2 campos", d.locator("select").count() == 2, d.inner_text()[:120])
+        d.get_by_role("button", name="Fechar").click()
+        pg.wait_for_function("!document.querySelector('dialog[open]')")
+        m = pg.evaluate(ESPACO)
+        caso(f"390 x 844, {rota}: o conteúdo ocupa 55% ou mais do miolo", m["parte"] >= 0.55, str(m))
+    pg.set_viewport_size({"width": 280, "height": 480})
+    ir(pg, "rede?visao=lista")
+    esperar_rede(pg)
+    m = pg.evaluate(ESPACO)
+    caso("280 x 480: 2 pessoas inteiras ou mais à vista", m["inteiras"] >= 2, str(m))
+    caso("280 x 480: sem rolagem lateral", sem_lateral(pg))
+    pg.set_viewport_size({"width": 600, "height": 900})
+    ir(pg, "rede?visao=lista")
+    esperar_rede(pg)
+    caso("600 px: os filtros na faixa, sem o botão Filtros", pg.locator("[data-toque=confirmar]").is_visible() and pg.locator("[data-filtros]").is_hidden())
+    caso("Janela de filtros: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_tela_larga(b):
+    """1920 px ou mais: o conteúdo curto cresce por igual e ocupa a altura; volta ao tamanho normal na tela menor"""
+    ctx, pg = nova_pagina(b, 1920, 1080)
+    entrar(pg, "Acesso total")
+    ir(pg, "gestao")
+    pg.wait_for_function("!document.querySelector('.resumo[aria-busy]') && +document.querySelector('.conteudo').style.getPropertyValue('--z') > 1")
+    m = pg.evaluate("(() => { const c = document.querySelector('.conteudo'), g = document.querySelector('.gestao'), q = c.getBoundingClientRect(); return { z: g.currentCSSZoom, sobra: (q.bottom - g.getBoundingClientRect().bottom) / q.height, rola: c.scrollHeight > c.clientHeight + 1 }; })()")
+    caso("1920: Gestão cresce até 1,6 vez, ocupa a altura e não rola", 1 < m["z"] <= 1.61 and m["sobra"] < 0.05 and not m["rola"], str(m))
+    ir(pg, "rede?visao=lista")
+    esperar_rede(pg)
+    pg.wait_for_function("+document.querySelector('.conteudo').style.getPropertyValue('--z') === 1")
+    caso("1920: a lista que já enche a tela fica no tamanho normal", pg.evaluate("document.querySelector('.conteudo table').currentCSSZoom") == 1)
+    pg.set_viewport_size({"width": 1366, "height": 768})
+    ir(pg, "gestao")
+    pg.wait_for_function("!document.querySelector('.conteudo').style.getPropertyValue('--z')")
+    caso("1366: sem aumento", pg.evaluate("document.querySelector('.gestao').currentCSSZoom") == 1)
+    caso("Tela larga: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
 def teste_efeitos(b):
     for movimento in ("reduce", "no-preference"):
         ctx = apoio.novo_contexto(b, 1366, 900, movimento=movimento); apoio.preparar(ctx); pg = ctx.new_page()
@@ -3437,13 +3579,14 @@ def teste_efeitos(b):
             caso("sem a preferência: há transição ou animação (o bloco de reduzir é o que desliga)", maior > 10, f"{maior} ms")
             ir(pg, "gestao")
             # abre Hoje e anota, quadro a quadro, o que roda no primeiro segundo e meio
-            visto = pg.evaluate("""async () => { const props = new Set(), alvos = new Set(); let maior = 0; const fim = performance.now() + 1500; location.hash = '#/hoje';
+            visto = pg.evaluate("""async () => { const props = new Set(), alvos = new Set(), anel = new Set(); let maior = 0; const fim = performance.now() + 1500; location.hash = '#/hoje';
               while (performance.now() < fim) { await new Promise(requestAnimationFrame);
+                const arco = document.querySelector('.arco'); if (arco) anel.add(arco.style.getPropertyValue('--anel'));
                 const vivas = document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSTransition) && !a.effect.pseudoElement);
                 maior = Math.max(maior, vivas.length);
                 for (const a of vivas) { alvos.add((a.effect.target.className?.baseVal ?? a.effect.target.className).split(' ')[0]); a.effect.getKeyframes().forEach((k) => Object.keys(k).forEach((p) => props.add(p))); } }
-              return { maior, alvos: [...alvos], props: [...props].filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)) }; }""")
-            caso("efeitos: anel, barras e entrada rodam ao abrir", visto["maior"] > 30 and {"arco", "barra-dia"} <= set(visto["alvos"]), str(visto))
+              return { maior, anel: [...anel].map(Number), alvos: [...alvos], props: [...props].filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)) }; }""")
+            caso("efeitos: anel, barras e entrada rodam ao abrir", visto["maior"] > 30 and "barra-dia" in visto["alvos"] and len(visto["anel"]) >= 4 and min(visto["anel"]) < 0.1 and max(visto["anel"]) == 0.8 and pg.evaluate("document.querySelector('.arco').style.getPropertyValue('--anel')") == "0.8", str(visto))
             props = visto["props"]
             caso("efeitos: só transform, opacity e propriedade registrada", set(props) <= {"transform", "opacity", "--anel"}, str(props))
             # nenhum efeito segura o clique: o número abre a lista no meio da subida
@@ -5170,8 +5313,16 @@ def axe_em(b, tema, largura):
     janela(pg.locator("#topo [data-conta]"), "janela: conta")
     janela(pg.locator("[data-buscar]"), "janela: busca")
     ir(pg, "rede")
-    janela(pg.locator("[data-mais]"), "janela: mais filtros")
-    janela(pg.locator("[data-abre-escolha=municipio]"), "janela: escolher cidade")
+    janela(pg.locator("[data-mais]:visible, [data-filtros]:visible"), "janela: mais filtros")
+    if pg.locator("[data-abre-escolha=municipio]").is_visible():
+        janela(pg.locator("[data-abre-escolha=municipio]"), "janela: escolher cidade")
+    else:
+        abrir_filtros(pg)
+        pg.locator("dialog[open] [data-lugar=municipio]").click()
+        pg.locator("dialog.janela[open] [role=option]").first.wait_for()
+        medir("janela: escolher cidade")
+        fechar()
+
     ir(pg, "rede?visao=mapa")
     janela(pg.locator("[data-acao=regioes]"), "janela: regiões")
     ir(pg, "rede?visao=regioes")
@@ -5529,10 +5680,14 @@ def teste_filtros_a_vista(b):
         pg.keyboard.press("Enter")
         esperar_rede(pg)
         caso(f"{largura} px: tirar 1 filtro pelo teclado não perde o foco", pg.evaluate("document.activeElement !== document.body && !!document.activeElement.closest('.rede-topo')"))
-        pg.locator("[data-toque=liderancas]").focus()
-        pg.keyboard.press("Enter")
-        esperar_rede(pg)
-        caso(f"{largura} px: ligar um filtro leva a etiqueta para cima, com o foco nela", pg.evaluate("document.activeElement.matches('.ligados [data-toque=liderancas]')"))
+        if largura < 600:
+            toque(pg, "liderancas")
+            caso(f"{largura} px: ligar um filtro na janela põe a etiqueta à vista, com o foco no botão Filtros", pg.evaluate("document.activeElement.matches('[data-filtros]') && document.querySelector('.ligados [data-toque=liderancas]').checkVisibility()"))
+        else:
+            pg.locator("[data-toque=liderancas]").focus()
+            pg.keyboard.press("Enter")
+            esperar_rede(pg)
+            caso(f"{largura} px: ligar um filtro leva a etiqueta para cima, com o foco nela", pg.evaluate("document.activeElement.matches('.ligados [data-toque=liderancas]')"))
         pg.locator("[data-limpar]").click()
         esperar_rede(pg)
         caso(f"{largura} px: Limpar filtros tira todos, e a caixa some", pg.locator(".ligados").is_hidden() and pg.locator("[data-limpar]").is_hidden() and "celular" not in pg.url)
@@ -5855,11 +6010,18 @@ def teste_filtros_iguais(b):
                 pg.locator("[data-limpar]").focus()
                 pg.keyboard.press("Enter")
                 pg.wait_for_function("!document.querySelector('.ligados').children.length")
-                caso(f"{largura} px, {perfil}, {rota}: Limpar filtros tira todos, e o foco fica nos filtros", pg.locator("[data-limpar]").count() == 0 and "?" not in pg.url.split("#")[1] and pg.evaluate("!!document.activeElement.closest('.rede-filtros')"), pg.url)
+                caso(f"{largura} px, {perfil}, {rota}: Limpar filtros tira todos, e o foco fica nos filtros", pg.locator("[data-limpar]").count() == 0 and "?" not in pg.url.split("#")[1] and pg.evaluate("!!document.activeElement.closest('.rede-filtros, [data-filtros]')"), pg.url)
             ctx.close()
     ctx, pg = nova_pagina(b, 390, 800)
     entrar(pg, "Acesso total")
     ir(pg, "convites")
+    toque(pg, "pausado")
+    caso("Convites, 390: ligar um filtro na janela põe a etiqueta à vista, com o foco no botão Filtros", pg.evaluate("document.activeElement.matches('[data-filtros]') && document.querySelector('.ligados [data-toque=pausado]').checkVisibility()"))
+    pg.locator("[data-toque=pausado]").focus()
+    pg.keyboard.press("Enter")
+    caso("Convites, 390: tirar o filtro leva o foco para o botão Filtros", pg.evaluate("document.activeElement.matches('[data-filtros]') && !document.querySelector('.ligados').children.length"))
+    pg.set_viewport_size({"width": 768, "height": 1024})
+    pg.locator(".faixa [data-toque=pausado]").wait_for()  # a faixa volta quando o navegador avisa a largura nova
     pg.locator("[data-toque=pausado]").focus()
     pg.keyboard.press("Enter")
     caso("Convites: ligar um filtro leva a etiqueta para cima, com o foco nela", pg.evaluate("document.activeElement.matches('.ligados [data-toque=pausado]')"))
@@ -6191,7 +6353,7 @@ def teste_janelas_a_vista(b):
         caso(f"{t}, Equipe: Concluir à vista sem rolar", a_vista(d.get_by_role("button", name="Concluir")))
         d.get_by_role("button", name="Concluir").click()
         abrir_rede(pg, "visao=lista")
-        pg.locator("[data-mais]").click()
+        pg.locator("[data-mais]:visible, [data-filtros]:visible").click()
         d.locator("#mf-papel").wait_for()
         for rolar in (0, 9999):
             d.locator(".janela-corpo").evaluate("(e, y) => e.scrollTo(0, y)", rolar)
@@ -6239,7 +6401,8 @@ def teste_onda_b13(b):
     ctx, pg = nova_pagina(b, 390, 844)
     entrar(pg, "Acesso total")
     abrir_rede(pg, "visao=mapa&papel=apoiador")
-    pg.get_by_role("button", name="Pessoas por 1.000 habitantes").click()
+    # no celular, as 4 medidas são 1 campo de escolha
+    pg.locator(".mapa-medida select").select_option(label="Pessoas por 1.000 habitantes")
     pg.wait_for_function("document.querySelector('.legenda').innerText.includes('por 1.000')")
     casas = {len(n) for x in pg.locator(".legenda li").all_inner_texts() for n in re.findall(r"\d,(\d+)", x)}
     caso("Mapa: a legenda por 1.000 habitantes usa as mesmas casas em todas as faixas", len(casas) == 1, str(pg.locator(".legenda li").all_inner_texts()))
@@ -6338,7 +6501,7 @@ if __name__ == "__main__":
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
-                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_efeitos, teste_fundo,
+                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,

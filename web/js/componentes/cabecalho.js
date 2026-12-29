@@ -2,7 +2,7 @@
    O cabeçalho fixo de Convites e dos assuntos de Gestão, igual ao da Rede: nome da tela, contagem ("4 de 11 acessos"),
    busca, filtros de 1 toque e de escolha, com "x", Baixar planilha e a ação principal. Só o miolo rola.
    Painel junta o cabeçalho com o miolo: a tabela da Lista (colunas) ou cartões (cartao).
-   toques: [{ campo, valor, nome }]. escolhas: [{ campo, nome, opcoes: [[valor, texto]] }]. Filtro ligado vai no endereço.
+   toques: [{ campo, valor, nome }]. Os do mesmo campo são 1 campo só na janela "Filtros" do celular. escolhas: [{ campo, nome, opcoes: [[valor, texto]] }]. Filtro ligado vai no endereço.
    visoes: { nome, atual, opcoes: [[chave, nome]], aoEscolher(chave) }: 2 jeitos de ver o mesmo assunto. fixos: o que fica sempre no endereço.
    busca: o nome do campo, para o leitor de tela. exemploBusca: o texto dentro dele, quando o nome não cabe a partir de 280 px.
    oQue: o que a tela mostra, para o quadro de erro e de falta de permissão ("o Histórico").
@@ -13,9 +13,13 @@ import { icone } from './icones.js';
 import { Ajuda } from './ajuda.js';
 import { Estado, semContagem } from './estado.js';
 import { FaixaFiltros } from './faixa-filtros.js';
+import { abrirJanelaFiltros } from './janela-filtros.js';
 import { Lista, fonteLocal } from './lista.js';
 import { escolherNaLista } from './escolha-lista.js';
 import { avisar } from './aviso.js';
+
+// o nome, na janela "Filtros", do campo que no computador é uma fila de botões de 1 toque
+const NOME_DO_CAMPO = { situacao: 'Situação', tipo: 'Tipo', forca: 'Força do apoio', origem: 'Origem', que: 'O que é' };
 
 // O cabeçalho fica parado e só o miolo rola. Se ele toma mais de 2/5 da altura (tela baixa, muitos filtros ligados, texto
 // maior), a tela inteira rola junto, para a lista não ficar sem espaço.
@@ -44,12 +48,13 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
       <div class="rede-fim">${baixar ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
     ${visoes ? `<div class="visoes" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}</header>`);
   const $ = (s) => topo.querySelector(s);
-  const filtros = FaixaFiltros(), campo = $('.rede-busca input'), fim = $('.rede-fim');
+  const filtros = FaixaFiltros({ aoAbrir: (b) => abrirJanelaFiltros({ campos: camposDaJanela, atuais: f, origem: b, aplicar: (novo) => mudar({ ...f, ...novo }) }) }), campo = $('.rede-busca input'), fim = $('.rede-fim');
   if (ajuda) fim.append(Ajuda(nome, ajuda));
   // a ação principal fica ao lado da busca, com o nome inteiro também no celular
   if (botoes.length) { const g = html('<div class="rede-acoes"></div>'); g.append(...botoes); fim.after(g); }
   topo.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.ver !== visoes.atual) visoes.aoEscolher(b.dataset.ver); }));
-  if (toques.length || escolhas.length) topo.append(filtros);
+  const camposDaJanela = [...new Set(toques.map((t) => t.campo))].map((c) => ({ campo: c, nome: NOME_DO_CAMPO[c], opcoes: toques.filter((t) => t.campo === c).map((t) => [t.valor, t.nome]) })).concat(escolhas);
+  if (camposDaJanela.length) { topo.append(filtros); (campo ? campo.parentElement : fim).after(filtros.botao); }
   if (campo) campo.value = f.texto || '';
 
   function desenharFiltros() {
@@ -64,7 +69,11 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
     }
     if (Object.keys(f).length) pecas.push(html('<button type="button" class="bt link" data-f="limpar" data-limpar>Limpar filtros</button>'));
     filtros.arrumar(pecas);
-    if (foco) (filtros.querySelector(`[data-f="${foco}"]`) || filtros.querySelector(`[data-f="${foco.replace(/^x-/, 'e-')}"]`) || filtros.querySelector('button'))?.focus();
+    if (foco) {
+      // o "x" que saiu dá lugar ao filtro dele; no celular, ao botão da janela
+      const alvo = filtros.querySelector(`[data-f="${foco}"]`) || filtros.querySelector(`[data-f="${foco.replace(/^x-/, 'e-')}"]`);
+      if (alvo?.checkVisibility()) alvo.focus(); else filtros.focar();
+    }
   }
   function contar(r) {
     const comFiltro = Object.keys(f).length > 0;
