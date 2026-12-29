@@ -284,3 +284,20 @@ test('apresentação: quem vê o cadastro, pelos 4 casos', () => {
     'Quem guarda e quem vê o seu cadastro: a candidatura de Renata Lobo e a coordenação da candidatura.');
   assert.equal(textoOrganizacao({ contexto: 'frente', organizacao: { nome: 'Marta Quintela' } }), 'Com o apoio de Marta Quintela');
 });
+test('Sair: o pedido ainda em andamento não vira aviso de sessão terminada; sem Sair, vira', async () => {
+  let soltar;
+  const presa = () => new Promise((r) => { soltar = () => r(resposta(400, { code: 'P0001', message: 'sessao_invalida' })); });
+  const { dados, idas, fim } = await enviado(() => (idas.at(-1).nome === 'sair' ? resposta(200, { ok: true }) : presa()));
+  const { aoTerminarSessao } = await import('../js/dados.js');
+  const avisos = [];
+  try {
+    for (const [saiu, esperado] of [[false, 1], [true, 0]]) {
+      sessionStorage.setItem('multiplica.sessao', 'tok');
+      avisos.length = 0; aoTerminarSessao((c) => avisos.push(c));
+      const andamento = assert.rejects(dados.meus_acessos(), (e) => e.codigo === 'sessao_invalida');
+      if (saiu) { await dados.sair(); await assert.rejects(dados.conta_minha(), (e) => e.codigo === 'sessao_invalida'); }
+      soltar(); await andamento;
+      assert.equal(avisos.length, esperado, saiu ? 'com Sair' : 'sem Sair');
+    }
+  } finally { aoTerminarSessao(null); fim(); }
+});

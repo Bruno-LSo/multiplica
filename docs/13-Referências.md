@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 13. Referências | 1.9 | 28/12/2026 | Bruno-LSO |
+| 2.0 | 29/12/2026 | Bruno-LSO | Contrato do banco na versão 17 |
 
 **Histórico de versões**
 
@@ -84,6 +85,6 @@ PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS. **Modelo de documentação d
 | Documento | Conteúdo |
 |---|---|
 | `web/LEIA-ME.md` | Telas, módulos, testes e aplicativo instalável |
-| `banco/LEIA-ME.md` | Contrato do banco, versão 16 |
+| `banco/LEIA-ME.md` | Contrato do banco, versão 17 |
 | `publicacao/LEIA-ME.md` | Rotas, cabeçalhos, limites, publicação e volta |
 | `integracao/LEIA-ME.md` | Prova real local |

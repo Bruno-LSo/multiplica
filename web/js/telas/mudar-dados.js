@@ -4,6 +4,7 @@
    o único caminho para mudar partido e número de uma candidatura da Frente. Manda só o que mudou. */
 import { esc, html } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { ocupado, livre } from '../componentes/senha.js';
 import { CamposCandidatura } from '../campos/candidatura.js';
@@ -13,7 +14,7 @@ export function abrirMudarDados({ nome, origem, inicial = {}, partido = false, n
   const campos = CamposCandidatura({ id: 'md', partido, numero, inicial, parcial: true });
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Gravar os dados</button>');
-  form.append(campos.el, erro, ok);
+  form.append(campos.el, PeJanela(erro, ok));
   const j = abrirJanela({ titulo: `Mudar dados de ${nome}`, conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

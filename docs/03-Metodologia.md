@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 03. Metodologia | 1.3 | 28/12/2026 | Bruno-LSO |
+| 1.4 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b13` entre web e banco |
 
 **Histórico de versões**
 
@@ -92,6 +93,7 @@ flowchart LR
 3. A web da versão 8 esteve no caso 2: as migrações 31 a 50 entraram em 25/12/2026, e a web em 26/12/2026.
 4. O ramo `fecho-b3` está no caso 1: publique a web e depois aplique as migrações 51 a 55.
 5. O ramo `fecho-b12` também está no caso 1: publique a web e, logo depois, aplique as migrações 74 a 77. O e-mail de aviso manda usar "Esqueci a senha", que só a web nova tem.
+6. O ramo `fecho-b13` aceita as 2 ordens. A web nova atende o banco com 77 e com 78 migrações, e a web anterior também.
 
 **Conferência de cada entrega.**
 

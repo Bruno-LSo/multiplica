@@ -6,6 +6,7 @@
 import dados from '../dados.js';
 import { esc, html, anunciar, iniciais } from '../util.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { formSenha, ocupado, livre } from '../componentes/senha.js';
 import { aplicarTema, botaoTema, temaAtual } from '../componentes/tema.js';
 import { icone } from '../componentes/icones.js';
@@ -52,10 +53,12 @@ function abrirMinhaConta({ conta, origem = null, aoMudarNome = () => {} }) {
   const form = html('<form class="form-conta" novalidate></form>');
   const campo = CampoNomeExibicao({ valor: conta.nome_exibicao });
   const erro = html('<p class="retorno erro" role="alert"></p>');
-  const gravar = html('<button type="submit" class="bt cheio">Gravar</button>');
-  form.append(campo.el, erro, gravar);
+  const gravar = html('<button type="submit" class="bt">Gravar</button>');
   const senha = html('<button type="button" class="bt sec">Trocar a senha</button>');
-  corpo.append(form, senha);
+  const acoes = html('<div class="acoes"></div>');
+  acoes.append(gravar, senha);
+  form.append(campo.el, PeJanela(erro, acoes));
+  corpo.append(form);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

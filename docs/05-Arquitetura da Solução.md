@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 05. Arquitetura da Solução | 2.0 | 28/12/2026 | Bruno-LSO |
+| 2.1 | 29/12/2026 | Bruno-LSO | Migração 78: nome de perfil sem repetição e rede social com 1 sinal; migrações 74 a 77 na produção |
 
 **Histórico de versões**
 
@@ -240,7 +241,7 @@ Convenções:
 4. Cadastro não se apaga: a linha fica inativa ou anonimizada.
 5. Cada regra de formato é 1 função. O gatilho da tabela chama a função.
 
-As migrações 74 a 77 aguardam aplicação. Elas criam 3 tabelas, 3 funções da tela e 8 funções internas: são 236 funções. A tela chama 87. `plataforma_emails` ainda não tem tela.
+As migrações 74 a 77 estão na produção desde 28/12/2026. Elas criam 3 tabelas, 3 funções da tela e 8 funções internas: são 236 funções. A tela chama 87. `plataforma_emails` ainda não tem tela.
 
 | Migração | O que muda |
 |---|---|
@@ -248,6 +249,12 @@ As migrações 74 a 77 aguardam aplicação. Elas criam 3 tabelas, 3 funções d
 | 75 | Envio de e-mail num lugar só, `email_enviar`, com limite e registro só de inclusão. Tabelas `email_parametro` e `email_envio` |
 | 76 | Quem ganha conta ou senha nova recebe 1 aviso por e-mail, sem a senha |
 | 77 | "Esqueci a senha" por código. Tabela `senha_codigo`, com 1 linha por conta |
+
+A migração 78 aguarda aplicação. Ela cria 2 índices únicos em `perfil` e muda 2 funções internas, `erro_de_gravacao` e `norm_rede`. As funções continuam 236.
+
+| Migração | O que muda |
+|---|---|
+| 78 | O nome do perfil não se repete na mesma candidatura ou organização, sem contar maiúscula, acento e espaço a mais. "@@maria" grava "maria" |
 
 ### Modelo ER: relações entre todas as tabelas
 
@@ -909,12 +916,12 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 77 migrações, em ordem |
-| `banco/voltas` | 77 voltas, 1 por migração |
+| `banco/migracoes` | 78 migrações, em ordem |
+| `banco/voltas` | 78 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 16. O contrato na produção é a versão 15. A web deste ramo atende as 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 17. O contrato na produção é a versão 16. A web deste ramo atende as 2.
 
 ## Funções do banco, por área
 
@@ -1075,9 +1082,9 @@ As 2 dependências que vão ao ar, a biblioteca do QR e a fonte, são cópias lo
 | Endereço principal | <https://multipliqueai.com.br> |
 | Endereço com `www` | 301 para o principal, com o mesmo caminho e a mesma consulta |
 | Endereço antigo | <https://multiplica.bruno-ls.workers.dev>. Continua no ar e não redireciona |
-| Versão no ar em 28/12/2026 | Commit `932f00d` |
+| Versão no ar em 28/12/2026 | Commit `50d2783` |
 | Versão anterior | `a0e70594-6380-4f21-a6e0-b6b16edc92c6`, commit `f0b5640` |
-| Pacote do ramo `fecho-b12` | 184 arquivos, 6.856,6 KB |
+| Pacote do ramo `fecho-b13` | 186 arquivos, 6.866,1 KB, dos quais 600,3 KB do modo exemplo |
 | Limite do servidor de rotas | 100.000 chamadas por dia. Arquivo estático não conta |
 | O que gasta chamada | 1 por convite aberto, 1 por endereço curto e 1 por página aberta (entrada e app). CSS, JS, imagem, fonte e dado não gastam |
 | Ao passar do limite | O convite, a entrada e o app param até as 21h de Brasília. Não há cobrança |

@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 02. Especificação do Projeto | 2.0 | 28/12/2026 | Bruno-LSO |
+| 2.1 | 29/12/2026 | Bruno-LSO | Requisito RNF-023: botão de gravar e erro sempre à vista na janela |
 
 **Histórico de versões**
 
@@ -223,6 +224,7 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-020 | Nenhuma página entra em buscador | Alta | Cérebro, 28/12/2026 (onda B12) | `buscadores.test.mjs` e `conferir_rotas.mjs` |
 | RNF-021 | A chave do envio de e-mail fica só no cofre do banco. Nenhuma função aberta a devolve | Alta | Cérebro, 28/12/2026 (onda B12) | Provas t57 e t58 |
 | RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total | Alta | Cérebro, 28/12/2026 (onda B12) | Prova t58 |
+| RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
 
 ## Restrições
 

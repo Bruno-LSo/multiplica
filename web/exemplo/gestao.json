@@ -49,7 +49,7 @@
     { "id": "m-frente-plat", "conta": "plataforma@exemplo.com.br", "campanha_id": null, "organizacao_id": "o-frente", "perfil_id": "pf-frente-total", "pessoa_id": null, "regiao_id": null, "ativo": true, "criado_em": "2026-09-20T11:00:00-03:00" }
   ],
   "candidaturas_extra": [
-    { "id": "c-solo", "nome": "Ana Solano Ribeiro", "eleicao_ano": 2026, "nome_urna": "Ana Solano", "cargo": "Vereadora", "numero": "99789", "partido_sigla": "PNX", "ufs": ["SP"], "municipio_cod": "3552205", "meta_pessoas": 40, "slug": "ana-solano",
+    { "id": "c-solo", "nome": "Ana Solano Ribeiro", "eleicao_ano": 2028, "nome_urna": "Ana Solano", "cargo": "Vereadora", "numero": "99789", "partido_sigla": "PNX", "ufs": ["SP"], "municipio_cod": "3552205", "meta_pessoas": 40, "slug": "ana-solano",
       "campos_cadastro": ["email", "nascimento"], "situacao": "ativa" }
   ],
   "membros_solo": [

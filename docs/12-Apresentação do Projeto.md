@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 12. Apresentação do Projeto | 1.2 | 28/12/2026 | Bruno-LSO |
+| 1.3 | 29/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b13` |
 
 **Histórico de versões**
 

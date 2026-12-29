@@ -64,7 +64,7 @@ C1 = {"id": "c-renata", "nome": "Renata Lobo", "nome_urna": "Renata Lobo", "carg
       "campos_cadastro": ["email", "nascimento", "segmento", "endereco", "redes"], "situacao": "ativa", "eleicao_ano": 2026}
 C2 = {"id": "c-caio", "nome": "Caio Prado", "nome_urna": "Caio Prado", "cargo": "Vereador", "numero": "99456",
       "partido_sigla": "PNX", "ufs": ["SP"], "municipio_cod": "3509502", "meta_pessoas": 60, "slug": "caio-prado",
-      "campos_cadastro": ["email", "cpf", "nascimento", "segmento", "endereco", "redes"], "situacao": "ativa", "eleicao_ano": 2026}
+      "campos_cadastro": ["email", "cpf", "nascimento", "segmento", "endereco", "redes"], "situacao": "ativa", "eleicao_ano": 2028}
 VINCULOS = [{"organizacao_id": "o-partido", "campanha_id": "c-renata", "desde": iso(AGORA - timedelta(days=70))},
             {"organizacao_id": "o-frente", "campanha_id": "c-renata", "desde": iso(AGORA - timedelta(days=65))},
             {"organizacao_id": "o-frente", "campanha_id": "c-caio", "desde": iso(AGORA - timedelta(days=64))}]
@@ -189,7 +189,7 @@ for p in pessoas:
                       "rotulo": None, "perfil": None, "validade": None, "ativo": True, "criado_em": p["entrada_em"]})
 for camp in (C1, C2):
     links.append({"slug": camp["slug"], "campanha_id": camp["id"], "organizacao_id": None, "dono_pessoa": None, "tipo": "nomeado",
-                  "rotulo": None, "perfil": None, "validade": None, "ativo": True, "criado_em": iso(AGORA - timedelta(days=60))})
+                  "rotulo": "Link da campanha", "perfil": None, "validade": None, "ativo": True, "criado_em": iso(AGORA - timedelta(days=60))})
 NOMEADOS = [("festa-do-peao", C1, paula["id"], "Festa do Peão", iso(AGORA + timedelta(days=20))),
             ("feira-de-campinas", C1, None, "Feira de Campinas", None),
             ("bairro-cambui", C2, joao["id"], "Bairro Cambuí", None)]
@@ -210,6 +210,11 @@ for p in pessoas:
         x["cadastros"] += 1
 for x in link_dia.values():
     x["visitas"] = x["cadastros"] + random.randint(0, 3 * x["cadastros"] + 2)
+# o link da campanha também tem visita sem cadastro nos últimos 30 dias: "Ver por dia" abre com número
+for camp in (C1, C2):
+    for ha, visitas in ((1, 3), (4, 2), (11, 5), (19, 1)):
+        dia = iso(AGORA - timedelta(days=ha))[:10]
+        link_dia.setdefault((camp["slug"], dia), {"slug": camp["slug"], "dia": dia, "visitas": 0, "cadastros": 0})["visitas"] += visitas
 
 # ---------- regiões ----------
 REGIOES = [

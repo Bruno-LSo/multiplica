@@ -37,10 +37,12 @@ export const AJUDAS_GASTOS = {
   },
 };
 
+// o termo da regra eleitoral, igual na planilha, na lista e nas janelas. SPCE é o sistema do TSE que recebe a prestação
+export const ROTULO_SPCE = 'Lançado na prestação de contas (SPCE)';
 export const PLANILHA_GASTOS = { qual: 'gastos', cartao: 'gastos', nome: 'Gastos', traz: 'Cada gasto com o tipo, quem recebe, o combinado, o pago e o que falta pagar.',
   colunas: [{ campo: 'tipo_nome', nome: 'Tipo' }, { campo: 'pessoa', nome: 'Quem recebe' }, { campo: 'valor_combinado', nome: 'Combinado (R$)', tipo: 'reais' },
     { campo: 'pago', nome: 'Pago (R$)', tipo: 'reais' }, { campo: 'saldo', nome: 'A pagar (R$)', tipo: 'reais' },
-    { campo: 'lancado_spce', nome: 'Lançado no SPCE' }, { campo: 'aprovado_em', nome: 'Aprovado em', tipo: 'data' }, { campo: 'criado_em', nome: 'Incluído em', tipo: 'data' }] };
+    { campo: 'lancado_spce', nome: ROTULO_SPCE }, { campo: 'aprovado_em', nome: 'Aprovado em', tipo: 'data' }, { campo: 'criado_em', nome: 'Incluído em', tipo: 'data' }] };
 
 const FRASES = {
   gasto_incluir: (d, base) => (d.valor_combinado ? `${base} de ${fReais(d.valor_combinado)}` : base),

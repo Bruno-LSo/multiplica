@@ -4,7 +4,7 @@
    saída das funções do banco (contrato da versão 8). S traz a base e as regras de servidor.js.
    A senha inicial sai só na resposta de quem cria: nunca em lista, histórico nem planilha. */
 import { CARGOS, PARTIDOS } from '../referencias.js';
-import { NOME_PERFIL, normEmail, normNome, normSlug } from '../regras.js';
+import { LINK_DA_CAMPANHA, NOME_PERFIL, normEmail, normNome, normSlug, paraBusca } from '../regras.js';
 import { fReais } from '../formato.js';
 
 // as listas que o banco confere. Ficam aqui, e não em total/, para o exemplo não pedir o código de Gastos; onda-b9.test.mjs compara as 2
@@ -267,8 +267,9 @@ export function funcoesGestao(S) {
     return { antes: Object.fromEntries(mudou.map((k) => [k, antes[k]])), depois: Object.fromEntries(mudou.map((k) => [k, novo[k]])) };
   }
 
-  // perfil_nome_campanha e perfil_nome_organizacao: 1 nome por lugar
-  const exigirNomeLivre = (c, nome, menos = null) => { if (B().perfis.some((p) => noEscopo(p, c) && p.nome === nome && p.id !== menos)) erro('perfil_repetido', 'Já existe um perfil com este nome. Escolha outro nome.'); };
+  // 1 nome por lugar, sem contar maiúscula, acento e espaço a mais (perfil_nome_igual_campanha e perfil_nome_igual_organizacao)
+  const igual = (n) => paraBusca(n).trim().replace(/\s+/g, ' ');
+  const exigirNomeLivre = (c, nome, menos = null) => { if (B().perfis.some((p) => noEscopo(p, c) && igual(p.nome) === igual(nome) && p.id !== menos)) erro('perfil_repetido', 'Já existe um perfil com este nome. Escolha outro nome.'); };
   const pedidosAbertos = (c) => B().pedidos_acesso.filter((x) => x.campanha_id === c.campanha_id && x.situacao === 'aberto' && !S.B.porId.get(x.pessoa_id).removido_em && S.naArea(c.area, S.B.porId.get(x.pessoa_id)));
   function pedidoDe(c, id) {
     exigir(c, 'campanha'); exigirArea(c, 'equipe', true);
@@ -770,6 +771,7 @@ export function funcoesGestao(S) {
       const g = garantirConta(p_admin_nome, p_admin_email);
       B().campanhas.push({ id, nome: d.nome.trim(), nome_urna: d.nome_urna.trim(), cargo: cargo[1], numero: d.numero || null, partido_sigla: partido, ufs: d.ufs,
         municipio_cod: d.municipio || null, meta_pessoas: d.meta_pessoas || null, slug: s.valor, campos_cadastro: d.campos_cadastro || [], situacao: 'ativa' });
+      B().links.push({ slug: s.valor, campanha_id: id, organizacao_id: null, dono_pessoa: null, tipo: 'nomeado', rotulo: LINK_DA_CAMPANHA, perfil: null, validade: null, ativo: true, criado_em: agoraIso() }); // gatilho campanha_criada
       B().vinculos.push({ organizacao_id: o.id, campanha_id: id, desde: agoraIso() });
       const pf = { ...B().perfis.find((p) => p.campanha_id === 'c-renata' && p.tipo === 'acesso_total'), id: novoId('pf'), campanha_id: id };
       B().perfis.push(pf, { ...B().perfis.find((p) => p.campanha_id === 'c-renata' && p.tipo === 'lideranca'), id: novoId('pf'), campanha_id: id });

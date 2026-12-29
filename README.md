@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | README | 1.4 | 28/12/2026 | Bruno-LSO |
+| 1.5 | 29/12/2026 | Bruno-LSO | Banco de produção na migração 77 e ramo `fecho-b13` em conferência |
 
 **Histórico de versões**
 
@@ -35,7 +36,7 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 77 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 78 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
@@ -45,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `932f00d` |
-| Banco de produção | Migrações 1 a 73 aplicadas |
-| Ramo `fecho-b12` | "Esqueci a senha" por código, aviso por e-mail, site fora dos buscadores e prévia do link. Migrações 74 a 77. Em conferência |
+| Aplicação no ar | Commit `50d2783` |
+| Banco de produção | Migrações 1 a 77 aplicadas |
+| Ramo `fecho-b13` | 15 defeitos de tela corrigidos, janelas com os botões sempre à vista e nome de perfil sem repetição. Migração 78. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 
@@ -106,7 +107,7 @@ Voltar à versão anterior, na pasta `publicacao`:
 npx wrangler rollback -m "volta à versão anterior" -y
 ```
 
-A web não atende banco com menos de 50 migrações. Para as migrações 67 a 73, publique a web antes e aplique o banco depois.
+A web não atende banco com menos de 50 migrações. Para as migrações 67 a 73, publique a web antes e aplique o banco depois. A migração 78 aceita as 2 ordens.
 
 ## Documentação
 

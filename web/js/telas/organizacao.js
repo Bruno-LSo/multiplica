@@ -8,6 +8,7 @@
    Na Frente, nenhum partido nem número de urna aparece. */
 import dados from '../dados.js';
 import { fNum, plural } from '../formato.js';
+import { tituloCriado } from '../regras.js';
 import { esc, html, linkHtml } from '../util.js';
 import { Numero } from '../componentes/numero.js';
 import { Estado } from '../componentes/estado.js';
@@ -109,7 +110,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
       const email = $('#nc-adm-email').value.trim();
       const r = await dados.organizacao_candidatura_criar(ctx.acesso, d, $('#nc-adm-nome').value.trim(), email);
       j.fechar();
-      mostrarSenhaInicial({ titulo: `Candidatura de ${d.nome_urna} criada`, email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aviso: r.aviso_email, aoFechar: depois,
+      mostrarSenhaInicial({ titulo: tituloCriado('candidatura', d.nome_urna), email, senha: r.senha_inicial, conta_nova: r.conta_nova, repetida: r.repetida, aviso: r.aviso_email, aoFechar: depois,
         gerar: async () => { // a organização entra na candidatura como Acesso total: o acesso é o id da campanha
           const c = (await dados.organizacao_resumo(ctx.acesso)).candidaturas.find((x) => x.apresentacao?.nome_urna === d.nome_urna);
           return dados.equipe_senha_nova(c.campanha_id, (await dados.equipe_listar(c.campanha_id)).find((m) => m.email === email.toLowerCase()).id);
@@ -146,7 +147,7 @@ export async function telaMarca(alvo, ctx) {
   // a escolha vem do banco (exibicao, versão 5); sem ela, o nome que o convite mostra diz qual é
   const nomeVisto = a.organizacao?.nome || '';
   const atual = d.exibicao || (!nomeVisto ? 'nada' : nomeVisto === ctx.nome || tipo === 'partido' ? 'marca' : 'responsavel');
-  const exemplo = d.candidaturas?.[0]?.apresentacao || { nome_urna: 'Nome da candidatura', cargo: 'Vereador' };
+  const exemplo = d.candidaturas?.[0]?.apresentacao || { nome_urna: 'Nome da candidatura', cargo: 'Vereador', eleicao_ano: 2028 };
   const form = html(`<form class="form-marca" novalidate>
     ${grupoExibicao(tipo, atual)}
     <div class="campo" data-marca><label for="mc-marca">Nome da marca</label><input id="mc-marca" maxlength="80" autocomplete="off" value="${esc(atual === 'marca' && nomeVisto ? nomeVisto : d.organizacao_nome || ctx.nome || '')}"></div>

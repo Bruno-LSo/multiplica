@@ -36,7 +36,7 @@ export function CampoRede({ listas }) {
     l.input = l.el.querySelector('input');
     l.retorno = l.el.querySelector('.retorno');
     l.sel.value = livre.chave;
-    const prefixo = () => { const r = redes.find((x) => x.chave === l.sel.value); l.el.querySelector('.prefixo').textContent = r.prefixo; l.input.placeholder = r.exemplo || ''; l.el.querySelector('label[for$="-i"]').textContent = `Usuário do ${r.nome}`; };
+    const prefixo = () => { const r = redes.find((x) => x.chave === l.sel.value); l.el.querySelector('.prefixo').textContent = r.prefixo; l.input.placeholder = (r.exemplo || '').replace(r.prefixo, ''); l.el.querySelector('label[for$="-i"]').textContent = `Usuário do ${r.nome}`; };
     l.ler = (mostrar = true) => {
       if (!l.input.value.trim()) { if (mostrar) { l.retorno.textContent = ''; l.input.removeAttribute('aria-invalid'); } return { valor: null }; }
       const r = normRede(l.sel.value, l.input.value, listas);
@@ -48,7 +48,8 @@ export function CampoRede({ listas }) {
       return { ...r, rede: l.sel.value };
     };
     l.sel.addEventListener('change', () => { prefixo(); atualizarOpcoes(); l.ler(); });
-    l.input.addEventListener('input', () => l.ler());
+    // o @ já está na frente do campo: o que a pessoa digita ou cola não repete
+    l.input.addEventListener('input', () => { if (/^@/.test(l.input.value)) l.input.value = l.input.value.replace(/^@+/, ''); l.ler(); });
     l.el.querySelector('.topo-rede .bt').addEventListener('click', () => {
       linhas.splice(linhas.indexOf(l), 1);
       l.el.remove();

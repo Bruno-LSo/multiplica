@@ -11,22 +11,24 @@ import { esc, html, linkHtml } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso, avisarFalha } from '../componentes/gravar.js';
-import { normSlug } from '../regras.js';
+import { LINK_DA_CAMPANHA, normSlug } from '../regras.js';
 import { seguirNome } from '../componentes/slug-do-nome.js';
 import { escolherPessoa } from './escolher-pessoa.js';
 import { abrirListaPessoas } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { enderecoDoConvite } from '../config.js';
 import { recarregador } from './recarregar.js';
+import { comPerfilVisto } from '../perfil-visto.js';
 
 const SITUACAO = { ativo: 'Ativo', vencido: 'Vencido', pausado: 'Pausado' };
 const TIPO = { pessoal: 'Pessoal', nomeado: 'Nomeado', equipe: 'De equipe' };
 const situacaoDe = (l) => (!l.ativo ? 'pausado' : l.vencido ?? (!!l.validade && new Date(l.validade) < new Date()) ? 'vencido' : 'ativo');
 
 export async function telaConvites(alvo, ctx, params) {
-  const links = await dados.link_listar(ctx.acesso);
+  const links = await comPerfilVisto(ctx, await dados.link_listar(ctx.acesso));
   const recarregar = recarregador(telaConvites, alvo, ctx);
   // o link próprio vem primeiro: o pessoal; no Acesso total sem link pessoal, o da campanha
   const meu = links.find((l) => l.tipo === 'pessoal' && l.ativo) || links.find((l) => l.tipo === 'nomeado' && !l.dono && l.ativo);
@@ -56,7 +58,7 @@ function cartaoDoLink(l, ctx, recarregar) {
   const parado = l.situacao !== 'ativo';
   const detalhes = [l.dono_nome ? `Dono: ${l.dono_nome}` : l.tipo === 'equipe' ? '' : 'Dono: a campanha', l.perfil ? `Perfil escolhido: ${l.perfil}` : '',
     l.validade ? `Vale até ${fData(l.validade)}` : 'Sem prazo'].filter(Boolean).join('. ');
-  const nome = l.meu ? (l.tipo === 'pessoal' ? 'Seu link' : 'Link da campanha') : l.rotulo || l.slug;
+  const nome = l.meu ? (l.tipo === 'pessoal' ? 'Seu link' : LINK_DA_CAMPANHA) : l.rotulo || l.slug;
   const c = html(`<article class="cartao link-cartao${parado ? ' parado' : ''}" data-link="${esc(l.slug)}"><div class="cab"><b>${esc(nome)}</b><span class="situacao ${l.situacao}">${SITUACAO[l.situacao]}</span><span class="link-endereco">${linkHtml(enderecoDoConvite(l.slug))}</span><span class="apoio">${esc(TIPO[l.tipo] || l.tipo)}. ${esc(detalhes)}.${l.tipo === 'equipe' ? ' Quem entra abre um pedido de acesso, em Gestão, Equipe.' : ''}</span></div>
     <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div><div><dt>Pessoas que entraram</dt><dd>${l.cadastros ? `<button type="button" class="bt link num-bt" data-entraram aria-label="Ver na Rede ${esc(plural(l.cadastros, 'pessoa que entrou', 'pessoas que entraram'))} pelo link ${esc(l.slug)}">${fNum(l.cadastros)}</button>` : '0'}</dd>${entradasPor(l)}</div></dl><div class="acoes"></div></article>`);
   // a Rede aceita o filtro do link; o perfil sem a Lista vê as mesmas pessoas na janela
@@ -107,7 +109,7 @@ function janelaDias({ ctx, link: l, origem }) {
       const periodo = `${fData(r.de)} a ${fData(r.ate)}`;
       const dias = r.dias.filter((d) => d.visitas || d.cadastros).reverse();
       const numero = (n, quando) => (n ? `<button type="button" class="bt link num-bt" data-dia="${esc(quando)}" aria-label="Ver ${esc(plural(n, 'pessoa que entrou', 'pessoas que entraram'))}, ${esc(quando ? fData(quando) : periodo)}">${fNum(n)}</button>` : '0');
-      alvo.innerHTML = `<p>De ${esc(periodo)}: ${esc(plural(r.visitas, 'visita ao link', 'visitas ao link'))} e ${numero(r.cadastros, '')} ${r.cadastros === 1 ? 'pessoa que entrou' : 'pessoas que entraram'}${porOrigem(r) ? `: <span data-origem>${porOrigem(r)}</span>` : ''}.</p>${dias.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Entraram</th></tr></thead>
+      alvo.innerHTML = `<p>De ${esc(periodo)}: ${esc(plural(r.visitas, 'visita ao link', 'visitas ao link'))} e ${numero(r.cadastros, '')} ${r.cadastros === 1 ? 'pessoa que entrou' : 'pessoas que entraram'}${porOrigem(r) ? `: <span data-origem>${porOrigem(r)}</span>` : ''}.</p>${r.visitas < (l.visitas ?? 0) || r.cadastros < (l.cadastros ?? 0) ? `<p class="apoio" data-total>No total, desde o começo: ${esc(plural(l.visitas ?? 0, 'visita', 'visitas'))} e ${esc(plural(l.cadastros ?? 0, 'pessoa que entrou', 'pessoas que entraram'))}. Mude as datas para ver os outros dias.</p>` : ''}${dias.length ? `<table class="tabela compacta"><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Entraram</th></tr></thead>
         <tbody>${dias.map((d) => `<tr><td data-rotulo="Dia">${esc(fData(d.dia))}</td><td class="num" data-rotulo="Visitas">${fNum(d.visitas)}</td><td class="num" data-rotulo="Entraram">${numero(d.cadastros, d.dia)}</td></tr>`).join('')}</tbody></table>` : ''}`;
       alvo.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
         const d = r.dias.find((x) => x.dia === b.dataset.dia);
@@ -147,7 +149,7 @@ function janelaMudar({ ctx, link: l, origem, depois }) {
     <div class="campo"><label for="lm-validade">Vale até <span class="opc">(opcional)</span></label><p class="dica" id="lm-validade-d">Em branco, o convite fica sem prazo.</p><input id="lm-validade" type="date" min="${hoje()}" value="${validade}" aria-describedby="lm-validade-d"></div></form>`);
   const dono = l.tipo === 'nomeado' && ctx.pode.convites && ctx.pode.verDados ? CampoDono({ ctx, id: 'lm-dono', atual: l.dono ? { id: l.dono, nome: l.dono_nome || 'Pessoa da rede' } : null }) : null;
   if (dono) form.append(dono.el);
-  form.append(html('<p class="retorno erro" role="alert"></p>'), html('<button type="submit" class="bt cheio">Gravar o convite</button>'));
+  form.append(PeJanela(html('<p class="retorno erro" role="alert"></p>'), html('<button type="submit" class="bt cheio">Gravar o convite</button>')));
   const j = abrirJanela({ titulo: 'Mudar convite', conteudo: form, origem });
   const erro = form.querySelector('[role="alert"]'), ok = form.querySelector('[type="submit"]'), rotulo = form.querySelector('#lm-rotulo');
   form.addEventListener('submit', async (e) => {
@@ -177,7 +179,7 @@ function janelaCriar({ ctx, origem, depois }) {
     <div class="campo" data-perfil hidden><label for="lk-perfil">Perfil pedido</label><p class="dica" id="lk-perfil-d">Quem entra pelo convite pede acesso com este perfil. O acesso só nasce quando a equipe aprova, em Gestão, Equipe.</p><select id="lk-perfil" aria-describedby="lk-perfil-d"></select></div>
     <div data-lugar-dono></div>
     <div class="campo"><label for="lk-validade">Vale até <span class="opc">(opcional)</span></label><input id="lk-validade" type="date"></div>
-    <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Criar convite</button></form>`);
+    <div class="pe-janela"><p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Criar convite</button></div></form>`);
   form.querySelector('[data-lugar-dono]').replaceWith(...(campoDono ? [campoDono.el] : []));
   const j = abrirJanela({ titulo: 'Criar convite', conteudo: form, origem });
   const rotulo = form.querySelector('#lk-rotulo');

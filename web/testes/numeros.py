@@ -426,7 +426,7 @@ def convites(pg, perfil, rede):
         """abre a janela Ver por dia e lê a tabela dos últimos 30 dias"""
         cards.locator(f"xpath=self::*[@data-link='{slug}']").get_by_role("button", name="Ver por dia").evaluate("(b) => b.click()")
         d = pg.locator(CLIQUE_LISTA)
-        d.locator("[data-dias] p").wait_for()
+        d.locator("[data-dias] p").first.wait_for()
         return d, d.locator("tbody tr").evaluate_all("(l) => l.map((t) => [...t.children].map((c) => c.textContent))")
     entrou = Counter(p.get("link_slug") for p in B["pessoas"] if p["id"] in ids or not (rede.raiz or rede.cidades))
     por_dia = Counter((p.get("link_slug"), p["dia"]) for p in B["pessoas"] if p["id"] in ids or not (rede.raiz or rede.cidades))

@@ -84,7 +84,7 @@ export async function baixarDoBanco({ ctx, planilha: { qual, nome: titulo, colun
   }
   try {
     const [r, cols] = await Promise.all([dados.planilha(ctx.acesso, qual, filtro), typeof colunas === 'function' ? colunas() : colunas]);
-    gravarArquivo({ nome, titulo, colunas: cols, linhas: arrumar ? await arrumar(r.linhas) : r.linhas, total: r.total });
+    gravarArquivo({ nome, titulo, colunas: cols, linhas: arrumar ? await arrumar(r.linhas, ctx) : r.linhas, total: r.total });
   } catch (e) { falhou(e); }
 }
 
@@ -105,7 +105,7 @@ export function janelaPeriodo({ origem, baixar: pedir }) {
   const form = html(`<form class="secao" novalidate><p class="apoio">O arquivo leva só os registros do período.</p>
     <div class="campo"><label for="pr-de">De</label><input id="pr-de" type="date" max="${hoje()}"></div>
     <div class="campo"><label for="pr-ate">Até</label><input id="pr-ate" type="date" value="${hoje()}" max="${hoje()}"></div>
-    <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Baixar o período</button></form>`);
+    <div class="pe-janela"><p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Baixar o período</button></div></form>`);
   const j = abrirJanela({ titulo: 'Baixar por período', conteudo: form, estreita: true, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -6,6 +6,14 @@
 export const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 // para comparar textos: sem acento e em minúsculas. Toda busca da tela usa esta
 export const paraBusca = (s) => semAcento(s).toLowerCase();
+// "Frente Cidade criada": o tipo não repete quando o nome já começa por ele
+const CRIADOS = { frente: ['Frente ', 'criada'], partido: ['Partido ', 'criado'], candidatura: ['Candidatura de ', 'criada'] };
+export function tituloCriado(tipo, nome) {
+  const [antes, fim] = CRIADOS[tipo];
+  return `${`${paraBusca(nome)} `.startsWith(`${tipo} `) ? '' : antes}${nome} ${fim}`;
+}
+// nome que o banco dá ao link que nasce com a candidatura: serve à equipe, e o convite público não o mostra
+export const LINK_DA_CAMPANHA = 'Link da campanha';
 export const digitos = (s) => String(s ?? '').replace(/\D/g, '');
 
 // valor em dinheiro nunca quebra: o espaço entre "R$" e o número não deixa a linha virar ali. Vale para o texto do banco também
@@ -169,7 +177,7 @@ export function normRede(chave, entrada, listas) {
     const outra = listas.redes.find((r) => FORMATO_REDE[r.chave] && daRede(host, r.chave));
     return { erro: outra ? `Este link é do ${outra.nome}. Escolha ${outra.nome} na lista.` : `O link não é do ${rede.nome}. Confira a rede escolhida.` };
   }
-  v = v.replace(/^@/, '');
+  v = v.replace(/^@+/, '');
   if (!v.startsWith('id:')) v = v.replace(/[/?#].*$/, '');
   v = v.toLowerCase();
   if (!f.padrao.test(v)) return { erro: rede.regra || `Conta do ${rede.nome} fora do formato.` };
@@ -232,15 +240,15 @@ export function previsaoDaMeta({ total, meta, entradas7 }) {
   if (!entradas7 || entradas7 <= 0) return null;
   return { dias: Math.ceil(((meta - total) * 7) / entradas7) };
 }
-// Taxa em pessoas por dia dita no 1º período em que ela chega a 1: dia, semana (7 dias) ou mês (30 dias). 1 casa.
+// Taxas em pessoas por dia, ditas no mesmo período: o 1º em que todas chegam a 1, entre dia, semana (7 dias) e mês (30
+// dias). contas: [[por dia, arredondar]]. Com 1 casa. No mês, a taxa que não chega a 1 sai nula.
 // Sem arredondar outro, sobe: quem precisa de 0,13 por dia ouve "1 por semana". null: menos de 1 por mês.
 const PERIODOS = [['dia', 1], ['semana', 7], ['mês', 30]];
-export function porPeriodo(porDia, arredondar = Math.ceil) {
+export function noMesmoPeriodo(contas) {
   for (const [periodo, dias] of PERIODOS) {
-    const quantas = arredondar(Math.round(porDia * dias * 1e7) / 1e6) / 10; // sem a sobra binária: 7 x 1/7 é 1
-    if (quantas >= 1) return { quantas, periodo };
+    const quantas = contas.map(([porDia, arredondar]) => arredondar(Math.round(porDia * dias * 1e7) / 1e6) / 10); // sem a sobra binária: 7 x 1/7 é 1
+    if (periodo === 'mês' || quantas.every((q) => q >= 1)) return { periodo, quantas: quantas.map((q) => (q >= 1 ? q : null)) };
   }
-  return null;
 }
 // O ritmo até o prazo, usado em Hoje e em Metas. dias: do dia de hoje ao prazo, como o banco manda; no próprio dia do
 // prazo, conta 1. precisa, entra e falta são pessoas por dia. chegaEm: dias até a meta neste ritmo (null sem entrada em

@@ -467,7 +467,7 @@ def passo7_total(p):
     p.passo("Acesso total: marca o gasto como lançado na prestação de contas, onde o banco aceita")
     pg.locator(".conteudo tbody .linha-abrir").first.click()
     d.locator("[data-spce]").wait_for()
-    p.igual("Gasto: a janela diz se foi lançado", d.locator("[data-spce]").inner_text(), "Não lançado")
+    p.igual("Gasto: a janela diz se foi lançado", d.locator("[data-spce]").inner_text(), "Não")
     bt_spce = d.get_by_role("button", name="Marcar como lançado")
     p.igual("Gasto: o botão de marcar, conforme a versão do banco", bt_spce.count(), int(p.banco >= 62))
     if bt_spce.count():

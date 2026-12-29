@@ -24,6 +24,7 @@ import { CampoCpf } from './campos/cpf.js';
 import { CampoLista } from './campos/lista.js';
 import { CampoRede } from './campos/rede.js';
 import { linhaCandidatura, textoQuemVe, textoOrganizacao } from './apresentacao.js';
+import { LINK_DA_CAMPANHA } from './regras.js';
 
 const raiz = $('#convite');
 const busca = new URLSearchParams(location.search);
@@ -75,7 +76,7 @@ function quemChamou(conv) {
       <div class="candidatura"><span class="nome-c">${esc(c.nome_urna || c.nome || '')}</span><span class="cargo">${esc(linhaCandidatura(c))}</span></div>
       ${org ? `<p class="organizacao">${esc(org)}</p>` : ''}
       ${conv.texto ? `<p class="apoio texto-convite">${esc(conv.texto)}</p>` : ''}
-      ${conv.rotulo ? `<p class="apoio">${esc(conv.rotulo)}</p>` : ''}
+      ${conv.rotulo && conv.rotulo !== LINK_DA_CAMPANHA ? `<p class="apoio">${esc(conv.rotulo)}</p>` : ''}
     </section>`);
 }
 
@@ -119,7 +120,7 @@ function convite(conv, listas) {
     ler.addEventListener('click', (e) => {
       e.preventDefault(); // não marca a caixa
       abrirJanela({ titulo: t.tipo === 'cadastro' ? 'Texto da autorização do cadastro' : 'Texto da autorização de mensagens', estreita: true,
-        conteudo: `<div class="texto"><p>${esc(t.texto)}</p><p class="t-legenda">Versão ${esc(t.versao)}.</p></div>`, origem: ler });
+        conteudo: `<div class="texto"><p>${esc(t.texto).replaceAll('e-mail', '<span class="nw">e-mail</span>')}</p><p class="t-legenda">Versão ${esc(t.versao)}.</p></div>`, origem: ler });
     });
     cons.append(linha);
   }

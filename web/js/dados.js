@@ -168,6 +168,7 @@ dados.entrar = async (email, senha, manter = false) => {
   return r;
 };
 dados.sair = async () => {
+  aoTerminar = null; // quem sai por vontade própria não recebe o aviso de sessão terminada de um pedido ainda em andamento
   try { if (sessao.ler()) await transportar('sair', {}, sessao.ler()); } catch { /* sai do aparelho de qualquer jeito */ }
   sessao.limpar();
 };

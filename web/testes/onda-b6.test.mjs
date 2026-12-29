@@ -17,21 +17,24 @@ const B = ler('base.json'), G = ler('gestao.json'), LISTAS = ler('listas.json'),
 /* ---------- frase da meta ---------- */
 const frase = (total, meta, entradas7, dias) => fraseDoRitmo({ total, meta, entradas7, dias });
 
-test('porPeriodo: dia, semana ou mês, no 1º em que a conta chega a 1', () => {
-  for (const [v, r] of [[2, [2, 'dia']], [1, [1, 'dia']], [0.13, [1, 'semana']], [40 / 298, [1, 'semana']], [1 / 7, [1, 'semana']], [0.5, [3.5, 'semana']], [0.1, [3, 'mês']], [1 / 30, [1, 'mês']]]) {
-    assert.deepEqual(Object.values(R.porPeriodo(v)), r, String(v));
+test('noMesmoPeriodo: dia, semana ou mês, no 1º em que todas as contas chegam a 1', () => {
+  const uma = (v, a = Math.ceil) => { const r = R.noMesmoPeriodo([[v, a]]); return [r.quantas[0], r.periodo]; };
+  for (const [v, r] of [[2, [2, 'dia']], [1, [1, 'dia']], [0.13, [1, 'semana']], [40 / 298, [1, 'semana']], [1 / 7, [1, 'semana']], [0.5, [3.5, 'semana']], [0.1, [3, 'mês']], [1 / 30, [1, 'mês']], [1 / 300, [null, 'mês']]]) {
+    assert.deepEqual(uma(v), r, String(v));
   }
-  assert.equal(R.porPeriodo(1 / 300), null); // menos de 1 por mês
-  assert.deepEqual(R.porPeriodo(13 / 7, Math.floor), { quantas: 1.8, periodo: 'dia' });
+  assert.deepEqual(uma(13 / 7, Math.floor), [1.8, 'dia']);
+  // a menor conta escolhe o período das outras
+  assert.deepEqual(R.noMesmoPeriodo([[10, Math.ceil], [3 / 7, Math.floor]]), { periodo: 'semana', quantas: [70, 3] });
+  assert.deepEqual(R.noMesmoPeriodo([[1 / 300, Math.ceil], [1, Math.floor]]), { periodo: 'mês', quantas: [null, 30] });
 });
 
 test('frase da meta: cada caso, com o texto inteiro', () => {
   const casos = [
     // chega antes do prazo, no dia e depois dele
-    [[160, 200, 99, 298], 'Até o prazo, precisa entrar 1 pessoa por semana. Entram 14,1 por dia. Neste ritmo, a rede chega à meta em 3 dias, antes do prazo.'],
+    [[160, 200, 99, 298], 'Até o prazo, precisa entrar 1 pessoa por semana. Entram 99 por semana. Neste ritmo, a rede chega à meta em 3 dias, antes do prazo.'],
     [[40, 100, 14, 30], 'Até o prazo, precisam entrar 2 pessoas por dia. Entram 2 por dia. Neste ritmo, a rede chega à meta em 30 dias, no dia do prazo.'],
-    [[40, 100, 13, 30], 'Até o prazo, precisam entrar 2 pessoas por dia. Entra 1,8 por dia. Neste ritmo, a rede chega à meta em 33 dias, 3 dias depois do prazo. Para chegar no prazo, falta mais 1 pessoa por semana.'],
-    [[0, 300, 3, 30], 'Até o prazo, precisam entrar 10 pessoas por dia. Entram 3 por semana. Neste ritmo, a rede chega à meta em 700 dias, 670 dias depois do prazo. Para chegar no prazo, faltam mais 9,6 pessoas por dia.'],
+    [[40, 100, 13, 30], 'Até o prazo, precisam entrar 14 pessoas por semana. Entram 13 por semana. Neste ritmo, a rede chega à meta em 33 dias, 3 dias depois do prazo. Para chegar no prazo, falta mais 1 pessoa por semana.'],
+    [[0, 300, 3, 30], 'Até o prazo, precisam entrar 70 pessoas por semana. Entram 3 por semana. Neste ritmo, a rede chega à meta em 700 dias, 670 dias depois do prazo. Para chegar no prazo, faltam mais 67 pessoas por semana.'],
     // 0 entrada em 7 dias
     [[0, 1000, 0, 10], 'Até o prazo, precisam entrar 100 pessoas por dia. Ninguém entrou nos últimos 7 dias. Neste ritmo, a rede não chega à meta.'],
     // prazo hoje
@@ -55,6 +58,7 @@ test('frase da meta: em toda a faixa, cada número 1 vez, sem "0," e com as cont
     assert.doesNotMatch(f, /\b0,|\b0 |NaN|undefined|Infinity|--|—/, f);
     const partes = f.split('. ');
     assert.equal(new Set(partes).size, partes.length, f);
+    assert.ok(new Set(f.match(/por (dia|semana|mês)/g)).size <= 1, `1 unidade só: ${f}`);
     if (dias < 0 || !entradas7) continue;
     const dia = Math.ceil((falta * 7) / entradas7), chega = entradas7 * Math.max(1, dias) >= falta * 7;
     if (chega) assert.match(f, dias === 0 ? /meta hoje\.$/ : new RegExp(`em ${dia} dias?, (antes do|no dia do) prazo\\.$`), f);

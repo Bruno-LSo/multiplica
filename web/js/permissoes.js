@@ -20,9 +20,10 @@ export function permissoesDe({ perfil_tipo = null, dado_pessoal = false, editar 
     // convite de qualquer dono. Sem isto, quem tem pessoa ligada cria só o convite em nome próprio (o perfil da própria
     // rede sempre tem)
     convites: gravar('convites'), criarConvite: gravar('convites') || lider || so_propria_rede, convitesDeEquipe: gravar('convites') && gravar('equipe'),
-    equipe: gravar('equipe', 'acessos'), ajustes: gravar('ajustes'), marca: gravar('marca'),
+    verEquipe: area('equipe', 'acessos'), equipe: gravar('equipe', 'acessos'), ajustes: gravar('ajustes'), marca: gravar('marca'),
     // não combina com quem vê só uma parte da rede
     financeiro: financeiro === true && !so_propria_rede && !preso_a_regiao,
+    todosOsPerfis: total || financeiro === true, // o banco manda o nome de todos
     abrirCandidatura: total || perfil_tipo === 'personalizado',
     // o teto do perfil: quem não é Acesso total só dá, cria ou muda perfil com o mesmo ou menos
     cabe: (p) => total || !(p.tipo === 'acesso_total' || (p.ver_dados_pessoais && !dado_pessoal) || (p.editar && !editar) || p.financeiro // só o Acesso total dá
