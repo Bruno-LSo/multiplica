@@ -103,7 +103,7 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | 30 | Ramo `fecho-b10`: link de convite pronto e um termo só | Bruno-LSO | Concluído e no ar |
 | 31 | Ramo `fecho-b11`: nome MultipliqueAi, logo e domínio próprio | Bruno-LSO | Concluído e no ar |
 | 32 | Ramo `fecho-b12`: senha por código, aviso por e-mail, `noindex` e prévia do link. Migrações 74 a 77 | Bruno-LSO | Concluído e no ar |
-| @PR@ | Ramo `fecho-b13`: 15 defeitos de tela corrigidos, janelas com os botões sempre à vista, nome de perfil sem repetição. Migração 78 | Bruno-LSO | Em conferência |
+| 33 | Ramo `fecho-b13`: 15 defeitos de tela corrigidos, janelas com os botões sempre à vista, nome de perfil sem repetição. Migração 78 | Bruno-LSO | Em conferência |
 
 Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
