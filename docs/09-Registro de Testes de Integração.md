@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 09. Registro de Testes de Integração | 1.9 | 28/12/2026 | Bruno-LSO |
+| 2.0 | 29/12/2026 | Bruno-LSO | Prova t60 e prova real com 77 e com 78 migrações |
 
 **Histórico de versões**
 
@@ -73,7 +74,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-30 | t11 | Login, sessão, espera e senha inicial | RF-009 a RF-011 | 68 |
 | CT-31 | t12 | Permissão com o login próprio, organização e plataforma | RF-012, RF-041, RF-046 a RF-049 | 87 |
 | CT-32 | t13 | Ida e volta da versão 3 sobre o estado da produção | R-02 | 18 |
-| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 215 |
+| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 212 |
 | CT-34 | t15 | Permissão das funções de gestão | RF-032 a RF-038 | 82 |
 | CT-35 | t16 | Ida e volta da versão 4 sobre o estado da produção | R-02 | 21 |
 | CT-36 | t17 | Nome que aparece | RF-013 | 90 |
@@ -96,7 +97,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 55 |
 | CT-55 | t35 | Volta e nova ida de cada migração da versão 9 | R-02 | 20 |
 | CT-56 | t36 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | RNF-016 | 11 |
-| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 85 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 222 |
+| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 85 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 228 |
 | CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
 | CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
 | CT-75 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
@@ -119,7 +120,8 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-135 | t57 | Senha por código, do pedido à entrada: resposta igual com e sem conta, tempo, validade, uso único, tentativas e limites | RF-058, RNF-021 | 17 |
 | CT-136 | t58 | Envio de e-mail: limites, registro só de inclusão, resposta conferida, texto dos 3 e-mails, aviso nas funções que criam conta e chave que não sai | RF-059, RNF-021, RNF-022 | 52 |
 | CT-137 | t59 | Volta e nova ida de cada migração da versão 16 | R-02 | 13 |
-| | **Total** | | | **4.629** |
+| CT-140 | t60 | Nome de perfil igual em outra escrita é recusado na criação e na mudança, na candidatura e na organização; banco com nomes repetidos para a migração; "@@" grava 1 vez sem sinal; volta e nova ida da 78 | RF-002, RF-031, R-02 | 34 |
+| | **Total** | | | **4.660** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -145,6 +147,19 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b13`, 29/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 60 provas | `fecho-b13` | 4.660 de 4.660 |
+| Roteiro, banco com 78 migrações | `fecho-b13` | 734 de 734 |
+| Árvore, banco com 78 migrações | `fecho-b13` | 8 de 8 |
+| Sonda, banco com 78 migrações | `fecho-b13` | 1.838 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 774 respostas, 0 com o assunto |
+| Roteiro, banco com 77 migrações, sem a espera de 15 minutos | `fecho-b13` | 709 de 709 |
+| Árvore, banco com 77 migrações | `fecho-b13` | 8 de 8 |
+
+As provas de tempo t26, t36, t42, t45, t48 e t56 falharam com a máquina ocupada por outros programas, cada vez em funções diferentes. Repetidas até passar, precisaram de 2 execuções (t45, t48 e t56), 3 (t26 e t42) e 4 (t36). As linhas que falharam comparam leituras, e a migração 78 não muda função de leitura.
 
 ### Ramo `fecho-b12`, 28/12/2026
 

@@ -37,3 +37,5 @@ export function linkHtml(url) {
   const i = sem.lastIndexOf('/');
   return `<span>${esc(sem.slice(0, i + 1))}</span><wbr><span class="slug">${sem.slice(i + 1).split('-').map(esc).join('-<wbr>')}</span>`;
 }
+// e-mail longo em tela estreita: a linha quebra depois do @, nunca no meio de uma palavra
+export const emailHtml = (email) => esc(email).replace('@', '@<wbr>');

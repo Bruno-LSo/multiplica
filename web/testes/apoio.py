@@ -27,18 +27,8 @@ def frase_ritmo(total, meta, entradas7, dias):
     if dias is None or not meta or total >= meta:
         return None
 
-    def periodo(v, arredonda):
-        for nome, n in (("dia", 1), ("semana", 7), ("mês", 30)):
-            x = Fraction(arredonda(v * n * 10), 10)
-            if x >= 1:
-                return x, nome
-        return None
-
     def num(x):
         return f"{float(x):,.1f}".replace(",", "@").replace(".", ",").replace("@", ".").removesuffix(",0")
-
-    def pessoas(x):
-        return f"{num(x[0])} {'pessoa' if x[0] < 2 else 'pessoas'} por {x[1]}" if x else "menos de 1 pessoa por mês"
 
     def em_dias(n):
         return f"{num(n)} {'dia' if n == 1 else 'dias'}"
@@ -47,18 +37,31 @@ def frase_ritmo(total, meta, entradas7, dias):
     if dias < 0:
         return "O prazo passou. " + (f"No ritmo dos últimos 7 dias, a rede chega à meta em {em_dias(chegada)}." if entra else "Ninguém entrou nos últimos 7 dias.")
     precisa = Fraction(falta, max(1, dias))
-    a, b = periodo(precisa, math.ceil), periodo(entra, math.floor)
-    if entra >= precisa and a and a[1] == b[1] and a[0] > b[0]:
-        a, b = (periodo(v, lambda x: math.floor(x + Fraction(1, 2))) for v in (precisa, entra))
-    inicio = "O prazo é hoje." if dias == 0 else f"Até o prazo, {'precisam' if a and a[0] >= 2 else 'precisa'} entrar {pessoas(a)}."
+    chega = entra >= precisa
+    cima, baixo, perto = math.ceil, math.floor, lambda x: math.floor(x + Fraction(1, 2))
+    def valor(v, n, arredonda):
+        return Fraction(arredonda(v * n * 10), 10)
+
+    # 1 unidade para a frase inteira: a 1ª em que todo número dito chega a 1
+    def unidade(ditas):
+        return next(((nome, n) for nome, n in (("dia", 1), ("semana", 7)) if all(valor(v, n, arr) >= 1 for v, arr in ditas)), ("mês", 30))
+    por, n = unidade([(v, arr) for v, arr, sai in ((precisa, cima, dias > 0), (entra, baixo, entra > 0), (precisa - entra, cima, dias > 0 and entra > 0 and not chega)) if sai])
+    a, b = valor(precisa, n, cima), valor(entra, n, baixo)
+    if chega and dias > 0 and a > b:
+        por, n = unidade([(precisa, perto), (entra, perto)])
+        a, b = valor(precisa, n, perto), valor(entra, n, perto)
+
+    def pessoas(x):
+        return f"{num(x)} {'pessoa' if x < 2 else 'pessoas'} por {por}" if x >= 1 else f"menos de 1 pessoa por {por}"
+    inicio = "O prazo é hoje." if dias == 0 else f"Até o prazo, {'precisam' if a >= 2 else 'precisa'} entrar {pessoas(a)}."
     if not entra:
         return f"{inicio} Ninguém entrou nos últimos 7 dias. Neste ritmo, a rede não chega à meta."
-    texto = f"{inicio} {'Entram' if b[0] >= 2 else 'Entra'} {num(b[0])} por {b[1]}. Neste ritmo, a rede chega à meta "
-    if entra >= precisa:
+    texto = f"{inicio} {'Entram' if b >= 2 else 'Entra'} {num(b)} por {por}. Neste ritmo, a rede chega à meta "
+    if chega:
         return texto + ("hoje." if dias == 0 else f"em {em_dias(chegada)}, {'antes do prazo' if chegada < dias else 'no dia do prazo'}.")
     texto += (f"em {em_dias(chegada)}, " if dias else "") + f"{em_dias(chegada - dias)} depois do prazo."
-    f = periodo(precisa - entra, math.ceil)
-    return texto + (f" Para chegar no prazo, {'faltam' if f and f[0] >= 2 else 'falta'} mais {pessoas(f)}." if dias else "")
+    f = valor(precisa - entra, n, cima)
+    return texto + (f" Para chegar no prazo, {'faltam' if f >= 2 else 'falta'} mais {pessoas(f)}." if dias else "")
 
 
 def ler_ritmo(texto):

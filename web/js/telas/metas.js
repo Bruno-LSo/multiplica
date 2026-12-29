@@ -71,7 +71,7 @@ export function janelaMeta({ ctx, campanha: c, meta = null, alvo = 'regiao', ori
     <div class="campo" data-escolha></div>
     <div class="campo"><label for="mt-pessoas">Meta em pessoas</label><input id="mt-pessoas" inputmode="numeric" autocomplete="off" value="${meta ? esc(fNum(meta.pessoas)) : ''}" placeholder="0"></div>
     <div class="campo"><label for="mt-ate">Até <span class="opc">(opcional)</span></label><input id="mt-ate" type="date" value="${esc(meta?.ate || '')}"></div>
-    <p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Gravar a meta</button></form>`);
+    <div class="pe-janela"><p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Gravar a meta</button></div></form>`);
   const pessoas = form.querySelector('#mt-pessoas');
   pessoas.addEventListener('input', () => { pessoas.value = mascaraInteiro(pessoas.value); });
   const escolha = form.querySelector('[data-escolha]');

@@ -14,6 +14,7 @@ import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { abrirJanela, lugarDoToque } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { mostrarSenhaInicial } from '../componentes/senha-inicial.js';
@@ -22,6 +23,7 @@ import { ligarCombo, buscarPessoa } from '../campos/combo.js';
 import { AJUDAS } from './ajudas.js';
 import { EXTRAS, comExtras } from '../extras.js';
 import { linhaNomeCompleto } from '../exibicao.js';
+import { comPerfilVisto, opcoesDePerfil } from '../perfil-visto.js';
 import { baixadorLocal } from './baixar-lista.js';
 import { recarregador } from './recarregar.js';
 import { planilhaDe } from './planilhas.js';
@@ -56,8 +58,9 @@ export const COLUNAS_PERFIL = [{ campo: 'nome', nome: 'Perfil' }, { nome: 'Tipo'
 export async function telaEquipe(alvo, ctx, params) {
   const org = ctx.tipo === 'organizacao';
   const nome = org ? 'Acessos' : 'Equipe', naTela = lugarDoToque(alvo);
-  const [membros, perfis, regioes, pedidos] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => null),
+  const [todos, perfis, regioes, espera] = await Promise.all([dados.equipe_listar(ctx.acesso), dados.perfil_listar(ctx.acesso), org ? [] : dados.regiao_listar(ctx.acesso).catch(() => null),
     org ? { total: 0, linhas: [] } : dados.equipe_pedido_listar(ctx.acesso)]);
+  const membros = await comPerfilVisto(ctx, todos, perfis), pedidos = { ...espera, linhas: await comPerfilVisto(ctx, espera.linhas, perfis) };
   const recarregar = recarregador(telaEquipe, alvo, ctx);
   const servem = perfis.filter(ctx.pode.cabe); // os perfis que este acesso pode dar
   // veio de Hoje (#/equipe?pedidos=1): o endereço perde o pedido, para recarregar não abrir a janela de novo
@@ -66,9 +69,9 @@ export async function telaEquipe(alvo, ctx, params) {
   alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: ctx.pode.verDados ? 'Buscar pelo nome' : null,
     linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'desativado', nome: 'Desativados' }],
-    escolhas: [{ campo: 'perfil_id', nome: 'Perfil', opcoes: perfis.map((p) => [p.id, p.nome]) }],
+    escolhas: [{ campo: 'perfil', nome: 'Perfil', opcoes: opcoesDePerfil(membros) }],
     botoes: ctx.pode.equipe ? [botaoAcao('Incluir pessoa', 'incluir-pessoa', (b) => janelaIncluir({ ctx, perfis: servem, regioes, origem: b, depois: recarregar }))] : [],
-    baixar: baixadorLocal({ nome: 'equipe', titulo: nome, colunas: planilhaDe('equipe').colunas, ler: () => dados.planilha(ctx.acesso, org ? 'acessos' : 'equipe') }),
+    baixar: baixadorLocal({ nome: 'equipe', titulo: nome, colunas: planilhaDe('equipe').colunas, ler: () => dados.planilha(ctx.acesso, org ? 'acessos' : 'equipe'), arrumar: (l) => comPerfilVisto(ctx, l, perfis) }),
     antes: pedidos.total ? secaoPedidos({ ctx, pedidos, perfis: servem, regioes, depois: recarregar }) : null,
     colunas: [{ campo: 'nome', nome: 'Nome', principal: true, formato: (l) => esc(l.nome || SEM_NOME) }, ...(ctx.pode.verDados ? [{ campo: 'email', nome: 'E-mail' }] : []), { campo: 'perfil', nome: 'Perfil' },
       { campo: 'situacao', nome: 'Situação', formato: (l) => (l.ativo ? 'Ativo' : '<span class="apoio">Desativado</span>') }],
@@ -107,7 +110,7 @@ function janelaAprovar({ ctx, pedido: p, nome, perfis, regioes, origem, depois }
   const form = html(`<form class="secao form-equipe" novalidate>
     <div class="campo"><label for="pa-email">E-mail</label><p class="dica" id="pa-email-d">${semQuebra(dica)}</p><input id="pa-email" type="email" inputmode="email" autocomplete="off" aria-describedby="pa-email-d" value="${esc(p.email || '')}"></div>
     <div class="campo"><label for="pa-perfil">Perfil</label><select id="pa-perfil">${opcoesPerfil(perfis, p.perfil_id)}</select></div>
-    ${campoRegiao('pa-regiao', regioes)}<p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Aprovar o acesso</button></form>`);
+    ${campoRegiao('pa-regiao', regioes)}<div class="pe-janela"><p class="retorno erro" role="alert"></p><button type="submit" class="bt cheio">Aprovar o acesso</button></div></form>`);
   const j = abrirJanela({ titulo: `Aprovar o acesso de ${nome}`, conteudo: form, origem });
   const erro = form.querySelector('[role="alert"]'), ok = form.querySelector('[type="submit"]'), campo = form.querySelector('#pa-email');
   form.addEventListener('submit', async (e) => {
@@ -182,7 +185,7 @@ export function janelaIncluir({ ctx, perfis, regioes = [], origem, depois, inclu
   const lerPessoa = ctx && !org && ctx.pode.verDados ? campoPessoa(ctx, form) : () => null;
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Incluir</button>');
-  form.append(erro, ok);
+  form.append(PeJanela(erro, ok));
   const j = abrirJanela({ titulo, conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -214,8 +217,7 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
       <div><dt>Situação</dt><dd>${m.ativo ? 'Ativo' : 'Desativado'}</dd></div></dl>
     ${muda ? `<form class="form-acesso" novalidate><div class="campo"><label for="ac-perfil">Perfil</label><select id="ac-perfil">${opcoesPerfil(perfis, m.perfil_id)}</select></div>
       ${org ? '' : regioes ? `<div class="campo"><label for="ac-regiao">Região</label><select id="ac-regiao">${opcoesRegiao(regioes, m.regiao_id || '')}</select></div>` : SEM_REGIOES}
-      <p class="retorno erro" role="alert"></p><button type="submit" class="bt">Gravar o acesso</button></form>
-    <div class="acoes"><button type="button" class="bt sec" data-senha>Gerar senha nova</button><button type="button" class="bt sec" data-ativo>${m.ativo ? 'Desativar' : 'Reativar'}</button></div>` : `<p class="apoio" data-so-ler>${ctx.pode.equipe ? 'Este acesso tem um perfil acima do seu. Só quem tem Acesso total muda.' : 'O seu perfil abre a Equipe só para ler.'}</p>`}</div>`);
+      <div class="pe-janela"><p class="retorno erro" role="alert"></p><div class="acoes"><button type="submit" class="bt">Gravar o acesso</button><button type="button" class="bt sec" data-senha>Gerar senha nova</button><button type="button" class="bt sec" data-ativo>${m.ativo ? 'Desativar' : 'Reativar'}</button></div></div></form>` : `<p class="apoio" data-so-ler>${ctx.pode.equipe ? 'Este acesso tem um perfil acima do seu. Só quem tem Acesso total muda.' : 'O seu perfil abre a Equipe só para ler.'}</p>`}</div>`);
   const j = abrirJanela({ titulo: quem, conteudo: corpo, origem });
   if (!muda) return;
   const erro = corpo.querySelector('[role="alert"]');
@@ -241,8 +243,8 @@ function janelaAcesso({ ctx, membro: m, perfis, regioes, origem, depois }) {
 
 // gerar senha nova: a atual deixa de valer; a nova aparece 1 vez
 export function confirmarSenhaNova({ nome, email, origem, gerar }) {
-  const corpo = html(`<div class="secao"><p>A senha atual de <b>${esc(nome)}</b> deixa de valer. A senha nova aparece 1 vez, para você repassar.</p><p class="retorno erro" role="alert"></p>
-    <div class="acoes"><button type="button" class="bt">Gerar senha nova</button></div></div>`);
+  const corpo = html(`<div class="secao"><p>A senha atual de <b>${esc(nome)}</b> deixa de valer. A senha nova aparece 1 vez, para você repassar.</p>
+    <div class="pe-janela"><p class="retorno erro" role="alert"></p><button type="button" class="bt cheio">Gerar senha nova</button></div></div>`);
   const j = abrirJanela({ titulo: 'Gerar senha nova', conteudo: corpo, estreita: true, origem });
   const ok = corpo.querySelector('.bt');
   ok.addEventListener('click', async () => {

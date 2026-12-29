@@ -172,7 +172,7 @@ test('permissões: financeiro, própria rede e região vêm de meus_acessos; sem
   const de = (destinos, mais, tipo = 'personalizado') => permissoesDe(acesso(destinos, tipo, mais));
   const tudo = ['pessoas', 'convites', 'equipe', 'ajustes', 'gastos'];
   const semChave = de(tudo, { financeiro: undefined }), tem = de(tudo, { financeiro: true });
-  assert.deepEqual({ ...semChave, cabe: 0 }, { ...tem, financeiro: false, cabe: 0 });
+  assert.deepEqual({ ...semChave, cabe: 0 }, { ...tem, financeiro: false, todosOsPerfis: false, cabe: 0 });
   assert.ok(tem.financeiro && tem.convites && tem.equipe);
   // preso: lê as mesmas telas e não grava no que vale para a candidatura inteira
   for (const preso of [{ so_propria_rede: true }, { preso_a_regiao: true }]) {

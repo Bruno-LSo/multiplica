@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 08. Registro de Testes Unitários | 2.0 | 28/12/2026 | Bruno-LSO |
+| 2.1 | 29/12/2026 | Bruno-LSO | Execução com a onda B13: 412 casos |
 
 **Histórico de versões**
 
@@ -46,7 +47,7 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | ID | Arquivo | O que prova | Requisitos | Casos |
 |---|---|---|---|---:|
 | CT-01 | `web/testes/regras.test.mjs` | Formato de nome, celular, e-mail, CPF, CEP, número, rede social e slug | RF-002 | 92 |
-| CT-02 | `web/testes/dados.test.mjs` | Chamada ao banco, nova tentativa, chave da gravação, mensagens de erro e contrato com as migrações | RF-054 | 38 |
+| CT-02 | `web/testes/dados.test.mjs` | Chamada ao banco, nova tentativa, chave da gravação, mensagens de erro e contrato com as migrações | RF-054 | 39 |
 | CT-03 | `web/testes/exemplo.test.mjs` | O servidor de exemplo devolve o mesmo que o banco | RF-029 a RF-041 | 25 |
 | CT-04 | `web/testes/casca.test.mjs` | Destinos por perfil, permissões, busca, meta e regras do visual | RF-014, RF-031, RF-050 | 17 |
 | CT-05 | `web/testes/telas.test.mjs` | Mapa, cartão, senha nova, contato, rótulos, ajuda e município novo | RF-010, RF-016, RF-020 | 16 |
@@ -67,7 +68,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-131 | `web/testes/onda-b11.test.mjs` | 1 nome só: nenhuma tela com o nome antigo ou com outra grafia, página e manifesto iguais a `NOME_PRODUTO`; logo com o nome certo e sem fonte externa; link de convite sempre no domínio próprio | RF-025, RF-052, RF-056 | 6 |
 | CT-133 | `publicacao/testes/buscadores.test.mjs` | `noindex` em toda rota, nos 3 endereços, em toda página e na resposta de erro; `robots.txt`; prévia igual em todo convite; figura de 1200 por 630 px até 100 KB | RF-060, RNF-020 | 10 |
 | CT-134 | `web/testes/onda-b12.test.mjs` | Código no modo exemplo, aviso na janela da senha, banco antigo, textos do final do link e nenhum sinal do serviço de envio na web | RF-058, RF-059, RNF-021 | 7 |
-| | **Total** | | | **401** |
+| CT-139 | `web/testes/onda-b13.test.mjs` | Título sem tipo repetido, rede social com 1 sinal, casas da legenda, 1 unidade na frase do ritmo, termo da prestação de contas, nome de perfil, texto do perfil que o acesso não vê, dados do exemplo e pé da janela em toda janela que grava | RF-002, RF-020, RF-027, RF-031, RF-032, RF-035, RNF-023 | 10 |
+| | **Total** | | | **412** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -88,10 +90,10 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 
 | Item | Valor |
 |---|---|
-| Data | 28/12/2026 |
-| Código | ramo `fecho-b12` |
+| Data | 29/12/2026 |
+| Código | ramo `fecho-b13` |
 | Node | 20.20.2 |
-| Resultado | 401 de 401, 0 falha |
+| Resultado | 412 de 412, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -108,3 +110,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 28/12/2026 | ramo `fecho-b9` | 370 de 370 | Execução feita para a versão 1.7 deste documento |
 | 28/12/2026 | ramo `fecho-b10` | 375 de 375 | Execução feita para a versão 1.8 deste documento |
 | 28/12/2026 | ramo `fecho-b11` | 385 de 385 | Execução feita para a versão 1.9 deste documento |
+| 28/12/2026 | ramo `fecho-b12` | 401 de 401 | Execução feita para a versão 2.0 deste documento |

@@ -156,9 +156,25 @@ dialog.janela[open] { display: flex; flex-direction: column; }
 dialog.janela::backdrop { background: var(--veu); }
 .janela-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); padding: var(--espaco-3) var(--espaco-3) var(--espaco-3) var(--espaco-6); border-bottom: 1px solid var(--linha); }
 .janela-topo h2 { font: var(--t-subtitulo); min-width: 0; }
-@media (max-width: 300px) { .janela-topo { gap: var(--espaco-2); padding-left: var(--espaco-4); } .janela-topo h2 { font-size: 16px; line-height: 20px; } }
-.janela-corpo { padding: var(--espaco-4) var(--espaco-6) var(--espaco-6); overflow: auto; display: grid; gap: var(--espaco-4); align-content: start; }
+@media (max-width: 300px) { .janela-topo { gap: var(--espaco-2); } .janela-topo h2 { font-size: 16px; line-height: 20px; } }
+.janela-corpo { --lado: var(--espaco-6); padding: var(--espaco-4) var(--lado) var(--espaco-6); overflow: auto; display: grid; gap: var(--espaco-4); align-content: start; }
+/* tela muito estreita: o miolo usa a margem do título, para a tabela caber */
+@media (max-width: 320px) { .janela-corpo { --lado: var(--espaco-4); } .janela-topo { padding-left: var(--espaco-4); } }
 .janela-corpo .texto p + p { margin-top: var(--espaco-3); }
+.janela-corpo .texto p > a:only-child { display: inline-flex; align-items: center; min-height: var(--alvo); }
+/* pé da janela: o erro e os botões não rolam. Fora da janela, só empilha */
+.pe-janela { display: grid; gap: var(--espaco-2); }
+.pe-janela > .retorno:empty { display: none; }
+.janela-corpo:has(.pe-janela) { padding-bottom: 0; scroll-padding-bottom: 96px; }
+.janela-corpo .pe-janela { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(-1 * var(--lado)); padding: var(--espaco-3) var(--lado); border-top: 1px solid var(--linha); background: var(--solido); }
+@media (max-width: 400px) { .janela-corpo .pe-janela .bt { padding-inline: var(--espaco-3); } }
+/* tela baixa (celular deitado): o miolo fica com a altura */
+@media (max-height: 520px) {
+  dialog.janela { max-height: calc(100dvh - 2 * var(--espaco-2) - var(--seguro-topo) - var(--seguro-baixo)); }
+  .janela-topo { padding-block: var(--espaco-1); }
+  .janela-corpo { padding-top: var(--espaco-3); }
+  .janela-corpo .pe-janela { padding-block: var(--espaco-2); }
+}
 
 /* ---------- Estado ---------- */
 .estado { display: grid; justify-items: start; gap: var(--espaco-3); padding: var(--espaco-6); max-width: 560px; }

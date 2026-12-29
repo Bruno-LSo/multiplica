@@ -10,12 +10,13 @@ import { Lista, fonteLocal } from '../componentes/lista.js';
 import { Numero } from '../componentes/numero.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { CampoDinheiro } from './dinheiro.js';
 import { ligarCombo, buscarPessoa } from '../campos/combo.js';
 import { baixadorLocal } from '../telas/baixar-lista.js';
 import { recarregador } from '../telas/recarregar.js';
-import { AJUDAS_GASTOS, FORMAS_PAGAMENTO, PLANILHA_GASTOS, TIPOS_GASTO } from './partes.js';
+import { AJUDAS_GASTOS, FORMAS_PAGAMENTO, PLANILHA_GASTOS, ROTULO_SPCE, TIPOS_GASTO } from './partes.js';
 
 const SITUACAO = [['aprovado', 'Aprovado'], ['a_aprovar', 'A aprovar']];
 
@@ -112,10 +113,10 @@ function janelaIncluir({ ctx, origem, depois }) {
     });
   }
   const valor = CampoDinheiro({ rotulo: 'Valor combinado', zero: true, dica: 'Apoio político sem valor fica com 0,00.' });
-  form.append(valor.el, html('<label class="caixa"><input type="checkbox" id="gs-spce"><span>Já lançado na prestação de contas (SPCE)</span></label>'));
+  form.append(valor.el, html(`<label class="caixa"><input type="checkbox" id="gs-spce"><span>${esc(ROTULO_SPCE)}</span></label>`));
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Incluir gasto</button>');
-  form.append(erro, ok);
+  form.append(PeJanela(erro, ok));
   const j = abrirJanela({ titulo: 'Incluir gasto', conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -142,9 +143,9 @@ function janelaGasto({ ctx, gasto: g, mudaSpce, origem, depois }) {
     <dl class="ficha-dados"><div><dt>Tipo</dt><dd>${esc(g.tipo_nome || nomeDe(TIPOS_GASTO, g.tipo_gasto))}</dd></div><div><dt>Combinado</dt><dd>${esc(fReais(g.valor_combinado))}</dd></div>
       <div><dt>Pago</dt><dd>${esc(fReais(g.pago))}</dd></div><div><dt>A pagar</dt><dd>${esc(fReais(g.a_pagar))}</dd></div>
       <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fData(g.aprovado_em))}` : 'A aprovar'}</dd></div>
-      <div><dt>Prestação de contas</dt><dd data-spce>${g.lancado_spce ? 'Lançado' : 'Não lançado'}</dd></div></dl>
+      <div><dt>${esc(ROTULO_SPCE)}</dt><dd data-spce>${g.lancado_spce ? 'Sim' : 'Não'}</dd></div></dl>
     <h3>Pagamentos</h3>${pagamentos.length ? `<div class="parcelas"><table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
-    <p class="retorno erro" role="alert"></p><div class="acoes"></div></div>`);
+    <div class="pe-janela"><p class="retorno erro" role="alert"></p><div class="acoes"></div></div></div>`);
   const j = abrirJanela({ titulo: `Gasto: ${g.nome}`, conteudo: corpo, origem });
   const erro = corpo.querySelector('[role="alert"]');
   const acoes = corpo.querySelector('.acoes');
@@ -175,7 +176,7 @@ function janelaPagamento({ ctx, gasto: g, origem, depois }) {
   valor.preencher(g.a_pagar);
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Registrar pagamento</button>');
-  form.append(valor.el, erro, ok);
+  form.append(valor.el, PeJanela(erro, ok));
   abrirJanela({ titulo: 'Registrar pagamento', conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -197,7 +198,7 @@ function janelaCorrigir({ ctx, gasto: g, origem, depois }) {
   valor.preencher(g.valor_combinado);
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Gravar a correção</button>');
-  form.append(valor.el, erro, ok);
+  form.append(valor.el, PeJanela(erro, ok));
   abrirJanela({ titulo: 'Corrigir gasto', conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

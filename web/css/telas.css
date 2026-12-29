@@ -71,6 +71,8 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
   .form-entrar[data-senha-codigo] { padding: var(--espaco-4); gap: var(--espaco-2); }
   .form-entrar[data-senha-codigo] h1 { font: var(--t-subtitulo); }
   .form-entrar .passo { gap: var(--espaco-1); }
+  /* o erro diz o que fazer agora: ele toma o lugar da nota, e os 2 links continuam à vista */
+  .form-entrar .passo:has(> .erro:not(:empty)) > .nota { display: none; }
 }
 .nota { padding: var(--espaco-2) var(--espaco-3); border-radius: var(--raio); background: var(--cheio); color: var(--tinta); }
 .senha-linha { display: flex; gap: var(--espaco-2); }

@@ -9,6 +9,7 @@ import { esc, html, anunciar } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirListaPessoas } from './abrir-lista.js';
@@ -57,7 +58,7 @@ function janelaNome({ ctx, regiao = null, regioes = [], origem, depois }) {
   for (const id of ['#rg-nome', '#rg-pai']) form.querySelector(id)?.addEventListener('input', () => noCampo(id, ''));
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html(`<button type="submit" class="bt cheio">${regiao ? 'Salvar o nome' : 'Criar região'}</button>`);
-  form.append(erro, ok);
+  form.append(PeJanela(erro, ok));
   const j = abrirJanela({ titulo: regiao ? 'Renomear região' : 'Criar região', estreita: true, conteudo: form, origem });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

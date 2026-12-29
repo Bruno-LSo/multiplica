@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 01. Documentação de Contexto | 1.9 | 28/12/2026 | Bruno-LSO |
+| 2.0 | 29/12/2026 | Bruno-LSO | Situação com a onda B13: web da B12 no ar, banco na migração 77, migração 78 à espera |
 
 **Histórico de versões**
 
@@ -138,9 +139,9 @@ flowchart TB
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 73 aplicadas. As de 67 a 73 entraram em 28/12/2026 |
-| Web no ar | `main` em `932f00d`, com o ramo `fecho-b11` |
+| Banco em produção | Migrações 1 a 77 aplicadas. As de 67 a 77 entraram em 28/12/2026 |
+| Web no ar | `main` em `50d2783`, com o ramo `fecho-b12` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b12`: "Esqueci a senha" por código, aviso por e-mail da conta nova, site fora dos buscadores e prévia do link. Migrações 74 a 77 |
+| Em conferência | Ramo `fecho-b13`: 15 defeitos de tela corrigidos, janelas com os botões sempre à vista, nome de perfil sem repetição. Migração 78 |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

@@ -10,6 +10,7 @@ import { Lista } from '../componentes/lista.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { PAPEIS, SITUACOES, TIPOS_CONTATO, RESULTADOS_CONTATO, PAPEIS_MUDAR, rotulo } from './filtros.js';
 import { podeMensagem, quemTrouxe } from '../regras.js';
 
@@ -22,7 +23,7 @@ export function escolher({ titulo, campos, rotulo: rotuloBt, origem, nota = '' }
     if (nota) form.append(html(`<p class="apoio">${esc(nota)}</p>`));
     campos.forEach((c, i) => form.append(html(`<div class="campo"><label for="esc-${i}">${esc(c.nome)}</label><select id="esc-${i}" name="${esc(c.campo)}" required><option value="">Escolha</option>${c.opcoes.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`)));
     const erro = html('<p class="retorno erro" role="alert"></p>');
-    form.append(erro, html(`<button type="submit" class="bt cheio">${esc(rotuloBt)}</button>`));
+    form.append(PeJanela(erro, html(`<button type="submit" class="bt cheio">${esc(rotuloBt)}</button>`)));
     let feito = false;
     const j = abrirJanela({ titulo, estreita: true, conteudo: form, origem, aoFechar: () => { if (!feito) resolver(null); } });
     form.addEventListener('submit', (e) => {

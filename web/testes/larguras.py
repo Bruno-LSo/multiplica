@@ -1,5 +1,6 @@
 # web/testes/larguras.py
-# Mede rolagem lateral, sobreposição, palavra quebrada e texto cortado em cada tela, de 280 a 2560 px, nos 2 temas.
+# Mede em cada tela, de 280 a 2560 px e no celular deitado (844 x 390), nos 2 temas: rolagem lateral, sobreposição, palavra
+# quebrada, texto cortado, botão principal fora da vista na janela, alvo de toque menor que 44 px, contraste e erro no console.
 # Com --capturas <pasta>, salva as capturas em 280, 360, 390, 768, 1366 e 1920 px.
 # A medição inteira, mais rápida: py -3.12 web/testes/paralelo.py larguras. Uma parte:
 # Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
@@ -14,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
 import navegador as nav  # noqa: E402
 
-LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 768: 1024, 1366: 768, 1920: 1080, 2560: 1440}
-CAPTURAR = {280, 360, 390, 768, 1366, 1920}
+LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 768: 1024, 844: 390, 1024: 768, 1366: 768, 1920: 1080, 2560: 1440}
+CAPTURAR = {280, 360, 390, 768, 844, 1366, 1920}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
 PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"
@@ -86,20 +87,103 @@ MEDIR = r"""() => {
     const util = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     if (regua.measureText(el.placeholder).width > util) cortes.push(`EXEMPLO:"${el.placeholder}" ${Math.round(regua.measureText(el.placeholder).width)} em ${Math.round(util)} px`);
   }
+  // o botão principal da janela aberta fica inteiro à vista, sem rolar
+  const foraDaVista = [];
+  if (raiz.tagName === 'DIALOG') for (const b of raiz.querySelectorAll('.bt:not(.sec):not(.link):not(.fantasma):not(.bt-ajuda)')) {
+    if (!visivel(b) || !b.closest('.pe-janela')) continue;
+    const r = b.getBoundingClientRect(), c = b.closest('.janela-corpo').getBoundingClientRect();
+    if (r.top < Math.max(0, c.top) - 1 || r.bottom > Math.min(innerHeight, c.bottom) + 1) foraDaVista.push(b.textContent.trim());
+  }
+  // janela de formulário sem o pé fixo: o botão de enviar rolaria com o miolo
+  if (raiz.tagName === 'DIALOG') for (const b of raiz.querySelectorAll('.janela-corpo button[type=submit]')) {
+    if (!visivel(b) || b.closest('.pe-janela')) continue;
+    const r = b.getBoundingClientRect(), c = b.closest('.janela-corpo').getBoundingClientRect();
+    if (r.bottom > c.bottom + 1) foraDaVista.push(`sem pé: ${b.textContent.trim()}`);
+  }
+  // alvo de toque: o do campo dentro de um rótulo é o rótulo. O link no meio de uma frase fica fora (WCAG 2.5.8)
+  const pequenos = [];
+  for (const el of raiz.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=option]')) {
+    if (!visivel(el) || el.closest('.so-leitor')) continue;
+    if (el.tagName === 'A' && getComputedStyle(el).display === 'inline' && [...el.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const alvo = el.matches('[type=checkbox], [type=radio]') ? el.closest('label') || el : el;
+    const r = alvo.getBoundingClientRect();
+    if (r.height < 43.5 || r.width < 43.5) pequenos.push(`${alvo.tagName}.${alvo.className}:"${(alvo.textContent || alvo.getAttribute('aria-label') || '').trim().slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+  }
+  // contraste do texto sobre as camadas de fundo, somadas. Fundo com imagem fica fora: teste_axe e contraste.py cuidam dele
+  const tela = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), cores = new Map();
+  const rgba = (c) => { if (!cores.has(c)) { tela.clearRect(0, 0, 1, 1); tela.fillStyle = c; tela.fillRect(0, 0, 1, 1); const d = tela.getImageData(0, 0, 1, 1).data; cores.set(c, [d[0], d[1], d[2], d[3] / 255]); } return cores.get(c); };
+  const sobreCor = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
+  const luz = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const fracos = new Set();
+  for (const el of raiz.querySelectorAll('*')) {
+    if (!temTexto(el) || !visivel(el) || el.closest('svg, .so-leitor, :disabled, [aria-disabled=true]')) continue;
+    const camadas = []; let foto = false, opaco = 1;
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.backgroundImage !== 'none') { foto = true; break; }
+      opaco *= Number(s.opacity);
+      const c = rgba(s.backgroundColor);
+      if (c[3] > 0) camadas.push(c);
+      if (c[3] === 1) break;
+    }
+    if (foto || opaco < 1) continue;
+    let fundo = rgba(getComputedStyle(document.documentElement).backgroundColor);
+    fundo = fundo[3] ? fundo.slice(0, 3) : rgba(getComputedStyle(document.body).backgroundColor).slice(0, 3);
+    for (const c of camadas.reverse()) fundo = sobreCor(c, fundo);
+    const s = getComputedStyle(el), frente = sobreCor(rgba(s.color), fundo), px = parseFloat(s.fontSize);
+    const [x, y] = [luz(frente), luz(fundo)].sort((a, b) => b - a), razao = (x + 0.05) / (y + 0.05);
+    if (razao < (px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5) - 0.01) fracos.add(`${el.tagName}.${el.className}:"${el.textContent.trim().slice(0, 24)}" ${razao.toFixed(2)}`);
+  }
   const doc = document.documentElement;
   const lateral = Math.max(doc.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open] .janela-corpo')].map((c) => c.scrollWidth - c.clientWidth));
-  return { lateral: Math.max(0, lateral), sobreposicoes: sobre, quebras, cortes, reticencias, altura: doc.scrollHeight };
+  return { lateral: Math.max(0, lateral), sobreposicoes: sobre, quebras, cortes, reticencias, foraDaVista, pequenos, contraste: [...fracos], altura: doc.scrollHeight };
 }"""
 
 
+PROBLEMAS = ("lateral", "sobreposicoes", "quebras", "cortes", "foraDaVista", "pequenos", "contraste", "console")
 TEMAS = [sys.argv[sys.argv.index("--tema") + 1]] if "--tema" in sys.argv else ["claro", "escuro"]
 SO_LARGURAS = [int(x) for x in sys.argv[sys.argv.index("--larguras") + 1].split(",")] if "--larguras" in sys.argv else list(LARGURAS)
 # --telas a,b: mede e captura só essas telas (as outras abrem, mas não entram na conta)
 SO_TELAS = set(sys.argv[sys.argv.index("--telas") + 1].split(",")) if "--telas" in sys.argv else None
 
 
+def nova_pagina(ctx, console):
+    """Página que anota cada erro no console. A falha que o próprio teste pede (apoio.falhar) não conta."""
+    pg = ctx.new_page()
+    # as páginas 404 e de erro respondem 404 por desenho, e o navegador anota isso
+    pg.on("console", lambda m: console.append(m.text[:200]) if m.type == "error" and "/nao/" not in pg.url else None)
+    pg.on("pageerror", lambda e: console.append(str(e)[:200]))
+    return pg
+
+
 def servir_pagina(corpo, status=404, tipo="text/html; charset=utf-8"):
     return lambda r: r.fulfill(status=status, body=corpo, content_type=tipo)
+
+
+def fora_do_app(pg, registrar):
+    """o que abre sem login: o texto da autorização, a senha por código e a página sem conexão"""
+    pg.goto(apoio.BASE + "paula-souza")
+    pg.wait_for_selector("h1.chamou")
+    pg.get_by_role("button", name="Ler o texto").first.click()
+    pg.locator("dialog.janela[open]").wait_for()
+    registrar("convite-texto-da-autorizacao")
+    pg.keyboard.press("Escape")
+    pg.goto(apoio.BASE + "app/entrar.html")
+    pg.get_by_role("button", name="Esqueci a senha").click()
+    pg.locator("[data-senha-codigo]").wait_for()
+    registrar("senha-codigo-email")
+    pg.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
+    pg.get_by_role("button", name="Enviar código").click()
+    pg.get_by_label("Código de 6 números").wait_for()
+    registrar("senha-codigo")
+    pg.get_by_label("Código de 6 números").fill("123456")
+    pg.locator("#senha-nova").fill("senha-nova-77")
+    pg.locator("[type=submit]").click()
+    pg.wait_for_function("document.querySelector('.form-entrar [role=alert]').textContent")
+    registrar("senha-codigo-erro")
+    pg.goto(apoio.BASE + "app/sem-conexao.html")
+    pg.wait_for_selector("h1")
+    registrar("sem-conexao")
 
 
 def main():
@@ -112,19 +196,21 @@ def main():
                 altura = LARGURAS[largura]
                 ctx = apoio.novo_contexto(b, largura, altura, tema)
                 apoio.preparar(ctx)
-                pg = ctx.new_page()
+                console = []
+                pg = nova_pagina(ctx, console)
 
                 def registrar(tela, longa=False):
                     if SO_TELAS and tela not in SO_TELAS:
                         return
                     pg.wait_for_timeout(250)
                     m = pg.evaluate(MEDIR)
-                    m.update(tela=tela, largura=largura, tema=tema)
+                    m.update(tela=tela, largura=largura, tema=tema, console=console[:])
+                    console.clear()
                     medidas.append(m)
-                    ruim = m["lateral"] or m["sobreposicoes"] or m["quebras"] or m["cortes"]
-                    print(f"{tema:6} {largura:5} {tela:22} lateral {m['lateral']:3}  sobre {len(m['sobreposicoes']):2}  quebras {len(m['quebras']):2}  cortes {len(m['cortes']):2}  reticências {len(m['reticencias'])}" + ("  <<" if ruim else ""))
+                    ruim = any(m[k] for k in PROBLEMAS)
+                    print(f"{tema:6} {largura:5} {tela:22} lateral {m['lateral']:3}  sobre {len(m['sobreposicoes']):2}  quebras {len(m['quebras']):2}  cortes {len(m['cortes']):2}  botão {len(m['foraDaVista'])}  toque {len(m['pequenos']):2}  contraste {len(m['contraste']):2}  console {len(m['console'])}  reticências {len(m['reticencias'])}" + ("  <<" if ruim else ""))
                     if ruim:
-                        print("        ", json.dumps({k: m[k][:4] for k in ("sobreposicoes", "quebras", "cortes")}, ensure_ascii=False)[:600])
+                        print("        ", json.dumps({k: m[k][:4] for k in PROBLEMAS[1:] if m[k]}, ensure_ascii=False)[:600])
                     if PASTA and largura in CAPTURAR:
                         PASTA.mkdir(parents=True, exist_ok=True)
                         pg.screenshot(path=str(PASTA / f"{tela}-{largura}-{tema}.png"))
@@ -230,6 +316,7 @@ def main():
                 pg.wait_for_selector(".form-entrar h1:text('Crie a sua senha')")
                 pg.locator("#senha-nova").fill("curta1")
                 registrar("trocar-senha")
+                fora_do_app(pg, registrar)
 
                 # a contagem do alto chega junto com a visão
                 topo = ".rede-topo [data-total]"
@@ -606,7 +693,7 @@ def main():
                 ctx = apoio.novo_contexto(b, largura, altura, tema)
                 apoio.preparar(ctx)
                 ctx.route(apoio.BASE + "exemplo/gestao.json", servir_pagina(json.dumps(g), 200, "application/json"))
-                pg = ctx.new_page()
+                pg = nova_pagina(ctx, console)
                 pg.goto(apoio.BASE + "app/entrar.html")
                 entrar("Financeiro")
                 tela_app("gestao", "[data-negadas]", "gestao-perfil-criado")
@@ -623,7 +710,7 @@ def main():
                 apoio.preparar(ctx)
                 ctx.route(apoio.BASE + "exemplo/gestao.json", servir_pagina(json.dumps(g), 200, "application/json"))
                 ctx.route(apoio.BASE + "exemplo/base.json", servir_pagina(json.dumps(base), 200, "application/json"))
-                pg = ctx.new_page()
+                pg = nova_pagina(ctx, console)
                 pg.goto(apoio.BASE + "app/entrar.html")
                 entrar("Acesso total")
                 tela_app("hoje", ".fazer li", "hoje-pedidos-acesso")
@@ -644,10 +731,12 @@ def main():
     if PASTA:
         saida = PASTA.parent / f"larguras-resultado{sufixo}.json"
     saida.write_text(json.dumps(medidas, ensure_ascii=False, indent=1), encoding="utf-8")
-    ruins = [m for m in medidas if m["lateral"] or m["sobreposicoes"] or m["quebras"] or m["cortes"]]
+    ruins = [m for m in medidas if any(m[k] for k in PROBLEMAS)]
     print(f"\nTelas medidas: {len(medidas)}. Com problema: {len(ruins)}.")
     print("rolagem lateral:", sum(1 for m in medidas if m["lateral"]), "| sobreposições:", sum(len(m["sobreposicoes"]) for m in medidas),
-          "| palavras quebradas:", sum(len(m["quebras"]) for m in medidas), "| cortes:", sum(len(m["cortes"]) for m in medidas))
+          "| palavras quebradas:", sum(len(m["quebras"]) for m in medidas), "| cortes:", sum(len(m["cortes"]) for m in medidas),
+          "| botão fora da vista:", sum(len(m["foraDaVista"]) for m in medidas), "| toque menor que 44 px:", sum(len(m["pequenos"]) for m in medidas),
+          "| contraste baixo:", sum(len(m["contraste"]) for m in medidas), "| erro no console:", sum(len(m["console"]) for m in medidas))
     sys.exit(1 if ruins else 0)
 
 

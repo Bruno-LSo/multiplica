@@ -330,7 +330,7 @@ const publicas = {
       }
       return falha('celular_ja_na_rede', 'Este celular já está na rede. Confira o nome ou fale com quem te chamou.');
     }
-    const indicador = l.dono_pessoa || ativas(c.id).find((p) => p.papel === 'candidato').id;
+    const indicador = l.dono_pessoa || ativas(c.id).find((p) => p.papel === 'candidato')?.id || null; // candidatura nova ainda não tem ninguém
     const id = `${c.id}-n${B.pessoas.length}`;
     const p = { id, campanha_id: c.id, nome: nome.valor, nome_exibicao: apelido.valor, celular: cel.valor, municipio_cod: d.municipio, uf: MUN.get(d.municipio)?.uf, papel: 'apoiador',
       situacao: 'pendente', indicado_por: indicador, entrada_em: new Date(AGORA).toISOString(), canal: d.canal || 'link', link_slug: l.slug,
@@ -580,7 +580,7 @@ const comSessao = {
       .map((x) => ({ x, ela: conta.includes(x), rede: conta.filter((d) => d.acima.includes(x.id)) })).filter((v) => v.ela || v.rede.length)
       .sort((a, b) => t(a.x.entrada_em) - t(b.x.entrada_em) || (a.x.id < b.x.id ? -1 : 1));
     const soma = (l) => l.reduce((s, v) => s + v.rede.length + (v.ela ? 1 : 0), 0), pg = Math.max(1, p_pagina || 1);
-    const saiu = ({ x }) => { const pai = B.porId.get(x.indicado_por); return !!pai.removido_em && naArea(c.area, pai); };
+    const saiu = ({ x }) => { const pai = B.porId.get(x.indicado_por); return !!pai?.removido_em && naArea(c.area, pai); };
     return { filtro: f, total: soma(ramos), sairam: soma(ramos.filter(saiu)), maior: Math.max(0, ...ramos.map((v) => v.rede.length)), ramos: ramos.length, pagina: pg, por_pagina: 50,
       linhas: ramos.slice((pg - 1) * 50, pg * 50).map(({ x, ela, rede }) => ({ ...pessoaJson(x, c.ver, c.area), rede: rede.length, novos_14d: rede.filter((d) => diaBr(t(d.entrada_em)) >= desdeDias(14)).length, combina: ela })) };
   },

@@ -7,7 +7,7 @@
    Cidade nas 3 visões, e o painel mostra só ele. Os outros ficam no mapa em cor fraca, para trocar com 1 toque.
    A malha de cada UF chega só quando o mapa abre (geo.js). Regiões abre em janela (regioes.js). */
 import dados from '../dados.js';
-import { fNum, fTaxa, fPercentual, compararNomes, plural } from '../formato.js';
+import { fNum, fTaxa, fTaxas, fPercentual, compararNomes, plural } from '../formato.js';
 import { esc, html, semMovimento, anunciar } from '../util.js';
 import { acender } from '../efeitos.js';
 import { Ajuda } from '../componentes/ajuda.js';
@@ -112,7 +112,8 @@ export async function visaoMapa(area, st, tela) {
     svg.querySelectorAll('path').forEach((p) => { const k = faixaCod.get(p.dataset.cod); p.setAttribute('class', `${k == null || k < 0 ? 'f-zero' : `f${k}`}${p.dataset.cod === cod ? ' escolhido' : ''}`); });
     const escolhido = svg.querySelector('path.escolhido');
     escolhido?.parentNode.append(escolhido); // fica por cima, com a borda inteira
-    const textoFaixa = ([a, b]) => (ind.taxa ? `${fTaxa(a)} a ${fTaxa(b)}` : a === b ? fNum(a) : `${fNum(a)} a ${fNum(b)}`);
+    const naFaixa = ind.taxa && fx.length ? fTaxas(fx[0][1]) : null;
+    const textoFaixa = ([a, b]) => (naFaixa ? `${naFaixa(a)} a ${naFaixa(b)}` : a === b ? fNum(a) : `${fNum(a)} a ${fNum(b)}`);
     legenda.innerHTML = `<p class="t-legenda"><b>${esc(ind.taxa ? `Pessoas por 1.000 habitantes. População: ${daBase}` : `${medida[1][0].toUpperCase()}${medida[1].slice(1)} em cada município`)}</b></p><ul>${fx.map((faixa, i) => `<li><span class="amostra f${i}" aria-hidden="true"></span>${esc(textoFaixa(faixa))}</li>`).join('')}<li><span class="amostra f-zero" aria-hidden="true"></span>Nenhuma</li></ul>${cod ? '<p class="t-legenda">Cor fraca: fora do filtro Cidade.</p>' : ''}`;
     if (ind.taxa) legenda.append(Ajuda('Pessoas por 1.000 habitantes', { oque: `As pessoas da rede divididas pela população do município, vezes 1.000. A base é ${daBase}, em todos os municípios.`,
       como: 'Use para comparar cidades de tamanhos diferentes. A base muda quando o IBGE publica um ano novo.', fontes: [[daBase, base1.endereco]] }));

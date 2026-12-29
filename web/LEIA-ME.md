@@ -102,7 +102,7 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 16 do banco, com 77 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 15, com 73 migrações, que está em produção. Publique a web e, logo depois, aplique as migrações 74 a 77. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 17 do banco, com 78 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 16, com 77 migrações, que está em produção. A ordem entre publicar a web e aplicar a migração 78 é livre. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
 
 Versão 16 na tela:
 
@@ -150,7 +150,7 @@ Versão 12 na tela:
 | Prazo vencido | "O prazo passou." e em quantos dias chega |
 | Sem prazo, ou meta batida | nada muda: a tela fica como antes |
 
-- **Dia, semana ou mês**: `porPeriodo` usa o 1º período em que a conta chega a 1 pessoa. O mês tem 30 dias. O que falta arredonda para cima, e o que entra, para baixo, com 1 casa.
+- **Dia, semana ou mês**: `noMesmoPeriodo` dá 1 unidade só para a frase inteira: o 1º período em que todos os números ditos chegam a 1 pessoa. O mês tem 30 dias. O que falta arredonda para cima, e o que entra, para baixo, com 1 casa.
 - **Ficha**: rede social sem conta não aparece. Em 280 px, o texto fica dentro da margem da janela.
 - **Modo exemplo**: as contas de rede social passam na regra do cadastro, e a Liderança recebe só a rede dela, como no banco. `testes/onda-b6.test.mjs` valida cada dado de exemplo.
 
@@ -262,7 +262,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `tempo.py` mede o tempo até a tela ficar pronta e as chamadas ao banco, com rede e CPU reduzidas. Com `--raiz`, mede outra cópia da web, para comparar antes e depois.
 - O grupo `teste_texto_com_codigo`, do `navegador.py`, põe código HTML em todo texto do exemplo. Nenhum elemento pode nascer dele. Texto do banco entra na página sempre por `esc()`.
 
-Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select` e no texto de exemplo do campo. Valor em reais conta como 1 palavra.
+Os testes de navegador usam o Chrome instalado, o modo exemplo e servem as páginas por interceptação de rota. Nenhum teste chama a internet: o ViaCEP e o WhatsApp são simulados. `larguras.py` mede rolagem lateral, sobreposição, palavra quebrada e texto cortado, inclusive dentro de `select` e no texto de exemplo do campo. Valor em reais conta como 1 palavra. Mede também botão principal fora da vista na janela, alvo de toque menor que 44 px, contraste e erro no console. As larguras vão de 280 a 2560 px, com 844 × 390 px para o celular deitado.
 
 Para gerar de novo os dados de exemplo e a malha do mapa:
 

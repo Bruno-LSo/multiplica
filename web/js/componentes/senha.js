@@ -7,6 +7,7 @@ import dados from '../dados.js';
 import { mensagemDe } from '../erros.js';
 import { esc, html } from '../util.js';
 import { REGRA_SENHA, conferirSenha } from '../regras.js';
+import { PeJanela } from './pe-janela.js';
 
 // campo de senha com "Mostrar"; o retorno só ocupa espaço quando tem texto
 export function campoSenha({ id, rotulo, autocomplete, dica = '' }) {
@@ -48,7 +49,7 @@ export function formSenha({ atual = '', email = '', classe = '', aoTrocar }) {
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Trocar a senha</button>');
   if (campoAtual) form.append(campoAtual.el);
-  form.append(nova.el, repetir.el, erro, ok);
+  form.append(nova.el, repetir.el, PeJanela(erro, ok));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

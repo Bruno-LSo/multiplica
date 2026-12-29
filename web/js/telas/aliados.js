@@ -6,6 +6,7 @@ import { fNum } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { gravarComAviso } from '../componentes/gravar.js';
 import { ligarCombo, buscarCidade } from '../campos/combo.js';
@@ -42,7 +43,7 @@ function janelaAliado({ ctx, aliado: a = null, origem, depois }) {
   const relacao = html(`<div class="campo"><label for="al-relacao">Relação com a candidatura</label><select id="al-relacao">${RELACOES.map(([k, t]) => `<option value="${k}" ${k === (a?.relacao || 'mesmo_partido') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`);
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html(`<button type="submit" class="bt cheio">${a ? 'Gravar o aliado' : 'Incluir aliado'}</button>`);
-  form.append(base.el, forca, relacao, erro, ok);
+  form.append(base.el, forca, relacao, PeJanela(erro, ok));
   if (a) {
     const tirar = botaoAcao('Tirar aliado', '', () => {
       j.fechar();

@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 06. Template Padrão da Aplicação | 1.4 | 28/12/2026 | Bruno-LSO |
+| 1.5 | 29/12/2026 | Bruno-LSO | Pé da janela (`pe-janela.js`): erro e botões sempre à vista |
 
 **Histórico de versões**
 
@@ -185,3 +186,12 @@ Todos os efeitos ficam em `web/js/efeitos.js`.
 A verificação automática é o grupo `teste_acessibilidade`. O teste com leitor de tela real está **não iniciado**.
 
 Telas em [04. Projeto de Interface](04-Projeto%20de%20Interface.md).
+
+## Pé da janela
+
+`web/js/componentes/pe-janela.js` é o único lugar do pé. Ele recebe a mensagem de erro e os botões, nessa ordem.
+
+1. O pé fica preso ao fim da janela, com fundo opaco. Só o miolo rola.
+2. O campo que recebe o foco nunca fica atrás do pé.
+3. Em tela de até 520 px de altura, o pé fica mais baixo, com os botões lado a lado.
+4. Toda janela nova com botão de gravar usa este componente.

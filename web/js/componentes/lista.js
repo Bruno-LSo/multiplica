@@ -81,7 +81,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     barra.append(b);
   }
   if (acoes.length) {
-    const limpar = html('<button type="button" class="bt">Limpar seleção</button>');
+    const limpar = html('<button type="button" class="bt limpar">Limpar seleção</button>');
     limpar.addEventListener('click', limparSelecao);
     barra.append(limpar);
   }

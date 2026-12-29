@@ -7,6 +7,7 @@ import { fDataHoraFrase } from '../formato.js';
 import { esc, html } from '../util.js';
 import { Estado } from '../componentes/estado.js';
 import { abrirJanela } from '../componentes/janela.js';
+import { PeJanela } from '../componentes/pe-janela.js';
 import { avisar } from '../componentes/aviso.js';
 import { ListaPessoas, colunasDePessoas } from './lista-pessoas.js';
 import { colunasDeLiderancas, ligarLiderancas, ORDEM } from './liderancas.js';
@@ -68,12 +69,12 @@ function confirmarAtender(ctx, p, origem, depois) {
   const corpo = html(`<div class="secao"><p>Ao atender, o cadastro de <b>${esc(nome)}</b>${completo ? ` (${esc(completo)})` : ''} é apagado.</p>
     <ul class="lista-pontos"><li>Saem o nome, o celular, o <span class="nw">e-mail</span>, o CPF, o nascimento, o endereço, o título de eleitor e as redes sociais.</li>
     <li>O link pessoal é desligado e as autorizações são retiradas.</li><li>Quem esta pessoa trouxe continua na rede.</li></ul>
-    <p class="apoio">Não dá para desfazer depois de confirmar.</p><p class="retorno erro" role="alert"></p></div>`);
+    <p class="apoio">Não dá para desfazer depois de confirmar.</p></div>`);
   const ok = html('<button type="button" class="bt perigo">Apagar o cadastro</button>');
   const nao = html('<button type="button" class="bt sec">Voltar</button>');
   const acoes = html('<div class="acoes"></div>');
   acoes.append(ok, nao);
-  corpo.append(acoes);
+  corpo.append(PeJanela(html('<p class="retorno erro" role="alert"></p>'), acoes));
   const j = abrirJanela({ titulo: 'Atender o pedido de exclusão', estreita: true, conteudo: corpo, origem });
   nao.addEventListener('click', () => j.fechar());
   ok.addEventListener('click', async () => {

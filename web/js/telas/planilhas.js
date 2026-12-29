@@ -32,7 +32,7 @@ const COMUNS = [
     colunas: async () => (await import('./simular.js')).COLUNAS_CENARIO, arrumar: async (ls) => (await import('./simular.js')).linhasCenario(ls) },
   { qual: 'aliados', cartao: 'aliados', nome: 'Aliados', traz: 'Quem apoia a candidatura, com os votos da última eleição e a força do apoio.',
     colunas: async () => (await import('./simular.js')).COLUNAS_ALIADO },
-  { qual: 'equipe', cartao: 'equipe', nome: 'Equipe', traz: 'Cada acesso da equipe com o perfil e a situação. Sem senha.',
+  { qual: 'equipe', cartao: 'equipe', nome: 'Equipe', traz: 'Cada acesso da equipe com o perfil e a situação. Sem senha.', arrumar: async (l, ctx) => (await import('../perfil-visto.js')).comPerfilVisto(ctx, l),
     colunas: [{ campo: 'nome', nome: 'Nome' }, { campo: 'email', nome: 'E-mail' }, { campo: 'perfil', nome: 'Perfil' }, { campo: 'ativo', nome: 'Ativo' }, { campo: 'criado_em', nome: 'Desde', tipo: 'data' }] },
   { qual: 'perfis', cartao: 'perfis', nome: 'Perfis', traz: 'O que cada perfil abre e pode fazer.',
     colunas: async () => (await import('./equipe.js')).COLUNAS_PERFIL },

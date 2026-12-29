@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 04. Projeto de Interface | 1.3 | 28/12/2026 | Bruno-LSO |
+| 1.4 | 29/12/2026 | Bruno-LSO | Pé fixo da janela e foco ao trocar de passo; capturas das telas mudadas |
 
 **Histórico de versões**
 
@@ -106,7 +107,9 @@ flowchart LR
 2. Só 1 janela fica aberta. Abrir outra troca o conteúdo da mesma janela.
 3. O filtro vai no endereço. O Voltar do navegador desfaz 1 passo.
 4. Tela que o perfil não pode abrir não aparece na barra, na Gestão nem na busca.
-5. Os endereços antigos (`#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa`) levam ao lugar novo.
+5. Em toda janela, só o miolo rola. O erro e os botões ficam no pé, sempre à vista.
+6. No formulário em passos, o passo abre no alto. O foco vai ao 1º campo. Se o passo começa por algo pronto, como o link, o foco vai ao nome do passo.
+7. Os endereços antigos (`#/inicio`, `#/pessoas`, `#/minha_rede` e `#/mapa`) levam ao lugar novo.
 
 ## Relação das telas
 

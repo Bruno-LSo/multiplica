@@ -3,6 +3,7 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 07. Programação de Funcionalidades | 2.0 | 28/12/2026 | Bruno-LSO |
+| 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: 15 defeitos de tela corrigidos. RF-058 a RF-060 no ar |
 
 **Histórico de versões**
 
@@ -41,8 +42,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 
 | Situação | Requisitos funcionais |
 |---|---:|
-| No ar | 55 |
-| Pronto no ramo `fecho-b12` | 3 |
+| No ar | 58 |
 | Não iniciado | 2 |
 | Total | 60 |
 
@@ -70,8 +70,8 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-011 | Fazer esperar quem erra a senha 5 vezes seguidas, com a contagem na tela. | No ar | `web/js/componentes/espera.js` | `navegador teste_espera_entrada` |
 | RF-012 | Escolher e trocar o acesso quando a conta tem mais de um. | No ar | `web/js/componentes/escolha-acesso.js`, `web/js/app.js` | `navegador teste_entrada teste_casca_equipe` |
 | RF-013 | Mudar o nome que aparece e a senha em Minha conta. | No ar | `web/js/telas/conta.js` | `navegador teste_nome_exibicao` |
-| RF-058 | Criar senha nova em "Esqueci a senha", com um código de 6 números enviado ao e-mail da conta. | Pronto no ramo `fecho-b12` | `web/js/componentes/senha-codigo.js`, `web/js/entrar.js` | `navegador teste_entrada` |
-| RF-059 | Avisar por e-mail quem ganhou conta ou senha nova, sem a senha. | Pronto no ramo `fecho-b12` | `banco/migracoes/2027010209*`, `web/js/componentes/senha-inicial.js` | provas t57 e t58; `onda-b12.test.mjs` |
+| RF-058 | Criar senha nova em "Esqueci a senha", com um código de 6 números enviado ao e-mail da conta. | No ar | `web/js/componentes/senha-codigo.js`, `web/js/entrar.js` | `navegador teste_entrada` |
+| RF-059 | Avisar por e-mail quem ganhou conta ou senha nova, sem a senha. | No ar | `banco/migracoes/2027010209*`, `web/js/componentes/senha-inicial.js` | provas t57 e t58; `onda-b12.test.mjs` |
 
 ### Hoje
 
@@ -149,7 +149,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-053 | Mostrar tela própria sem internet, sem número guardado. | No ar | `web/app/sem-conexao.html`, `web/js/sem-conexao.js`, `web/sw.js` | `aplicativo.py` |
 | RF-054 | Gravar 1 vez só, mesmo quando a rede cai e o navegador repete o envio. | No ar | `web/js/rpc.js`, `web/js/gravacao.js`, `web/js/componentes/gravar.js` | `navegador teste_gravacao_atrasada teste_gravacao_sem_resposta teste_senha_perdida` |
 | RF-056 | Usar domínio próprio. | No ar | `publicacao/wrangler.jsonc`, `publicacao/rotas.mjs`, `web/js/config.js` | `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
-| RF-060 | Mostrar a mesma prévia, com a figura da marca, em todo link compartilhado. | Pronto no ramo `fecho-b12` | `web/convite.html`, `web/app/entrar.html`, `publicacao/worker.mjs` | `buscadores.test.mjs`, `conferir_rotas.mjs` |
+| RF-060 | Mostrar a mesma prévia, com a figura da marca, em todo link compartilhado. | No ar | `web/convite.html`, `web/app/entrar.html`, `publicacao/worker.mjs` | `buscadores.test.mjs`, `conferir_rotas.mjs` |
 
 ### Fora desta entrega
 
@@ -158,9 +158,31 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b12`
+## O que muda com o ramo `fecho-b13`
 
-Publique a web e, logo depois, aplique as migrações 74 a 77. A web nova atende o banco com 73 e com 77 migrações.
+A web nova atende o banco com 77 e com 78 migrações. A ordem entre as 2 é livre.
+
+| Tela | Antes | Com o ramo `fecho-b13` |
+|---|---|---|
+| Criar Frente, Partido e candidatura | O passo 3 abria rolado, com o link pronto fora da vista | O passo abre no alto, com o link à vista |
+| As mesmas | "Frente Frente Amostra criada" | O tipo não se repete. O Partido sai "criado" |
+| Senha inicial, filtros e as outras janelas | O botão pedia rolagem no celular | O erro e os botões ficam no pé, sempre à vista |
+| Convite, rede social | O exemplo repetia o "@" | 1 sinal só, na tela e na gravação |
+| Modo exemplo | "Vereador · 2026" | Vereador em 2028, ano de eleição municipal. A candidatura criada ganha o "Link da campanha". "Ver por dia" tem visitas e soma com o cartão |
+| Mapa, por 1.000 habitantes | Cada faixa com um número de casas | As mesmas casas em todas as faixas |
+| Hoje e Metas | A frase do ritmo misturava dia, semana e mês | 1 unidade na frase inteira |
+| Lista no celular | "Registrar contato feito" cortado na barra de seleção | Ações em 2 colunas, inteiras |
+| Gastos e Planilhas | Nomes diferentes para a mesma marca | "Lançado na prestação de contas (SPCE)" nos 3 lugares |
+| Perfis | 2 perfis com o mesmo nome, em outra escrita | Recusado, com o erro no campo do nome. Sem contar maiúscula, acento e espaço a mais, só com a migração 78 |
+| Esqueci a senha, 280 px | Os 2 links do código pediam rolagem | À vista, com e sem erro |
+| Equipe, Convites, Acessos e planilhas | "Outro perfil" só no perfil escondido | "Perfil criado pela equipe" em todo perfil criado que o acesso não pode dar. O texto não separa o escondido dos outros |
+| Sair | Um pedido ainda em andamento levava à frase "A sua sessão terminou" | A entrada abre limpa. A frase só aparece quando a sessão termina sozinha |
+| Convite público, link da campanha | Mostrava o nome interno "Link da campanha" | O nome não aparece a quem se cadastra |
+| Ver por dia e senha inicial, 280 px | A janela rolava de lado | Tudo cabe. O e-mail longo quebra depois do "@" |
+
+## O que mudou com o ramo `fecho-b12`
+
+No ar desde 28/12/2026, com a migração 77. A web nova atende o banco com 73 e com 77 migrações.
 
 | Assunto | Antes | Com o ramo `fecho-b12` e a migração 77 |
 |---|---|---|
@@ -306,7 +328,7 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-009 | Atendido | Provas t4, t43, t46 e t49 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 538 conferências, 0 diferença |
 | RNF-011 | Atendido | Navegador com a CSP: 2.338 casos, 0 violação |
-| RNF-012 | Atendido | `larguras.py`: 2.704 telas, 0 problema |
+| RNF-012 | Atendido | `larguras.py`: 3.460 medições em 10 larguras, 0 problema |
 | RNF-013 | Atendido | `contraste.py`: 504 pares, 0 abaixo do mínimo. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |
@@ -314,17 +336,18 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-017 | Atendido | Provas t4 e t28 |
 | RNF-018 | Atendido | `teste_efeitos` e `teste_fundo` |
 | RNF-019 | Atendido | `formato.test.mjs`: 7 casos |
+| RNF-023 | Pronto no ramo `fecho-b13` | `teste_janelas_a_vista` |
 
 ## Pendências conhecidas
 
 Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b12`
+### Para publicar o ramo `fecho-b13`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Integrar o PR, publicar a web e, logo depois, aplicar as migrações 74 a 77 | Coordenação |
-| 2 | Pedir 1 código para 1 conta real e conferir a chegada do e-mail | Coordenação |
+| 1 | Integrar o PR, publicar a web e aplicar a migração 78. Ela para se já houver 2 perfis com o mesmo nome no mesmo lugar | Coordenação |
+| 2 | Decidir o ano da eleição na candidatura nova: o banco grava o ano atual, também para cargo municipal | Coordenação |
 
 ### Espera o dono do produto
 

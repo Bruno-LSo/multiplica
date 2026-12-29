@@ -17,7 +17,7 @@ export const AJUDAS = {
   },
   rede: {
     oque: 'Os números da rede da candidatura. Pessoas na rede soma todas as pessoas que entraram.',
-    como: 'Toque em um número para ver a lista que soma o número. A lista e o número dão o mesmo total. Com prazo na meta, a tela compara 2 números. Precisam entrar por dia: pessoas que faltam, divididas pelos dias até o prazo, com o resultado arredondado para cima. Entram por dia: entradas dos últimos 7 dias, divididas por 7. Abaixo de 1 por dia, o número sai por semana; abaixo de 1 por semana, por mês de 30 dias. Dias até a meta: pessoas que faltam, divididas pelas que entram por dia.',
+    como: 'Toque em um número para ver a lista que soma o número. A lista e o número dão o mesmo total. Com prazo na meta, a tela compara 2 números. Precisam entrar: pessoas que faltam, divididas pelos dias até o prazo, com o resultado arredondado para cima. Entram: entradas dos últimos 7 dias, divididas por 7. Os números usam a mesma unidade: por dia. Se um deles fica abaixo de 1 por dia, todos saem por semana; abaixo de 1 por semana, todos saem por mês de 30 dias. Dias até a meta: pessoas que faltam, divididas pelas que entram por dia.',
     exemplo: 'Pessoas na rede: 160. A lista abre com 160 pessoas.',
   },
   minhaRede: {
@@ -155,7 +155,7 @@ export const AJUDAS = {
   },
   metas: {
     oque: 'Quantas pessoas a rede precisa ter até uma data, na candidatura, numa cidade ou na rede de uma pessoa.',
-    como: 'Toque em Incluir meta. A barra mostra quanto já foi feito. Toque no número para ver a lista que dá o mesmo total. Com prazo, a tela compara 2 números. Precisam entrar por dia: pessoas que faltam, divididas pelos dias até o prazo, com o resultado arredondado para cima. Entram por dia: entradas dos últimos 7 dias, divididas por 7. Abaixo de 1 por dia, o número sai por semana; abaixo de 1 por semana, por mês de 30 dias. Dias até a meta: pessoas que faltam, divididas pelas que entram por dia.',
+    como: 'Toque em Incluir meta. A barra mostra quanto já foi feito. Toque no número para ver a lista que dá o mesmo total. Com prazo, a tela compara 2 números. Precisam entrar: pessoas que faltam, divididas pelos dias até o prazo, com o resultado arredondado para cima. Entram: entradas dos últimos 7 dias, divididas por 7. Os números usam a mesma unidade: por dia. Se um deles fica abaixo de 1 por dia, todos saem por semana; abaixo de 1 por semana, todos saem por mês de 30 dias. Dias até a meta: pessoas que faltam, divididas pelas que entram por dia.',
     exemplo: 'Campinas: 40 de 100 pessoas, com 30 dias de prazo. Precisam entrar 2 por dia. Entraram 21 em 7 dias, 3 por dia. Neste ritmo, a rede chega à meta em 20 dias, antes do prazo.',
   },
   vinculo: {
