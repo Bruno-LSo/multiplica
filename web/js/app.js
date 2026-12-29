@@ -6,7 +6,7 @@
    Endereço: #/destino?filtros. A tela muda os filtros sem recarregar: mudarEndereco troca o endereço, novoEndereco guarda
    mais 1 passo para o Voltar do navegador. A tela que devolve uma função recebe os parâmetros novos e se atualiza. */
 import dados, { aoTerminarSessao } from './dados.js';
-import { $, esc, html, semMovimento } from './util.js';
+import { $, esc, html, rolarAoAlto } from './util.js';
 import { icone } from './componentes/icones.js';
 import { Navegacao } from './componentes/navegacao.js';
 import { Estado, faltaPermissao } from './componentes/estado.js';
@@ -14,7 +14,7 @@ import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js'
 import { permissoesDe } from './permissoes.js';
 import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
 import { EXTRAS } from './extras.js';
-import { fundoVivo, luzDoPonteiro, entrarSecoes } from './efeitos.js';
+import { fundoVivo, luzDoPonteiro, entrarSecoes, trocarTela } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { voltarFechaJanela } from './componentes/instalar.js';
 import { lugarDoToque } from './componentes/janela.js';
@@ -58,18 +58,7 @@ let vez = 0; // cada troca de tela tem um número, para a de antes parar no meio
 let acaoPendente = null; // ação da busca que espera a tela abrir
 let telaViva = null; // função da tela aberta que recebe um endereço novo dela mesma
 
-function mostrar(montar) {
-  const fazer = () => { conteudo.replaceChildren(montar()); };
-  if (document.startViewTransition && !semMovimento()) {
-    const t = document.startViewTransition(fazer);
-    // outra troca no meio pula esta: não é erro
-    t.ready.catch(() => {});
-    t.finished.catch(() => {});
-    return t.updateCallbackDone;
-  }
-  fazer();
-  return Promise.resolve();
-}
+const mostrar = (montar) => trocarTela(conteudo, () => { conteudo.replaceChildren(montar()); });
 
 // cada visita à tela tem a própria caixa: a resposta atrasada da tela de antes escreve numa caixa que já saiu
 const novaTela = (...filhos) => { const t = html('<div class="tela"></div>'); t.append(...filhos); return t; };
@@ -101,6 +90,7 @@ async function irPara({ chave, params }, focar = true) {
   rotaAtual = chave;
   nav.marcar(paiDe(casca, chave));
   mostrarVolta(chave);
+  document.querySelector('.app > .barra-acao')?.remove(); // a seleção era da lista que saiu
   const { nome } = TELAS[chave];
   document.title = `${nome} | ${NOME_PRODUTO}`;
   if (!abre(casca, chave)) {
@@ -127,7 +117,7 @@ async function irPara({ chave, params }, focar = true) {
   }
   if (vez !== minha) return;
   if (focar) conteudo.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  rolarAoAlto();
   acionar();
 }
 
@@ -253,7 +243,7 @@ async function iniciar() {
   const nav = Navegacao({ destinos: casca.barra.map((k) => ({ chave: k, ...TELAS[k] })),
     contexto: { onde: escolhido.nome, nome: conta.nome, perfil: escolhido.perfil, busca: vePessoas && pode.verDados ? 'Buscar pessoa, cidade ou tela' : 'Buscar tela ou ação' }, aoBuscar: buscar, aoConta: abrirConta });
   $('#topo').replaceChildren(nav.topo, ...(escolhido.via_organizacao ? [faixaOrganizacao(escolhido, diretos)] : []));
-  document.body.append(nav.barra);
+  $('#app').append(nav.barra);
   document.documentElement.dataset.perfil = tipo;
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); buscar(); }

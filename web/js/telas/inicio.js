@@ -210,7 +210,7 @@ export async function telaHoje(alvo, ctx) {
   const rede = d.numeros.find((n) => n.chave === 'rede_total');
   const topo = html('<div class="hoje-topo"></div>');
   if (rede) topo.append(cartaoDaRede(d, ctx, rede, recarregar));
-  if (acoes.length) topo.append(cartao('Fazer agora', AJUDAS.fazer, fazerAgora(acoes, ctx)));
+  if (acoes.length) { const c = cartao('Fazer agora', AJUDAS.fazer, fazerAgora(acoes, ctx)); c.classList.add('da-acao'); topo.append(c); }
   if (topo.children.length) partes.push(topo);
   // no celular, os números secundários ficam em 1 faixa que desliza de lado, dentro do próprio quadro
   const outros = grade(d.numeros.filter((n) => n !== rede), ctx);
@@ -221,8 +221,8 @@ export async function telaHoje(alvo, ctx) {
 
   const base = html('<div class="hoje-base"></div>');
   if (d.crescimento?.length) { const c = cartao('Entradas por dia', AJUDAS.crescimento, crescimento(d.crescimento, ctx)); c.classList.add('larga'); base.append(c); }
-  if (d.ultimas?.length) base.append(quemEntrou(d.ultimas, ctx));
-  if (d.fontes?.length) base.append(cartao('Fontes que mais cresceram', AJUDAS.fontes, fontes(d.fontes, ctx)));
+  if (d.ultimas?.length) { const c = quemEntrou(d.ultimas, ctx); c.classList.add('de-quem'); base.append(c); }
+  if (d.fontes?.length) { const c = cartao('Fontes que mais cresceram', AJUDAS.fontes, fontes(d.fontes, ctx)); c.classList.add('das-fontes'); base.append(c); }
   if (base.children.length) partes.push(base);
   alvo.replaceChildren(...partes);
   // sem rede agora: o toque tenta de novo e avisa

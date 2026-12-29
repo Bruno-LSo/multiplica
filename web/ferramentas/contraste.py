@@ -1,8 +1,9 @@
 # web/ferramentas/contraste.py
 # Mede o contraste WCAG de tokens.css nos 2 temas, sobre o PIOR fundo.
 # O vidro é translúcido: a cor real sai da soma fundo + luz do fundo vivo (na força máxima, no centro dela)
-# + vidro + luz do ponteiro. O script mede sem luz e com cada uma das 3 luzes, e guarda a menor razão de cada par.
-# As 3 luzes ficam em cantos separados e não se somam no centro; navegador.py confere isso no pixel (grupo fundo).
+# + vidro + brilho de dentro + luz do ponteiro. O script mede sem luz e com cada uma das 3 luzes, e guarda a menor razão.
+# O brilho vale inteiro na borda e some no meio: cada superfície é medida com ele e sem ele.
+# As manchas de luz se cruzam nas pontas; navegador.py confere isso no pixel (grupo fundo).
 # Mede também a superfície opaca do navegador sem backdrop-filter (bloco @supports).
 # Uso: py -3.12 -I web/ferramentas/contraste.py web/css/tokens.css [--tabela]
 import re
@@ -58,12 +59,14 @@ SUPERFICIES = {
     "fundo": [],
     "vidro": ["vidro"],
     "vidro com ponteiro": ["vidro", "luz-ponteiro"],
+    "vidro com brilho": ["vidro", "brilho"],
     "peça no vidro": ["vidro", "vidro-2"],
     "cheio no vidro": ["vidro", "cheio"],
     "campo no vidro": ["vidro", "campo"],
     "marca suave no vidro": ["vidro", "multiplica-suave"],
     "coral suave no vidro": ["vidro", "abraco-suave"],
     "vidro forte": ["vidro-forte"],
+    "vidro forte com brilho": ["vidro-forte", "brilho"],
     "peça no vidro forte": ["vidro-forte", "vidro-2"],
     "cheio no vidro forte": ["vidro-forte", "cheio"],
     "campo no vidro forte": ["vidro-forte", "campo"],
@@ -74,11 +77,12 @@ TUDO = [s for s in SUPERFICIES if "suave" not in s]
 SO_VIDRO = [s for s in TUDO if s != "fundo"]
 # (cor, superfícies, mínimo): 4,5 para texto e estado; 3 para borda de controle e ícone
 PARES = [
-    ("tinta", list(SUPERFICIES), 4.5), ("tinta-2", list(SUPERFICIES), 4.5), ("tinta-3", TUDO, 4.5),
-    ("multiplica", TUDO + ["marca suave no vidro", "marca suave no vidro forte"], 4.5),
+    # direto sobre o fundo com luz só vão a tinta cheia e a borda de controle na tinta 2 (bloco "material" de base.css)
+    ("tinta", list(SUPERFICIES), 4.5), ("tinta-2", [s for s in SUPERFICIES if s != "fundo"], 4.5), ("tinta-2", ["fundo"], 3.0), ("tinta-3", SO_VIDRO, 4.5),
+    ("multiplica", SO_VIDRO + ["marca suave no vidro", "marca suave no vidro forte"], 4.5),
     ("abraco", SO_VIDRO + ["coral suave no vidro", "coral suave no vidro forte"], 4.5),
-    ("alerta", SO_VIDRO, 4.5), ("critico", SO_VIDRO + ["fundo"], 4.5), ("bom", SO_VIDRO, 4.5),
-    ("linha-forte", TUDO, 3.0), ("foco", TUDO, 3.0),
+    ("alerta", SO_VIDRO, 4.5), ("critico", SO_VIDRO, 4.5), ("bom", SO_VIDRO, 4.5),
+    ("linha-forte", SO_VIDRO, 3.0), ("foco", TUDO, 3.0),
     ("grafico-1", ["vidro", "vidro com ponteiro"], 3.0), ("grafico-2", ["vidro", "vidro com ponteiro"], 3.0), ("grafico-foco", ["vidro", "vidro com ponteiro"], 3.0),
 ]
 # pares de cor cheia, sem vidro
@@ -94,9 +98,7 @@ def medir(temas):
         atras = base + [cor(t["botao"]), cor(t["solido"])]
         for nome, supers, minimo in PARES:
             for s in supers:
-                # a luz do ponteiro passa por cima do texto também
-                texto = (lambda c: sobre(cor(t["luz-ponteiro"]), c)) if "ponteiro" in s else (lambda c: c)
-                pior = min(razao(texto(cor(t[nome])), _pilha(t, s, b)) for b in (atras if "forte" in s else base))
+                pior = min(razao(cor(t[nome]), _pilha(t, s, b)) for b in (atras if "forte" in s else base))
                 linhas.append((tema, nome, s, pior, minimo))
         for a, b, minimo in CHEIOS:
             linhas.append((tema, a, b, razao(cor(t[a]), cor(t[b])), minimo))

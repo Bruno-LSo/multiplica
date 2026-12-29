@@ -17,10 +17,13 @@ import { Lista, fonteLocal } from './lista.js';
 import { escolherNaLista } from './escolha-lista.js';
 import { avisar } from './aviso.js';
 
-// a faixa "Você está em" e o texto maior mudam a altura do topo do app: o cabeçalho gruda logo abaixo dele
-export function seguirTopo(el) {
-  const topo = document.querySelector('.topo-fixo');
-  if (topo) new ResizeObserver(([e], o) => { if (el.isConnected) el.style.setProperty('--topo-fixo', `${Math.round(e.contentRect.height)}px`); else o.disconnect(); }).observe(topo);
+// O cabeçalho fica parado e só o miolo rola. Se ele toma mais de 2/5 da altura (tela baixa, muitos filtros ligados, texto
+// maior), a tela inteira rola junto, para a lista não ficar sem espaço.
+export function seguirAltura(el) {
+  const area = document.getElementById('conteudo'), topo = el.querySelector('.rede-topo');
+  if (!area) return;
+  const o = new ResizeObserver(() => { if (el.isConnected) el.classList.toggle('tudo-rola', topo.offsetHeight > area.offsetHeight * 0.4); else o.disconnect(); });
+  o.observe(topo); o.observe(area);
 }
 export const botaoAcao = (rotulo, acao, aoClicar, classe = 'bt') => {
   const b = html(`<button type="button" class="${classe}"${acao ? ` data-acao="${acao}"` : ''}>${esc(rotulo)}</button>`);
@@ -125,8 +128,10 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
   }
   desenharFiltros();
   const raiz = html('<div class="rede painel"></div>');
-  raiz.append(topo, ...(antes ? [antes] : []), miolo);
-  seguirTopo(raiz);
+  const area = html('<div class="rede-miolo"></div>');
+  area.append(...(antes ? [antes] : []), miolo);
+  raiz.append(topo, area);
+  seguirAltura(raiz);
   raiz.recarregar = () => miolo.recarregar?.();
   return raiz;
 }

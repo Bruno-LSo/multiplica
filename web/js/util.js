@@ -10,6 +10,9 @@ export const nomeDe = (lista, chave) => lista.find(([k]) => k === chave)?.[1] ||
 
 export const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// só o miolo rola: a volta ao alto é dele (base.css, "casca")
+export const rolarAoAlto = () => document.querySelectorAll('body > main, .conteudo, .rede-miolo').forEach((el) => el.scrollTo(0, 0));
+
 // Cria elemento a partir de HTML. Use só com texto já passado por esc().
 export function html(texto) {
   const t = document.createElement('template');

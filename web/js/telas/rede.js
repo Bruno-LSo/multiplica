@@ -5,10 +5,10 @@
    A contagem do alto vem da resposta da própria visão. Com filtro, a base ("4 de 11") é 1 chamada a mais, guardada. */
 import dados from '../dados.js';
 import { fNum, plural } from '../formato.js';
-import { esc, html, anunciar } from '../util.js';
+import { esc, html, anunciar, rolarAoAlto } from '../util.js';
 import { icone } from '../componentes/icones.js';
 import { Ajuda } from '../componentes/ajuda.js';
-import { seguirTopo } from '../componentes/cabecalho.js';
+import { seguirAltura } from '../componentes/cabecalho.js';
 import { FaixaFiltros } from '../componentes/faixa-filtros.js';
 import { Estado, faltaPermissao, semContagem } from '../componentes/estado.js';
 import { lugarDoToque } from '../componentes/janela.js';
@@ -52,7 +52,7 @@ export async function telaRede(alvo, ctx, params) {
   const filtros = FaixaFiltros();
   filtros.arrumar([...topo.querySelector('[data-filtros]').children]); // a ordem dos filtros, que não muda
   topo.querySelector('[data-filtros]').replaceWith(filtros);
-  const area = html('<div></div>');
+  const area = html('<div class="rede-miolo"></div>');
   const rede = html('<div class="rede"></div>');
   rede.append(topo, area);
   alvo.replaceChildren(rede);
@@ -61,7 +61,7 @@ export async function telaRede(alvo, ctx, params) {
   $('[data-toque="minha"]')?.toggleAttribute('hidden', !lider);
   // quem não vê nomes também não busca por nome: o total de 0 ou 1 diria se a pessoa está na rede
   $('.rede-busca').hidden = !ctx.pode.verDados;
-  seguirTopo(rede);
+  seguirAltura(rede);
 
   const ajuda = () => {
     const [t, a] = st.pedidos ? ['Pedidos de exclusão', AJUDAS.pedidos] : st.visao === 'rede' ? ['Quem trouxe quem', AJUDAS.quemTrouxe] : st.visao === 'mapa' ? ['Mapa', AJUDAS.mapa]
@@ -166,6 +166,7 @@ export async function telaRede(alvo, ctx, params) {
     esperar();
     if (viva?.chave === chave) { await viva.atualizar(st); return; }
     viva = null;
+    document.querySelector('.app > .barra-acao')?.remove(); // a seleção era da lista que saiu
     // cada pedido desenha numa caixa própria: a resposta atrasada de outra visão não aparece
     const caixa = html('<div class="visao-area"></div>');
     caixa.append(Estado.carregando(chave === 'mapa' ? 'cartoes' : 'lista'));
@@ -209,7 +210,7 @@ export async function telaRede(alvo, ctx, params) {
     (trocarPasso ? ctx.mudarEndereco : ctx.novoEndereco)(escreverEstado(st));
     desenharTopo();
     buscarNomes();
-    if (!soMunicipioNoMapa) window.scrollTo(0, 0);
+    if (!soMunicipioNoMapa) rolarAoAlto();
     return desenhar();
   }
   // uma ação gravou: as contas guardadas não valem mais. A Lista à vista se recarrega sozinha; o resto, por aqui.

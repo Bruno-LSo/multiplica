@@ -146,6 +146,13 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     }
   }
 
+  // a barra de seleção tem linha própria no pé da página ou da janela, fora do que rola: não cobre linha
+  function mostrarBarra() {
+    barra.hidden = st.marcadas.size === 0;
+    if (barra.hidden || !raiz.isConnected || barra.parentElement !== raiz) return;
+    const janela = raiz.closest('.janela-pagina');
+    if (janela) janela.append(barra); else document.getElementById('conteudo')?.after(barra);
+  }
   function desenharTabela() {
     const r = st.resposta;
     const comSel = acoes.length > 0;
@@ -157,7 +164,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
       return `<tr class="${marcada ? 'marcada' : ''}" data-k="${esc(k)}">${comSel ? `<td class="sel"><label><input type="checkbox" data-k="${esc(k)}" ${marcada ? 'checked' : ''}><span class="so-leitor">Marcar ${esc(l.nome || 'esta linha')}</span></label></td>` : ''}${colunas.map((c) => { const v = c.formato ? c.formato(l) : esc(l[c.campo] ?? ''); return `<td class="${c.num ? 'num ' : ''}${c.principal ? 'principal' : ''}" data-rotulo="${esc(c.nome)}">${aoAbrir && (c.abrir ? c.abrir(l) : c.principal) ? `<button type="button" class="linha-abrir" data-abrir="${esc(k)}">${v}</button>` : v}</td>`; }).join('')}</tr>`;
     }).join('');
     corpo.innerHTML = `<table class="tabela"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`;
-    barra.hidden = st.marcadas.size === 0;
+    mostrarBarra();
     barra.querySelector('.quantas').textContent = st.marcadas.size === 1 ? '1 selecionada' : `${fNum(st.marcadas.size)} selecionadas`;
   }
 

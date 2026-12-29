@@ -2,9 +2,9 @@
    Todos os efeitos de movimento, num módulo só. Nenhuma tela escreve animação própria: chama uma função daqui.
    Regras: só transform, opacity e propriedade CSS registrada (--anel, --mx, --my, em base.css). Nenhum efeito segura
    a leitura nem o clique: o valor final já está no HTML. Com "reduzir movimento" no aparelho nada roda, e a troca da
-   preferência no meio do uso vale na hora. Laço nenhum roda com a aba escondida. Aparelho que não dá conta fica só com
-   o fundo vivo (vigia, abaixo).
-   Os tempos vêm de tokens.css. */
+   preferência no meio do uso vale na hora. O fundo vivo para com a aba escondida e com uma janela aberta. Aparelho que
+   não dá conta fica só com o fundo vivo (vigia, abaixo).
+   Os tempos vêm de tokens.css: 120 a 320 ms, fora a volta do fundo. */
 import { semMovimento } from './util.js';
 
 const CURVA = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
@@ -50,9 +50,10 @@ function animar(el, quadros, opcoes) {
   return a;
 }
 
-/* ---------- laços: fundo vivo e pulso ---------- */
-const parado = () => semMovimento() || document.hidden;
-function cuidarDosLacos() {
+/* ---------- laço: fundo vivo ---------- */
+// com a janela aberta, o fundo dela está desfocado: mover o que está atrás refaria o desfoque a cada quadro
+const parado = () => semMovimento() || document.hidden || !!document.querySelector('dialog[open]');
+export function cuidarDosLacos() {
   for (const [el, l] of lacos) {
     if (!el.isConnected) { l.a?.cancel(); lacos.delete(el); continue; }
     if (semMovimento()) { l.a?.cancel(); l.a = null; continue; }
@@ -70,24 +71,22 @@ if (typeof document !== 'undefined') {
   });
 }
 
-// 3 luzes que derivam devagar atrás de tudo. A casca chama 1 vez.
+// 1 camada de luzes que deriva devagar atrás de tudo. A casca chama 1 vez.
 export function fundoVivo() {
   if (document.querySelector('.fundo-vivo')) return;
   const camada = document.createElement('div');
   camada.className = 'fundo-vivo';
   camada.setAttribute('aria-hidden', 'true');
-  camada.innerHTML = '<i></i><i></i><i></i>';
+  camada.innerHTML = '<i></i>';
   document.body.prepend(camada);
-  const base = tempo('--t-luz');
-  [...camada.children].forEach((luz, i) => laco(luz, [{ transform: 'translate3d(0, 0, 0) scale(1)' }, { transform: `translate3d(${i === 1 ? -50 : 60}px, 40px, 0) scale(1.12)` }],
-    { duration: base * [1, 1.3, 1.6][i], direction: 'alternate', easing: 'ease-in-out' }));
+  laco(camada.firstChild, ['0, 0, 0) scale(1', '5%, 3%, 0) scale(1.06', '-3%, 5%, 0) scale(1.03', '0, 0, 0) scale(1'].map((p) => ({ transform: `translate3d(${p})`, easing: 'ease-in-out' })), { duration: tempo('--t-luz') });
 }
 
-// ponto que pulsa: a onda é um filho que cresce e some
+// ponto que pulsa 3 vezes quando a tela abre: a onda é um filho que cresce e some
 export function pulsar(ponto) {
   const onda = document.createElement('i');
   ponto.append(onda);
-  laco(onda, [{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: tempo('--t-pulso'), easing: 'ease-out' });
+  aoEntrar(onda, () => animar(onda, [{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: tempo('--t-pulso'), iterations: 3, delay: tempo('--t-entrada'), easing: 'ease-out' }));
 }
 
 /* ---------- número que sobe ---------- */
@@ -149,28 +148,58 @@ export function crescerBarras(grafico, barras) {
 }
 // municípios do mapa acendem 1 vez, em sequência
 export function acender(formas) {
-  [...formas].forEach((p, i) => animar(p, [{ opacity: 0.1 }, { opacity: 1 }], { duration: 420, delay: Math.min(i, 40) * 12 }));
+  [...formas].forEach((p, i) => animar(p, [{ opacity: 0.1 }, { opacity: 1 }], { duration: tempo('--t-entrada'), delay: Math.min(i, 40) * tempo('--t-passo') }));
 }
 
-/* ---------- entrada da tela e da janela ---------- */
-// cada seção da tela entra de baixo, com um passo curto entre elas
+/* ---------- entrada e troca de tela, janela ---------- */
+// cada seção vem de trás e de baixo, com um passo curto entre elas; depois, um reflexo cruza os cartões à vista 1 vez
 export function entrarSecoes(alvo) {
-  [...alvo.children].filter((el) => !el.matches('.so-leitor')).forEach((el, i) => animar(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
-    { duration: tempo('--t-entrada'), delay: Math.min(i, 4) * 50 }));
+  [...alvo.children].filter((el) => !el.matches('.so-leitor')).forEach((el, i) => animar(el, [{ opacity: 0, transform: 'translateY(1rem) scale(0.98)' }, { opacity: 1, transform: 'none' }],
+    { duration: tempo('--t-entrada'), delay: Math.min(i, 4) * 40 }));
+  if (semEfeito()) return;
+  const cartoes = [...alvo.querySelectorAll('.cartao, .lista')].filter((c) => !c.parentElement.closest('.cartao, .lista'));
+  const lugares = cartoes.map((c) => c.getBoundingClientRect()); // mede todos antes de mexer na página
+  cartoes.filter((c, i) => lugares[i].top < innerHeight && lugares[i].width).slice(0, 12).forEach((c, i) => {
+    const r = document.createElement('span');
+    r.className = 'reflexo';
+    r.setAttribute('aria-hidden', 'true');
+    r.append(document.createElement('i'));
+    c.append(r);
+    const a = animar(r.firstChild, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: tempo('--t-entrada'), delay: 120 + i * 40, easing: 'ease-in-out' });
+    const tirar = () => r.remove();
+    if (a) a.finished.then(tirar, tirar); else tirar();
+  });
 }
-// a janela nasce do elemento que a abriu
+// Troca o conteúdo de el em profundidade: o que sai recua, o que entra chega à frente. O resto da página não se move.
+// Sem View Transitions, ou com movimento reduzido, a troca é imediata. Devolve a promessa da troca feita.
+export function trocarTela(el, fazer) {
+  if (!document.startViewTransition || semEfeito()) { fazer(); return Promise.resolve(); }
+  el.classList.add('trocando');
+  const t = document.startViewTransition(fazer);
+  const mover = (qual, quadros) => document.documentElement.animate(quadros, { duration: tempo('--t-troca'), easing: CURVA, fill: 'both', pseudoElement: `::view-transition-${qual}(miolo)` });
+  // outra troca no meio pula esta: não é erro
+  t.ready.then(() => { mover('old', [{ transform: 'none' }, { transform: 'scale(0.96)' }]); mover('new', [{ transform: 'scale(1.03)' }, { transform: 'none' }]); }).catch(() => {});
+  const fim = () => el.classList.remove('trocando');
+  t.finished.then(fim, fim);
+  return t.updateCallbackDone;
+}
+// a janela nasce do elemento que a abriu, e o fundo escurece junto
 export function nascerDe(janela, origem) {
-  if (!origem || semEfeito()) return;
-  const a = origem.getBoundingClientRect(), b = janela.getBoundingClientRect();
+  if (semEfeito()) return;
+  animar(janela, [{ opacity: 0 }, { opacity: 1 }], { duration: tempo('--t-troca'), pseudoElement: '::backdrop' });
+  const a = origem && origem !== document.body && origem.isConnected ? origem.getBoundingClientRect() : null, b = janela.getBoundingClientRect();
+  if (!a?.width) { animar(janela, [{ transform: 'translateY(1.5rem) scale(0.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: tempo('--t-troca') }); return; }
   const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
-  animar(janela, [{ transform: `translate(${dx}px, ${dy}px) scale(${Math.max(a.width / b.width, 0.2)}, ${Math.max(a.height / b.height, 0.1)})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 260 });
+  animar(janela, [{ transform: `translate(${dx}px, ${dy}px) scale(${Math.max(a.width / b.width, 0.2)}, ${Math.max(a.height / b.height, 0.1)})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: tempo('--t-troca') });
 }
 
-/* ---------- luz que segue o ponteiro ---------- */
-// 1 escuta para a página inteira, 1 conta por quadro. No toque não existe.
+/* ---------- luz que segue o ponteiro e cartão que inclina ---------- */
+// 1 escuta para a página inteira, 1 conta por quadro. No toque não existe. Só inclina o cartão que é botão ou link.
+const INCLINA = '.numero:not(.grande), a.cartao, .cartao-acesso', GRAUS = 5;
 export function luzDoPonteiro() {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   let cartao = null, x = 0, y = 0, pedido = 0;
+  const soltar = () => { if (cartao) { delete cartao.dataset.luz; delete cartao.dataset.inclina; } cartao = null; };
   const pintar = () => {
     pedido = 0;
     if (!cartao?.isConnected) return;
@@ -178,11 +207,15 @@ export function luzDoPonteiro() {
     cartao.style.setProperty('--mx', `${x - r.left}px`);
     cartao.style.setProperty('--my', `${y - r.top}px`);
     cartao.dataset.luz = '';
+    if (!cartao.matches(INCLINA)) return;
+    cartao.style.setProperty('--rx', `${(0.5 - (y - r.top) / r.height) * GRAUS}deg`);
+    cartao.style.setProperty('--ry', `${((x - r.left) / r.width - 0.5) * GRAUS}deg`);
+    cartao.dataset.inclina = '';
   };
   document.addEventListener('pointermove', (e) => {
-    if (semMovimento()) return;
+    if (semMovimento()) { soltar(); return; }
     const c = e.target.closest?.('.cartao, .cartao-acesso') || null;
-    if (cartao && c !== cartao) delete cartao.dataset.luz;
+    if (c !== cartao) soltar();
     cartao = c; x = e.clientX; y = e.clientY;
     if (c && !pedido) pedido = requestAnimationFrame(pintar);
   }, { passive: true });
