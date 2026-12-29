@@ -205,7 +205,7 @@ Todos os efeitos ficam em `web/js/efeitos.js`.
 |---|---|
 | Fundo vivo | Sempre, 1 volta em 48 s |
 | Entrada em sequência e reflexo no vidro | 1 vez, ao abrir a tela |
-| Anel, barras e números que contam | 1 vez, ao abrir a tela |
+| Anel, barras e números que contam | 1 vez, ao abrir a tela. O que aparece durante a rolagem já vem com o valor final |
 | Troca de tela com profundidade | Ao mudar de destino |
 | Janela que nasce do botão tocado | Ao abrir a janela |
 | Luz do ponteiro e inclinação do cartão | Só com mouse |

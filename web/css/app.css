@@ -555,7 +555,7 @@
 
 /* caixas de marcar em grade: 1 coluna no celular, 2 ou mais na tela larga */
 .caixas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: 0 var(--espaco-4); }
-.caixas.permissoes { grid-template-columns: minmax(0, 1fr); }
+.caixas.permissoes { grid-template-columns: minmax(0, 1fr); row-gap: var(--espaco-2); }
 .permissao { display: flex; align-items: center; gap: var(--espaco-2); }
 .permissao .caixa { flex: 1; min-width: 0; }
 fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--espaco-2); }

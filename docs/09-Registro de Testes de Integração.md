@@ -122,8 +122,8 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-136 | t58 | Envio de e-mail: limites, registro só de inclusão, resposta conferida, texto dos 3 e-mails, aviso nas funções que criam conta e chave que não sai | RF-059, RNF-021, RNF-022 | 52 |
 | CT-137 | t59 | Volta e nova ida de cada migração da versão 16 | R-02 | 13 |
 | CT-140 | t60 | Nome de perfil igual em outra escrita é recusado na criação e na mudança, na candidatura e na organização; banco com nomes repetidos para a migração; "@@" grava 1 vez sem sinal; volta e nova ida da 78 | RF-002, RF-031, R-02 | 34 |
-| CT-145 | t61 | Perfis do lugar para a plataforma, também sem uso; recusa aos outros perfis; perfil com a permissão financeira oculto; volta e nova ida da 79 | RF-048 |
-| | **Total** | | | **4.660** |
+| CT-145 | t61 | Perfis do lugar para a plataforma, também sem uso; recusa aos outros perfis; perfil com a permissão financeira oculto; volta e nova ida da 79 | RF-048 | 15 |
+| | **Total** | | | **4.675** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -150,7 +150,21 @@ Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que e
 
 ## Resultado da última execução
 
-@@09@@
+### Ramo `fecho-b14`, 29/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 61 provas | `fecho-b14` | 4.675 de 4.675 |
+| Roteiro, banco com 79 migrações | `fecho-b14` | 734 de 734 |
+| Árvore, banco com 79 migrações | `fecho-b14` | 8 de 8 |
+| Sonda, banco com 79 migrações | `fecho-b14` | 1.848 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 780 respostas, 0 com o assunto |
+| Roteiro, banco com 78 migrações | `fecho-b14` | 734 de 734 |
+| Árvore, banco com 78 migrações | `fecho-b14` | 8 de 8 |
+| Sonda, banco com 78 migrações | `fecho-b14` | 1.838 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 774 respostas, 0 com o assunto |
+
+As 2 rodadas incluem a espera de 15 minutos. A comparação entre os 2 bancos deu 0 diferença em 217 telas. No banco com 79 migrações, 1 abertura da tela Entrar ficou presa no servidor local, sem falha de conferência.
+
+A primeira rodada parou no passo 7: o roteiro procurava a barra de seleção dentro do miolo. A barra agora tem linha própria, e 5 seletores do roteiro mudaram. Nenhuma conferência saiu.
 
 ### Ramo `fecho-b13`, 29/12/2026
 

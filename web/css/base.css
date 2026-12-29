@@ -86,7 +86,8 @@ a.marca { min-height: var(--alvo); }
   position: relative; border: 1px solid var(--aro); border-radius: var(--raio-g); background: linear-gradient(165deg, var(--brilho), transparent 42%), var(--vidro); box-shadow: var(--alto-1);
 }
 .topo, .barra, .rede-topo, .faixa-via { border: 1px solid var(--aro); background: linear-gradient(180deg, var(--brilho), transparent 60%), var(--vidro-forte); box-shadow: var(--alto-2); }
-dialog.janela { border: 1px solid var(--aro); background: linear-gradient(170deg, var(--brilho), transparent 34%), var(--vidro-forte); box-shadow: var(--alto-3); }
+/* 2 camadas do vidro denso: com 1 só, o véu escurecia o corpo da janela e o rodapé virava uma faixa */
+dialog.janela { border: 1px solid var(--aro); background: linear-gradient(170deg, var(--brilho), transparent 34%), linear-gradient(var(--vidro-forte), var(--vidro-forte)), var(--vidro-forte); box-shadow: var(--alto-3); }
 dialog.janela::backdrop { background: var(--veu); -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque); }
 .opcoes ul { border: 1px solid var(--linha); background: var(--solido); box-shadow: var(--alto-3); }
 .aviso { background: linear-gradient(180deg, var(--polido), transparent 55%), var(--botao); box-shadow: var(--alto-2); }

@@ -30,6 +30,9 @@ CANDIDATURAS = {  # chave: nome completo, nome de urna, cargo, cidade, número q
 }
 
 
+BARRA = ".app > .barra-acao"  # ações da seleção: fora do miolo, com linha própria
+
+
 def escolher_partido(d, sigla):
     op = d.locator("[role=option]")
     op.filter(has=d.page.get_by_text(sigla, exact=True)).first.click()
@@ -398,7 +401,7 @@ def pediu_para_sair(p, pg, ida):
     p.igual("Pediu para sair: antes, a pessoa autoriza", p.um(vale), 1)
     p.ir(pg, "rede?visao=lista")
     marcar(pg, "Paulinha")  # a lista mostra o nome que aparece
-    pg.locator(".conteudo").get_by_role("button", name="Registrar contato feito").click()
+    pg.locator(BARRA).get_by_role("button", name="Registrar contato feito").click()
     d = pg.locator("dialog.janela[open]")
     d.get_by_label("Como foi o contato").select_option("ligacao")
     d.get_by_label("Resultado").select_option("pediu_para_sair")
@@ -427,7 +430,7 @@ def passo7_total(p):
     p.ir(pg, "rede?visao=lista")
     for nome in ("Beatriz Salles Rocha", "Diego Farias Lobo"):
         marcar(pg, nome)
-    lista.get_by_role("button", name="Registrar contato feito").click()
+    pg.locator(BARRA).get_by_role("button", name="Registrar contato feito").click()
     d = pg.locator("dialog.janela[open]")
     d.get_by_label("Como foi o contato").select_option("ligacao")
     d.get_by_label("Resultado").select_option("respondeu")
@@ -437,12 +440,12 @@ def passo7_total(p):
     p.passo("Acesso total: marca 1 celular confirmado")
     p.ir(pg, "rede?visao=lista")
     marcar(pg, "Diego Farias Lobo")
-    lista.get_by_role("button", name="Marcar celular confirmado").click()
+    pg.locator(BARRA).get_by_role("button", name="Marcar celular confirmado").click()
     esperar_banco(p, pg, f"select count(*) from pessoa where campanha_id = '{ida}' and situacao = 'confirmado'", 1, "celular confirmado")
     p.passo("Acesso total: muda o papel de 1 pessoa para Liderança")
     p.ir(pg, "rede?visao=lista")
     marcar(pg, "Beatriz Salles Rocha")
-    lista.get_by_role("button", name="Mudar papel").click()
+    pg.locator(BARRA).get_by_role("button", name="Mudar papel").click()
     d.get_by_label("Papel novo").select_option("lideranca")
     d.get_by_role("button", name="Mudar papel").click()
     esperar_banco(p, pg, f"select count(*) from pessoa where campanha_id = '{ida}' and papel = 'lideranca'", 1, "papel mudado")
@@ -629,7 +632,7 @@ def passo10_queda(p):
 
     def contato(nome):
         marcar(pg, nome)
-        pg.locator(".conteudo").get_by_role("button", name="Registrar contato feito").click()
+        pg.locator(BARRA).get_by_role("button", name="Registrar contato feito").click()
         d.get_by_label("Como foi o contato").select_option("mensagem")
         d.get_by_label("Resultado").select_option("sem_resposta")
         d.get_by_role("button", name="Registrar contato", exact=True).click()

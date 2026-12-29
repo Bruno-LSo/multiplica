@@ -16,7 +16,7 @@ A web da MultipliqueAi (`web/`) vai ao ar como um Worker chamado `multiplica`, c
 | `worker.mjs` | Worker pequeno. Leva `/`, `/entrar`, `/app` e os endereços antigos para `/app/`, entrega o convite em `/<slug>` e a página "não existe". |
 | `rotas.mjs` | Único lugar com a regra de rota e a do `www`. Mesma regra de slug do banco (`multiplica.norm_slug`). |
 | `cabecalhos.mjs` | Cabeçalhos de segurança (CSP e outros) e de cache. Vale para os arquivos (via `_headers`) e para o Worker. |
-| `montar.mjs` | Monta o pacote em `pacote/` a partir de `web/`. Escreve a versão e a lista de arquivos no `sw.js`, a versão em `app/versao.json` e, em cada página, o aviso dos módulos que ela usa (`modulepreload`). Recusa o pacote se algo estiver fora da regra. |
+| `montar.mjs` | Monta o pacote em `pacote/` a partir de `web/`. Tira os comentários do CSS. Escreve a versão e a lista de arquivos no `sw.js`, a versão em `app/versao.json` e, em cada página, o aviso dos módulos que ela usa (`modulepreload`). Recusa o pacote se algo estiver fora da regra. |
 | `publicar.mjs` | Ensaio e publicação num comando só. |
 | `paginas/` | Página "não existe" (404) e página de erro (500), no visual da aplicação. |
 | `testes/rotas.test.mjs` | Regra de rota, domínio próprio, `www`, palavras reservadas, cabeçalhos e pacote (`node --test`). |

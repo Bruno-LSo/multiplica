@@ -21,7 +21,7 @@ import apoio  # noqa: E402
 import navegador as nav  # noqa: E402
 
 LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 430: 932, 683: 384, 768: 1024, 844: 390, 1024: 768, 1365: 600, 1366: 768, 1920: 1080, 2560: 1440, 3840: 2160, 5120: 2160}
-CAPTURAR = {280, 360, 390, 683, 768, 844, 1365, 1366, 1920, 3840, 5120}
+CAPTURAR = {280, 390, 1366, 3840, 5120}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
 PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"

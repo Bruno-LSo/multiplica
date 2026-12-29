@@ -122,7 +122,28 @@ As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1920, 2560, 3840 e 51
 
 ## Resultado da última execução
 
-@@10@@
+### 29/12/2026, ramo `fecho-b14`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 418 de 418 |
+| Navegador, dados de exemplo | Todos os grupos, 111 partes | 2.591 casos, 0 falha |
+| Larguras | 174 telas, janelas e estados, 15 tamanhos, 2 temas | 5.220 medições, 0 problema |
+| Contraste | Texto e borda sobre o pior fundo, 2 temas | 568 pares, 0 abaixo do mínimo |
+| Números | 10 blocos, cada número por 2 caminhos | 544 conferidos, 0 diferença |
+| Aplicativo instalável | 16 grupos | 67 casos, 0 falha |
+| Movimento reduzido | Hoje e janela, 390 e 1366 px | 0 animação |
+
+Quadros por segundo em 390 px, densidade 3, com a CPU 4 vezes mais lenta. Mediana, `main` antes e `fecho-b14` depois:
+
+| Medida | Claro, antes | Claro, depois | Escuro, antes | Escuro, depois |
+|---|---|---|---|---|
+| Hoje, primeiro segundo | 115,3 | 93,5 | 103,2 | 103,2 |
+| Hoje, 1ª rolagem | 138,8 | 130,9 | 139,2 | 131,2 |
+| Hoje, 2ª rolagem | 144,1 | 144,1 | 144,1 | 144,1 |
+| Rede com 500 linhas, rolagem | 21,7 | 31,1 | 18,1 | 33,0 |
+
+No claro, o primeiro segundo da Hoje tem 18,9% menos quadros que antes. É o preço dos efeitos na CPU limitada: a versão anterior os desligava antes. O CSS publicado, com gzip, caiu 15,6% no aplicativo, 12,1% em Entrar e 10,2% no convite. Não houve teste em iPhone nem em Android físico.
 
 ### 29/12/2026, ramo `fecho-b13`
 
