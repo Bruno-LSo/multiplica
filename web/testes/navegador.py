@@ -59,6 +59,13 @@ def esperar_tela(pg):
     pg.wait_for_function("!document.querySelector('.conteudo [data-estado=carregando]')")
 
 
+def pintar(pg):
+    """espera a janela no tamanho pedido e 3 quadros. Com a máquina ocupada, 1 quadro passa de 400 ms, e a leitura pegaria a tela no
+    meio da conta (desenhoDaHoje e encher.js), estado que a pessoa não vê"""
+    v = pg.viewport_size
+    pg.evaluate("async ([w, h]) => { while (innerWidth !== w || innerHeight !== h) await new Promise(requestAnimationFrame); for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); }", [v["width"], v["height"]])
+
+
 # contas de exemplo que a tela Entrar não lista: a lista é pública e não diz que existe perfil com Gastos
 FORA_DA_LISTA = {"Financeiro": "otavio@exemplo.com.br"}
 
@@ -3554,6 +3561,7 @@ def teste_tela_larga(b):
     entrar(pg, "Acesso total")
     ir(pg, "gestao")
     pg.wait_for_function("!document.querySelector('.resumo[aria-busy]') && +document.querySelector('.conteudo').style.getPropertyValue('--z') > 1")
+    pintar(pg)  # os números chegam, e encher.js refaz a conta no quadro seguinte
     m = pg.evaluate("(() => { const c = document.querySelector('.conteudo'), g = document.querySelector('.gestao'), q = c.getBoundingClientRect(); return { z: g.currentCSSZoom, sobra: (q.bottom - g.getBoundingClientRect().bottom) / q.height, rola: c.scrollHeight > c.clientHeight + 1 }; })()")
     caso("1920: Gestão cresce até 1,6 vez, ocupa a altura e não rola", 1 < m["z"] <= 1.61 and m["sobra"] < 0.05 and not m["rola"], str(m))
     ir(pg, "rede?visao=lista")
@@ -3901,6 +3909,7 @@ def teste_hoje_inteira(b):
         for largura, altura in ((1366, 768), (1600, 900), (1864, 1000), (1920, 1080), (2560, 1440), (3840, 2160), (5120, 2160)):
             pg.set_viewport_size({"width": largura, "height": altura})
             pg.wait_for_timeout(500)
+            pintar(pg)
             m = pg.evaluate("""() => { const c = document.querySelector('.conteudo'), t = [...c.querySelectorAll('*')].filter((e) => e.checkVisibility() && !e.closest('svg, .so-leitor') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
               return { rola: c.scrollHeight - c.clientHeight, letra: Math.min(...t.map((e) => parseFloat(getComputedStyle(e).fontSize))), cortado: [...c.querySelectorAll('.cartao:not(.grande)')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className) }; }""")
             caso(f"Hoje em {largura} x {altura}, {perfil}: cabe inteira", m["rola"] <= 1 and m["letra"] >= 12 and not m["cortado"], str(m))
@@ -4062,15 +4071,33 @@ def teste_totais_de_gastos(b):
 
 
 def teste_cenarios_celular(b):
-    """Onda B20: em 390 x 844, o cabeçalho de Cenários tem 3 linhas ou menos, com 0, 1 e todos os filtros que a tela tem"""
+    """Ondas B20 e B21: em 390, 360 e 320 px, o cabeçalho de Cenários tem 3 linhas ou menos, com 0, 1 e todos os filtros que a tela
+    tem, com efeitos ligados e com "reduzir movimento", pelo endereço e pelo botão Filtros"""
+    for movimento in ("no-preference", "reduce"):
+        for largura, altura in ((390, 844), (360, 640), (320, 568)):
+            ctx = apoio.novo_contexto(b, largura, altura, "claro", movimento)
+            apoio.preparar(ctx)
+            pg = ctx.new_page()
+            entrar(pg, "Acesso total")
+            onde = f"{largura} x {altura}, {'efeitos ligados' if movimento == 'no-preference' else 'reduzir movimento'}"
+            for rota, n in (("simular", 0), ("simular?busca=a", 0), *[(f"simular?tipo={t}{x}", 1) for t in ("quociente", "aliancas", "dobradinha", "meta") for x in ("", "&busca=a")]):
+                ir(pg, "historico")  # a tela entra de novo, com a animação
+                ir(pg, rota)
+                esperar_rede(pg)
+                pg.wait_for_function("!document.getAnimations().some((a) => a.effect.getTiming().iterations !== Infinity)")
+                m, r = pg.evaluate(LINHAS_TOPO), pg.evaluate(LIGADOS)
+                caso(f"{onde}, {rota}: 3 linhas ou menos, contando o nome, com a etiqueta inteira", m["linhas"] <= 2 and not r["fora"] and r["etiquetas"] == n and sem_lateral(pg), f"{m} {r}")
+            ir(pg, "historico")
+            ir(pg, "simular")
+            d = abrir_filtros(pg)
+            d.locator("#mf-tipo").select_option("quociente")
+            aplicar_filtros(pg, d)
+            pg.wait_for_function("!document.getAnimations().some((a) => a.effect.getTiming().iterations !== Infinity)")
+            m, r, e = pg.evaluate(LINHAS_TOPO), pg.evaluate(LIGADOS), pg.locator(".ligados .toque-duplo .toque")
+            caso(f"{onde}, pelo botão Filtros: 3 linhas ou menos, e o leitor de tela ouve o texto inteiro", m["linhas"] <= 2 and not r["fora"] and r["etiquetas"] == 1 and e.get_attribute("aria-label") == "Tipo: Quociente eleitoral" and " ".join(e.inner_text().split()) == "Quociente eleitoral", f"{m} {r}")
+            ctx.close()
     ctx, pg = nova_pagina(b, 390, 844)
     entrar(pg, "Acesso total")
-    for rota, n in (("simular", 0), ("simular?busca=a", 0), *[(f"simular?tipo={t}{x}", 1) for t in ("quociente", "aliancas", "dobradinha", "meta") for x in ("", "&busca=a")]):
-        ir(pg, rota)
-        esperar_rede(pg)
-        pg.wait_for_timeout(150)
-        m, r = pg.evaluate(LINHAS_TOPO), pg.evaluate(LIGADOS)
-        caso(f"390 x 844, {rota}: 3 linhas ou menos, contando o nome, com a etiqueta inteira", m["linhas"] <= 2 and not r["fora"] and r["etiquetas"] == n and sem_lateral(pg), f"{m} {r}")
     ir(pg, "simular?tipo=quociente")
     esperar_rede(pg)
     e = pg.locator(".ligados .toque-duplo .toque")
@@ -4105,12 +4132,14 @@ def teste_faixa_com_nome_longo(b):
         for largura, altura in ((1366, 768), (1600, 900), (1864, 1000), (1920, 1080), (1366, 768)):
             pg.set_viewport_size({"width": largura, "height": altura})
             pg.wait_for_timeout(500)
+            pintar(pg)
             m = pg.evaluate(FAIXA)
             caso(f"{perfil}, {largura} x {altura}, nomes de 80 letras: 1 linha, nada coberto, e a Hoje não rola", m["linhas"] == 1 and m["rola"] <= 1 and m["topo"] <= 72 and not m["cobre"] and not m["fora"] and m["texto"].count(longo) == 2 and (not m["cortada"] or m["titulo"] == m["texto"]) and (m["cortada"] or largura >= 1920), str(m))
         pg.evaluate("(l) => document.querySelectorAll('.faixa-via b').forEach((e, i) => { e.textContent = l[i]; })", comum)
         for largura in (1600, 1366):  # a conta se refaz quando a largura muda
             pg.set_viewport_size({"width": largura, "height": 768})
             pg.wait_for_timeout(400)
+            pintar(pg)
         m = pg.evaluate(FAIXA)
         caso(f"{perfil}: de volta ao nome comum, sem reticências", not m["cortada"] and not m["titulo"], str(m))
         ctx.close()
@@ -4119,11 +4148,13 @@ def teste_faixa_com_nome_longo(b):
 BAIXA = """() => { const c = document.querySelector('.conteudo'), q = c.getBoundingClientRect(), b = (e) => e.getBoundingClientRect(), t = [...c.querySelectorAll('*')].filter((e) => e.checkVisibility() && !e.closest('svg, .so-leitor') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
   const cartoes = [...c.querySelectorAll('.hoje-topo > *, .faixa-numeros > *, .hoje-base > *, .tela > .secao')], mais = c.querySelector('.hoje-mais');
   return { rola: c.scrollHeight - c.clientHeight, letra: Math.min(...t.map((e) => parseFloat(getComputedStyle(e).fontSize))), partidos: cartoes.filter((e) => (b(e).top < q.bottom - 1 && b(e).bottom > q.bottom + 1) || (b(e).top < q.top - 1 && b(e).bottom > q.top + 1)).map((e) => e.className), aVista: cartoes.filter((e) => b(e).top >= q.top - 1 && b(e).bottom <= q.bottom + 1).length,
-    cortado: cartoes.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className), mais: mais.checkVisibility() && b(mais).top >= q.top && b(mais).bottom <= q.bottom ? mais.innerText : '', base: c.querySelectorAll('.hoje-base > *').length, lateral: document.documentElement.scrollWidth > innerWidth }; }"""
+    cortado: cartoes.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className), mais: mais.checkVisibility() && b(mais).top >= q.top && b(mais).bottom <= q.bottom ? mais.innerText : '', base: c.querySelectorAll('.hoje-base > *').length, lateral: document.documentElement.scrollWidth > innerWidth,
+    sobrepostos: cartoes.flatMap((x, i) => cartoes.slice(i + 1).filter((y) => b(x).left < b(y).right - 0.5 && b(y).left < b(x).right - 0.5 && b(x).top < b(y).bottom - 0.5 && b(y).top < b(x).bottom - 0.5).map((y) => `${x.className} e ${y.className}`)) }; }"""
 
 
 def teste_hoje_baixa(b):
-    """Onda B20: em janela baixa de computador, de 600 a 767 px, a Hoje cabe ou mostra cada cartão inteiro, com o botão que diz o que há abaixo"""
+    """Ondas B20 e B21: em toda janela de computador com 600 px de altura ou mais, a Hoje cabe ou mostra cada cartão inteiro, com o botão
+    que diz o que há abaixo. Com 759 px ou mais, ela cabe, também em 1920 px ou mais de largura e com a faixa da organização"""
     for perfil in ("Acesso total", "Liderança", "Financeiro", "Partido"):
         ctx, pg = nova_pagina(b, 1366, 650)
         entrar(pg, perfil)
@@ -4131,11 +4162,14 @@ def teste_hoje_baixa(b):
             pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
             pg.wait_for_selector(".faixa-via")
             esperar_tela(pg)
-        for largura, altura in ((1366, 600), (1366, 650), (1370, 646), (1366, 700), (1366, 759), (1366, 760), (1366, 767), (1600, 650), (1920, 600), (1920, 767), (2560, 700)):
+        for largura, altura in ((1366, 600), (1366, 650), (1370, 646), (1366, 700), (1366, 759), (1366, 760), (1366, 767), (1600, 650), (1920, 600), (1920, 767), (2560, 700),
+                                (1366, 768), (1600, 800), (1920, 768), (1920, 830), (1920, 900), (1920, 950), (1920, 1000), (1920, 1080), (2560, 1000)):
             pg.set_viewport_size({"width": largura, "height": altura})
             pg.wait_for_timeout(400)
+            pintar(pg)
             m, onde = pg.evaluate(BAIXA), f"Hoje em {largura} x {altura}, {perfil}"
-            if altura >= 760:
+            caso(f"{onde}: nenhum cartão sobre outro", not m["sobrepostos"], str(m["sobrepostos"]))
+            if altura >= 759:
                 caso(f"{onde}: cabe sem rolar, sem o botão", m["rola"] <= 1 and not m["mais"] and m["letra"] >= 12 and not m["cortado"] and not m["partidos"], str(m))
                 continue
             caso(f"{onde}: nenhum cartão cortado, letra de 12 px ou mais, e o botão diz o que há abaixo", not m["partidos"] and not m["cortado"] and m["letra"] >= 12 and m["mais"].startswith("Mais abaixo: entradas por dia") and not m["lateral"], str(m))

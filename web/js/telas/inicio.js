@@ -199,8 +199,39 @@ function cartaoLink(slug) {
   return c;
 }
 
-// computador com janela baixa (600 a 759 px): os cartões de baixo ficam inteiros na 2ª altura, e este botão diz o que há lá.
-// Nas outras alturas o botão não aparece (app.css, "janela baixa")
+// De 1366 px de largura para cima, o único lugar que escolhe o desenho da Hoje. Vale o 1º que cabe inteiro na altura do miolo:
+// "quadro" (só a partir de 1920 px) ou "faixas". Se nenhum cabe, "partes": cartões inteiros em 2 alturas, com "Mais abaixo".
+// Janela com menos de 600 px de altura rola, sem partes. O desenho de cada um está em app.css, em data-hoje.
+function desenhoDaHoje(tela) {
+  const miolo = tela.closest('.conteudo'), computador = matchMedia('(min-width: 1366px)'), larga = matchMedia('(min-width: 1920px)'), baixa = matchMedia('(max-height: 599.98px)');
+  if (!miolo) return;
+  const cabe = (desenho) => {
+    if (tela.dataset.hoje !== desenho) tela.dataset.hoje = desenho;
+    const s = getComputedStyle(miolo);
+    return tela.offsetHeight <= miolo.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) + 1;
+  };
+  let largura = 0, altura = 0;
+  // ao abrir, 1 medida só: outra no mesmo quadro atrasaria a entrada do anel e dos números
+  const escolher = (abrindo) => {
+    largura = miolo.clientWidth; altura = miolo.clientHeight;
+    if (!computador.matches) { delete tela.dataset.hoje; return; }
+    const z = miolo.style.getPropertyValue('--z'); // mede no tamanho normal; encher.js aumenta no quadro seguinte
+    if (z !== '1') miolo.style.setProperty('--z', '1');
+    const desenhos = larga.matches ? ['quadro', 'faixas'] : ['faixas'];
+    if (!desenhos.some(cabe)) tela.dataset.hoje = baixa.matches ? desenhos[0] : 'faixas partes';
+    // o aumento que já valia nesta tela só volta se ainda cabe: senão ela passaria da altura até o quadro seguinte
+    if (abrindo || !(z > 1)) return;
+    miolo.style.setProperty('--z', z);
+    if (!cabe(tela.dataset.hoje)) miolo.style.setProperty('--z', '1');
+  };
+  tela.vigia?.disconnect(); // a tela desenhada de novo depois de gravar
+  tela.vigia = new ResizeObserver(() => { if (!tela.isConnected) tela.vigia.disconnect(); else if (miolo.clientWidth !== largura || miolo.clientHeight !== altura) escolher(); });
+  tela.vigia.observe(miolo);
+  if (document.fonts?.status === 'loading') document.fonts.ready.then(() => { if (tela.isConnected) escolher(); });
+  escolher(true);
+}
+
+// os cartões de baixo ficam inteiros na 2ª altura, e este botão diz o que há lá. Só aparece no desenho "partes"
 function maisAbaixo(base) {
   const nomes = [...base.querySelectorAll('h2')].map((h) => h.textContent.trim().toLowerCase());
   const b = html(`<button type="button" class="bt sec hoje-mais">${icone('ramo')}<span>Mais abaixo: ${esc(nomes.join(', ').replace(/, ([^,]*)$/, ' e $1'))}</span></button>`);
@@ -240,6 +271,7 @@ export async function telaHoje(alvo, ctx) {
   if (d.fontes?.length) { const c = cartao('Fontes que mais cresceram', AJUDAS.fontes, fontes(d.fontes, ctx)); c.classList.add('das-fontes'); base.append(c); }
   if (base.children.length) partes.push(maisAbaixo(base), base);
   alvo.replaceChildren(...partes);
+  desenhoDaHoje(alvo);
   // sem rede agora: o toque tenta de novo e avisa
   setTimeout(() => Promise.all([modLista(), modFicha(), import('./rede-dados.js').then((m) => m.metricas())]).catch(() => {}), ADIANTAR_MS);
 }

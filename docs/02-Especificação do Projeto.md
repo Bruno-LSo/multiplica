@@ -2,9 +2,10 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 2.8 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 2.9 | 30/12/2026 | Bruno-LSO |
 | 2.7 | 30/12/2026 | Bruno-LSO | RF-064: mudar o ano da eleição. RNF-026 e RNF-029 com os limites da onda B19 |
 | 2.8 | 30/12/2026 | Bruno-LSO | RF-035: os totais seguem o filtro. RF-061 e RF-064: a mesma faixa do ano. RNF-026 e RNF-029 com os limites da onda B20 |
+| 2.9 | 30/12/2026 | Bruno-LSO | RNF-026 e RNF-029 com os limites da onda B21 |
 
 **Histórico de versões**
 
@@ -238,10 +239,10 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
 | RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha. Na entrada, nas senhas e no convite, nenhum elemento cobre outro, de 280 a 430 px de largura e de 400 a 844 px de altura | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem, e `navegador teste_nada_cobre_*` |
 | RNF-025 | O vidro tem 3 alturas, definidas num lugar só. O efeito não atrasa a leitura nem o toque | Alta | Bruno, 28/12/2026 (onda B14) | `onda-b14.test.mjs`, `teste_efeitos` e `fluidez.py` |
-| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras. Abaixo de 600 px, todo cabeçalho tem o nome e até 2 linhas de controles, sem filtro ligado. Com 2 filtros ligados ou mais, as etiquetas ficam em 1 linha, e o cabeçalho tem até 3 linhas em 390 × 844 px. Em Cenários, o limite de 3 linhas vale também com 1 filtro | Alta | Bruno, 28/12/2026 (ondas B15, B19 e B20) | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
+| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras. Abaixo de 600 px, todo cabeçalho tem o nome e até 2 linhas de controles, sem filtro ligado. Com 2 filtros ligados ou mais, as etiquetas ficam em 1 linha, e o cabeçalho tem até 3 linhas em 390 × 844 px. Em Cenários, o limite de 3 linhas vale também com 1 filtro, em 390, 360 e 320 px de largura | Alta | Bruno, 28/12/2026 (ondas B15, B19, B20 e B21) | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
 | RNF-027 | Em tela de 1366 px ou mais, a maior faixa só com o fundo tem até 25% da altura do miolo. No bloco centrado, as 2 margens somam até 50% | Alta | Bruno, 28/12/2026 (ondas B15 e B16) | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Em 280 × 480 e em 844 × 390 px, cada etapa de Entrar, das senhas e do convite mostra todos os campos e botões sem rolar | Alta | Bruno, 28/12/2026 (onda B16) | `teste_entrada_baixa` |
-| RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais, também aberta pela organização, com nomes de 80 letras. De 600 a 759 px de altura, a tela mostra cartões inteiros e um botão que diz o que há mais abaixo | Alta | Bruno, 28/12/2026 (ondas B16, B18, B19 e B20) | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
+| RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais, também aberta pela organização, com nomes de 80 letras. A regra vale em toda largura a partir de 1366 px. Com 600 px de altura ou mais, se a tela não cabe, ela mostra cartões inteiros e um botão que diz o que há mais abaixo | Alta | Bruno, 28/12/2026 (ondas B16, B18, B19, B20 e B21) | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
 | RNF-030 | A data e a hora de uma tabela ficam em 1 linha, em toda largura | Média | Bruno, 28/12/2026 (onda B16) | `teste_tabela_de_datas` |
 
 ## Restrições

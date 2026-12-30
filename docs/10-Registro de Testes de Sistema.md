@@ -2,9 +2,10 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 2.8 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 2.9 | 30/12/2026 | Bruno-LSO |
 | 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: etiquetas em 1 linha, ano da eleição em "Mudar dados" e Hoje pela organização |
 | 2.8 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20`: totais de Gastos, Cenários no celular, faixa com nome comprido e Hoje em janela baixa. Larguras com 1370 × 650 px |
+| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: Hoje em tela larga e baixa, e Cenários em 360 e 320 px |
 
 **Histórico de versões**
 
@@ -130,9 +131,9 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-172 | `navegador.py`, `teste_etiquetas_em_linha` | No celular, com 2 filtros ou mais: etiquetas em 1 linha, "+N" que abre a janela, "Limpar filtros" na janela, cabeçalho com até 3 linhas e lista com 50% ou mais do miolo em 390 × 844 px | RNF-026 |
 | CT-173 | `navegador.py`, `teste_mudar_ano` | A janela mostra o ano gravado, sugere o do cargo novo, guarda o digitado, recusa fora da faixa e manda só o que mudou, na Frente e na plataforma | RF-064 |
 | CT-178 | `navegador.py`, `teste_totais_de_gastos` | Com filtro, busca e "Por pessoa", os 3 totais são a soma da lista à vista. Sem filtro, somam todos. A Gestão segue com o total de todos. Em 390 e 1366 px | RF-035 |
-| CT-179 | `navegador.py`, `teste_cenarios_celular` | Cenários em 390 × 844 px, sem filtro, com 1 filtro e com a busca: até 3 linhas de cabeçalho | RNF-026 |
+| CT-179 | `navegador.py`, `teste_cenarios_celular` | Cenários em 390 × 844, 360 × 640 e 320 × 568 px, sem filtro, com 1 filtro e com a busca, pelo endereço e pelo botão Filtros, com efeitos ligados e com "reduzir movimento": até 3 linhas de cabeçalho | RNF-026 |
 | CT-180 | `navegador.py`, `teste_faixa_com_nome_longo` | Faixa "Você está em" com nomes de 80 letras: 1 linha, nome inteiro no título e a Hoje sem rolar | RNF-029 |
-| CT-181 | `navegador.py`, `teste_hoje_baixa` | Hoje de 600 a 767 px de altura, a partir de 1366 px: nenhum cartão cortado pela dobra, letra de 12 px ou mais, botão "Mais abaixo" com o foco no 1º cartão de baixo | RNF-029 |
+| CT-181 | `navegador.py`, `teste_hoje_baixa` | Hoje em 20 tamanhos, de 1366 × 600 a 2560 × 1000 px, em 4 perfis: nenhum cartão cortado pela dobra nem sobre outro, letra de 12 px ou mais, botão "Mais abaixo" com o foco no 1º cartão de baixo | RNF-029 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
@@ -147,6 +148,18 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px), a janela baixa (1370 × 650 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 30/12/2026, ramo `fecho-b21`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 445 de 445 |
+| Navegador, dados de exemplo | Todos os grupos, 137 partes | 3.705 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | 6.746 medições, 0 problema |
+
+A 1ª rodada do navegador acusou 2 falhas em 3.705 casos. A medida da Hoje atrasava a entrada do anel: o código foi corrigido e mede 1 vez ao abrir. Na Gestão, em 1920 px, o teste lia a tela antes do quadro que refaz o tamanho: ele agora espera esse quadro. A bateria rodou inteira de novo, com o resultado da tabela. Depois da correção, as larguras da Hoje foram medidas de novo de 1366 a 5120 px: 64 medições, 0 problema.
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 30/12/2026, ramo `fecho-b20`
 

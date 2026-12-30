@@ -2,9 +2,10 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 2.7 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 2.8 | 30/12/2026 | Bruno-LSO |
 | 2.6 | 30/12/2026 | Bruno-LSO | Migração 84: ano da eleição em "Mudar dados" |
 | 2.7 | 30/12/2026 | Bruno-LSO | Migração 85: a mesma faixa do ano na criação e em "Mudar dados" |
+| 2.8 | 30/12/2026 | Bruno-LSO | Migração 85 aplicada |
 
 **Histórico de versões**
 
@@ -285,7 +286,7 @@ A migração 84 entrou em 30/12/2026. Nenhuma função entra ou sai: são 242.
 |---|---|
 | 84 | "Mudar dados" aceita o ano da eleição, do ano de hoje a 8 anos à frente. A regra está em `candidatura_gravar`, que serve à organização e à plataforma |
 
-A migração 85 aguarda aplicação. Ela cria 2 funções internas, `eleicao_faixa` e `eleicao_ano_ler`: são 244 funções, e a tela chama 89.
+A migração 85 entrou em 30/12/2026. Ela cria 2 funções internas, `eleicao_faixa` e `eleicao_ano_ler`: são 244 funções, e a tela chama 89.
 
 | Migração | O que muda |
 |---|---|

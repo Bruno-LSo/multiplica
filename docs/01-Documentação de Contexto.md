@@ -2,9 +2,10 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 2.7 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 2.8 | 30/12/2026 | Bruno-LSO |
 | 2.6 | 30/12/2026 | Bruno-LSO | Situação com a onda B19: ramo `fecho-b18` no ar, migração 84 em conferência |
 | 2.7 | 30/12/2026 | Bruno-LSO | Situação com a onda B20: ramo `fecho-b19` no ar, migração 85 em conferência |
+| 2.8 | 30/12/2026 | Bruno-LSO | Situação com a onda B21: ramo `fecho-b20` no ar, com a migração 85 |
 
 **Histórico de versões**
 
@@ -146,9 +147,9 @@ flowchart TB
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 84 aplicadas. As 80 a 84 entraram em 30/12/2026 |
-| Web no ar | `main` em `10d6fd9`, com o ramo `fecho-b19` |
+| Banco em produção | Migrações 1 a 85 aplicadas. As 80 a 85 entraram em 30/12/2026 |
+| Web no ar | `main` em `af9eb07`, com o ramo `fecho-b20` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b20`: os 3 totais de Gastos somam os gastos à vista. A faixa do ano é a mesma na criação e em "Mudar dados". Cenários, faixa "Você está em" e Hoje em janela baixa cabem melhor. Migração 85 |
+| Em conferência | Ramo `fecho-b21`: Hoje em tela larga e baixa cabe inteira. Cenários com 1 filtro tem 3 linhas de cabeçalho de 320 a 390 px. Sem migração |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

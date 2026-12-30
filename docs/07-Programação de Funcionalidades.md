@@ -2,9 +2,10 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 2.8 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 2.9 | 30/12/2026 | Bruno-LSO |
 | 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas em 1 linha e Hoje pela organização. Ramo `fecho-b18` no ar |
 | 2.8 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063 na tabela de requisitos. Ramo `fecho-b20`: 6 achados da homologação 1.7. Ramo `fecho-b19` no ar |
+| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: 3 achados da homologação 1.8. Ramo `fecho-b20` no ar |
 
 **Histórico de versões**
 
@@ -135,7 +136,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-040 | Mostrar as candidaturas da organização, com os mesmos números de cada uma. | No ar | `web/js/telas/organizacao.js` | `navegador teste_organizacoes teste_organizacao_d` |
 | RF-041 | Abrir a candidatura da organização e trabalhar nela. | No ar | `web/js/telas/organizacao.js`, `web/js/app.js` | `navegador teste_organizacoes teste_casca_organizacao` |
 | RF-042 | Criar candidatura e o primeiro acesso dela. | No ar | `web/js/telas/organizacao.js`, `web/js/campos/candidatura.js`, `web/js/campos/final-do-link.js` | `navegador teste_organizacao_d teste_acoes_organizacao teste_link_pronto` |
-| RF-061 | Preencher o ano da eleição pelo cargo e deixar trocar. | No ar. A faixa nova está em conferência | `web/js/campos/candidatura.js` | provas t62 e t68; `navegador teste_ano_e_final_do_link` |
+| RF-061 | Preencher o ano da eleição pelo cargo e deixar trocar. | No ar | `web/js/campos/candidatura.js` | provas t62 e t68; `navegador teste_ano_e_final_do_link` |
 | RF-043 | Mudar partido, cargo, estado, município e número da candidatura, conforme o tipo da organização. | No ar | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_dados` |
 | RF-064 | Mudar o ano da eleição de uma candidatura que já existe. | No ar | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_ano` |
 | RF-044 | Escolher o que aparece da organização para os candidatos e no convite. | No ar | `web/js/telas/organizacao.js`, `web/js/exibicao.js` | `navegador teste_nada teste_organizacao_d` |
@@ -169,9 +170,21 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b20`
+## O que muda com o ramo `fecho-b21`
 
-Migração 85. O banco vai antes da web.
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b21` |
+|---|---|---|
+| Hoje, em 1920 px de largura | Rolava 297 px em 768 px de altura, 165 px em 900 e 65 px em 1000, com cartões cortados | Cabe inteira, 0 px de rolagem, também pela organização |
+| Cenários, em 390 × 844 px, aberta pelo endereço com "Quociente eleitoral" e efeitos ligados | Cabeçalho com 4 linhas | 3 linhas |
+| Cenários, em 360 × 640 e 320 × 568 px, com 1 filtro | Até 4 linhas de cabeçalho | 3 linhas. "Quociente eleitoral" fica em 2 linhas dentro da etiqueta |
+
+Em 280 px de largura, Cenários tem 3 linhas com "Alianças" e 4 com os outros 3 tipos.
+
+## O que mudou com o ramo `fecho-b20`
+
+Migração 85. O banco foi antes da web.
 
 | Tela | Antes | Com o ramo `fecho-b20` |
 |---|---|---|
@@ -456,10 +469,10 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-023 | Atendido | `teste_janelas_a_vista` |
 | RNF-024 | Atendido | `larguras.py` |
 | RNF-025 | Atendido | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
-| RNF-026 | Atendido. Cenários com 1 filtro, no ramo `fecho-b20` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
+| RNF-026 | Atendido. Cenários em 360 e 320 px, no ramo `fecho-b21` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
 | RNF-027 | Atendido | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Atendido | `teste_entrada_baixa` |
-| RNF-029 | Atendido. Janela baixa e nome comprido, no ramo `fecho-b20` | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
+| RNF-029 | Atendido. Tela larga e baixa, no ramo `fecho-b21` | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
 | RNF-030 | Atendido | `teste_tabela_de_datas` |
 
 ## Pendências conhecidas
@@ -470,7 +483,7 @@ Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Aplicar a migração 85, integrar o PR e publicar a web, nessa ordem | Coordenação |
+| 1 | Integrar o PR do ramo `fecho-b21` e publicar a web | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto
