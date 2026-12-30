@@ -3,6 +3,7 @@
    cada um abre a lista por município; "Abrir candidatura" entra nela como Acesso total, pela organização.
    Nova candidatura (organizacao_candidatura_criar) com o primeiro acesso e a senha 1 vez. Mudar dados
    (organizacao_candidatura_ajustar): cargo, estado, cidade e, no Partido, o número; na Frente, sem partido nem número.
+   O ano da eleição vem do banco pelo cargo (listas_cadastro, eleicoes), e a pessoa pode trocar.
    Convites da organização: o link de candidatura, que a candidatura existente cola em Gestão, Frente, para entrar.
    Marca (Partido e Frente, organizacao_ajustar): a marca, o nome do responsável (só Frente) ou nada, com a prévia do convite.
    Na Frente, nenhum partido nem número de urna aparece. */
@@ -27,6 +28,7 @@ import { grupoExibicao } from '../exibicao.js';
 import { abrirNumero } from './abrir-lista.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
+import { botaoMudarLink } from './mudar-link.js';
 import { secao } from '../componentes/secao.js';
 import { CHAVE_ACESSO, CHAVE_ORIGEM, NOME_PRODUTO, enderecoDoConvite } from '../config.js';
 
@@ -87,7 +89,7 @@ function janelaNova({ ctx, frente, origem, depois }) {
   const form = html('<form class="secao form-candidatura" novalidate></form>');
   const $ = (s) => form.querySelector(s);
   const erro = html('<p class="retorno erro" role="alert"></p>');
-  const campos = CamposCandidatura({ id: 'nc', numero: !frente });
+  const campos = CamposCandidatura({ id: 'nc', numero: !frente, ano: true });
   const link = FinalDoLink({ id: 'nc-slug', titulo: 'Link para as pessoas entrarem na rede desta candidatura' });
   const vazio = (lista) => { const f = lista.find(([s]) => !$(s).value.trim()); return f ? [f[1], $(f[0])] : null; };
   Passos(form, { erro, enviar: html('<button type="submit" class="bt">Criar candidatura</button>'), passos: [
@@ -133,6 +135,7 @@ export async function telaConvitesOrg(alvo, ctx, params) {
         <span class="apoio">Para ligar, quem coordena a candidatura abre o link, entra na ${NOME_PRODUTO} e confirma em Gestão, Frente.</span></div>
         <dl class="mini-numeros"><div><dt>Visitas ao link</dt><dd>${fNum(l.visitas ?? 0)}</dd></div></dl><div class="acoes"></div></article>`);
       if (l.ativo) c.querySelector('.acoes').append(...acoesDoLink(url, { mensagem: `Para ligar a sua candidatura, abra este link, entre na ${NOME_PRODUTO} e confirme em Gestão, Frente:`, tituloQr: 'QR do convite de candidatura' }));
+      if (ctx.pode.convites) c.querySelector('.acoes').append(botaoMudarLink({ acesso: ctx.acesso, slug: l.slug, classe: 'bt sec', titulo: 'Link para ligar candidaturas a esta organização', depois: () => telaConvitesOrg(alvo, ctx, params) }));
       return c;
     },
     vazio: { titulo: 'Nenhum convite de candidatura', texto: 'Peça o convite de candidatura à administração da plataforma.' } }));
@@ -147,7 +150,7 @@ export async function telaMarca(alvo, ctx) {
   // a escolha vem do banco (exibicao, versão 5); sem ela, o nome que o convite mostra diz qual é
   const nomeVisto = a.organizacao?.nome || '';
   const atual = d.exibicao || (!nomeVisto ? 'nada' : nomeVisto === ctx.nome || tipo === 'partido' ? 'marca' : 'responsavel');
-  const exemplo = d.candidaturas?.[0]?.apresentacao || { nome_urna: 'Nome da candidatura', cargo: 'Vereador', eleicao_ano: 2028 };
+  const exemplo = d.candidaturas?.[0]?.apresentacao || { nome_urna: 'Nome da candidatura', cargo: 'Vereador', eleicao_ano: (await dados.listas_cadastro().catch(() => null))?.eleicoes?.vereador };
   const form = html(`<form class="form-marca" novalidate>
     ${grupoExibicao(tipo, atual)}
     <div class="campo" data-marca><label for="mc-marca">Nome da marca</label><input id="mc-marca" maxlength="80" autocomplete="off" value="${esc(atual === 'marca' && nomeVisto ? nomeVisto : d.organizacao_nome || ctx.nome || '')}"></div>

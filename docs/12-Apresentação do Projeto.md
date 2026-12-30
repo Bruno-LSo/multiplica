@@ -14,6 +14,7 @@
 | 1.3 | 29/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b13` |
 | 1.4 | 29/12/2026 | Bruno-LSO | Capturas com o vidro novo |
 | 1.5 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b16` |
+| 1.6 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b17` |
 
 ## Título do Projeto
 
@@ -61,6 +62,6 @@ O modo exemplo usa só dados fictícios e não grava no banco.
 | Vídeo de demonstração | Não iniciado |
 | Protótipo navegável | Pronto: <https://bruno-lso.github.io/multiplica/> |
 | Aplicação com modo exemplo | No ar |
-| Capturas de tela | 47 imagens em `docs/img` |
+| Capturas de tela | 49 imagens em `docs/img` |
 
 Os arquivos da apresentação entram em `presentation/`. Os vídeos entram em `videos/`.

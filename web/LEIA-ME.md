@@ -103,7 +103,13 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 18 do banco, com 79 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 17, com 78 migrações, que está em produção. A ordem entre publicar a web e aplicar a migração 79 é livre. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 19 do banco, com 83 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 18, com 79 migrações, que está em produção. Aplique as migrações 80 a 83 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 19 na tela:
+
+- **Ano da eleição**: Nova candidatura mostra o ano que o banco calcula para o cargo (`listas_cadastro`, `eleicoes`). O ano digitado vale. Com 79 migrações, o campo não aparece. No modo exemplo, `js/exemplo/eleicao.js` tem a mesma regra, e o teste `onda-b17.test.mjs` compara as 2.
+- **Mudar o final do link**: `js/telas/mudar-link.js`, em Ajustes e em Convites da Frente e do Partido. Usa o campo da criação. O link antigo continua a abrir.
+- **Acesso novo**: a janela diz se o e-mail saiu também para quem já tem login.
 
 Versão 16 na tela:
 
@@ -215,7 +221,7 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/regras.js` | Normalização dos campos, regra da senha nova e palavras reservadas, iguais às do banco. Parte da meta (1 casa, por corte), previsão e ritmo da meta até o prazo. Quem pode receber mensagem (`podeMensagem`). |
 | `js/referencias.js` | Cargos e partidos, iguais às cargas do banco (o teste confere). |
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
-| `js/campos/` | Um arquivo por campo de formulário. `final-do-link.js` mostra o link de convite pronto em Criar Frente, Criar Partido e Nova candidatura; "Mudar o final do link" abre o campo, e todo erro do link também. |
+| `js/campos/` | Um arquivo por campo de formulário. `final-do-link.js` mostra o link de convite pronto em Criar Frente, Criar Partido, Nova candidatura e na janela que muda o final; "Mudar o final do link" abre o campo, e todo erro do link também. |
 | `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Senha por código, Prévia, Seção com o "?", Copiar e Final do link pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
 | `js/total/` | A seção Gastos inteira: tela, campo de reais, listas, textos e ajuda. Só o acesso com a permissão financeira pede a pasta. |
 | `js/extras.js` | O que `js/total/` acrescenta às telas comuns. Nasce vazio. |
@@ -259,6 +265,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `paralelo.py numeros [bloco ...]` divide `numeros.py` em partes, num Chrome só.
 - `onda-b15.test.mjs` falha quando o anel volta a ter animação própria, quando `encher.js` entra na abertura do app ou quando algum aumento vale abaixo de 1366 px.
 - `onda-b16.test.mjs` falha quando o link da campanha do exemplo fica sem entrada em 30 dias, quando uma coluna de data perde `data: true` ou quando o convite passa a baixar os passos em toda tela.
+- `onda-b17.test.mjs` falha quando o ano do modo exemplo difere do banco, quando o final antigo deixa de abrir o convite ou quando a janela do acesso novo não diz se o e-mail saiu.
 - `onda-b14.test.mjs` falha quando uma folha define vidro fora do bloco "material" de `css/base.css`, medida fixa em px ou faixa que rola de lado.
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
 - `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo. "App" vai até a tela Hoje pronta. "App inteiro" soma a janela da lista e a ficha, que carregam 1 segundo depois.

@@ -23,6 +23,7 @@
 | 2.2 | 29/12/2026 | Bruno-LSO | RNF-012 de 280 a 5120 px. RNF-024 e RNF-025: tudo à vista e material de vidro num lugar só |
 | 2.3 | 29/12/2026 | Bruno-LSO | RNF-026 e RNF-027: conteúdo à vista no celular e tela larga sem vazio |
 | 2.4 | 30/12/2026 | Bruno-LSO | RNF-027 vale de 1366 px em diante. RNF-028 a RNF-030: entrada e convite sem rolar em tela baixa, Hoje inteira em 1920 × 1080 px e data em 1 linha |
+| 2.5 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063: ano da eleição pelo cargo, aviso do acesso novo e final do link que muda. RNF-022 com pedidos simultâneos e limite por origem |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -113,6 +114,7 @@ A prioridade segue 3 níveis:
 | RF-013 | Mudar o nome que aparece e a senha em Minha conta. | Média | Bruno, 06/12/2026 (D22) |
 | RF-058 | Criar senha nova em "Esqueci a senha", com um código de 6 números enviado ao e-mail da conta. | Alta | Cérebro, 28/12/2026 (onda B12) |
 | RF-059 | Avisar por e-mail quem ganhou conta ou senha nova. O e-mail não leva a senha, nem nome de candidatura, Frente ou partido. | Média | Cérebro, 28/12/2026 (onda B12) |
+| RF-062 | Avisar por e-mail quem já tem conta e ganha outro acesso: o que ganhou, onde vale e o endereço de entrada. Sem senha e sem código. O lugar com exibição "Nada" não tem o nome citado. | Média | Cérebro, 30/12/2026 (onda B17) |
 
 **Hoje**
 
@@ -158,6 +160,7 @@ A prioridade segue 3 níveis:
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.7) |
 | RF-037 | Mostrar quem fez o quê e quando. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.5) |
 | RF-038 | Mudar o nome de exibição, o texto do convite, os campos opcionais e a situação da candidatura. | Alta | Cérebro, 06/12/2026 (plano, seção 3.2) e Cérebro, 06/12/2026 (texto do convite). No protótipo, Ajustes mudava só o cargo e os estados |
+| RF-063 | Mudar o final do link da candidatura, da Frente e do Partido depois de criados. O link antigo continua a abrir o convite. | Alta | Cérebro, 30/12/2026 (onda B17) |
 | RF-039 | Ligar a candidatura a uma Frente ou a um Partido pelo convite da organização. | Média | Bruno, 06/12/2026 (D3) |
 
 **Organização: Partido e Frente**
@@ -167,6 +170,7 @@ A prioridade segue 3 níveis:
 | RF-040 | Mostrar as candidaturas da organização, com os mesmos números de cada uma. | Alta | Bruno, 06/12/2026 (D19) |
 | RF-041 | Abrir a candidatura da organização e trabalhar nela. | Alta | Bruno, 06/12/2026 (D19) |
 | RF-042 | Criar candidatura e o primeiro acesso dela. | Alta | Cérebro, 06/12/2026 (plano, seção 8.3). O protótipo só criava o primeiro acesso |
+| RF-061 | Preencher o ano da eleição pelo cargo, com a próxima eleição dele. A tela mostra o ano e deixa trocar. | Alta | Cérebro, 30/12/2026 (onda B17) |
 | RF-043 | Mudar partido, cargo, estado, município e número da candidatura, conforme o tipo da organização. | Média | Cérebro, 07/12/2026 (D25) |
 | RF-044 | Escolher o que aparece da organização para os candidatos e no convite. | Alta | Bruno, 06/12/2026 (D21 e D23) |
 | RF-045 | Não mostrar partido nem número no contexto da Frente, fora de Ajustes. | Alta | Bruno, 06/12/2026 (D3) e Cérebro, 24/12/2026 |
@@ -226,7 +230,7 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-019 | Número, data e moeda saem no formato brasileiro, de 1 lugar só | Média | Bruno, 23/12/2026 | `formato.test.mjs` |
 | RNF-020 | Nenhuma página entra em buscador | Alta | Cérebro, 28/12/2026 (onda B12) | `buscadores.test.mjs` e `conferir_rotas.mjs` |
 | RNF-021 | A chave do envio de e-mail fica só no cofre do banco. Nenhuma função aberta a devolve | Alta | Cérebro, 28/12/2026 (onda B12) | Provas t57 e t58 |
-| RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total | Alta | Cérebro, 28/12/2026 (onda B12) | Prova t58 |
+| RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total, também com pedidos simultâneos. Em "Esqueci a senha", cada origem pede até 2 códigos por hora e 3 por dia para o mesmo e-mail | Alta | Cérebro, 28/12/2026 (onda B12) e 30/12/2026 (onda B17) | Provas t58 e t63, `simultaneos.mjs` |
 | RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
 | RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem |
 | RNF-025 | O vidro tem 3 alturas, definidas num lugar só. O efeito não atrasa a leitura nem o toque | Alta | Bruno, 28/12/2026 (onda B14) | `onda-b14.test.mjs`, `teste_efeitos` e `fluidez.py` |
@@ -426,6 +430,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-040 | Candidaturas | `organizacao_resumo` | t4, t5, t6, t8, t12 | `organizacoes`, `organizacao_d` |
 | RF-041 | Candidaturas | `meus_acessos`, `organizacao_resumo` | t4, t5, t12, t18, t21 | `organizacoes`, `casca_organizacao` |
 | RF-042 | Candidaturas, janela Nova candidatura | `organizacao_candidatura_criar` | t5, t12, t23 | `organizacao_d`, `acoes_organizacao`, `link_pronto` |
+| RF-061 | Candidaturas, janela Nova candidatura | `organizacao_candidatura_criar`, `listas_cadastro` | t62 | `ano_e_final_do_link`, `onda-b17.test.mjs` |
 | RF-043 | Candidaturas, janela Mudar dados | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` | t5, t17, t18, t19, t23 | `mudar_dados` |
 | RF-044 | Marca | `organizacao_ajustar`, `organizacao_resumo` | t4, t5, t6, t18, t23 | `nada`, `organizacao_d` |
 | RF-045 | Todas as telas da Frente | `convite_abrir`, `inicio`, `organizacao_resumo` | t4, t5, t12, t18, t28 | `frente_e_nomeado`, `nada` |
@@ -440,6 +445,8 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-054 | Todas as que gravam | `gasto_incluir`, `convite_cadastrar`, `equipe_incluir` | t4, t12, t17, t23, t27 | `gravacao_atrasada`, `gravacao_sem_resposta`, `senha_perdida` |
 | RF-058 | Entrar, Esqueci a senha | `senha_codigo_pedir`, `senha_codigo_usar` | t12, t37, t57 | `entrada` |
 | RF-059 | Janela da senha inicial | as 9 que devolvem `senha_inicial`; `plataforma_emails`, sem tela | t57, t58 | `onda-b12.test.mjs`, `equipe` |
+| RF-062 | Janela que diz se o e-mail saiu | as 9 que criam conta ou acesso | t58, t63 | `onda-b17.test.mjs`, `ano_e_final_do_link` |
+| RF-063 | Ajustes e Convites da organização, janela Mudar o final do link | `link_final_mudar` | t64 | `ano_e_final_do_link` |
 | RF-060 | Convite e Entrar | não chama o banco | não se aplica | `buscadores.test.mjs`, `conferir_rotas.mjs` |
 | RF-056 | Convite, Entrar e todas as que mostram o link | não chama o banco | não se aplica | `acoes_convites`, `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 

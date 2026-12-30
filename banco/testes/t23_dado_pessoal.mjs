@@ -38,6 +38,7 @@ const CHAMADAS = (x) => ({
   regiao_listar: [['regiao_listar($1)']], meta_listar: [['meta_listar($1)']], gasto_listar: [['gasto_listar($1)']],
   link_listar: [['link_listar($1)']], link_criar: [[`link_criar($1, $2, 'nomeado', 'Convite de prova')`, ['convite-prova-' + Math.random().toString(36).slice(2, 8)]]],
   link_dias: [['link_dias($1, $2)', [x.linkCampanha]]], link_mudar: [[`link_mudar($1, $2, '{"rotulo":"Convite mudado"}')`, [x.linkCampanha]]],
+  link_final_mudar: [['link_final_mudar($1, $2)', ['final-prova-' + Math.random().toString(36).slice(2, 8)]]],
   equipe_listar: [['equipe_listar($1)']], perfil_listar: [['perfil_listar($1)']], historico_listar: [['historico_listar($1)']], titular_listar: [['titular_listar($1)']], equipe_pedido_listar: [['equipe_pedido_listar($1)']],
   planilha_pagina: [[`planilha_pagina($1, 'pessoas')`], [`planilha_pagina($1, 'liderancas')`]],
   aliado_listar: [['aliado_listar($1)']], cenario_listar: [['cenario_listar($1)']], cenario_calcular: [[`cenario_calcular($1, '{"tipo":"meta","parametros":{"votos":1000}}')`]],

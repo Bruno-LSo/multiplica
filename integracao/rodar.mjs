@@ -1,5 +1,5 @@
 /* integracao/rodar.mjs
-   A prova real por 1 comando: sobe a pilha local do zero, roda o roteiro pela tela, a sonda de permissão e a árvore do perfil preso à região, derruba tudo.
+   A prova real por 1 comando: sobe a pilha local do zero, roda o roteiro pela tela, a sonda de permissão, a árvore do perfil preso à região e os pedidos ao mesmo tempo, derruba tudo.
    Uso: node integracao/rodar.mjs [--banco N] [--rodadas 2] [--sem-longa] [--tempo] [--manter]
      --banco     quantas migrações o banco tem. Sem a opção, todas as do repositório: a web nova com o banco novo.
                  Para provar a web nova no banco que está no ar, diga o número dele: 73 é a versão 15. Com 2 números, compara os 2 bancos.
@@ -42,6 +42,7 @@ for (let r = 1; r <= rodadas; r++) {
       falhas += await executar(PY[0], [...PY.slice(1), 'integracao/roteiro.py', ...comum, ...(args.includes('--sem-longa') ? ['--sem-longa'] : [])]) ? 1 : 0;
       falhas += await executar(process.execPath, ['integracao/sonda.mjs', ...comum]) ? 1 : 0;
       falhas += await executar(PY[0], [...PY.slice(1), 'integracao/roteiro.py', ...comum, 'arvore']) ? 1 : 0;
+      falhas += await executar(process.execPath, ['integracao/simultaneos.mjs', ...comum]) ? 1 : 0;
       if (args.includes('--tempo') && r === rodadas) falhas += await executar(PY[0], [...PY.slice(1), 'integracao/roteiro.py', ...comum, 'tempo']) ? 1 : 0;
     } finally { pilha.derrubar(); console.log('Pilha derrubada.'); }
   }

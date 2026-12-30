@@ -23,6 +23,7 @@
 | 2.2 | 29/12/2026 | Bruno-LSO | Migração 79: perfis do lugar em Incluir acesso |
 | 2.3 | 29/12/2026 | Bruno-LSO | `encher.js`: tamanho do conteúdo em tela de 1920 px ou mais, carregado sob demanda |
 | 2.4 | 30/12/2026 | Bruno-LSO | `encher.js` a partir de 1366 px; `passos.js` também no convite, sob demanda |
+| 2.5 | 30/12/2026 | Bruno-LSO | Migrações 80 a 83: ano da eleição, limites de e-mail, aviso do acesso novo e final do link que muda |
 
 ## Visão geral
 
@@ -261,11 +262,20 @@ A migração 78 está na produção desde 29/12/2026. Ela cria 2 índices único
 |---|---|
 | 78 | O nome do perfil não se repete na mesma candidatura ou organização, sem contar maiúscula, acento e espaço a mais. "@@maria" grava "maria" |
 
-A migração 79 aguarda aplicação. Ela cria 1 função da tela, `plataforma_perfis`: são 237 funções, e a tela chama 88.
+A migração 79 está na produção desde 29/12/2026. Ela cria 1 função da tela, `plataforma_perfis`: são 237 funções, e a tela chama 88.
 
 | Migração | O que muda |
 |---|---|
 | 79 | A administração da plataforma lê todos os perfis do lugar ao incluir um acesso, também os que ninguém usa. A resposta traz o nome e o tipo, sem as permissões |
+
+As migrações 80 a 83 aguardam aplicação. Elas criam 1 função da tela, `link_final_mudar`, e 4 internas: são 242 funções, e a tela chama 89.
+
+| Migração | O que muda |
+|---|---|
+| 80 | O ano da eleição sai do cargo. `eleicao_proxima` é a única conta, e `listas_cadastro` entrega o ano de cada cargo à tela |
+| 81 | O total de e-mails por dia não passa com pedidos simultâneos. "Esqueci a senha" ganha limite por origem |
+| 82 | Quem já tem conta e ganha outro acesso recebe 1 aviso por e-mail |
+| 83 | O final do link da candidatura, da Frente e do Partido muda depois de criado. O final antigo continua a abrir o convite |
 
 ### Modelo ER: relações entre todas as tabelas
 
@@ -678,7 +688,7 @@ erDiagram
 | `consentimento` | Autorizações, com a versão do texto e as datas | 8 | 3 |
 | `contato_feito` | Contatos registrados pela equipe | 7 | 3 |
 | `pedido_titular` | Pedidos do titular dos dados | 9 | 3 |
-| `link` | Convites. O final do link é único em toda a plataforma | 13 | 5 |
+| `link` | Convites. O final do link é único em toda a plataforma, também o antigo. A linha do final antigo aponta para o atual | 14 | 6 |
 | `link_dia` | Visitas e cadastros por convite e por dia | 4 | 1 |
 
 ```mermaid
@@ -772,6 +782,7 @@ erDiagram
         data_hora criado_em
         texto repetido_nome
         texto repetido_celular_hash
+        texto atual FK
     }
     link_dia {
         texto slug PK,FK
@@ -806,6 +817,7 @@ erDiagram
     organizacao |o--o{ link : "organizacao_id"
     perfil |o--o{ link : "perfil_id"
     link ||--o{ link_dia : "slug"
+    link |o--o{ link : "atual"
 ```
 
 ### Território e operação
@@ -927,16 +939,16 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 79 migrações, em ordem |
-| `banco/voltas` | 78 voltas, 1 por migração |
+| `banco/migracoes` | 83 migrações, em ordem |
+| `banco/voltas` | 83 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 18. O contrato na produção é a versão 17. A web deste ramo atende as 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 19. O contrato na produção é a versão 18. A web deste ramo atende as 2.
 
 ## Funções do banco, por área
 
-A tela só chama estas 87 funções. Uma função usada em mais de 1 área aparece na primeira.
+A tela só chama estas 89 funções. Uma função usada em mais de 1 área aparece na primeira.
 
 | Área | Lê | Registra | Grava |
 |---|---|---|---|
@@ -944,10 +956,10 @@ A tela só chama estas 87 funções. Uma função usada em mais de 1 área apare
 | Entrada e conta | `conta_minha`, `meus_acessos` | `entrar`, `sair` | `senha_trocar`, `conta_nome_mudar`, `senha_codigo_pedir`, `senha_codigo_usar` |
 | Hoje | `inicio`, `pessoas_listar`, `metricas` | nenhuma | nenhuma |
 | Rede | `rede_abrir`, `rede_de_fora`, `mapa_dados`, `populacao_listar`, `liderancas_listar`, `regiao_listar`, `pessoa_abrir` | `titular_listar` | `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar`, `pessoa_acao`, `pessoa_trocar_indicador`, `titular_atender` |
-| Convites | `slug_livre`, `link_listar`, `link_dias` | nenhuma | `link_criar`, `link_mudar`, `link_desativar`, `link_reativar` |
+| Convites | `slug_livre`, `link_listar`, `link_dias` | nenhuma | `link_criar`, `link_mudar`, `link_final_mudar`, `link_desativar`, `link_reativar` |
 | Gestão da candidatura | `gestao_resumo`, `equipe_listar`, `equipe_pedido_listar`, `perfil_listar`, `meta_listar`, `cenario_listar`, `cenario_calcular`, `aliado_listar`, `gasto_listar`, `planilhas_contar`, `historico_listar`, `campanha_abrir` | `planilha`, `planilha_pagina` | `equipe_incluir`, `equipe_mudar`, `equipe_senha_nova`, `equipe_pedido_aprovar`, `equipe_pedido_recusar`, `perfil_criar`, `perfil_mudar`, `meta_gravar`, `meta_tirar`, `cenario_gravar`, `cenario_tirar`, `aliado_gravar`, `aliado_tirar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir`, `campanha_ajustar`, `organizacao_campanha_incluir` |
 | Organização: Partido e Frente | `organizacao_resumo` | nenhuma | `organizacao_candidatura_criar`, `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `organizacao_ajustar` |
-| Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_historico` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
+| Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_perfis`, `plataforma_historico` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
 
 Soma: 33 leem, 7 leem e registram a chamada, e 47 gravam. São 87 funções.
 
@@ -978,7 +990,9 @@ A espera é do par origem e e-mail, desde a migração 44.
 |---|---|
 | Código | 6 números sorteados no banco. Vale 15 minutos, serve 1 vez e aceita 5 tentativas. Vale só o último pedido |
 | O que o banco guarda | O hash bcrypt do código, nunca o código |
-| Resposta ao pedido | A mesma, e no mesmo tempo mínimo de 0,6 segundo, para e-mail com e sem conta |
+| Resposta ao pedido | A mesma, e no mesmo tempo mínimo de 0,6 segundo, para e-mail com e sem conta, dentro e fora do limite |
+| Limite por origem | 2 códigos por hora e 3 por dia, da mesma origem para o mesmo e-mail. A pessoa continua com 3 por hora e 6 por dia |
+| O que o limite por origem não cobre | 2 ou mais origens juntas ainda gastam os códigos da pessoa. Pessoas na mesma rede contam como 1 origem. 5 tentativas erradas anulam o código |
 | Senha gravada | Todas as sessões da conta terminam. O Histórico registra o pedido, a falha e o uso |
 
 ### Envio de e-mail
@@ -989,9 +1003,10 @@ A espera é do par origem e e-mail, desde a migração 44.
 | Chave | No cofre do banco (Vault). Nenhuma função aberta a devolve, e a web não a conhece |
 | Destino | O banco só aceita o endereço do Resend ou o deste computador, para a prova local |
 | Limites | 3 por hora e 6 por dia para cada destinatário; 80 por dia no total. O plano grátis aceita 100 por dia |
+| Pedidos simultâneos | 1 trava de transação para o total: conta e registro acontecem 1 de cada vez. O total não passa do limite |
 | Registro | `email_envio`, só de inclusão, com o hash do destinatário. Não guarda corpo, código nem e-mail |
 | Conferência da resposta | A cada 30 minutos, por tarefa do `pg_cron`, e quando o administrador consulta `plataforma_emails` |
-| Conteúdo | Sem senha, sem imagem, e sem nome de candidatura, Frente, partido ou pessoa |
+| Conteúdo | Sem senha, sem imagem e sem nome de pessoa. Só o aviso de acesso novo cita o lugar e o perfil. Ele não cita a organização com exibição "Nada" nem o perfil com a permissão financeira |
 | Sem a chave | A tela manda pedir a senha nova à equipe, como antes |
 
 ### Permissão por perfil, no banco

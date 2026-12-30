@@ -48,6 +48,7 @@ export const PARAMS = {
   link_criar: ['p_acesso', 'p_slug', 'p_tipo', 'p_rotulo', 'p_dono', 'p_perfil', 'p_validade'],
   link_desativar: ['p_acesso', 'p_slug'],
   link_mudar: ['p_acesso', 'p_slug', 'p_dados'],
+  link_final_mudar: ['p_acesso', 'p_final'],
   link_dias: ['p_acesso', 'p_slug', 'p_de', 'p_ate'],
   slug_livre: ['p_slug'],
   perfil_listar: ['p_acesso'],

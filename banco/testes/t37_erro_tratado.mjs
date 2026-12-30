@@ -67,6 +67,7 @@ const BASES = {
   liderancas_listar: [coord, { p_acesso: A, p_filtro: filtro, p_pagina: 1 }],
   link_criar: [coord, { p_acesso: A, p_slug: 'link-novo', p_tipo: 'nomeado', p_rotulo: 'Link novo', p_dono: pessoa, p_perfil: perfil, p_validade: '2030-01-01T00:00:00Z' }],
   link_desativar: [coord, { p_acesso: A, p_slug: 'link-da-prova' }], link_dias: [coord, { p_acesso: A, p_slug: 'link-da-prova', p_de: hoje, p_ate: hoje }], link_listar: [coord, { p_acesso: A }],
+  link_final_mudar: [coord, { p_acesso: A, p_final: 'final-novo' }],
   link_mudar: [coord, { p_acesso: A, p_slug: 'link-da-prova', p_dados: { rotulo: 'Link mudado', dono: pessoa, validade: '2030-01-01' } }], link_reativar: [coord, { p_acesso: A, p_slug: 'link-da-prova' }],
   listas_cadastro: [null, {}], mapa_dados: [coord, { p_acesso: A, p_indicador: 'rede_total', p_campanha: null, p_filtro: filtro }],
   meta_gravar: [coord, { p_acesso: A, p_dados: { alvo_tipo: 'municipio', alvo_id: municipio, pessoas: 30, ate: '2030-01-01' } }], meta_listar: [coord, { p_acesso: A }], meta_tirar: [coord, { p_acesso: A, p_meta: meta }], metricas: [coord, {}], meus_acessos: [coord, {}],

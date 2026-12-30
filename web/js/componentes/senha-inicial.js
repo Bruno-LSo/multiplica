@@ -1,7 +1,7 @@
 /* web/js/componentes/senha-inicial.js
    Mostra a senha inicial 1 vez, na janela de quem criou o acesso: a senha, "Copiar" e o aviso de repassar.
    A senha não fica em lista, histórico nem planilha: ao fechar a janela, ela some da tela.
-   Conta que já existia não ganha senha: a janela diz que a pessoa entra com a senha que já tem.
+   Conta que já existia não ganha senha: a janela diz que a pessoa entra com a senha que já tem e o que houve com o e-mail do acesso novo.
    aviso: o que houve com o e-mail que o sistema manda à pessoa (aviso_email do banco). Sem valor, a janela não fala dele.
    repetida: a gravação entrou e a resposta com a senha se perdeu. gerar() traz uma senha nova, no mesmo lugar. */
 import { NOME_PRODUTO } from '../config.js';
@@ -14,6 +14,12 @@ const AVISOS = {
   pedido: 'O sistema também mandou um <span class="nw">e-mail</span> à pessoa, com o passo para criar a própria senha.',
   recusado_limite: 'O <span class="nw">e-mail</span> de aviso não saiu: o limite de envios foi atingido. Repasse a senha.',
   falhou: 'O <span class="nw">e-mail</span> de aviso não saiu. Repasse a senha.',
+};
+
+const AVISOS_JA_TEM = {
+  pedido: 'O sistema mandou um <span class="nw">e-mail</span> à pessoa sobre o acesso novo.',
+  recusado_limite: 'O <span class="nw">e-mail</span> de aviso não saiu: o limite de envios foi atingido. Avise a pessoa.',
+  falhou: 'O <span class="nw">e-mail</span> de aviso não saiu. Avise a pessoa.',
 };
 
 export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, conta_nova = !!senha, repetida = false, aviso = '', gerar = null, origem = null, aoFechar = null }) {
@@ -46,7 +52,7 @@ export function mostrarSenhaInicial({ titulo = 'Acesso criado', email, senha, co
     corpo.append(pe);
   } else if (conta_nova && senha) mostrar(senha, aviso);
   else {
-    corpo.innerHTML = `<p><b>${emailHtml(email)}</b> já tem login na ${NOME_PRODUTO}.</p><p class="apoio">A pessoa entra com a senha que já tem. Não há senha nova para repassar.</p>`;
+    corpo.innerHTML = `<p><b>${emailHtml(email)}</b> já tem login na ${NOME_PRODUTO}.</p><p class="apoio">A pessoa entra com a senha que já tem. Não há senha nova para repassar.</p>${AVISOS_JA_TEM[aviso] ? `<p class="apoio" data-aviso>${AVISOS_JA_TEM[aviso]}</p>` : ''}`;
     corpo.append(pe);
   }
   const j = abrirJanela({ titulo, conteudo: corpo, estreita: true, origem, aoFechar });

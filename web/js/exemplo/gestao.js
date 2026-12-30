@@ -6,6 +6,7 @@
 import { CARGOS, PARTIDOS } from '../referencias.js';
 import { LINK_DA_CAMPANHA, NOME_PERFIL, normEmail, normNome, normSlug, paraBusca } from '../regras.js';
 import { fReais } from '../formato.js';
+import { eleicaoProxima } from './eleicao.js';
 
 // as listas que o banco confere. Ficam aqui, e não em total/, para o exemplo não pedir o código de Gastos; onda-b9.test.mjs compara as 2
 export const TIPOS_GASTO = [
@@ -340,7 +341,7 @@ export function funcoesGestao(S) {
         regiao_id: p_regiao || null, pessoa_id: p_pessoa || null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
       auditar(c, 'equipe_incluir', 'membro', m.id, { perfil: pf.id, conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
+      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: 'pedido' }));
     },
     equipe_senha_nova({ p_acesso, p_membro }, token) {
       const c = contexto(token, p_acesso); exigirArea(c, 'equipe', true);
@@ -386,7 +387,7 @@ export function funcoesGestao(S) {
       B().membros.push(m);
       x.situacao = 'aprovado';
       auditar(c, 'equipe_pedido_aprovar', 'pedido_acesso', x.id, { perfil: pf.id, conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ pedido: x.id, situacao: 'aprovado', acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
+      return JSON.parse(JSON.stringify({ pedido: x.id, situacao: 'aprovado', acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: 'pedido' }));
     },
     equipe_pedido_recusar({ p_acesso, p_pedido }, token) {
       const c = contexto(token, p_acesso), x = pedidoDe(c, p_pedido);
@@ -740,9 +741,22 @@ export function funcoesGestao(S) {
       auditar(c, 'organizacao_ajustar', 'organizacao', o.id, d);
       return S.apresentacao(o.id, null);
     },
+    // migração 83: o final antigo continua a abrir o mesmo convite e não serve a mais ninguém
+    link_final_mudar({ p_acesso, p_final }, token) {
+      const c = contexto(token, p_acesso); exigirArea(c, c.organizacao_id ? 'convites' : 'ajustes', true);
+      const antes = (c.organizacao_id ? S.org(c.organizacao_id) : S.camp(c.campanha_id)).slug;
+      const s = normSlug(p_final || '');
+      if (s.erro) erro(/reservado/.test(s.erro) ? 'slug_reservado' : 'slug_invalido');
+      if (s.valor === antes) return { slug: antes };
+      if (S.linkDe(s.valor) && S.antigoDe(s.valor)?.atual !== antes) erro('slug_ja_usado');
+      S.trocarFinal(antes, s.valor);
+      S.guardarTroca(antes, s.valor);
+      auditar(c, 'link_final_mudar', 'link', s.valor, { antes, depois: s.valor });
+      return { slug: s.valor, antes };
+    },
     organizacao_campanha_incluir({ p_acesso, p_slug_organizacao }, token) {
       const c = contexto(token, p_acesso); exigir(c, 'campanha'); exigir(c, 'acesso_total'); exigir(c, 'editar');
-      const l = S.linkDe(String(p_slug_organizacao || '').trim().toLowerCase());
+      const l = S.linkAtual(String(p_slug_organizacao || '').trim().toLowerCase());
       if (!l || l.tipo !== 'candidatura' || !l.ativo) erro('slug_nao_existe', 'Este convite de organização não existe ou foi desativado.');
       if (l.validade && new Date(l.validade) < S.AGORA) erro('link_vencido');
       const o = S.org(l.organizacao_id);
@@ -770,7 +784,7 @@ export function funcoesGestao(S) {
       if (partido && !PARTIDOS.some((p) => p[0] === partido) && !(partido in B().partidos)) erro('partido_invalido');
       const g = garantirConta(p_admin_nome, p_admin_email);
       const antes = ['campanhas', 'links', 'vinculos', 'perfis', 'membros'].map((k) => [k, B()[k].length]);
-      B().campanhas.push({ id, nome: d.nome.trim(), nome_urna: d.nome_urna.trim(), cargo: cargo[1], numero: d.numero || null, partido_sigla: partido, ufs: d.ufs,
+      B().campanhas.push({ id, nome: d.nome.trim(), nome_urna: d.nome_urna.trim(), cargo: cargo[1], numero: d.numero || null, partido_sigla: partido, ufs: d.ufs, eleicao_ano: Number(d.eleicao_ano) || eleicaoProxima(cargo[2], S.diaBr(S.AGORA)),
         municipio_cod: d.municipio || null, meta_pessoas: d.meta_pessoas || null, slug: s.valor, campos_cadastro: d.campos_cadastro || [], situacao: 'ativa' });
       B().links.push({ slug: s.valor, campanha_id: id, organizacao_id: null, dono_pessoa: null, tipo: 'nomeado', rotulo: LINK_DA_CAMPANHA, perfil: null, validade: null, ativo: true, criado_em: agoraIso() }); // gatilho campanha_criada
       B().vinculos.push({ organizacao_id: o.id, campanha_id: id, desde: agoraIso() });
@@ -781,7 +795,7 @@ export function funcoesGestao(S) {
       // abrir a candidatura recarrega a página: ela fica guardada na aba
       S.guardar('criadas', id, { ...Object.fromEntries(antes.map(([k, n]) => [k, B()[k].slice(n)])), contas: g.senha ? [g.conta] : [] });
       auditar(c, 'organizacao_candidatura_criar', 'campanha', id, { nome_urna: d.nome_urna, cargo: cargo[0], conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ campanha_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
+      return JSON.parse(JSON.stringify({ campanha_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: 'pedido' }));
     },
 
     // versão 5: a organização muda partido, cargo, UF, município e número; a Frente não vê nem muda partido e número
@@ -833,7 +847,7 @@ export function funcoesGestao(S) {
       const m = { id: novoId('m'), conta: g.conta.email, campanha_id: null, organizacao_id: id, perfil_id: pf.id, pessoa_id: null, regiao_id: null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
       auditar({ conta: pc.conta }, 'plataforma_organizacao_criar', 'conta', g.conta.email, { tipo: d.tipo, nome, conta_nova: !!g.senha }, { organizacao_id: id });
-      return JSON.parse(JSON.stringify({ organizacao_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
+      return JSON.parse(JSON.stringify({ organizacao_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: 'pedido' }));
     },
     plataforma_organizacao_mudar({ p_organizacao, p_dados: d = {} }, token) {
       const pc = exigirPlataforma(token);
@@ -881,7 +895,7 @@ export function funcoesGestao(S) {
       const m = { id: novoId('m'), conta: g.conta.email, campanha_id: pf.campanha_id || null, organizacao_id: pf.organizacao_id || null, perfil_id: pf.id, pessoa_id: null, regiao_id: null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
       auditar({ conta: pc.conta }, 'plataforma_acesso_incluir', 'conta', g.conta.email, { acesso: m.id, perfil: pf.id, conta_nova: !!g.senha }, { campanha_id: m.campanha_id, organizacao_id: m.organizacao_id });
-      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
+      return JSON.parse(JSON.stringify({ acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: 'pedido' }));
     },
     plataforma_acesso_tirar({ p_membro }, token) {
       const pc = exigirPlataforma(token);
@@ -908,7 +922,7 @@ export function funcoesGestao(S) {
       const a = B().admins.find((x) => x.conta === g.conta.email);
       if (a) a.ativo = true; else B().admins.push({ conta: g.conta.email, desde: agoraIso(), ativo: true });
       auditar({ conta: pc.conta }, 'plataforma_admin_incluir', 'conta', g.conta.email, { conta_nova: !!g.senha });
-      return JSON.parse(JSON.stringify({ conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
+      return JSON.parse(JSON.stringify({ conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: 'pedido' }));
     },
     plataforma_admin_tirar({ p_conta }, token) {
       const pc = exigirPlataforma(token);

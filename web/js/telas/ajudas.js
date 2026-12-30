@@ -150,7 +150,7 @@ export const AJUDAS = {
   },
   ajustes: {
     oque: 'Os dados da candidatura e o texto do convite. A prévia ao lado mostra o convite como a pessoa vê.',
-    como: 'Mude o campo e toque em Gravar os ajustes. A prévia muda enquanto você digita.',
+    como: 'Mude o campo e toque em Gravar os ajustes. A prévia muda enquanto você digita. Para trocar o link de convite, toque em Mudar o final do link: o link antigo continua a abrir.',
     exemplo: 'Texto do convite: Venha construir esta campanha com a gente.',
   },
   metas: {
@@ -165,7 +165,7 @@ export const AJUDAS = {
   },
   convitesOrg: {
     oque: 'O convite que liga uma candidatura que já existe a esta organização. O link não liga a candidatura sozinho.',
-    como: `Copie o link e mande a quem coordena a candidatura. A pessoa abre o link, entra na ${NOME_PRODUTO} e confirma em Gestão, Frente.`,
+    como: `Copie o link e mande a quem coordena a candidatura. A pessoa abre o link, entra na ${NOME_PRODUTO} e confirma em Gestão, Frente. Para trocar o link, toque em Mudar o final do link: o antigo continua a abrir.`,
     exemplo: 'A candidatura de Caio Prado confirma a ligação e passa a aparecer em Candidaturas.',
   },
   marca: {

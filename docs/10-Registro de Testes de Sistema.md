@@ -23,6 +23,7 @@
 | 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: varredura em 15 larguras, com sobreposição em 3 pontos da rolagem e contraste no pixel |
 | 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: janela de filtros no celular, medida de vazio na tela larga e abertura da Hoje |
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: 5 grupos novos e varredura em 17 tamanhos |
+| 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, final do link que muda e aviso do acesso novo |
 
 ## Escopo
 
@@ -116,6 +117,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-153 | `navegador.py`, `teste_tabela_de_datas` | 14 larguras, de 600 a 5120 px: data em 1 linha e caixa de marcar todas na linha dos nomes, com diferença de até 2 px | RNF-030 |
 | CT-154 | `navegador.py`, `teste_hoje_inteira` | Hoje de 3 perfis, em 4 tamanhos a partir de 1920 × 1080 px: sem rolagem, letra de 12 px ou mais e nenhum cartão cortado | RNF-029 |
 | CT-155 | `navegador.py`, `teste_exemplo_b16` | Modo exemplo: a candidatura criada abre a Hoje dela e aparece 1 vez na volta | RF-040 |
+| CT-162 | `navegador.py`, `teste_ano_e_final_do_link` | Nova candidatura mostra o ano do cargo e guarda o digitado. "Mudar o final do link" em Ajustes e em Convites da organização, com cada recusa no campo e o final antigo a abrir. A janela diz se o aviso do acesso novo saiu. Em 390 e 1366 px | RF-061 a RF-063 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
@@ -130,6 +132,18 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 30/12/2026, ramo `fecho-b17`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 431 de 431 |
+| Navegador, dados de exemplo | Todos os grupos, 119 partes | 2.783 casos, 0 falha |
+| Larguras, com a medida do vazio | As telas mudadas, 17 tamanhos, 2 temas | 612 medições, 18 telas e estados, 0 problema |
+
+A primeira rodada do navegador acusou 5 casos em 2.783. 4 eram do botão novo de Ajustes, que ficava fora do lugar permitido numa lista de definições. O botão foi corrigido. O 5º era o gráfico da Hoje em 2560 px, que passou na repetição sem mudança.
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 30/12/2026, ramo `fecho-b16`
 

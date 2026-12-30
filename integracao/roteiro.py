@@ -92,6 +92,7 @@ def passo2_organizacoes(p):
             nv.continuar(pg)
             d.locator("#nc-cargo").select_option(cargo)
             d.locator("#nc-uf").select_option("SP")
+            ano = d.locator("#nc-ano").input_value()
             if cidade:
                 d.locator("#nc-cidade").press_sequentially(cidade)
                 d.locator("[role=option]", has_text=re.compile(f"^{cidade}")).first.click()
@@ -107,6 +108,8 @@ def passo2_organizacoes(p):
             p.inicial(pg, k, ELENCO[k][1])
             p.e["ids"][k] = p.sql(f"select id from campanha where nome_urna = '{urna}'")
             p.guardar()
+            if p.banco >= 80:
+                p.igual(f"{urna}: a tela mostra e o banco grava o ano da próxima eleição do cargo", [ano, p.sql(f"select eleicao_ano from campanha where id = '{p.e['ids'][k]}'")], [p.sql(f"select eleicao_proxima('{cargo}')")] * 2)
             p.aparece(pg, f"{org}: {urna} entra na lista", urna)
         pg.context.close()
 
@@ -1193,7 +1196,7 @@ def cancelar_planilha(p, pg, n):
 
 # as funções que gravam: a conta daqui, separada da lista de web/js/rpc.js
 GRAVAM = {"convite_cadastrar", "titular_pedir", "conta_nome_mudar", "senha_trocar", "pessoa_acao", "pessoa_trocar_indicador", "titular_atender", "regiao_criar", "regiao_mudar", "regiao_municipio_incluir", "regiao_municipio_tirar",
-          "link_criar", "link_mudar", "link_desativar", "link_reativar", "perfil_criar", "perfil_mudar", "equipe_incluir", "equipe_mudar", "equipe_senha_nova", "equipe_pedido_aprovar", "equipe_pedido_recusar", "gasto_incluir", "gasto_mudar",
+          "link_criar", "link_mudar", "link_final_mudar", "link_desativar", "link_reativar", "perfil_criar", "perfil_mudar", "equipe_incluir", "equipe_mudar", "equipe_senha_nova", "equipe_pedido_aprovar", "equipe_pedido_recusar", "gasto_incluir", "gasto_mudar",
           "gasto_aprovar", "pagamento_incluir", "meta_gravar", "meta_tirar", "campanha_ajustar", "aliado_gravar", "aliado_tirar", "cenario_gravar", "cenario_tirar", "organizacao_campanha_incluir", "organizacao_ajustar",
           "organizacao_candidatura_criar", "organizacao_candidatura_ajustar", "plataforma_organizacao_criar", "plataforma_organizacao_mudar", "plataforma_candidatura_mudar", "plataforma_acesso_incluir", "plataforma_acesso_tirar",
           "plataforma_senha_nova", "plataforma_admin_incluir", "plataforma_admin_tirar", "senha_codigo_pedir", "senha_codigo_usar"}
@@ -1360,8 +1363,59 @@ def passo13b_espera(p):
     pg.context.close()
 
 
+def passo18_final_do_link(p):
+    """o final do link muda pela tela, o antigo segue com cadastro e tudo, e quem já tem login recebe 1 e-mail do acesso novo"""
+    if p.banco < 83:
+        return
+    for chave, rota, tabela in (("a", "ajustes", "campanha"), ("frente", "convites", "organizacao")):
+        onde = f"campanha where id = '{p.e['ids']['a']}'" if chave == "a" else "organizacao where tipo = 'frente'"
+        antigo, novo = p.sql(f"select slug from {onde}"), f"final-novo-{chave}"
+        p.passo(f"Final do link ({tabela}): muda pela tela, e o antigo continua a abrir")
+        pg = p.aparelho(f"final {chave}")
+        p.abrir(pg, chave)
+        p.ir(pg, rota)
+        pg.get_by_role("button", name="Mudar o final do link").first.click()
+        d = pg.locator("dialog.janela[open]")
+        d.get_by_label("Final do link").fill(p.sql(f"select slug from campanha where id = '{p.e['ids']['c']}'"))
+        d.get_by_role("button", name="Gravar o link").click()
+        pg.wait_for_function("document.querySelector('dialog[open] form [role=alert]').textContent.includes('já foi de outro convite')")
+        p.caso(f"{tabela}: final de outra candidatura é recusado, com o motivo", True)
+        d.get_by_label("Final do link").fill(novo)
+        d.get_by_role("button", name="Gravar o link").click()
+        nv.aviso(pg, "Link mudado")
+        p.igual(f"{tabela}: o final novo está no banco e na tela", [p.sql(f"select slug from {onde}"), novo in pg.locator(".conteudo .link-endereco").first.inner_text()], [novo, True])
+        p.igual(f"{tabela}: a mudança está na auditoria", p.sql(f"select detalhe ->> 'antes' from auditoria where acao = 'link_final_mudar' and alvo_id = '{novo}'"), antigo)
+        pg.context.close()
+        cv = p.aparelho(f"final antigo {chave}", 390, 844)
+        for s in (antigo, novo):
+            cv.goto(WEB + s)
+            cv.wait_for_function("document.querySelector('form.form-convite') || /para candidaturas|não existe/.test(document.querySelector('#convite').innerText)")
+            p.caso(f"{tabela}: o final {'antigo' if s == antigo else 'novo'} abre o convite pela tela", "não existe" not in cv.locator("#convite").inner_text() and (chave != "a" or cv.locator("form.form-convite").count() == 1))
+        cv.context.close()
+    p.passo("Acesso novo: quem já tem login recebe 1 e-mail, sem senha e sem código")
+    # conta que não é pessoa cadastrada: a sonda procura pessoa da candidatura A nas respostas da C
+    email = p.e["contas"]["queda"]["email"]
+    antes = len([x for x in caixa() if x["to"] == [email]])
+    pg = p.aparelho("acesso novo")
+    p.abrir(pg, "c")
+    p.ir(pg, "equipe")
+    pg.locator("[data-acao=incluir-pessoa]").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("#eq-nome").fill("Queda Teste")
+    d.locator("#eq-email").fill(email)
+    d.locator("#eq-perfil").select_option(label="Acesso total")
+    d.get_by_role("button", name="Incluir", exact=True).click()
+    d.locator("[data-aviso]").wait_for()
+    p.caso("acesso novo: a janela diz que o e-mail saiu, sem senha", "acesso novo" in d.inner_text() and d.locator(".senha-caixa").count() == 0)
+    dela = [x for x in caixa() if x["to"] == [email]][antes:]
+    p.igual("acesso novo: 1 e-mail", len(dela), 1)
+    t = dela[0]["text"]
+    p.caso("acesso novo: o e-mail diz o perfil, a candidatura e a entrada, sem código", all(x in t for x in ("Perfil: Acesso total.", f"candidatura de {CANDIDATURAS['c'][1]}", "/entrar")) and not re.search(r"\d{6}", t) and FRENTE not in t and PARTIDO not in t, t)
+    pg.context.close()
+
+
 BLOCOS = [passo1_plataforma, passo2_organizacoes, passo3_partidos, passo4_preparar, passo5_convite, passo6_lideranca, passo7_total, passo7b_pedidos, passo7c_senha_por_codigo, passo8_perfis, passo9_titular, passo10_queda,
-          passo11_semnomes, passo11b_consulta, passo12_organizacao, passo13_sessao, passo13b_espera, passo14_longa, passo15_varreduras, passo16_relogio, passo17_capturas]
+          passo11_semnomes, passo11b_consulta, passo12_organizacao, passo13_sessao, passo13b_espera, passo14_longa, passo15_varreduras, passo16_relogio, passo17_capturas, passo18_final_do_link]
 A_PARTE = [arvore, tempo]  # só quando chamado pelo nome
 
 

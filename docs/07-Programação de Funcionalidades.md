@@ -23,6 +23,7 @@
 | 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: vidro com profundidade, tudo à vista e perfis do lugar |
 | 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: filtros do celular em janela, tela larga sem vazio e abertura da Hoje |
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: achados de tela da homologação 1.6 |
+| 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, aviso do acesso novo, limites de e-mail e final do link que muda |
 
 ## Como ler este documento
 
@@ -161,7 +162,22 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b16`
+## O que muda com o ramo `fecho-b17`
+
+Migrações 80 a 83. O banco vai antes da web.
+
+| Tela | Antes | Com o ramo `fecho-b17` |
+|---|---|---|
+| Nova candidatura | O banco gravava o ano atual, também para cargo municipal | O campo "Ano da eleição" vem com a próxima eleição do cargo e pode ser trocado |
+| Ajustes | O final do link não mudava depois da criação | "Mudar o final do link", para quem administra. O link antigo continua a abrir |
+| Convites da Frente e do Partido | O final do link não mudava depois da criação | O mesmo botão e a mesma janela |
+| Incluir acesso para quem já tem conta | Nenhum aviso à pessoa | 1 e-mail curto, sem senha. A janela diz se ele saiu |
+| Esqueci a senha | 1 origem gastava os 3 códigos por hora de outra pessoa | 1 origem gasta até 2 dos 3. Sobra 1 por hora para a pessoa |
+| Envio de e-mail | Pedidos simultâneos podiam passar de 80 por dia | O total nunca passa de 80 por dia |
+
+O cálculo da última fase das sobras, em Cenários, não mudou. A dúvida está na pendência 12.
+
+## O que mudou com o ramo `fecho-b16`
 
 Só a web muda. Não há migração.
 
@@ -396,14 +412,14 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 
 ## Pendências conhecidas
 
-Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
+Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b13`
+### Para publicar o ramo `fecho-b17`
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Integrar o PR, publicar a web e aplicar a migração 78. Ela para se já houver 2 perfis com o mesmo nome no mesmo lugar | Coordenação |
-| 2 | Decidir o ano da eleição na candidatura nova: o banco grava o ano atual, também para cargo municipal | Coordenação |
+| 1 | Aplicar as migrações 80 a 83, integrar o PR e publicar a web, nessa ordem | Coordenação |
+| 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto
 
@@ -419,6 +435,7 @@ Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 9 | Lojas (RF-057): Google Play, US$ 25 uma vez; Microsoft Store, sem taxa; App Store, US$ 99 por ano | Aprovar o custo. Preços lidos em 23/12/2026 |
 | 10 | Página de homologação | Decidir se entra |
 | 11 | Origem de parte dos requisitos do documento 02 | Conferir os 15 requisitos revistos em 26/12/2026 |
+| 12 | Cenários, última fase das sobras | Ler o art. 11 vigente da Resolução TSE nº 23.677/2021 e o acórdão das ADIs 7228, 7263 e 7325. Falta confirmar 3 pontos: o texto vigente do artigo; o divisor da média quando a vaga do quociente fica sem candidato com 10% dos votos; o partido sem candidato bastante. A tela tem só os votos por lista |
 
 ### Defeitos abertos
 
@@ -430,7 +447,7 @@ Lista em 28/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Limite | Risco |
 |---|---|---|
-| 14 | Qualquer pessoa pode pedir código para o e-mail de outra. O limite é de 3 por hora e 6 por dia para cada e-mail. Enquanto ele dura, a dona do e-mail também não recebe outro código | Baixo: a senha continua a mesma, e a equipe ainda gera senha nova |
+| 14 | Qualquer pessoa pode pedir código para o e-mail de outra. Cada origem gasta até 2 dos 3 códigos por hora e até 3 dos 6 por dia. 2 ou mais origens juntas ainda gastam todos | Baixo: a senha continua a mesma, e a equipe ainda gera senha nova |
 | 14a | Devolução e marcação de spam não chegam ao banco. O serviço de envio as mostra no painel dele | Baixo: a situação "enviado" diz que o serviço aceitou, não que a pessoa leu |
 | 15 | Quem envia um CPF já cadastrado recebe um link ligado à pessoa existente. Ele mostra só o nome do envio | Baixo |
 | 16 | A prova local não passa pela Cloudflare nem tem a extensão `safeupdate` do Supabase | Diferença de ambiente |

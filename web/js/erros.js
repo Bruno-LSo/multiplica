@@ -120,6 +120,7 @@ export const MENSAGENS = {
   slug_invalido: 'Use de 3 a 40 letras sem acento, números ou hífen. Comece e termine com letra ou número.',
   slug_reservado: 'Este final do link é reservado. Escolha outro.',
   slug_em_uso: 'Este final do link já está em uso. Escolha outro.',
+  slug_ja_usado: 'Este final do link já é ou já foi de outro convite. Escolha outro.',
   rotulo_invalido: doBanco('O nome do convite tem de 2 a 60 caracteres, sem os sinais < e >.'),
   validade_invalida: 'O prazo do convite fica no futuro. Para parar agora, pause o convite.',
   periodo_invalido: 'Escolha um período de 1 a 366 dias, com o início antes do fim.',

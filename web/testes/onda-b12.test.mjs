@@ -34,7 +34,7 @@ test('código no exemplo: 000000 grava a senha nova; outro código e e-mail sem 
   assert.equal((await chamar('entrar', { p_email: EMAIL, p_senha: NOVA })).trocar_senha, false);
 });
 
-test('aviso no exemplo: a conta nova diz que o e-mail saiu; a que já existia não fala dele', async () => {
+test('aviso no exemplo: a conta nova diz que o e-mail saiu', async () => {
   const { token } = await chamar('entrar', { p_email: 'total@exemplo.com.br', p_senha: 'exemplo-2026' });
   const pf = (await chamar('perfil_listar', { p_acesso: 'm-total-c1' }, token))[0].id;
   const r = await chamar('equipe_incluir', { p_acesso: 'm-total-c1', p_nome: 'Nina Prova Doze', p_email: 'nina@exemplo.com.br', p_perfil: pf }, token);

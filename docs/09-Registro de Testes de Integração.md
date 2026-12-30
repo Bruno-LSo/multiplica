@@ -20,6 +20,7 @@
 | 1.9 | 28/12/2026 | Bruno-LSO | Provas t57 a t59, passo 7c do roteiro e prova real com 73 e com 77 migrações |
 | 2.0 | 29/12/2026 | Bruno-LSO | Prova t60 e prova real com 77 e com 78 migrações |
 | 2.1 | 29/12/2026 | Bruno-LSO | Prova t61 e prova real com 78 e com 79 migrações |
+| 2.2 | 30/12/2026 | Bruno-LSO | Provas t62 a t65, pedidos simultâneos e passo 18 do roteiro. A prova t48 passa de CT-80 a CT-156, porque o CT-80 já é do documento 10 |
 
 ## Escopo
 
@@ -75,7 +76,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-30 | t11 | Login, sessão, espera e senha inicial | RF-009 a RF-011 | 68 |
 | CT-31 | t12 | Permissão com o login próprio, organização e plataforma | RF-012, RF-041, RF-046 a RF-049 | 87 |
 | CT-32 | t13 | Ida e volta da versão 3 sobre o estado da produção | R-02 | 18 |
-| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 212 |
+| CT-33 | t14 | Números das telas de gestão e cenários, por 2 caminhos | RF-032 a RF-035 | 216 |
 | CT-34 | t15 | Permissão das funções de gestão | RF-032 a RF-038 | 82 |
 | CT-35 | t16 | Ida e volta da versão 4 sobre o estado da produção | R-02 | 21 |
 | CT-36 | t17 | Nome que aparece | RF-013 | 90 |
@@ -84,7 +85,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-39 | t20 | Tempo antes e depois da versão 5 | RNF-016 | 12 |
 | CT-40 | t21 | Sessão em leitura e regra das 12 horas | RNF-004 | 68 |
 | CT-41 | t22 | O mesmo filtro em 4 saídas, com o mesmo total | RF-018, RF-021 | 150 |
-| CT-42 | t23 | Dado pessoal: toda função liberada, com 6 perfis sem a permissão | RNF-007 | 399 |
+| CT-42 | t23 | Dado pessoal: toda função liberada, com 6 perfis sem a permissão | RNF-007 | 411 |
 | CT-43 | t24 | Perfis criados, teto, planilhas e convites | RF-026, RF-031, RF-036 | 115 |
 | CT-44 | t25 | Da produção para a versão 7, migração por migração | R-02 | 106 |
 | CT-45 | t26 | Tempo antes e depois da versão 7 | RNF-016 | 27 |
@@ -98,18 +99,18 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 55 |
 | CT-55 | t35 | Volta e nova ida de cada migração da versão 9 | R-02 | 20 |
 | CT-56 | t36 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | RNF-016 | 11 |
-| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 85 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 228 |
+| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 90 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 232 |
 | CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
 | CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
 | CT-75 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
 | CT-76 | t41 | Volta e nova ida de cada migração da versão 11 | R-02 | 17 |
-| CT-77 | t42 | Tempo das leituras tocadas, antes e depois da versão 11 | RNF-016 | 10 |
+| CT-77 | t42 | Tempo das leituras tocadas, antes e depois da versão 11, com piora plantada | RNF-016 | 11 |
 | CT-72 | t43 | Só a própria área: resposta inteira de cada leitura, em 7 perfis | RF-019, RF-023, RNF-009 | 1.026 |
 | CT-73 | t44 | Volta e nova ida da migração 64 | R-02 | 9 |
 | CT-74 | t45 | Tempo das leituras tocadas, antes e depois da versão 12 | RNF-016 | 21 |
 | CT-78 | t46 | O Histórico e a planilha dele param na área de quem pede, em cada tipo de ação | RF-036, RF-037, RNF-009 | 89 |
 | CT-79 | t47 | Volta e nova ida da migração 65 | R-02 | 9 |
-| CT-80 | t48 | Tempo do Histórico, das contagens e do resumo, antes e depois da versão 13 | RNF-016 | 13 |
+| CT-156 | t48 | Tempo do Histórico, das contagens e do resumo, antes e depois da versão 13, com piora plantada | RNF-016 | 14 |
 | CT-109 | t49 | A árvore inteira: alto, soma dos ramos e Lista com o mesmo total, em cada perfil, sem nome nem identificador de quem está fora | RF-018, RNF-009 | 103 |
 | CT-110 | t50 | Volta e nova ida da migração 66 | R-02 | 9 |
 | CT-118 | t51 | "Pediu para sair" retira a autorização em cada ponto de contato, e só a pessoa a devolve | RF-006, RF-015, RF-023 | 21 |
@@ -122,8 +123,12 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-136 | t58 | Envio de e-mail: limites, registro só de inclusão, resposta conferida, texto dos 3 e-mails, aviso nas funções que criam conta e chave que não sai | RF-059, RNF-021, RNF-022 | 52 |
 | CT-137 | t59 | Volta e nova ida de cada migração da versão 16 | R-02 | 13 |
 | CT-140 | t60 | Nome de perfil igual em outra escrita é recusado na criação e na mudança, na candidatura e na organização; banco com nomes repetidos para a migração; "@@" grava 1 vez sem sinal; volta e nova ida da 78 | RF-002, RF-031, R-02 | 34 |
-| CT-145 | t61 | Perfis do lugar para a plataforma, também sem uso; recusa aos outros perfis; perfil com a permissão financeira oculto; volta e nova ida da 79 | RF-048 | 15 |
-| | **Total** | | | **4.675** |
+| CT-145 | t61 | Perfis do lugar para a plataforma, também sem uso; recusa aos outros perfis; perfil com a permissão financeira oculto; volta e nova ida da 79 | RF-048 | 9 |
+| CT-157 | t62 | Ano da eleição: cada cargo em dias antes e depois do 1º domingo de outubro, ano informado, candidatura antiga sem mudança e recusa a quem não cria | RF-061 | 33 |
+| CT-158 | t63 | Aviso do acesso novo: texto, HTML, lugar com exibição "Nada", permissão financeira e limites; limite por origem em "Esqueci a senha", com a mesma resposta e o mesmo tempo | RF-062, RNF-022 | 38 |
+| CT-159 | t64 | Final do link: o antigo abre o convite, o usado é recusado, a volta ao próprio final, o Histórico e a recusa a cada perfil sem a permissão | RF-063, RNF-002 | 37 |
+| CT-160 | t65 | Volta e nova ida de cada migração da versão 19 | R-02 | 16 |
+| | **Total** | | | **4.815** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -136,6 +141,8 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 | CT-62 | 7 e 8 | Acesso total e perfis criados, em todas as telas | RF-014 a RF-039 |
 | CT-63 | 7b | Do link de equipe até a pessoa entrar com a senha inicial. Na versão 9, também de Hoje até os pedidos | RF-015, RF-030 |
 | CT-138 | 7c | "Esqueci a senha": o e-mail chega ao servidor de prova, o código errado é recusado, o certo grava a senha e encerra as outras sessões. Nenhum e-mail traz senha nem nome. Com 73 migrações, a tela manda falar com a equipe | RF-058, RF-059 |
+| CT-163 | `simultaneos.mjs` | Sessões ao mesmo tempo: o total de e-mails por dia não passa do limite, e 2 candidaturas não ficam com o mesmo final do link | RNF-022, RF-063 |
+| CT-164 | 18 | Final do link mudado pela tela, na candidatura e na Frente, com o antigo a abrir. 1 e-mail a quem já tem login e ganha acesso, sem senha | RF-062, RF-063 |
 | CT-64 | 9 | Pedido do titular, do link até o atendimento | RF-006, RF-024 |
 | CT-65 | 10 | A rede cai depois da gravação: 2 envios, 1 registro | RF-054 |
 | CT-66 | 11 e 11b | Perfil sem dado pessoal e perfil que só consulta | RNF-007, RF-031 |
@@ -149,6 +156,25 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b17`, 30/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 65 provas | `fecho-b17` | 4.815 de 4.815 |
+| Roteiro, banco com 83 migrações, com a espera de 15 minutos | `fecho-b17` | 750 de 750 |
+| Roteiro, banco com 83 migrações, sem a espera | `fecho-b17` | 725 de 725 |
+| Roteiro, banco com 79 migrações, sem a espera | `fecho-b17` | 709 de 709 |
+| Árvore, bancos com 79 e com 83 migrações | `fecho-b17` | 8 de 8 em cada um |
+| Sonda, banco com 83 migrações | `fecho-b17` | 1.872 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 786 respostas, 0 com o assunto |
+| Sonda, banco com 79 migrações | `fecho-b17` | 1.848 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 780 respostas, 0 com o assunto |
+| Pedidos simultâneos, banco com 83 migrações | `fecho-b17` | 2 sessões e 1 vaga: saiu 1. 60 pedidos e 20 vagas: saíram 20. 2 pedidos de código e 1 vaga: saiu 1. O mesmo final para 2 candidaturas: 1 ficou com ele |
+| Pedidos simultâneos, banco com 79 migrações | `fecho-b17` | O defeito aparece: saíram 2, 21 e 2 |
+| Ensaio na produção, com desfazer | `aplicar_banco_b17.py` | Migrações 80 a 83 conferidas. Banco igual ao de antes. 0 candidaturas com ano diferente do calculado, em 0 candidaturas |
+
+A prova t56, que não mudou, deu 27 de 30 com outra operação usando a máquina. A repetição deu 30 de 30, e o total usa a repetição.
+
+Na primeira rodada da sonda, 2 leituras da Equipe mostraram pessoa de outra candidatura. A causa era o passo 18 do roteiro, que deu à mesma pessoa um acesso nas 2 candidaturas. O passo agora usa uma conta que não é pessoa cadastrada.
 
 ### Ramo `fecho-b14`, 29/12/2026
 
