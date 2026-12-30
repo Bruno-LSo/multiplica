@@ -46,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `10d6fd9`, com o ramo `fecho-b19` |
-| Banco de produção | Migrações 1 a 84 aplicadas |
-| Ramo `fecho-b20` | Os 3 totais de Gastos somam os gastos à vista. A faixa do ano é a mesma na criação e em "Mudar dados". Cenários, faixa "Você está em" e Hoje em janela baixa cabem melhor. Migração 85. Em conferência |
+| Aplicação no ar | Commit `af9eb07`, com o ramo `fecho-b20` |
+| Banco de produção | Migrações 1 a 85 aplicadas |
+| Ramo `fecho-b21` | Hoje em tela larga e baixa cabe inteira. Cenários com 1 filtro tem 3 linhas de cabeçalho de 320 a 390 px. Sem migração. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

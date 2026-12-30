@@ -208,36 +208,38 @@
   .hoje-base:has(> :nth-child(3)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr); }
   .hoje-base:has(> :nth-child(3)) > .larga { grid-column: auto; }
 }
-/* tela larga: tudo à vista na altura da tela. À esquerda, a rede, os números e as entradas; à direita, o que fazer em cima e,
+/* de 1366 px de largura para cima, a Hoje tem 3 desenhos: quadro, faixas e partes. Quem escolhe, pela medida, é desenhoDaHoje, em
+   js/telas/inicio.js, que grava data-hoje na tela. Nenhuma regra daqui escolhe por largura ou altura.
+   quadro, em tela larga e alta: tudo à vista. À esquerda, a rede, os números e as entradas; à direita, o que fazer em cima e,
    embaixo, as fontes ao lado de quem entrou. As caixas .hoje-topo e .hoje-base somem do desenho; --n é a linha do link */
-@media (min-width: 1920px) and (max-height: 599.98px), (min-width: 1920px) and (min-height: 768px) {
-  .tela:has(> .hoje-topo) { --n: 0; min-height: 100%; gap: var(--espaco-4); grid-template-columns: minmax(0, 11fr) minmax(0, 6fr) minmax(0, 6fr); align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
-  .tela:has(> .hoje-topo):has(> .secao) { --n: 1; grid-template-rows: auto auto auto minmax(0, 1fr); }
-  .tela > :is(.hoje-topo, .hoje-base) { display: contents; }
-  .tela:has(> .hoje-topo) > .secao { grid-area: 1 / 1 / 2 / -1; }
-  .hoje-topo > .cartao-rede { grid-row: calc(1 + var(--n)); grid-column: 1; }
-  .hoje-topo > .cartao-rede:only-child { grid-column: 1 / -1; }
-  .hoje-topo > .da-acao { grid-row: calc(1 + var(--n)); grid-column: 2 / -1; align-content: start; }
-  .tela:has(> .hoje-topo) > .faixa-numeros { grid-row: calc(2 + var(--n)); grid-column: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 1366px) {
+  .tela:where([data-hoje~=quadro]):has(> .hoje-topo) { --n: 0; min-height: 100%; gap: var(--espaco-4); grid-template-columns: minmax(0, 11fr) minmax(0, 6fr) minmax(0, 6fr); align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
+  .tela:where([data-hoje~=quadro]):has(> .hoje-topo):has(> .secao) { --n: 1; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .tela:where([data-hoje~=quadro]) > :is(.hoje-topo, .hoje-base) { display: contents; }
+  .tela:where([data-hoje~=quadro]):has(> .hoje-topo) > .secao { grid-area: 1 / 1 / 2 / -1; }
+  :where([data-hoje~=quadro]) .hoje-topo > .cartao-rede { grid-row: calc(1 + var(--n)); grid-column: 1; }
+  :where([data-hoje~=quadro]) .hoje-topo > .cartao-rede:only-child { grid-column: 1 / -1; }
+  :where([data-hoje~=quadro]) .hoje-topo > .da-acao { grid-row: calc(1 + var(--n)); grid-column: 2 / -1; align-content: start; }
+  .tela:where([data-hoje~=quadro]):has(> .hoje-topo) > .faixa-numeros { grid-row: calc(2 + var(--n)); grid-column: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   /* 6, 7 e 8 números: 2 linhas cheias */
-  .tela > .faixa-numeros:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tela > .faixa-numeros:is(:has(> :nth-child(7):last-child), :has(> :nth-child(8):last-child)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .tela > .faixa-numeros:has(> :nth-child(7):last-child) > :first-child { grid-column: span 2; }
-  .hoje-base > .larga.larga { grid-row: calc(3 + var(--n)); grid-column: 1; }
-  .hoje-base > .de-quem { grid-row: calc(2 + var(--n)) / span 2; grid-column: 3; }
-  .hoje-base > .das-fontes { grid-row: calc(2 + var(--n)) / span 2; grid-column: 2; }
+  .tela:where([data-hoje~=quadro]) > .faixa-numeros:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tela:where([data-hoje~=quadro]) > .faixa-numeros:is(:has(> :nth-child(7):last-child), :has(> :nth-child(8):last-child)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tela:where([data-hoje~=quadro]) > .faixa-numeros:has(> :nth-child(7):last-child) > :first-child { grid-column: span 2; }
+  :where([data-hoje~=quadro]) .hoje-base > .larga.larga { grid-row: calc(3 + var(--n)); grid-column: 1; }
+  :where([data-hoje~=quadro]) .hoje-base > .de-quem { grid-row: calc(2 + var(--n)) / span 2; grid-column: 3; }
+  :where([data-hoje~=quadro]) .hoje-base > .das-fontes { grid-row: calc(2 + var(--n)) / span 2; grid-column: 2; }
   /* os 3 blocos da esquerda cabem na altura: a medida ao lado do número, e "Ver os dias" ao lado da soma */
-  .hoje-topo.hoje-topo > .cartao { padding: var(--espaco-4); }
-  .rede-grade.rede-grade:not(.sem-anel) { padding: 0 var(--espaco-3); row-gap: var(--espaco-2); }
-  .faixa-numeros > .numero { display: flex; flex-wrap: wrap; align-items: baseline; align-content: space-between; column-gap: var(--espaco-2); min-height: 0; padding: var(--espaco-3); }
-  .faixa-numeros > .numero > .nome { flex: 1 0 100%; letter-spacing: 0.02em; }
-  .crescimento { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .crescimento > :not(figcaption, details:not([open])) { grid-column: 1 / -1; }
-  .crescimento .dias { align-self: stretch; }
-  .link-lider { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; }
+  :where([data-hoje~=quadro]) .hoje-topo.hoje-topo > .cartao { padding: var(--espaco-4); }
+  :where([data-hoje~=quadro]) .rede-grade.rede-grade:not(.sem-anel) { padding: 0 var(--espaco-3); row-gap: var(--espaco-2); }
+  :where([data-hoje~=quadro]) .faixa-numeros > .numero { display: flex; flex-wrap: wrap; align-items: baseline; align-content: space-between; column-gap: var(--espaco-2); min-height: 0; padding: var(--espaco-3); }
+  :where([data-hoje~=quadro]) .faixa-numeros > .numero > .nome { flex: 1 0 100%; letter-spacing: 0.02em; }
+  :where([data-hoje~=quadro]) .crescimento { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  :where([data-hoje~=quadro]) .crescimento > :not(figcaption, details:not([open])) { grid-column: 1 / -1; }
+  :where([data-hoje~=quadro]) .crescimento .dias { align-self: stretch; }
+  :where([data-hoje~=quadro]) .link-lider { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; }
   /* aberta pela organização, a faixa do alto toma uma linha: o gráfico cede */
-  .app:has(.faixa-via) .crescimento { grid-template-rows: auto minmax(8rem, 1fr); } .app:has(.faixa-via) .crescimento .dias { min-height: 8rem; }
-  .hoje-base:not(:has(> .das-fontes)) > .de-quem, .hoje-base:not(:has(> .de-quem)) > .das-fontes { grid-column: 2 / -1; }
+  .app:has(.faixa-via) :where([data-hoje~=quadro]) .crescimento { grid-template-rows: auto minmax(8rem, 1fr); } .app:has(.faixa-via) :where([data-hoje~=quadro]) .crescimento .dias { min-height: 8rem; }
+  :where([data-hoje~=quadro]) .hoje-base:not(:has(> .das-fontes)) > .de-quem, :where([data-hoje~=quadro]) .hoje-base:not(:has(> .de-quem)) > .das-fontes { grid-column: 2 / -1; }
 }
 .fazer { display: grid; gap: var(--espaco-2); }
 .fazer li { display: grid; gap: var(--espaco-2) var(--espaco-3); grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: var(--espaco-3) var(--espaco-3) var(--espaco-3) var(--espaco-4); border-radius: var(--raio-m); }
@@ -266,56 +268,56 @@
 .fontes .meta-barra { grid-column: 1 / -1; height: 0.375rem; }
 @media (max-width: 310px) { .linhas-simples.fontes li { grid-template-columns: minmax(0, 1fr); } }
 
-/* computador comum, de 1366 a 1919 px, e janela baixa mais larga que isso: a mesma tela em 3 faixas, inteira na altura. Em cima, a rede e o que fazer; no meio, os
+/* faixas, em computador comum e em tela larga e baixa: a mesma tela em 3 faixas, inteira na altura. Em cima, a rede e o que fazer; no meio, os
    números numa linha; embaixo, as entradas, as fontes e quem entrou, com 44 px por linha */
-@media (min-width: 1366px) and (max-width: 1919.98px), (min-width: 1920px) and (min-height: 600px) and (max-height: 767.98px) {
-  .tela:has(> .hoje-topo) { min-height: 100%; gap: var(--espaco-3); grid-template-columns: repeat(24, minmax(0, 1fr)); grid-template-rows: auto auto minmax(0, 1fr); }
-  .tela:has(> .hoje-topo):has(> .secao) { grid-template-rows: auto auto auto minmax(0, 1fr); }
-  .tela > :is(.hoje-topo, .hoje-base) { display: contents; }
-  .tela:has(> .hoje-topo) > :is(.secao, .faixa-numeros), .hoje-topo > .cartao:only-child { grid-column: 1 / -1; }
-  .tela:has(> .hoje-topo) > .secao { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-3); }
-  .hoje-topo > .cartao-rede { grid-column: span 14; } .hoje-topo > .da-acao { grid-column: span 10; }
-  .hoje-topo.hoje-topo > .cartao, .hoje-base.hoje-base > .cartao { gap: var(--espaco-1); padding: var(--espaco-2) var(--espaco-4) var(--espaco-3); }
-  .rede-grade.rede-grade { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--espaco-1) var(--espaco-4); padding: 0; }
-  .rede-grade.rede-grade.sem-anel { grid-template-columns: minmax(0, 1fr) auto; }
-  .rede-grade.rede-grade > .anel { grid-area: 1 / 1 / span 3; width: 8.5rem; }
-  .rede-grade > .anel .anel-meio b { font-size: 1.625rem; }
-  .rede-grade > .rede-num { display: contents; } .rede-num > .secao-topo { grid-row: 1; grid-column: -3 / -1; } .rede-num > .numero.grande { grid-row: 2; grid-column: -3; }
-  .rede-grade.rede-grade > .rede-texto { grid-row: 3; grid-column: -3 / -1; }
-  .rede-grade.rede-grade > .acoes { grid-row: 2; grid-column: -2; }
-  .link-lider.link-lider { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; padding: var(--espaco-2) var(--espaco-3); }
-  .fazer.fazer { gap: var(--espaco-1); } .fazer.fazer li { padding: 2px var(--espaco-1) 2px var(--espaco-3); }
-  .tela:has(> .hoje-topo) > .faixa-numeros.faixa-numeros { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--espaco-2); }
-  .faixa-numeros.faixa-numeros > .numero.numero { grid-column: auto; display: flex; flex-wrap: wrap; align-items: baseline; align-content: space-between; gap: 0 var(--espaco-1); min-height: 0; padding: var(--espaco-2) var(--espaco-3); }
-  .faixa-numeros > .numero > .nome { flex: 1 0 100%; min-height: 0; letter-spacing: 0; } .faixa-numeros > .numero > .valor { font-size: 1.75rem; }
-  .hoje-base > .larga.larga { grid-column: span 7; } .hoje-base > .de-quem { grid-column: span 9; } .hoje-base > .das-fontes { grid-column: span 8; }
-  .hoje-base:not(:has(> .das-fontes)) > .cartao.cartao, .hoje-base:not(:has(> .de-quem)) > .cartao.cartao { grid-column: span 12; }
-  .crescimento { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(5rem, 1fr); gap: var(--espaco-1) var(--espaco-2); align-items: center; }
-  .crescimento > :not(figcaption, details:not([open])) { grid-column: 1 / -1; }
-  .crescimento .dias { align-self: stretch; min-height: 5rem; }
-  .hoje-base .linhas-simples:is(.recentes, .fontes) { align-content: stretch; } .hoje-base .linhas-simples:is(.recentes, .fontes) li { padding: 0; gap: 0 var(--espaco-2); min-height: var(--alvo); }
-  .recentes .linha-abrir { gap: 0; } .recentes .linha-abrir > b { min-height: 0; }
-  .hoje-base .linhas-simples.fontes li > .bt { grid-area: 1 / 2 / span 2; align-self: center; } .hoje-base .linhas-simples.fontes .meta-barra { grid-column: 1; }
+@media (min-width: 1366px) {
+  .tela:where([data-hoje~=faixas]):has(> .hoje-topo) { min-height: 100%; gap: var(--espaco-3); grid-template-columns: repeat(24, minmax(0, 1fr)); grid-template-rows: auto auto minmax(0, 1fr); }
+  .tela:where([data-hoje~=faixas]):has(> .hoje-topo):has(> .secao) { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .tela:where([data-hoje~=faixas]) > :is(.hoje-topo, .hoje-base) { display: contents; }
+  .tela:where([data-hoje~=faixas]):has(> .hoje-topo) > :is(.secao, .faixa-numeros), :where([data-hoje~=faixas]) .hoje-topo > .cartao:only-child { grid-column: 1 / -1; }
+  .tela:where([data-hoje~=faixas]):has(> .hoje-topo) > .secao { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-3); }
+  :where([data-hoje~=faixas]) .hoje-topo > .cartao-rede { grid-column: span 14; } :where([data-hoje~=faixas]) .hoje-topo > .da-acao { grid-column: span 10; }
+  :where([data-hoje~=faixas]) .hoje-topo.hoje-topo > .cartao, :where([data-hoje~=faixas]) .hoje-base.hoje-base > .cartao { gap: var(--espaco-1); padding: var(--espaco-2) var(--espaco-4) var(--espaco-3); }
+  :where([data-hoje~=faixas]) .rede-grade.rede-grade { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--espaco-1) var(--espaco-4); padding: 0; }
+  :where([data-hoje~=faixas]) .rede-grade.rede-grade.sem-anel { grid-template-columns: minmax(0, 1fr) auto; }
+  :where([data-hoje~=faixas]) .rede-grade.rede-grade > .anel { grid-area: 1 / 1 / span 3; width: 8.5rem; }
+  :where([data-hoje~=faixas]) .rede-grade > .anel .anel-meio b { font-size: 1.625rem; }
+  :where([data-hoje~=faixas]) .rede-grade > .rede-num { display: contents; } :where([data-hoje~=faixas]) .rede-num > .secao-topo { grid-row: 1; grid-column: -3 / -1; } :where([data-hoje~=faixas]) .rede-num > .numero.grande { grid-row: 2; grid-column: -3; }
+  :where([data-hoje~=faixas]) .rede-grade.rede-grade > .rede-texto { grid-row: 3; grid-column: -3 / -1; }
+  :where([data-hoje~=faixas]) .rede-grade.rede-grade > .acoes { grid-row: 2; grid-column: -2; }
+  :where([data-hoje~=faixas]) .link-lider.link-lider { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; padding: var(--espaco-2) var(--espaco-3); }
+  :where([data-hoje~=faixas]) .fazer.fazer { gap: var(--espaco-1); } :where([data-hoje~=faixas]) .fazer.fazer li { padding: 2px var(--espaco-1) 2px var(--espaco-3); }
+  .tela:where([data-hoje~=faixas]):has(> .hoje-topo) > .faixa-numeros.faixa-numeros { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--espaco-2); }
+  :where([data-hoje~=faixas]) .faixa-numeros.faixa-numeros > .numero.numero { grid-column: auto; display: flex; flex-wrap: wrap; align-items: baseline; align-content: space-between; gap: 0 var(--espaco-1); min-height: 0; padding: var(--espaco-2) var(--espaco-3); }
+  :where([data-hoje~=faixas]) .faixa-numeros > .numero > .nome { flex: 1 0 100%; min-height: 0; letter-spacing: 0; } :where([data-hoje~=faixas]) .faixa-numeros > .numero > .valor { font-size: 1.75rem; }
+  :where([data-hoje~=faixas]) .hoje-base > .larga.larga { grid-column: span 7; } :where([data-hoje~=faixas]) .hoje-base > .de-quem { grid-column: span 9; } :where([data-hoje~=faixas]) .hoje-base > .das-fontes { grid-column: span 8; }
+  :where([data-hoje~=faixas]) .hoje-base:not(:has(> .das-fontes)) > .cartao.cartao, :where([data-hoje~=faixas]) .hoje-base:not(:has(> .de-quem)) > .cartao.cartao { grid-column: span 12; }
+  :where([data-hoje~=faixas]) .crescimento { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(5rem, 1fr); gap: var(--espaco-1) var(--espaco-2); align-items: center; }
+  :where([data-hoje~=faixas]) .crescimento > :not(figcaption, details:not([open])) { grid-column: 1 / -1; }
+  :where([data-hoje~=faixas]) .crescimento .dias { align-self: stretch; min-height: 5rem; }
+  :where([data-hoje~=faixas]) .hoje-base .linhas-simples:is(.recentes, .fontes) { align-content: stretch; } :where([data-hoje~=faixas]) .hoje-base .linhas-simples:is(.recentes, .fontes) li { padding: 0; gap: 0 var(--espaco-2); min-height: var(--alvo); }
+  :where([data-hoje~=faixas]) .recentes .linha-abrir { gap: 0; } :where([data-hoje~=faixas]) .recentes .linha-abrir > b { min-height: 0; }
+  :where([data-hoje~=faixas]) .hoje-base .linhas-simples.fontes li > .bt { grid-area: 1 / 2 / span 2; align-self: center; } :where([data-hoje~=faixas]) .hoje-base .linhas-simples.fontes .meta-barra { grid-column: 1; }
 }
-/* janela baixa: a tela inteira pede 754 px. Abaixo disso, 2 alturas cheias: em cima, a rede, o que fazer, os números e o botão
+/* partes, quando nem as faixas cabem: as mesmas regras de faixas e mais estas, com 2 alturas cheias. Em cima, a rede, o que fazer, os números e o botão
    que diz o que há abaixo; na outra, os 3 cartões. Nenhum cartão fica cortado pela dobra */
 .hoje-mais { display: none; }
-@media (min-width: 1366px) and (min-height: 600px) and (max-height: 759.98px) {
-  .conteudo:has(> .tela > .hoje-base) { container-type: size; }
-  .tela:has(> .hoje-base) { --topo-z: 1.1; --numeros: 7.25rem; --link: 0rem; grid-template-rows: none; grid-auto-rows: auto; align-content: start; }
-  .tela:has(> .hoje-base):has(> .secao) { --link: calc(4rem + var(--espaco-3)); }
-  .tela:has(> .hoje-base) > .secao { min-height: 4rem; }
-  .tela:has(> .hoje-base) > .hoje-topo > .cartao { min-height: calc(100cqh + var(--espaco-2) - var(--link) - var(--numeros) - var(--alvo) - 2 * var(--espaco-3)); }
+@media (min-width: 1366px) {
+  .conteudo:has(> .tela[data-hoje~=partes] > .hoje-base) { container-type: size; }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) { --topo-z: 1.1; --numeros: 7.25rem; --link: 0rem; grid-template-rows: none; grid-auto-rows: auto; align-content: start; }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base):has(> .secao) { --link: calc(4rem + var(--espaco-3)); }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) > .secao { min-height: 4rem; }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) > .hoje-topo > .cartao { min-height: calc(100cqh + var(--espaco-2) - var(--link) - var(--numeros) - var(--alvo) - 2 * var(--espaco-3)); }
   /* o que sobra da altura vai para o conteúdo: tudo cresce junto, como em encher.js */
-  .tela:has(> .hoje-base) > .hoje-topo > .cartao-rede { align-content: center; }
-  .tela:has(> .hoje-base) .rede-grade.rede-grade > .acoes { grid-row: 4; grid-column: -3 / -1; justify-self: start; margin-top: var(--espaco-2); } .tela:has(> .hoje-base) .rede-grade.rede-grade > .anel { grid-row: 1 / span 4; }
-  .tela:has(> .hoje-base) > .hoje-topo > .da-acao { grid-template-rows: auto minmax(0, 1fr); } .tela:has(> .hoje-base) .fazer { grid-auto-rows: minmax(0, 1fr); max-height: 17rem; }
-  .tela:has(> .hoje-base) > .hoje-topo > .cartao > * { zoom: var(--topo-z); }
-  .tela:has(> .hoje-base) > .faixa-numeros { min-height: var(--numeros); }
-  .hoje-mais { display: inline-flex; grid-column: 1 / -1; justify-self: center; } .hoje-mais .icone { width: 1.125rem; height: 1.125rem; transform: rotate(90deg); }
-  .hoje-base > .cartao { min-height: 100cqh; scroll-margin-top: var(--espaco-2); }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) > .hoje-topo > .cartao-rede { align-content: center; }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) .rede-grade.rede-grade > .acoes { grid-row: 4; grid-column: -3 / -1; justify-self: start; margin-top: var(--espaco-2); } .tela:where([data-hoje~=partes]):has(> .hoje-base) .rede-grade.rede-grade > .anel { grid-row: 1 / span 4; }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) > .hoje-topo > .da-acao { grid-template-rows: auto minmax(0, 1fr); } .tela:where([data-hoje~=partes]):has(> .hoje-base) .fazer { grid-auto-rows: minmax(0, 1fr); max-height: 17rem; }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) > .hoje-topo > .cartao > * { zoom: var(--topo-z); }
+  .tela:where([data-hoje~=partes]):has(> .hoje-base) > .faixa-numeros { min-height: var(--numeros); }
+  :where([data-hoje~=partes]) .hoje-mais { display: inline-flex; grid-column: 1 / -1; justify-self: center; } :where([data-hoje~=partes]) .hoje-mais .icone { width: 1.125rem; height: 1.125rem; transform: rotate(90deg); }
+  :where([data-hoje~=partes]) .hoje-base > .cartao { min-height: 100cqh; scroll-margin-top: var(--espaco-2); }
 }
-@media (min-width: 1366px) and (min-height: 650px) and (max-height: 759.98px) { .tela:has(> .hoje-base) { --topo-z: 1.2; } }
+@media (min-width: 1366px) and (min-height: 650px) { .tela:where([data-hoje~=partes]):has(> .hoje-base) { --topo-z: 1.2; } }
 
 /* ---------- Rede: cabeçalho fixo, visões, árvore, ficha ---------- */
 /* o cabeçalho tem linha própria e só o miolo dele rola. Tela baixa, ou cabeçalho alto de tantos filtros ligados: rola tudo
@@ -406,6 +408,8 @@
   /* 2 filtros ou mais: as etiquetas ficam em 1 linha, inteiras, e "+2" abre a janela. Na Rede, a linha é a da busca */
   .ligados .fora { display: none; }
   .ligados .curta .do-campo { display: none; }
+  /* 1 filtro que nem assim cabe: o valor em 2 linhas, sem partir palavra, na mesma altura do botão vizinho */
+  .ligados .dupla.dupla, .ligados .dupla .toque { width: min-content; line-height: 1.2; }
   .em-linha .ligados :is(.toque, .chip, .toque-duplo) { max-width: none; white-space: nowrap; }
   .em-linha .ligados .mais-ligados { justify-content: center; min-width: var(--alvo); }
   .rede:not(.painel) > .rede-topo.em-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) var(--espaco-2); }
@@ -427,7 +431,7 @@
   .rede-topo h1 small { font-size: 0.8125rem; }
   .painel .rede-busca:has(+ .bt-filtros:not([hidden])) { flex-basis: 8rem; padding-inline: 0.625rem; }
   .painel .rede-busca:has(+ .bt-filtros:not([hidden])) .icone { display: none; }
-  .painel .rede-acoes .bt, .painel .rede-topo .toque { padding-inline: 0.625rem; }
+  .painel .rede-acoes .bt, .painel .rede-topo .toque { padding-inline: 0.625rem; } .painel .ligados .toque-duplo .toque.toque { padding-right: 0; }
 }
 /* no celular, a visão fica na janela "Filtros", os totais numa linha e os pedidos recolhidos: a lista aparece ao abrir */
 @media (min-width: 600px) { .so-celular { display: none !important; } .rede-filtros:not(:has(:is(.ligados, .faixa) > :not(.so-celular))) { display: none; } .ligados:not(:has(> :not(.so-celular))) { display: none; } }

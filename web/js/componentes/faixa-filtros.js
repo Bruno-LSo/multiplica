@@ -7,6 +7,7 @@
    Ainda abaixo de 600 px, com 2 ligados ou mais, as etiquetas ocupam 1 linha (caber): as que cabem, inteiras, e "+2", que abre a
    mesma janela. Se nenhuma cabe, fica só "Filtros (3)". "Limpar filtros" entra nessa linha se couber; a janela sempre tem o dela.
    Com 1 ligado que não cabe ao lado do vizinho, a etiqueta fica só com o valor ("Quociente eleitoral"); o leitor de tela ouve o campo.
+   Se nem o valor cabe, ele fica em 2 linhas dentro da etiqueta, sem partir palavra. Se a palavra maior não cabe, a etiqueta desce.
    arrumar(pecas): põe cada peça no lugar dela. Sem argumento, usa as mesmas peças, que mudaram de estado. */
 import { html } from '../util.js';
 
@@ -23,13 +24,14 @@ export function FaixaFiltros({ aoAbrir }) {
   el.botao = botao;
   const mais = html('<button type="button" class="toque mais-ligados" data-mais-ligados aria-haspopup="dialog"></button>');
   mais.addEventListener('click', (e) => { e.stopPropagation(); aoAbrir(mais); });
-  const largura = (e) => e.getBoundingClientRect().width;
+  // a largura do desenho parado: getBoundingClientRect() vem menor enquanto a tela entra com escala (js/efeitos.js, trocarTela)
+  const largura = (e) => parseFloat(getComputedStyle(e).width) || 0;
   function caber() {
     const topo = el.parentElement, limpar = ligados.querySelector(':scope > [data-limpar]:not([hidden])');
     const etiquetas = [...ligados.children].filter((p) => p !== limpar && !p.hidden).flatMap((p) => (p.matches('.chips') ? [...p.children] : [p]));
     const uma = celular.matches && etiquetas.length > 1;
     topo?.classList.toggle('em-linha', uma);
-    for (const p of [...etiquetas, ...(limpar ? [limpar] : [])]) p.classList.remove('fora', 'curta');
+    for (const p of [...etiquetas, ...(limpar ? [limpar] : [])]) p.classList.remove('fora', 'curta', 'dupla');
     if (!celular.matches || !etiquetas.length || !topo?.clientWidth) return;
     const s = getComputedStyle(topo), vao = parseFloat(s.columnGap) || 0, linha = topo.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     // quem divide a linha com as etiquetas: na Rede, a busca; em Convites e Gestão, a ação principal ou, sem busca, o botão Filtros
@@ -39,8 +41,10 @@ export function FaixaFiltros({ aoAbrir }) {
     if (!uma) { // 1 filtro: a etiqueta fica sempre, na linha do vizinho ou na de baixo
       let w = largura(etiquetas[0]);
       if (w > livre) {
-        etiquetas[0].classList.add('curta');
-        if (largura(etiquetas[0]) > livre) etiquetas[0].classList.remove('curta'); else w = largura(etiquetas[0]);
+        const e = etiquetas[0], umaLinha = parseFloat(getComputedStyle(e).minHeight) || botao.offsetHeight, serve = () => largura(e) <= livre && e.offsetHeight <= umaLinha + 1;
+        e.classList.add('curta');
+        if (!serve()) e.classList.add('dupla');
+        if (serve()) w = largura(e); else e.classList.remove('curta', 'dupla');
       }
       if (limpar) limpar.classList.toggle('fora', w + vao + largura(limpar) > (w <= livre ? livre : linha));
       return;

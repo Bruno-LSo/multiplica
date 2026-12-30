@@ -2,9 +2,10 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 2.0 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 2.1 | 30/12/2026 | Bruno-LSO |
 | 1.9 | 30/12/2026 | Bruno-LSO | Janela Mudar dados com o ano da eleição e etiquetas de filtro em 1 linha |
 | 2.0 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, Gastos com filtro e ajuda nova do ano em Mudar dados |
+| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
 
 **Histórico de versões**
 
@@ -316,6 +317,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 ![Hoje em 1366 por 650 px, com o botão que diz o que há mais abaixo](img/hoje-baixa-1366.jpg)
 
 *Hoje em janela baixa. O botão rola até os cartões de baixo.*
+
+![Hoje em 1920 por 950 px, inteira, em 3 faixas](img/hoje-larga-baixa-1920.jpg)
+
+*Hoje em tela larga e baixa. A tela inteira cabe, sem rolar.*
 
 ![Gastos com o filtro A aprovar: os 3 totais somam só a lista](img/gastos-filtro-1366.jpg)
 
