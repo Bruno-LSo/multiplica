@@ -118,7 +118,7 @@ test('Mudar dados pela organização: a Frente muda cargo, UF e município, não
   const r = await c('organizacao_candidatura_ajustar', { p_acesso: 'm-frente', p_campanha: 'c-caio', p_dados: { cargo: 'prefeito' } }, FRENTE);
   assert.equal(r.dados.cargo, 'prefeito');
   assert.equal('numero' in r.dados || 'partido_sigla' in r.dados, false);
-  assert.deepEqual(r.editaveis, ['cargo', 'ufs', 'municipio']);
+  assert.deepEqual(r.editaveis, ['cargo', 'ufs', 'municipio', 'eleicao_ano']);
   assert.equal(/PNX|99456/.test(JSON.stringify(r)), false);
   await c('organizacao_candidatura_ajustar', { p_acesso: 'm-frente', p_campanha: 'c-caio', p_dados: { cargo: 'vereador' } }, FRENTE);
 });
@@ -127,7 +127,7 @@ test('Mudar dados pelo Partido: número muda, partido de fora é recusado, envio
   await assert.rejects(c('organizacao_candidatura_ajustar', { p_acesso: 'm-partido', p_campanha: 'c-renata', p_dados: { partido_sigla: 'PNX' } }, PARTIDO), codigo('partido_diferente'));
   await assert.rejects(c('organizacao_candidatura_ajustar', { p_acesso: 'm-partido', p_campanha: 'c-caio', p_dados: { numero: '1234' } }, PARTIDO), codigo('fora_do_escopo'));
   const r = await c('organizacao_candidatura_ajustar', { p_acesso: 'm-partido', p_campanha: 'c-renata', p_dados: { numero: '99124' } }, PARTIDO);
-  assert.deepEqual(r.dados, { cargo: 'depest', ufs: ['SP'], numero: '99124', partido_sigla: 'PEX' });
+  assert.deepEqual(r.dados, { cargo: 'depest', ufs: ['SP'], eleicao_ano: 2026, numero: '99124', partido_sigla: 'PEX' });
   const a = await c('campanha_abrir', { p_acesso: 'm-total-c1' });
   assert.equal(a.candidatura.numero, '99124');
   assert.equal(a.candidatura.cargo, 'Deputada Estadual');

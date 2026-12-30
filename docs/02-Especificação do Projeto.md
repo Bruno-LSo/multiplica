@@ -2,7 +2,8 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 2.4 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 2.7 | 30/12/2026 | Bruno-LSO |
+| 2.7 | 30/12/2026 | Bruno-LSO | RF-064: mudar o ano da eleição. RNF-026 e RNF-029 com os limites da onda B19 |
 
 **Histórico de versões**
 
@@ -162,6 +163,7 @@ A prioridade segue 3 níveis:
 | RF-037 | Mostrar quem fez o quê e quando. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.5) |
 | RF-038 | Mudar o nome de exibição, o texto do convite, os campos opcionais e a situação da candidatura. | Alta | Cérebro, 06/12/2026 (plano, seção 3.2) e Cérebro, 06/12/2026 (texto do convite). No protótipo, Ajustes mudava só o cargo e os estados |
 | RF-063 | Mudar o final do link da candidatura, da Frente e do Partido depois de criados. O link antigo continua a abrir o convite. | Alta | Cérebro, 30/12/2026 (onda B17) |
+| RF-064 | Mudar o ano da eleição de uma candidatura que já existe, do ano de hoje a 8 anos à frente. Quem muda o cargo muda o ano. Trocar o cargo sugere o ano dele, e a pessoa decide. | Alta | Cérebro, 30/12/2026 (onda B19) |
 | RF-039 | Ligar a candidatura a uma Frente ou a um Partido pelo convite da organização. | Média | Bruno, 06/12/2026 (D3) |
 
 **Organização: Partido e Frente**
@@ -235,10 +237,10 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
 | RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha. Na entrada, nas senhas e no convite, nenhum elemento cobre outro, de 280 a 430 px de largura e de 400 a 844 px de altura | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem, e `navegador teste_nada_cobre_*` |
 | RNF-025 | O vidro tem 3 alturas, definidas num lugar só. O efeito não atrasa a leitura nem o toque | Alta | Bruno, 28/12/2026 (onda B14) | `onda-b14.test.mjs`, `teste_efeitos` e `fluidez.py` |
-| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras. Abaixo de 600 px, todo cabeçalho tem o nome e até 2 linhas de controles, sem filtro ligado | Alta | Bruno, 28/12/2026 (onda B15) | `teste_janela_de_filtros`, `teste_gastos_equipe_celular` e `teste_filtros_em_toda_tela` |
+| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras. Abaixo de 600 px, todo cabeçalho tem o nome e até 2 linhas de controles, sem filtro ligado. Com 2 filtros ligados ou mais, as etiquetas ficam em 1 linha, e o cabeçalho tem até 3 linhas em 390 × 844 px | Alta | Bruno, 28/12/2026 (ondas B15 e B19) | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela` e `teste_etiquetas_em_linha` |
 | RNF-027 | Em tela de 1366 px ou mais, a maior faixa só com o fundo tem até 25% da altura do miolo. No bloco centrado, as 2 margens somam até 50% | Alta | Bruno, 28/12/2026 (ondas B15 e B16) | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Em 280 × 480 e em 844 × 390 px, cada etapa de Entrar, das senhas e do convite mostra todos os campos e botões sem rolar | Alta | Bruno, 28/12/2026 (onda B16) | `teste_entrada_baixa` |
-| RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais | Alta | Bruno, 28/12/2026 (ondas B16 e B18) | `teste_hoje_inteira` |
+| RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais, também aberta pela organização | Alta | Bruno, 28/12/2026 (ondas B16, B18 e B19) | `teste_hoje_inteira` |
 | RNF-030 | A data e a hora de uma tabela ficam em 1 linha, em toda largura | Média | Bruno, 28/12/2026 (onda B16) | `teste_tabela_de_datas` |
 
 ## Restrições
@@ -448,6 +450,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-059 | Janela da senha inicial | as 9 que devolvem `senha_inicial`; `plataforma_emails`, sem tela | t57, t58 | `onda-b12.test.mjs`, `equipe` |
 | RF-062 | Janela que diz se o e-mail saiu | as 9 que criam conta ou acesso | t58, t63 | `onda-b17.test.mjs`, `ano_e_final_do_link` |
 | RF-063 | Ajustes e Convites da organização, janela Mudar o final do link | `link_final_mudar` | t64 | `ano_e_final_do_link` |
+| RF-064 | Candidaturas e Organizações, janela Mudar dados | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `plataforma_resumo` | t66, t67 | `mudar_ano`, `onda-b19.test.mjs` |
 | RF-060 | Convite e Entrar | não chama o banco | não se aplica | `buscadores.test.mjs`, `conferir_rotas.mjs` |
 | RF-056 | Convite, Entrar e todas as que mostram o link | não chama o banco | não se aplica | `acoes_convites`, `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 

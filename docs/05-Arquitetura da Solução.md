@@ -2,7 +2,8 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 2.4 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 2.6 | 30/12/2026 | Bruno-LSO |
+| 2.6 | 30/12/2026 | Bruno-LSO | Migração 84: ano da eleição em "Mudar dados" |
 
 **Histórico de versões**
 
@@ -268,7 +269,7 @@ A migração 79 está na produção desde 29/12/2026. Ela cria 1 função da tel
 |---|---|
 | 79 | A administração da plataforma lê todos os perfis do lugar ao incluir um acesso, também os que ninguém usa. A resposta traz o nome e o tipo, sem as permissões |
 
-As migrações 80 a 83 aguardam aplicação. Elas criam 1 função da tela, `link_final_mudar`, e 4 internas: são 242 funções, e a tela chama 89.
+As migrações 80 a 83 entraram em 30/12/2026. Elas criam 1 função da tela, `link_final_mudar`, e 4 internas: são 242 funções, e a tela chama 89.
 
 | Migração | O que muda |
 |---|---|
@@ -276,6 +277,12 @@ As migrações 80 a 83 aguardam aplicação. Elas criam 1 função da tela, `lin
 | 81 | O total de e-mails por dia não passa com pedidos simultâneos. "Esqueci a senha" ganha limite por origem |
 | 82 | Quem já tem conta e ganha outro acesso recebe 1 aviso por e-mail |
 | 83 | O final do link da candidatura, da Frente e do Partido muda depois de criado. O final antigo continua a abrir o convite |
+
+A migração 84 aguarda aplicação. Nenhuma função entra ou sai: são 242.
+
+| Migração | O que muda |
+|---|---|
+| 84 | "Mudar dados" aceita o ano da eleição, do ano de hoje a 8 anos à frente. A regra está em `candidatura_gravar`, que serve à organização e à plataforma |
 
 ### Modelo ER: relações entre todas as tabelas
 
@@ -939,8 +946,8 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 83 migrações, em ordem |
-| `banco/voltas` | 83 voltas, 1 por migração |
+| `banco/migracoes` | 84 migrações, em ordem |
+| `banco/voltas` | 84 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 

@@ -157,6 +157,7 @@ export const MENSAGENS = {
   conta_em_outro_lugar: 'Esta conta tem acesso em outro lugar. Peça a senha nova à administração da plataforma.',
   tipo_indisponivel: 'A organização da candidatura vê o cadastro, como diz o convite. Para sair, peça a exclusão do cadastro.',
   plataforma_ja_iniciada: 'A plataforma já tem administrador. Peça a inclusão a ele.',
+  ano_invalido: doBanco('O ano da eleição vai do ano de hoje a 8 anos à frente.'),
   partido_invalido: 'Escolha o partido na lista.',
   organizacao_nao_existe: 'Esta organização não existe.',
   campanha_nao_existe: 'Esta candidatura não existe.',

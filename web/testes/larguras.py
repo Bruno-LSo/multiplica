@@ -563,9 +563,10 @@ def main():
                 tela_app("rede?visao=lista&cidade=3509502&regiao=r-campinas&papel=apoiador&rede=instagram&celular=pendente", topo, "rede-muitos-filtros")
                 tela_app("rede?visao=lista&cidade=3509502&regiao=r-litoral", ".conteudo [data-estado=vazio]", "rede-lista-vazia")
                 # abaixo de 600 px, Cidade está dentro da janela "Filtros"
-                celular = pg.locator("[data-filtros]").is_visible()
+                filtros = pg.locator("[data-filtros]:visible, [data-mais-ligados]:visible").first  # com 2 filtros ou mais, o "+N" abre a janela
+                celular = filtros.is_visible()
                 if celular:
-                    pg.locator("[data-filtros]").click()
+                    filtros.click()
                     pg.locator("dialog[open] [data-lugar=municipio]").click()
                 else:
                     pg.locator("[data-abre-escolha=municipio]").click()
@@ -574,12 +575,14 @@ def main():
                 if celular:
                     pg.locator("dialog.janela[open]").last.get_by_role("button", name="Voltar").click()
                 fechar()
-                pg.locator("[data-filtros]" if celular else "[data-mais]").click()
+                (filtros if celular else pg.locator("[data-mais]")).click()
                 pg.locator("dialog[open] #mf-papel").wait_for()
                 registrar("rede-mais-filtros")
                 fechar()
                 for v in ("lista", "rede", "mapa"):
                     tela_app(f"rede?visao={v}&cidade=3509502&celular=pendente", topo, f"rede-2-filtros-{v}")
+                tela_app("rede?visao=lista&regiao=r-campinas&celular=pendente&mensagens=sem_mensagens", topo, "rede-3-filtros")
+                tela_app("gastos?situacao=a_aprovar&tipo=coordenacao", topo, "gastos-2-filtros")
                 # autorização de mensagens: o filtro, a ficha sem o botão, o contato sem Mensagem e a lista de quem chamar
                 tela_app("rede?visao=lista&mensagens=sem_mensagens", ".conteudo .sem-mensagem", "rede-nao-autorizou")
                 pg.locator(".conteudo tbody .linha-abrir").first.click()
@@ -850,6 +853,7 @@ def main():
                 tela_app("acessos", topo, "acessos-organizacao")
                 tela_app("perfis", ".perfil-cartao", "perfis-organizacao")
                 tela_app("historico", topo, "historico-organizacao")
+                tela_app("historico?acao=organizacao_ajustar&alvo_tipo=organizacao&periodo=30", topo, "historico-organizacao-3-filtros")
                 tela_app("candidaturas", ".candidatura-linha", "candidaturas-partido")
                 pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
                 pg.wait_for_selector(".faixa-via")

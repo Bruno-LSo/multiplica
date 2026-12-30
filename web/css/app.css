@@ -43,6 +43,10 @@
 /* candidatura aberta pela organização: a faixa fica junto do topo */
 .faixa-via { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-2) var(--espaco-3); padding: var(--espaco-2) var(--espaco-2) var(--espaco-2) var(--espaco-4); border-radius: var(--raio-g); }
 .faixa-via p { min-width: 0; overflow-wrap: anywhere; }
+/* computador comum: a faixa fica dentro do topo (js/app.js, lugarDaFaixa), e a altura dela volta para o miolo */
+.topo > .faixa-via.faixa-via { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.topo > .faixa-via p { line-height: 1.25; text-align: right; }
+.topo > .faixa-via .bt { flex: none; } .topo:has(> .faixa-via) .topo-nav { flex: none; }
 
 /* os destinos no topo: tela larga, ou celular deitado, para a altura ficar com o miolo */
 @media (min-width: 900px), (min-width: 680px) and (max-height: 520px) {
@@ -66,6 +70,8 @@
   .bt-busca .txt { display: block; flex: 1; text-align: left; white-space: nowrap; }
   .bt-busca kbd { display: block; font: 500 0.75rem/1.125rem var(--sans); padding: 1px 0.375rem; border: 1px solid var(--linha); border-radius: 0.375rem; }
 }
+/* com a faixa "Você está em" no topo, a busca fica só com a lupa até 1599 px */
+@media (min-width: 1366px) and (max-width: 1599.98px) { .topo:has(> .faixa-via) .bt-busca { display: grid; width: var(--alvo); padding: 0; } .topo:has(> .faixa-via) .bt-busca :is(.txt, kbd) { display: none; } }
 /* 280 px: o nome inteiro cabe ao lado da busca e da conta */
 @media (max-width: 319px) {
   .topo-marca { gap: 0.375rem; }
@@ -374,6 +380,19 @@
   .painel > .rede-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) var(--espaco-2); }
   .painel .rede-linha-1.sem-visoes, .painel .rede-filtros:not(.vazia), .painel .ligados:not(:empty) { display: contents; }
   .painel .ligados > * { order: 4; }
+  /* 2 filtros ou mais: as etiquetas ficam em 1 linha, inteiras, e "+2" abre a janela. Na Rede, a linha é a da busca */
+  .ligados .fora { display: none; }
+  .em-linha .ligados :is(.toque, .chip, .toque-duplo) { max-width: none; white-space: nowrap; }
+  .em-linha .ligados .mais-ligados { justify-content: center; min-width: var(--alvo); }
+  .rede:not(.painel) > .rede-topo.em-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) var(--espaco-2); }
+  .em-linha:not(.painel > *) > :is(.rede-linha-1, .rede-filtros), .em-linha:not(.painel > *) .ligados { display: contents; }
+  .em-linha:not(.painel > *) h1 { flex: 1 1 0; min-width: 0; }
+  .em-linha:not(.painel > *) .rede-linha-1 .visoes { flex: 1 0 100%; }
+  .em-linha:not(.painel > *) .rede-linha-1 .rede-busca { flex: 1 1 0; min-width: 6.875rem; }
+  .em-linha:not(.painel > *):has(.mais-ligados) .rede-busca input::placeholder { font-size: 0.75rem; }
+  .em-linha:not(.painel > *):has(.mais-ligados) .rede-busca.rede-busca { padding-inline: 0.5rem; }
+  .em-linha:not(.painel > *):has(.mais-ligados) :is(.rede-busca .icone, .bt-filtros.bt-filtros) { display: none; }
+  .em-linha:not(.painel > *) .ligados > * { order: 3; } .em-linha:not(.painel > *) .ligados .chips > * { order: 3; } .em-linha:not(.painel > *) .ligados > :is(.mais-ligados, [data-limpar]) { order: 4; }
 }
 @media (max-width: 339px) {
   .rede-linha-1:not(.sem-visoes) .rede-busca:has(+ .bt-filtros:not([hidden])) { padding-inline: 0.625rem; }

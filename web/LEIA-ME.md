@@ -103,7 +103,14 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 19 do banco, com 83 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem as 83. A web também atende a versão 18, com 79 migrações. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 20 do banco, com 84 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem 83. Aplique a migração 84 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 20 na tela (onda B19):
+
+- **Ano da eleição em Mudar dados**: `js/campos/candidatura.js` mostra o ano gravado. Trocar o cargo sugere o ano de `eleicoes`, e a linha embaixo do campo diz o gravado. O ano digitado não muda com o cargo. O banco confere a faixa, do ano de hoje a 8 anos à frente. Com 83 migrações, o banco recusa a troca do ano.
+- **Etiquetas em 1 linha**: abaixo de 600 px, com 2 filtros ligados ou mais, `caber()`, em `js/componentes/faixa-filtros.js`, mede a linha e esconde as etiquetas que não cabem. "+N" abre a janela Filtros. Ela mede de novo quando a largura ou a letra muda. Se o botão que abriu a janela some, o foco vai para "+N". O teste que procura uma etiqueta no celular precisa aceitar "+N".
+- **Limpar filtros na janela**: com filtro ligado, o botão limpa todos (`data-limpar-tudo`). Sem filtro ligado, "Limpar estes" limpa só os campos da janela.
+- **Faixa "Você está em"**: `lugarDaFaixa`, em `js/app.js`, põe a faixa dentro do topo de 1366 a 1919 px. A busca vira só a lupa de 1366 a 1599 px, para a faixa caber.
 
 Onda B18, só na web:
 

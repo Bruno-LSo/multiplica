@@ -2,7 +2,7 @@
    Telas do Partido e da Frente (seção 8.6). Candidaturas (organizacao_resumo): os números de cada candidatura,
    cada um abre a lista por município; "Abrir candidatura" entra nela como Acesso total, pela organização.
    Nova candidatura (organizacao_candidatura_criar) com o primeiro acesso e a senha 1 vez. Mudar dados
-   (organizacao_candidatura_ajustar): cargo, estado, cidade e, no Partido, o número; na Frente, sem partido nem número.
+   (organizacao_candidatura_ajustar): cargo, ano da eleição, estado, cidade e, no Partido, o número; na Frente, sem partido nem número.
    O ano da eleição vem do banco pelo cargo (listas_cadastro, eleicoes), e a pessoa pode trocar.
    Convites da organização: o link de candidatura, que a candidatura existente cola em Gestão, Frente, para entrar.
    Marca (Partido e Frente, organizacao_ajustar): a marca, o nome do responsável (só Frente) ou nada, com a prévia do convite.
@@ -65,7 +65,7 @@ export async function telaCandidaturas(alvo, ctx) {
         const m = html('<button type="button" class="bt sec">Mudar dados</button>');
         m.setAttribute('aria-label', `Mudar dados de ${nomeC}`);
         m.addEventListener('click', () => abrirMudarDados({ nome: nomeC, origem: m, partido: frente ? false : 'ler', numero: !frente,
-          inicial: { partido_sigla: a.partido?.sigla, cargo: a.cargo, ufs: a.ufs, municipio_nome: a.municipio, numero: a.numero },
+          inicial: { partido_sigla: a.partido?.sigla, cargo: a.cargo, ufs: a.ufs, municipio_nome: a.municipio, numero: a.numero, eleicao_ano: a.eleicao_ano },
           gravar: (p) => dados.organizacao_candidatura_ajustar(ctx.acesso, c.campanha_id, p), depois: recarregar }));
         acoes.append(m);
       }

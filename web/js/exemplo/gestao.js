@@ -230,19 +230,19 @@ export function funcoesGestao(S) {
   }
 
   /* ---------- dados da candidatura (candidatura_gravar, migração 1802): a mesma regra para a organização e a plataforma ---------- */
-  const CAMPOS_CANDIDATURA = ['partido_sigla', 'cargo', 'ufs', 'municipio', 'numero'];
+  const CAMPOS_CANDIDATURA = ['partido_sigla', 'cargo', 'ufs', 'municipio', 'numero', 'eleicao_ano'];
   // o exemplo guarda o cargo pelo nome, às vezes no feminino ("Deputada Estadual"): compara sem a última vogal de cada palavra
   const raizCargo = (t) => String(t || '').toLowerCase().split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
   const chaveCargo = (nome) => (CARGOS.find((x) => x[0] === nome || raizCargo(x[1]) === raizCargo(nome)) || [])[0] || null;
-  const dadosDe = (ca, frente) => JSON.parse(JSON.stringify({ cargo: chaveCargo(ca.cargo), ufs: ca.ufs, municipio: ca.municipio_cod || undefined,
+  const dadosDe = (ca, frente) => JSON.parse(JSON.stringify({ cargo: chaveCargo(ca.cargo), ufs: ca.ufs, municipio: ca.municipio_cod || undefined, eleicao_ano: ca.eleicao_ano,
     numero: frente ? undefined : ca.numero || undefined, partido_sigla: frente ? undefined : ca.partido_sigla || undefined }));
   function candidaturaGravar(ca, d, frente) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) erro('dados_invalidos', 'Confira os dados da candidatura.');
     for (const k of Object.keys(d)) {
-      if (!CAMPOS_CANDIDATURA.includes(k)) erro('campo_nao_editavel', `Aqui mudam só partido, cargo, UF, município e número. Este dado não muda aqui: ${k}.`);
+      if (!CAMPOS_CANDIDATURA.includes(k)) erro('campo_nao_editavel', `Aqui mudam só partido, cargo, ano da eleição, UF, município e número. Este dado não muda aqui: ${k}.`);
       if (frente && ['partido_sigla', 'numero'].includes(k)) erro('campo_nao_editavel', 'A Frente não vê nem muda partido e número. Peça a mudança à plataforma.');
     }
-    const antes = { partido_sigla: ca.partido_sigla || null, cargo: chaveCargo(ca.cargo), ufs: ca.ufs, municipio: ca.municipio_cod || null, numero: ca.numero || null };
+    const antes = { partido_sigla: ca.partido_sigla || null, cargo: chaveCargo(ca.cargo), ufs: ca.ufs, municipio: ca.municipio_cod || null, numero: ca.numero || null, eleicao_ano: ca.eleicao_ano };
     const novo = { ...antes };
     if ('partido_sigla' in d) {
       novo.partido_sigla = String(d.partido_sigla ?? '').trim().toUpperCase() || null;
@@ -252,6 +252,11 @@ export function funcoesGestao(S) {
     if ('ufs' in d) { if (!Array.isArray(d.ufs) || d.ufs.some((u) => typeof u !== 'string')) erro('dados_invalidos', 'Confira os dados da candidatura: nome, nome de urna, cargo, UF e município.'); novo.ufs = d.ufs.map((u) => u.trim().toUpperCase()); }
     if ('municipio' in d) novo.municipio = String(d.municipio ?? '').trim() || null;
     if ('numero' in d) novo.numero = String(d.numero ?? '').trim() || null;
+    if ('eleicao_ano' in d) {
+      const hoje = Number(S.diaBr(S.AGORA).slice(0, 4)), ano = /^\d{4}$/.test(String(d.eleicao_ano ?? '')) ? Number(d.eleicao_ano) : 0;
+      if (ano < hoje || ano > hoje + 8) erro('ano_invalido', `O ano da eleição vai de ${hoje} a ${hoje + 8}.`);
+      novo.eleicao_ano = ano;
+    }
     const partido = B().vinculos.filter((v) => v.campanha_id === ca.id).map((v) => S.org(v.organizacao_id)).find((o) => o.tipo === 'partido');
     if (partido && novo.partido_sigla !== partido.partido_sigla) erro('partido_diferente', 'O Partido só reúne candidaturas do próprio partido.');
     // as mesmas recusas do gatilho campanha_regras
@@ -262,8 +267,8 @@ export function funcoesGestao(S) {
     if (novo.municipio && (!S.MUN.has(novo.municipio) || !novo.ufs.includes(S.MUN.get(novo.municipio).uf))) erro('campanha_uf_municipio');
     if (cargo[2] !== 'municipio') novo.municipio = null;
     if (novo.numero && !/^\d{2,5}$/.test(novo.numero)) erro('dados_invalidos', 'Confira os dados da candidatura: nome, nome de urna, cargo, UF e município.');
-    Object.assign(ca, { partido_sigla: novo.partido_sigla, cargo: novo.cargo === antes.cargo ? ca.cargo : cargo[1], ufs: novo.ufs, municipio_cod: novo.municipio, numero: novo.numero });
-    S.guardar('campanhas', ca.id, { partido_sigla: ca.partido_sigla, cargo: ca.cargo, ufs: ca.ufs, municipio_cod: ca.municipio_cod, numero: ca.numero });
+    Object.assign(ca, { partido_sigla: novo.partido_sigla, cargo: novo.cargo === antes.cargo ? ca.cargo : cargo[1], ufs: novo.ufs, municipio_cod: novo.municipio, numero: novo.numero, eleicao_ano: novo.eleicao_ano });
+    S.guardar('campanhas', ca.id, { partido_sigla: ca.partido_sigla, cargo: ca.cargo, ufs: ca.ufs, municipio_cod: ca.municipio_cod, numero: ca.numero, eleicao_ano: ca.eleicao_ano });
     const mudou = Object.keys(antes).filter((k) => JSON.stringify(antes[k]) !== JSON.stringify(novo[k]));
     return { antes: Object.fromEntries(mudou.map((k) => [k, antes[k]])), depois: Object.fromEntries(mudou.map((k) => [k, novo[k]])) };
   }
@@ -808,13 +813,13 @@ export function funcoesGestao(S) {
       const r = candidaturaGravar(ca, d, frente);
       if (Object.keys(r.antes).length) auditar({ ...c, campanha_id: ca.id }, 'organizacao_candidatura_ajustar', 'campanha', ca.id, { antes: r.antes, depois: r.depois });
       return JSON.parse(JSON.stringify({ campanha_id: ca.id, candidatura: S.apresentacao(o.id, ca.id).candidatura, dados: dadosDe(ca, frente),
-        editaveis: frente ? ['cargo', 'ufs', 'municipio'] : CAMPOS_CANDIDATURA }));
+        editaveis: frente ? ['cargo', 'ufs', 'municipio', 'eleicao_ano'] : CAMPOS_CANDIDATURA }));
     },
 
     /* ---------- plataforma ---------- */
     plataforma_resumo(_, token) {
       exigirPlataforma(token);
-      const json = (ca, desde) => ({ campanha_id: ca.id, nome_urna: ca.nome_urna, cargo: ca.cargo, slug: ca.slug, situacao: ca.situacao,
+      const json = (ca, desde) => ({ campanha_id: ca.id, nome_urna: ca.nome_urna, cargo: ca.cargo, eleicao_ano: ca.eleicao_ano, slug: ca.slug, situacao: ca.situacao,
         numeros: S.numerosOrg(ca.id), ...(desde ? { desde } : {}) });
       return {
         organizacoes: B().organizacoes.map((o) => ({ organizacao_id: o.id, tipo: o.tipo, nome: o.nome, slug: o.slug, ativo: o.ativo !== false,

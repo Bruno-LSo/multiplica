@@ -1,5 +1,5 @@
 /* web/js/telas/mudar-dados.js
-   Mudar dados de uma candidatura numa janela no centro: partido, cargo, estado, cidade e número de urna.
+   Mudar dados de uma candidatura numa janela no centro: partido, cargo, ano da eleição, estado, cidade e número de urna.
    Organização: organizacao_candidatura_ajustar; na Frente, sem partido nem número. Plataforma: plataforma_candidatura_mudar,
    o único caminho para mudar partido e número de uma candidatura da Frente. Manda só o que mudou. */
 import { esc, html } from '../util.js';
@@ -11,7 +11,7 @@ import { CamposCandidatura } from '../campos/candidatura.js';
 
 export function abrirMudarDados({ nome, origem, inicial = {}, partido = false, numero = true, dica = '', gravar, depois }) {
   const form = html(`<form class="secao form-candidatura" novalidate>${dica ? `<p class="dica">${esc(dica)}</p>` : ''}</form>`);
-  const campos = CamposCandidatura({ id: 'md', partido, numero, inicial, parcial: true });
+  const campos = CamposCandidatura({ id: 'md', partido, numero, ano: true, inicial, parcial: true });
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const ok = html('<button type="submit" class="bt cheio">Gravar os dados</button>');
   form.append(campos.el, PeJanela(erro, ok));

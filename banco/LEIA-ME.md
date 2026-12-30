@@ -8,7 +8,7 @@ Autor: Bruno-LSO. Versão 19, de 30/12/2026.
 
 | Pasta | Conteúdo |
 |---|---|
-| `migracoes/` | 83 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 79 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026, 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026 e 16 das versões 9 a 14 (`20261226*` a `20261231*`) desde 27/12/2026. As 7 da versão 15 (`2027010109*` e `202701011000`) entraram em 28/12/2026. As 4 da versão 16 (`2027010209*`) entraram no mesmo dia. A da versão 17 (`202701030900`) entrou em 29/12/2026. A da versão 18 (`202701040900`) entrou no mesmo dia. As 4 da versão 19 (`2027010509*`) esperam aplicação |
+| `migracoes/` | 84 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 83 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026, 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026 e 16 das versões 9 a 14 (`20261226*` a `20261231*`) desde 27/12/2026. As 7 da versão 15 (`2027010109*` e `202701011000`) entraram em 28/12/2026. As 4 da versão 16 (`2027010209*`) entraram no mesmo dia. A da versão 17 (`202701030900`) entrou em 29/12/2026. A da versão 18 (`202701040900`) entrou no mesmo dia. As 4 da versão 19 (`2027010509*`) entraram em 30/12/2026. A da versão 20 (`202701060900`) espera aplicação |
 | `voltas/` | A volta de cada migração, com o mesmo nome |
 | `cargas/` | Dados de referência: `gerar_cargas.py` gera `0100_uf_municipio.sql` e `0200_referencia.sql`; `partido_tse.py` gera `0300_partido.sql` a partir do arquivo de candidaturas do TSE; `gerar_palavras.py` gera `0400_palavra_senha.sql` a partir de `palavras_senha.txt` e `bloqueio_palavras.txt`; `populacao_anual.py` baixa a estimativa do IBGE e gera a troca anual da população (seção 8.16) |
 | `exemplo/` | `gerar_exemplo.py` gera `0100_exemplo.sql`: dados e contas fictícios só para teste local. Nunca aplicar no Supabase |
@@ -18,14 +18,22 @@ Autor: Bruno-LSO. Versão 19, de 30/12/2026.
 
 Banco novo, do zero:
 
-1. Aplicar as 83 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
+1. Aplicar as 84 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
 2. Aplicar as 4 cargas de `cargas/`, na ordem do nome (seções 4 e 8.4).
 3. Criar a chave do CPF no Vault (seção 3).
 4. No painel do Supabase, expor o schema na API (seção 6).
 5. Criar o primeiro administrador da plataforma (seção 8.5).
 6. Ligar o `pg_net` e o `pg_cron` e guardar a chave do envio no Vault, antes da migração 75 (seção 8.26).
 
-Banco de produção, com as 79 primeiras e as 4 cargas já aplicadas: faltam as 4 da versão 19 (onda B17), numa transação só, na ordem do nome:
+Banco de produção, com as 83 primeiras e as 4 cargas já aplicadas: falta a da versão 20 (onda B19):
+
+| Arquivo | O que faz |
+|---|---|
+| `202701060900_mudar_ano_da_eleicao.sql` | "Mudar dados" aceita o ano da eleição, na organização e na plataforma (seção 8.35) |
+
+Nenhuma tabela, coluna ou função nova. 4 funções mudam de texto: `candidatura_gravar`, `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` e `plataforma_candidatura_json`. Nenhuma permissão muda. Nenhuma candidatura existente muda. Aplique antes de publicar a web (seção 13.0k). A prova 67 volta e aplica de novo.
+
+As 4 da versão 19 (onda B17) entraram numa transação só em 30/12/2026, na ordem do nome:
 
 | Passo | Arquivo | O que faz |
 |---|---|---|
@@ -167,7 +175,7 @@ Banco de produção da versão 3, com as 13 primeiras já aplicadas (aplicado em
 
 Não aplicar `exemplo/0100_exemplo.sql` no Supabase. O arquivo para sozinho quando encontra o papel `supabase_admin`.
 
-Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 4 da versão 19: `202701050930` até `202701050900`, nessa ordem. Essa volta apaga as 5 funções e as 3 colunas novas. Cada final antigo vira um link comum da mesma candidatura ou organização, e o convite já enviado continua a abrir. O ano já gravado fica. Para voltar só a da versão 18, depois delas: `202701040900`. Essa volta apaga `plataforma_perfis`, e a web volta a mostrar só os perfis em uso. Para voltar só a da versão 17, depois dela: `202701030900`. Para voltar só as 4 da versão 16, depois dela: `202701020930` até `202701020900`, nessa ordem. Essa volta apaga as 3 tabelas, com o registro dos envios, e a tarefa do `pg_cron`. Senha criada por código continua a valer. Para voltar só as 7 da versão 15, depois das 4: `202701011000` até `202701010900`, nessa ordem. Essa volta devolve o texto anterior das funções, apaga as 7 novas e `populacao_base`, e devolve a população de antes. Ela não devolve a permissão financeira ao perfil que a perdeu, nem a autorização retirada por "Pediu para sair". Para voltar só a da versão 14: `202612310900`, depois das 7. Essa volta apaga `rede_de_fora`, e a árvore volta a dizer só quantas pessoas não aparecem. Para voltar só a da versão 13: `202612300900`, depois da 14. Essa volta devolve o texto anterior de `historico_pagina`, apaga `historico_fora` e traz de novo o defeito da seção 8.21. Para voltar só a da versão 12: `202612290900`, depois da 13. Essa volta devolve o texto anterior das 9 funções, apaga as 3 novas e traz de novo o defeito da seção 8.20. Para voltar só as 4 da versão 11: `202612280930` até `202612280900`, nessa ordem. Essa volta devolve o texto anterior das 14 funções, apaga `autorizam_mensagens` e o índice dela e devolve o nome "Falta chamar". Para voltar só as 4 da versão 10: `202612270930` até `202612270900`, nessa ordem. Essa volta devolve o texto anterior das 8 funções, apaga `erro_de_gravacao` e devolve a população do Censo 2022 aos 2 municípios. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
+Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só a da versão 20: `202701060900`. Essa volta devolve os 4 textos, e o ano já trocado fica. Para voltar só as 4 da versão 19, depois dela: `202701050930` até `202701050900`, nessa ordem. Essa volta apaga as 5 funções e as 3 colunas novas. Cada final antigo vira um link comum da mesma candidatura ou organização, e o convite já enviado continua a abrir. O ano já gravado fica. Para voltar só a da versão 18, depois delas: `202701040900`. Essa volta apaga `plataforma_perfis`, e a web volta a mostrar só os perfis em uso. Para voltar só a da versão 17, depois dela: `202701030900`. Para voltar só as 4 da versão 16, depois dela: `202701020930` até `202701020900`, nessa ordem. Essa volta apaga as 3 tabelas, com o registro dos envios, e a tarefa do `pg_cron`. Senha criada por código continua a valer. Para voltar só as 7 da versão 15, depois das 4: `202701011000` até `202701010900`, nessa ordem. Essa volta devolve o texto anterior das funções, apaga as 7 novas e `populacao_base`, e devolve a população de antes. Ela não devolve a permissão financeira ao perfil que a perdeu, nem a autorização retirada por "Pediu para sair". Para voltar só a da versão 14: `202612310900`, depois das 7. Essa volta apaga `rede_de_fora`, e a árvore volta a dizer só quantas pessoas não aparecem. Para voltar só a da versão 13: `202612300900`, depois da 14. Essa volta devolve o texto anterior de `historico_pagina`, apaga `historico_fora` e traz de novo o defeito da seção 8.21. Para voltar só a da versão 12: `202612290900`, depois da 13. Essa volta devolve o texto anterior das 9 funções, apaga as 3 novas e traz de novo o defeito da seção 8.20. Para voltar só as 4 da versão 11: `202612280930` até `202612280900`, nessa ordem. Essa volta devolve o texto anterior das 14 funções, apaga `autorizam_mensagens` e o índice dela e devolve o nome "Falta chamar". Para voltar só as 4 da versão 10: `202612270930` até `202612270900`, nessa ordem. Essa volta devolve o texto anterior das 8 funções, apaga `erro_de_gravacao` e devolve a população do Censo 2022 aos 2 municípios. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
 
 Migração futura que criar tabela ou função repete o padrão da 13ª e da 18ª: RLS ligado, `revoke` geral (inclusive de `public`: função criada nasce executável por `public`) e `grant execute` só no que a tela chama. Função com login é `VOLATILE`, mesmo quando só lê (seção 8.8).
 
@@ -340,7 +348,7 @@ A resposta tem os mesmos campos do cadastro novo. A equipe vê o caso no Histór
 | `equipe_incluir(p_acesso, p_nome, p_email, p_perfil, p_regiao, p_pessoa)` | Equipe com edição, até o teto do perfil | `acesso`, `conta`, `conta_nova`, `senha_inicial` (só para conta nova, 1 vez). Cria a conta se o e-mail não existir, sem nome de exibição: a própria pessoa escolhe depois (`conta_nome_mudar`). Mudou a assinatura: antes era `(p_acesso, p_email, p_perfil, p_pessoa, p_regiao)` |
 | `equipe_senha_nova(p_acesso, p_membro)` | Equipe com edição, até o teto do perfil | `conta`, `senha_inicial`. Encerra as sessões da conta. Recusa a própria conta (`nao_pode_a_si`) e conta com acesso em outro lugar ou da plataforma (`conta_em_outro_lugar`) |
 | `organizacao_candidatura_criar(p_acesso, p_dados, p_admin_nome, p_admin_email)` | Acesso total da organização | `campanha_id`, `slug`, `acesso`, `conta`, `conta_nova`, `senha_inicial`. Dados: `nome`, `nome_urna`, `cargo`, `numero`, `partido_sigla` (Frente), `eleicao_ano`, `ufs`, `municipio`, `slug`, `meta_pessoas`, `campos_cadastro`. No Partido, a candidatura é do partido dele. A resposta não traz partido nem número. A conta nasce sem nome de exibição |
-| `organizacao_candidatura_ajustar(p_acesso, p_campanha, p_dados)` | Acesso total da organização com edição, numa candidatura ativa dela | `campanha_id`, `candidatura` (de `apresentacao`), `dados` {`cargo`, `ufs`, `municipio`, `numero`, `partido_sigla`}, `editaveis`. Muda `partido_sigla`, `cargo`, `ufs`, `municipio` e `numero` com as validações da criação. Na Frente, `partido_sigla` e `numero` dão `campo_nao_editavel` e a saída não traz os 2: a Frente pede a mudança à plataforma. No Partido, o partido continua o dele (`partido_diferente`). Grava no histórico da candidatura o antes e o depois, só o que mudou |
+| `organizacao_candidatura_ajustar(p_acesso, p_campanha, p_dados)` | Acesso total da organização com edição, numa candidatura ativa dela | `campanha_id`, `candidatura` (de `apresentacao`), `dados` {`cargo`, `ufs`, `municipio`, `numero`, `partido_sigla`, `eleicao_ano`}, `editaveis`. Muda `partido_sigla`, `cargo`, `ufs`, `municipio` e `numero` com as validações da criação. Desde a versão 20, muda também `eleicao_ano` (seção 8.35), inclusive na Frente. Na Frente, `partido_sigla` e `numero` dão `campo_nao_editavel` e a saída não traz os 2: a Frente pede a mudança à plataforma. No Partido, o partido continua o dele (`partido_diferente`). Grava no histórico da candidatura o antes e o depois, só o que mudou |
 | `equipe_mudar(p_acesso, p_membro, p_dados {perfil, regiao, pessoa, ativo})` | Equipe com edição, até o teto do perfil | nada. Ninguém muda o próprio acesso |
 | `perfil_listar(p_acesso)`, `perfil_criar(p_acesso, p_dados)`, `perfil_mudar(p_acesso, p_perfil, p_dados)` | Equipe (criar e mudar: com edição, até o teto do perfil) | perfis; os fixos não mudam. Versão 15: quem não tem a permissão financeira não recebe o perfil criado que a tem, nem a chave `financeiro` nos outros. Só o Acesso total dá a permissão |
 | `gasto_listar(p_acesso)` | perfil com financeiro | `pessoa` (o nome) só com `ver_dados`. Mudou na versão 4: `gastos` (cada um com `valor_combinado`, `pago`, `saldo` e `pagamentos`) e `totais` {`gastos`, `combinado`, `pago`, `saldo`, `aprovados`, `combinado_aprovado`, `a_aprovar`, `combinado_a_aprovar`}. Antes, a saída era só a lista. Os totais saem das mesmas linhas. Versão 11: `muda_spce` diz que `gasto_mudar` aceita a marca |
@@ -429,11 +437,11 @@ Administrador da plataforma: conta em `plataforma_admin`. Vê os números e o hi
 |---|---|
 | `plataforma_emails(p_email default null)` | Versão 16, sem tela. `ligado`, `pedidos_24h`, `limite_24h`, `linhas` (as últimas 100: `quando`, `envio`, `tipo`, `situacao`, `http_codigo`, `resend_id`, `motivo`). Com `p_email`, só os envios dessa pessoa. Nunca mostra e-mail |
 | `plataforma_iniciar(p_nome, p_email)` | `conta`, `senha_inicial`. Sem `grant`: só o dono do banco, no editor SQL. A 2ª chamada levanta `plataforma_ja_iniciada` |
-| `plataforma_resumo()` | `organizacoes` [`organizacao_id`, `tipo`, `nome`, `slug`, `ativo`, `candidaturas` [`campanha_id`, `nome_urna`, `cargo`, `slug`, `situacao`, `numeros`, `desde`]], `avulsas` (candidaturas sem organização). Os mesmos números de `organizacao_resumo`. Versão 7: `totais` {`organizacoes`, `organizacoes_ativas`, `candidaturas`, `numeros`}: cada candidatura conta 1 vez, mesmo em 2 organizações, e `cidades` conta cada município 1 vez |
+| `plataforma_resumo()` | `organizacoes` [`organizacao_id`, `tipo`, `nome`, `slug`, `ativo`, `candidaturas` [`campanha_id`, `nome_urna`, `cargo`, `slug`, `situacao`, `numeros`, `desde`]], `avulsas` (candidaturas sem organização). Desde a versão 20, cada candidatura traz `eleicao_ano`. Os mesmos números de `organizacao_resumo`. Versão 7: `totais` {`organizacoes`, `organizacoes_ativas`, `candidaturas`, `numeros`}: cada candidatura conta 1 vez, mesmo em 2 organizações, e `cidades` conta cada município 1 vez |
 | `plataforma_planilha(p_qual, p_alvo default null)` | Versão 7. `qual`, `linhas`. `acessos` (com `p_alvo`) ou `administradores`: as linhas de `plataforma_acessos`, com a baixa no histórico |
 | `plataforma_organizacao_criar(p_dados, p_admin_nome, p_admin_email)` | `organizacao_id`, `slug`, `acesso`, `conta`, `conta_nova`, `senha_inicial`. Só a plataforma cria organização. Sem `exibicao`: Frente nasce com `nada` (antes, `marca`) e Partido com `marca`. A conta nasce sem nome de exibição |
 | `plataforma_organizacao_mudar(p_organizacao, p_dados)` | `organizacao_id`, `nome`, `ativo` |
-| `plataforma_candidatura_mudar(p_campanha, p_dados)` | `campanha_id`, `nome_urna`, `situacao`, `cargo`, `ufs`, `municipio`, `numero`, `partido_sigla`. Desde a versão 5, muda também partido, cargo, UF, município e número, com as validações de `organizacao_candidatura_ajustar` (a mesma regra, `candidatura_gravar`). É a forma de mudar partido e número numa candidatura de Frente |
+| `plataforma_candidatura_mudar(p_campanha, p_dados)` | `campanha_id`, `nome_urna`, `situacao`, `cargo`, `ufs`, `municipio`, `numero`, `partido_sigla`, `eleicao_ano`. Desde a versão 5, muda também partido, cargo, UF, município e número, com as validações de `organizacao_candidatura_ajustar` (a mesma regra, `candidatura_gravar`). Desde a versão 20, muda também `eleicao_ano`. É a forma de mudar partido e número numa candidatura de Frente |
 | `plataforma_acessos(p_alvo default null)` | sem alvo: os administradores; com organização ou campanha: os acessos de lá. Cada linha com `nome` (o nome que aparece) e `nome_completo` |
 | `plataforma_acesso_incluir(p_alvo, p_nome, p_email, p_perfil)` | `acesso`, `conta`, `conta_nova`, `senha_inicial` |
 | `plataforma_acesso_tirar(p_membro)` | `acesso`, `ativo` |
@@ -883,6 +891,20 @@ Antes, a tela só conhecia os perfis que já tinham alguém. Na Frente recém-cr
 | Visitas e cadastros | Seguem no final atual |
 | Histórico | `link_final_mudar`, com o final de antes e o de depois |
 
+### 8.35 Mudar o ano da eleição (versão 20)
+
+A regra está em `candidatura_gravar`, que serve a `organizacao_candidatura_ajustar` e a `plataforma_candidatura_mudar`.
+
+| Ponto | Regra |
+|---|---|
+| Quem muda | Quem já mudava o cargo: Acesso total da organização com edição, numa candidatura ativa dela, e a administração da plataforma |
+| Faixa | Do ano de hoje, no dia de São Paulo, a 8 anos à frente. Fora dela, vazio ou com letra: `ano_invalido` |
+| Trocar só o cargo | Não troca o ano. A tela sugere o de `eleicao_proxima`, e a pessoa decide |
+| Ajustes | `campanha_ajustar` continua a recusar o ano com `campo_nao_editavel` |
+| Histórico | `eleicao_ano` no antes e no depois, só quando muda |
+
+A criação continua a aceitar o ano de 2024 a 2100. A faixa de 8 anos vale só para a mudança.
+
 ## 9. Números (registro em `metrica`)
 
 | Chave | Rótulo | Medida | Contextos |
@@ -1003,6 +1025,8 @@ node rodar.mjs
 | Aviso do acesso novo e limite por origem em "Esqueci a senha". Com uma pasta como argumento, grava o e-mail em texto e em HTML | `t63_email_acesso.mjs` | 38 |
 | Final do link que muda: antigo que abre, final usado, volta ao próprio, Histórico e recusa por perfil | `t64_final_do_link.mjs` | 37 |
 | Volta e nova ida de cada uma das 4 da versão 19 | `t65_volta_b17.mjs` | 16 |
+| Ano da eleição em "Mudar dados": faixa, erro, Histórico e recusa por perfil | `t66_mudar_ano.mjs` | 49 |
+| Volta e nova ida da migração da versão 20 | `t67_volta_b19.mjs` | 8 |
 | Antes e depois da versão 5 com 3.000 pessoas (61 pares de chamadas alternadas) e plano da busca | `t20_medicao_a5.mjs` | tempos e 12 casos |
 | Função com login no modo de transação do PostgREST: defeito nas 29 primeiras, POST e só leitura nas 22 funções, regra permanente, 12 horas sem uso, ida e volta da versão 6 | `t21_sessao_leitura.mjs` | 68 |
 | Conta da rede e filtro único: candidatura fora, dias do calendário, 39 filtros em 3 acessos iguais em 4 saídas e em JavaScript, árvore inteira, lideranças, diretas na região | `t22_conta_filtro.mjs` | 150 |
@@ -1011,7 +1035,7 @@ node rodar.mjs
 | Tempo antes (30 migrações) e depois (versão 7), 27 chamadas em pares alternados. Critério: mediana das razões, com piora plantada | `t26_medicao_b1.mjs` | 27 |
 | Da produção para a versão 7: sonda, volta e nova ida de cada uma das 11; as 11 juntas; 56 chamadas antigas comparadas | `t25_producao_b1.mjs` | 106 |
 
-Total: 65 provas, 4.815 casos em 30/12/2026 (versão 18: 61 provas, 4.675 casos; versão 17: 60 provas, 4.660 casos; versão 16: 59 provas, 4.629 casos; versão 15: 56 provas, 4.541 casos; versão 14: 50 provas, 4.393 casos; versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, 216 em 27/12/2026, 215 em 28/12/2026 e 212 em 29/12/2026.
+Total: 67 provas, 4.872 casos em 30/12/2026 (versão 19: 65 provas, 4.815 casos; versão 18: 61 provas, 4.675 casos; versão 17: 60 provas, 4.660 casos; versão 16: 59 provas, 4.629 casos; versão 15: 56 provas, 4.541 casos; versão 14: 50 provas, 4.393 casos; versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, 216 em 27/12/2026, 215 em 28/12/2026 e 212 em 29/12/2026.
 
 Fora da bateria, `api_b2.mjs` prova pela API local (PostgREST em `127.0.0.1:8793`, pasta `integracao`) o que 1 conexão não mostra: chamadas ao mesmo tempo com a mesma chave e origem forjada. São 10 casos com as 50 migrações. `node api_b2.mjs antes` mostra o defeito da origem com 41.
 
@@ -1263,6 +1287,12 @@ Nas leituras de até 5 ms, a maior diferença é de 0,59 ms, em `historico_lista
 
 ## 12. Códigos de erro
 
+### 12.0l Novo na versão 20
+
+| Código | Onde | Quando |
+|---|---|---|
+| `ano_invalido` | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` | ano fora da faixa, vazio ou com letra: "O ano da eleição vai de 2026 a 2034." Os 2 anos saem do dia da chamada |
+
 ### 12.0k Novo na versão 19
 
 | Código | Onde | Quando |
@@ -1363,7 +1393,7 @@ Nas leituras de até 5 ms, a maior diferença é de 0,59 ms, em `historico_lista
 |---|---|---|
 | `nome_exibicao_invalido` | `conta_nome_mudar`, `convite_cadastrar`, `pessoa_acao` (`nome_exibicao`), gatilhos de `conta` e `pessoa` | nome de exibição fora da regra da seção 8.7; em `pessoa_acao`, falta a chave `nome_exibicao` |
 | `partido_exibe_marca` (mudou) | `organizacao_ajustar` | Partido com exibição diferente de `marca` e `nada` |
-| `campo_nao_editavel` (amplia) | `organizacao_candidatura_ajustar` | chave fora de `partido_sigla`, `cargo`, `ufs`, `municipio` e `numero`; na Frente, `partido_sigla` e `numero` |
+| `campo_nao_editavel` (amplia) | `organizacao_candidatura_ajustar` | chave fora de `partido_sigla`, `cargo`, `ufs`, `municipio`, `numero` e `eleicao_ano` (versão 20); na Frente, `partido_sigla` e `numero` |
 | `partido_diferente` | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` | candidatura de Partido com outro partido |
 | `partido_invalido`, `dados_invalidos`, `campanha_sem_municipio` e as outras da criação | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar` | as mesmas validações da criação da candidatura |
 | `fora_do_escopo`, `sem_permissao` | `organizacao_candidatura_ajustar` | candidatura de outra organização; perfil sem Acesso total ou sem edição |
@@ -1425,6 +1455,14 @@ Nas leituras de até 5 ms, a maior diferença é de 0,59 ms, em `historico_lista
 | `chave_de_outra_lista` | `pessoas_listar`, `mapa_dados`, `planilha` | a chave do número abre outra lista (`pedidos_abertos`) |
 
 ## 13. O que a web muda
+
+### 13.0k Versão 20
+
+Ordem: aplique a migração 84 e depois publique a web desta versão. A web anterior atende o banco novo.
+
+| Tela | Com 83 migrações | Com 84 |
+|---|---|---|
+| Mudar dados, na organização e na plataforma | o campo do ano aparece com a sugestão do cargo, e o banco recusa a troca com `campo_nao_editavel` | muda o ano, do ano de hoje a 8 anos à frente |
 
 ### 13.0j Versão 19
 
@@ -1639,3 +1677,4 @@ Desde a versão 8, o link de equipe cria pedido de acesso (seção 8.14).
 | 17 | 29/12/2026 | Bruno-LSO | Onda B13: nome de perfil sem repetição, sem contar maiúscula, acento e espaço a mais; rede social com 1 sinal. Migração 78 só de acréscimo, com volta. Prova 60. Migrações 74 a 77 marcadas como em produção |
 | 18 | 29/12/2026 | Bruno-LSO | Onda B14: a plataforma vê todos os perfis do lugar ao incluir um acesso (`plataforma_perfis`). Migração 79 só de acréscimo, com volta. Prova 61; provas 23, 37 e 52 com a função nova. Migração 78 marcada como em produção |
 | 19 | 30/12/2026 | Bruno-LSO | Onda B17: ano da eleição pelo cargo; total de e-mails por dia com pedidos simultâneos e limite por origem em "Esqueci a senha"; aviso do acesso novo; final do link que muda, com o antigo a abrir. Migrações 80 a 83 só de acréscimo, com volta. Provas 62 a 65 e `integracao/simultaneos.mjs`; provas de tempo 42 e 48 com pares alternados e piora plantada; prova 58 com o aviso novo. Migração 79 marcada como em produção |
+| 20 | 30/12/2026 | Bruno-LSO | Onda B19: "Mudar dados" aceita o ano da eleição, do ano de hoje a 8 anos à frente, para quem já mudava o cargo. Migração 84 só de acréscimo, com volta. Provas 66 e 67; prova 18 com o campo novo em `editaveis`. Migrações 80 a 83 marcadas como em produção |

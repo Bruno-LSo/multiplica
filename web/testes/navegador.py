@@ -759,7 +759,7 @@ def teste_pessoas(b):
     caso("Ficha: redes sociais em nova aba", redes.count() >= 1 and all(r.get_attribute("target") == "_blank" for r in redes.all()))
     fechar_janela(pg)
     # Quem trouxe quem
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     trocar_visao(pg, "Quem trouxe quem")
     pg.locator(".arvore .arvore").wait_for()
     raiz = pg.locator(".arvore > li").first
@@ -852,7 +852,7 @@ def teste_mapa(b):
             caso("Mapa: a legenda da taxa diz de que ano é a população", "População: IBGE, Estimativas de População, 2026" in pg.locator(".legenda").inner_text(), pg.locator(".legenda").inner_text())
             pg.locator(".mapa-svg path[data-cod='3509502']").click(); pg.locator(".foco-nome").wait_for()
             caso("Mapa: por 1.000 habitantes mostra a taxa, sem virar 0,0", re.search(r"0,0*[1-9]\d* (pessoas|lideranças) por 1\.000 habitantes", pg.locator(".mapa-info").inner_text()) is not None, pg.locator(".mapa-info").inner_text())
-            pg.locator("[data-limpar]").click(); esperar_rede(pg)
+            limpar_filtros(pg); esperar_rede(pg)
             pg.locator(".indicadores .visao", has_text="Entraram em 7 dias").click(); esperar_rede(pg)
             caso("Mapa: a medida 7 dias liga o filtro do mesmo nome", pg.locator("[data-toque=novos]").get_attribute("aria-pressed") == "true")
             pg.locator(".indicadores .visao", has_text=re.compile("^Pessoas na rede$")).click(); esperar_rede(pg)
@@ -955,7 +955,7 @@ def teste_convites(b):
     pg.locator(".rede-topo input").fill("paula")
     pg.wait_for_function("document.querySelectorAll('.link-cartao').length === 1")
     caso("Convites: a busca acha pelo dono", "Dono: Paula Souza" in pg.locator(".link-cartao").inner_text() and "busca=paula" in pg.url)
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     caso("Convites: Limpar filtros volta à lista inteira", contagem(pg)[0] == base and pg.locator(".link-cartao").count() == base)
     # ações do cartão
     c = pg.locator("[data-link=feira-de-campinas]")
@@ -1376,7 +1376,7 @@ def teste_gastos(b):
     pg.wait_for_function("document.querySelector('.avisos').innerText.includes('Pagamento de')")
     caso("Gastos: registrar pagamento zera o que falta pagar", "R$ 0,00" in pg.locator(".conteudo tbody tr", has_text="900,00").inner_text().replace("\xa0", " "))
     pg.wait_for_function("!document.querySelector('dialog.janela[open]')")
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     pg.locator("[data-ver=pessoa]").click()
     esperar_rede(pg)
     caso("Gastos por pessoa: conta só pessoas e mostra à parte o gasto sem pessoa", contagem(pg)[0] == pg.locator(".conteudo tbody tr").count() == 2 and "sem pessoa" in pg.locator("[data-sem-pessoa]").inner_text() and "por=pessoa" in pg.url)
@@ -1480,7 +1480,7 @@ def teste_simular(b):
     _, csv = baixar_do_topo(pg)
     nomes = {l[0] for l in list(leitor_csv(csv))[1:]}  # a planilha traz 1 linha por número informado
     caso("Cenários: Baixar planilha leva o filtro", len(nomes) == contagem(pg)[0] and nomes == set(pg.locator(".cenario-item label b").all_inner_texts()), str(nomes))
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     alvo = pg.locator(".cenario-item", has_text="Sem meta")
     alvo.get_by_role("button", name="Mudar cenário").click()
     d = pg.locator("dialog.janela[open]")
@@ -1776,7 +1776,7 @@ def teste_ajustes(b):
     toque(pg, "batida")
     escolher_filtro(pg, "alvo_tipo", "Cidade")
     caso("Metas: filtro Tipo", contagem(pg)[0] == pg.locator(".meta-item").count() == 1)
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     caso("Metas: a da candidatura muda e não sai", pg.locator(".meta-item", has_text="Candidatura inteira").get_by_role("button").all_inner_texts()[1:] == ["Mudar"])
     alvo = pg.locator(".meta-item", has_text="Santos")
     alvo.get_by_role("button", name="Mudar").click()
@@ -2754,7 +2754,7 @@ NA_JANELA = {"confirmar": ("situacao", "pendente"), "novos": ("grupo", "novos_7d
 
 
 def abrir_filtros(pg):
-    pg.locator("[data-filtros]").click()
+    pg.locator("[data-filtros]:visible, [data-mais-ligados]:visible").first.click()
     d = pg.locator("dialog.janela[open]")
     d.locator("form").wait_for()
     return d
@@ -2764,6 +2764,18 @@ def aplicar_filtros(pg, d):
     d.get_by_role("button", name="Aplicar os filtros").click()
     pg.wait_for_function("!document.querySelector('dialog[open]')")
     esperar_rede(pg)
+
+
+def limpar_filtros(pg):
+    """Limpar filtros à vista ou, quando não cabe na linha do celular, na janela Filtros"""
+    b = pg.locator("[data-limpar]")
+    if b.is_visible():
+        b.click()
+        return
+    pg.locator("[data-filtros]:visible, [data-mais-ligados]:visible").first.click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("[data-limpar-tudo]").click()
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
 
 
 def toque(pg, id_):
@@ -2980,7 +2992,7 @@ def teste_rede_filtros(b):
     antes = contagem(pg)
     trocar_visao(pg, "Quem trouxe quem")
     caso("Trocar de visão mantém os filtros e a contagem", contagem(pg) == antes and "regiao=r-litoral" in pg.url and "rede=instagram" in pg.url and "visao=rede" in pg.url, pg.url)
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     esperar_rede(pg)
     caso("Limpar filtros tira tudo e fica na visão", contagem(pg)[0] == total and pg.evaluate("location.hash") == "#/rede?visao=rede" and not pg.locator("[data-limpar]").is_visible())
     pg.go_back()
@@ -2993,7 +3005,7 @@ def teste_rede_filtros(b):
     caso("Voltar desfaz a troca de visão", pg.locator(".visao[aria-pressed=true]").inner_text() == "Lista" and pg.locator(".conteudo tbody tr").count() == antes[0])
     # a digitação inteira é 1 passo
     trocar_visao(pg, "Lista")
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     esperar_rede(pg)
     campo = pg.locator(".rede-busca input")
     for letra in "paula":
@@ -3022,7 +3034,7 @@ def teste_rede_filtros(b):
     toque(pg, "liderancas")
     caso("Ligar um filtro sai da fila de pedidos", "pedidos=" not in pg.url and contagem(pg)[0] == len(pessoas_do_exemplo(grupo="liderancas")))
     # todo controle vale nas 3 visões; só a fila de pedidos é da Lista, e abre nela
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     trocar_visao(pg, "Mapa")
     caso("Mapa: nenhum controle desligado", pg.locator(".rede-topo [aria-disabled=true], .rede-topo :disabled").count() == 0)
     escolher_na_lista(pg, "regiao", "litoral")
@@ -3032,7 +3044,7 @@ def teste_rede_filtros(b):
     n = contagem(pg)[0]
     trocar_visao(pg, "Lista")
     caso("Busca por nome no Mapa: a mesma contagem da Lista", contagem(pg)[0] == n == pg.locator(".conteudo tbody tr").count(), str(n))
-    pg.locator("[data-limpar]").click(); esperar_rede(pg)
+    limpar_filtros(pg); esperar_rede(pg)
     trocar_visao(pg, "Mapa")
     mais_filtros(pg, papel="lideranca")
     caso("Mais filtros no Mapa: Papel vale", contagem(pg)[0] == len(pessoas_do_exemplo(papel="lideranca")) == int(pg.locator(".visao-area [data-soma]").first.get_attribute("data-soma")))
@@ -3288,7 +3300,7 @@ def teste_rede_janelas(b):
     caso("Ficha: a rede social abre em outra aba", nova.value != pg)
     fechar_janela(pg)
     # M03: região dentro de outra
-    trocar_visao(pg, "Lista"); pg.locator("[data-limpar]").click(); trocar_visao(pg, "Mapa")
+    trocar_visao(pg, "Lista"); limpar_filtros(pg); trocar_visao(pg, "Mapa")
     pg.locator("[data-acao=regioes]").click()
     d.locator("[data-acao=criar-regiao]").click()
     d.get_by_label("Nome da região").fill("Baixada"); d.get_by_label("Dentro de").select_option(label="Litoral")
@@ -3506,12 +3518,12 @@ def teste_janela_de_filtros(b):
     d.locator("#mf-papel").select_option("apoiador")
     aplicar_filtros(pg, d)
     n, base = contagem(pg)
-    caso("2 filtros: o botão diz quantos, as 2 etiquetas e a contagem ficam à vista", pg.locator("[data-filtros]").inner_text() == "Filtros (2)" and n == len(pessoas_do_exemplo(celular="pendente", papel="apoiador")) and base > n
-         and pg.evaluate(LIGADOS)["n"] == 3 and pg.locator("[data-limpar]").is_visible(), str((n, base)))
-    pg.locator(".ligados [data-tirar]").first.click()
+    caso("2 filtros: o botão diz quantos, 1 linha de etiquetas e a contagem ficam à vista", pg.locator("[data-filtros]").text_content() == "Filtros (2)" and n == len(pessoas_do_exemplo(celular="pendente", papel="apoiador")) and base > n
+         and ligados_ok(pg.evaluate(LIGADOS), 390, 2), str((n, base, pg.evaluate(LIGADOS))))
+    pg.locator(".ligados [data-tirar]:visible, .ligados [data-toque]:visible").first.click()
     esperar_rede(pg)
     caso("O x da etiqueta tira só aquele filtro", pg.locator("[data-filtros]").inner_text() == "Filtros (1)")
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     esperar_rede(pg)
     caso("Limpar filtros: sem etiqueta e sem número no botão, com o foco nele", pg.locator("[data-filtros]").inner_text() == "Filtros" and pg.evaluate("document.activeElement.matches('[data-filtros]')"))
     for rota in ("convites", "aliados"):
@@ -3879,15 +3891,23 @@ def teste_tabela_de_datas(b):
 
 def teste_hoje_inteira(b):
     """de 1366 x 768 a 5120 x 2160: a Hoje inteira no miolo, sem rolar, sem letra menor que 12 px e sem cartão cortado"""
-    for perfil in ("Acesso total", "Liderança", "Financeiro"):
+    for perfil in ("Acesso total", "Liderança", "Financeiro", "Partido", "Frente"):
         ctx, pg = nova_pagina(b, 1920, 1080)
         entrar(pg, perfil)
+        if perfil in ("Partido", "Frente"):  # a candidatura aberta pela organização, com a faixa "Você está em"
+            pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
+            pg.wait_for_selector(".faixa-via")
+            esperar_tela(pg)
         for largura, altura in ((1366, 768), (1600, 900), (1864, 1000), (1920, 1080), (2560, 1440), (3840, 2160), (5120, 2160)):
             pg.set_viewport_size({"width": largura, "height": altura})
             pg.wait_for_timeout(500)
             m = pg.evaluate("""() => { const c = document.querySelector('.conteudo'), t = [...c.querySelectorAll('*')].filter((e) => e.checkVisibility() && !e.closest('svg, .so-leitor') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
               return { rola: c.scrollHeight - c.clientHeight, letra: Math.min(...t.map((e) => parseFloat(getComputedStyle(e).fontSize))), cortado: [...c.querySelectorAll('.cartao:not(.grande)')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className) }; }""")
             caso(f"Hoje em {largura} x {altura}, {perfil}: cabe inteira", m["rola"] <= 1 and m["letra"] >= 12 and not m["cortado"], str(m))
+            if perfil in ("Partido", "Frente"):
+                m = pg.evaluate("""() => { const b = (e) => e.getBoundingClientRect(), v = document.querySelector('.faixa-via'), t = document.querySelector('.topo'), pecas = [...t.children].filter((e) => e.checkVisibility()).map(b);
+                  return { dentro: t.contains(v), cobre: pecas.some((r, i) => i && r.left < pecas[i - 1].right - 0.5), altura: t.offsetHeight, fora: b(v.querySelector('p')).height > b(t).height, volta: v.querySelector('button').offsetHeight }; }""")
+                caso(f"Topo em {largura} x {altura}, {perfil}: a faixa não cobre nada, e de 1366 a 1919 px fica dentro dele", m["dentro"] == (largura < 1920) and not m["cobre"] and not m["fora"] and (largura >= 1920 or m["altura"] <= 72) and m["volta"] >= 44, str(m))
         ctx.close()
 
 
@@ -3918,6 +3938,132 @@ def teste_filtros_em_toda_tela(b):
                     pg.keyboard.press("Escape")
             caso(f"{largura} x {altura}, {perfil}, filtros: sem erro de console", not pg.erros, "; ".join(pg.erros))
             ctx.close()
+
+
+# 3 filtros ligados, ou todos os que a tela tem. Rede: região, celular e autorização
+TRES = {"Acesso total": [*[(f"rede?visao={v}&regiao=r-campinas&celular=pendente&mensagens=sem_mensagens", 3) for v in ("lista", "rede", "mapa")], ("convites?situacao=ativo&tipo=nomeado", 2), ("gastos?situacao=a_aprovar&tipo=coordenacao", 2),
+                          ("aliados?forca=forte&relacao=outro_partido", 2), ("equipe?situacao=ativo&perfil=Coordenação regional", 2), ("metas?situacao=aberta&alvo_tipo=municipio", 2), ("historico?acao=pessoa_registrar_contato&alvo_tipo=pessoa&periodo=30", 3)],
+        "Partido": [("acessos?situacao=ativo&perfil=Organização (só números)", 2), ("historico?acao=organizacao_ajustar&alvo_tipo=organizacao&periodo=30", 3)],
+        "Plataforma": [("organizacoes?tipo=frente&situacao=desativada", 2), ("plataforma_historico?acao=organizacao_ajustar&alvo_tipo=organizacao&periodo=30", 3)]}
+
+
+def teste_etiquetas_em_linha(b):
+    """Onda B19: com 2 filtros ou mais no celular, 1 linha de etiquetas e "+N"; o cabeçalho tem 3 linhas ou menos, e a lista, 50% ou mais do miolo"""
+    for largura, altura in ((390, 844), (320, 800), (560, 900)):
+        for perfil, telas in TRES.items():
+            ctx, pg = nova_pagina(b, largura, altura)
+            entrar(pg, perfil, int(perfil == "Plataforma"))
+            for rota, n in telas:
+                ir(pg, rota)
+                esperar_rede(pg)
+                pg.wait_for_function("!/r-campinas/.test(document.querySelector('.ligados').textContent)")
+                pg.wait_for_timeout(150)
+                r, m, e = pg.evaluate(LIGADOS), pg.evaluate(LINHAS_TOPO), pg.evaluate(ESPACO)
+                caso(f"{largura} x {altura}, {perfil}, {rota}: 3 linhas ou menos, contando o nome, e a lista com metade do miolo", ligados_ok(r, largura, n) and m["linhas"] <= 2 and e["parte"] >= 0.5 and sem_lateral(pg), f"{r} {m} {e}")
+            caso(f"{largura} x {altura}, {perfil}, etiquetas: sem erro de console", not pg.erros, "; ".join(pg.erros))
+            ctx.close()
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    d = pg.locator("dialog.janela[open]")
+    ir(pg, "historico?acao=pessoa_registrar_contato&alvo_tipo=pessoa&periodo=30")
+    esperar_rede(pg)
+    mais = pg.locator("[data-mais-ligados]")
+    caso("+N: o leitor de tela ouve quais filtros faltam", mais.inner_text() == "+2" and mais.get_attribute("aria-label").startswith("+2 filtros ligados: ") and "Registrou um contato" in mais.get_attribute("aria-label"), mais.get_attribute("aria-label"))
+    mais.click()
+    d.locator("form").wait_for()
+    caso("+N: abre a janela Filtros, com os 3 valores e Limpar filtros", d.locator("select").evaluate_all("(l) => l.filter((s) => s.value).length") == 3 and d.get_by_role("button", name="Limpar filtros").is_visible())
+    pg.keyboard.press("Escape")
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
+    caso("+N: Esc devolve o foco a ele", pg.evaluate("document.activeElement.matches('[data-mais-ligados]')"))
+    mais.click()
+    d.locator("#mf-acao").select_option("")
+    aplicar_filtros(pg, d)
+    r = pg.evaluate(LIGADOS)
+    caso("+N: tirar 1 filtro na janela refaz a linha, com o foco num botão que abre a janela", ligados_ok(r, 390, 2) and pg.evaluate("document.activeElement.matches('[data-filtros], [data-mais-ligados]')"), str(r))
+    abrir_filtros(pg).get_by_role("button", name="Limpar filtros").click()
+    pg.wait_for_function("!document.querySelector('dialog[open]')")
+    esperar_rede(pg)
+    caso("Limpar filtros na janela: tira todos e fecha, com o foco no botão", "?" not in pg.url.split("#")[1] and pg.evaluate("document.activeElement.matches('[data-filtros]') && !document.querySelector('.ligados').children.length"), pg.url)
+    caso("Sem filtro, a janela diz Limpar estes", abrir_filtros(pg).get_by_role("button", name="Limpar estes").is_visible())
+    pg.keyboard.press("Escape")
+    # Rede: filtro sem campo na janela (link e período) aparece nela, com o "x"
+    slug = pg.evaluate("import('/js/exemplo/servidor.js').then((m) => m.chamar('link_listar', { p_acesso: 'm-total-c1' }, sessionStorage.getItem('multiplica.sessao') || localStorage.getItem('multiplica.sessao'))).then((l) => l[0].slug).catch(() => 'paula-souza')")
+    ir(pg, f"rede?visao=lista&link={slug}&desde=2026-11-20&celular=pendente")
+    esperar_rede(pg)
+    base = contagem(pg)[0]
+    pg.locator("[data-filtros]:visible, [data-mais-ligados]:visible").first.click()
+    d.locator("[data-sem-outro]").first.wait_for()
+    caso("Rede: a janela mostra os ligados sem campo próprio", d.locator("[data-sem-outro]").count() == 2 and "Também ligados" in d.inner_text(), d.inner_text()[:200])
+    d.locator("[data-sem-outro=entrada_de]").click()
+    caso("Rede: o x tira da janela, e o foco fica nela", d.locator("[data-sem-outro]").count() == 1 and pg.evaluate("!!document.activeElement.closest('dialog')"))
+    aplicar_filtros(pg, d)
+    caso("Rede: aplicar tira só aquele filtro", "desde=" not in pg.url and "link=" in pg.url and "celular=" in pg.url and contagem(pg)[0] >= base, pg.url)
+    # girar o aparelho: a linha se refaz, e a faixa volta
+    ir(pg, "rede?visao=lista&regiao=r-campinas&celular=pendente&mensagens=sem_mensagens")
+    esperar_rede(pg)
+    pg.set_viewport_size({"width": 320, "height": 800})
+    pg.wait_for_function("!document.querySelector('.mais-ligados') && document.querySelector('[data-filtros]').checkVisibility()")
+    caso("De 390 para 320 px: nenhuma etiqueta cabe, e fica o botão Filtros (3)", ligados_ok(pg.evaluate(LIGADOS), 320, 3) and sem_lateral(pg))
+    pg.set_viewport_size({"width": 768, "height": 900})
+    pg.wait_for_function("!document.querySelector('.fora, .em-linha')")
+    caso("De 320 para 768 px: todas as etiquetas e Limpar filtros", ligados_ok(pg.evaluate(LIGADOS), 768, 3), str(pg.evaluate(LIGADOS)))
+    caso("Etiquetas em 1 linha: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_mudar_ano(b):
+    """Onda B19: Mudar dados mostra o ano atual, sugere o do cargo novo, a pessoa decide, e o servidor recusa fora da faixa"""
+    for largura, altura in ((390, 844), (1366, 768)):
+        ctx, pg, _ = pagina_espiada(b, largura, altura)
+        entrar(pg, "Frente")
+        onde = f"Mudar dados em {largura}"
+        eleicoes = pg.evaluate("import('/js/exemplo/servidor.js').then((m) => m.chamar('listas_cadastro', {})).then((l) => l.eleicoes)")
+        cartao = pg.locator("[data-campanha=c-caio]")
+        d = abrir_mudar(pg, "Caio Prado")
+        ano, nota = d.get_by_label("Ano da eleição"), d.locator("[data-ano] .retorno")
+        atual = ano.input_value()
+        caso(f"{onde}: mostra o ano gravado e a mesma ajuda da criação", ano.is_visible() and atual in cartao.inner_text() and len(atual) == 4 and "É o ano da próxima eleição do cargo. Mude se for outro." in d.inner_text() and nota.inner_text() == "", atual)
+        d.get_by_role("button", name="Gravar os dados").click()
+        caso(f"{onde}: sem mudança não grava", "Nenhum dado mudou" in d.inner_text())
+        novo = "depest" if str(eleicoes["depest"]) != atual else "prefeito"
+        d.locator("#md-uf option[value=RJ]").wait_for(state="attached")
+        d.locator("#md-cargo").select_option(novo)
+        caso(f"{onde}: trocar o cargo sugere o ano dele e diz o gravado", ano.input_value() == str(eleicoes[novo]) and nota.inner_text() == f"Ano sugerido para o cargo novo. O gravado é {atual}.", f"{ano.input_value()} {nota.inner_text()}")
+        d.locator("#md-cargo").select_option("vereador")
+        caso(f"{onde}: voltar ao cargo de hoje devolve o ano gravado", ano.input_value() == atual and nota.inner_text() == "", ano.input_value())
+        ano.fill("20")
+        d.get_by_role("button", name="Gravar os dados").click()
+        caso(f"{onde}: ano incompleto é recusado, com o foco no campo", "4 algarismos" in d.locator("form [role=alert]").inner_text() and pg.evaluate("document.activeElement.id") == "md-ano")
+        ano.fill("2050")
+        d.get_by_role("button", name="Gravar os dados").click()
+        pg.wait_for_function("/vai de \\d{4} a \\d{4}/.test(document.querySelector('dialog[open] form [role=alert]').textContent)")
+        faixa = re.search(r"vai de (\d{4}) a (\d{4})", d.locator("form [role=alert]").inner_text())
+        caso(f"{onde}: fora da faixa, a mensagem diz de quando a quando, e a janela fica aberta", int(faixa[2]) - int(faixa[1]) == 8 and ano.input_value() == "2050", faixa[0])
+        escolhido = str(int(faixa[1]) + 3)
+        ano.fill(escolhido)
+        d.locator("#md-cargo").select_option("prefeito")
+        caso(f"{onde}: o ano que a pessoa digitou não muda com o cargo", ano.input_value() == escolhido)
+        caso(f"{onde}: a janela não rola de lado", pg.evaluate("(() => { const c = document.querySelector('dialog[open] .janela-corpo'); return c.scrollWidth <= c.clientWidth; })()"))
+        gravar_dados(pg, d)
+        r = [v for v in pedido(pg, "organizacao_candidatura_ajustar").values() if isinstance(v, dict)][-1]
+        caso(f"{onde}: vai no pedido só o que mudou", r == {"cargo": "prefeito", "eleicao_ano": int(escolhido)}, str(r))
+        pg.wait_for_function("(a) => document.querySelector('[data-campanha=c-caio]').innerText.includes(a)", arg=escolhido)
+        ir(pg, "historico")
+        caso(f"{onde}: o Histórico diz o que mudou", "mudou os dados de uma candidatura: cargo, ano da eleição" in pg.locator(".conteudo").inner_text(), pg.locator(".conteudo tbody").inner_text()[:200])
+        caso(f"{onde}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 768)
+    entrar(pg, "Plataforma", 1)
+    pg.locator("[data-organizacao=o-frente] summary").click()
+    d = abrir_mudar(pg, "Caio Prado")
+    atual = d.get_by_label("Ano da eleição").input_value()
+    d.get_by_label("Ano da eleição").fill("")
+    d.get_by_role("button", name="Gravar os dados").click()
+    caso("Mudar dados da plataforma: mostra o ano gravado, e em branco fica como está", len(atual) == 4 and "Nenhum dado mudou" in d.inner_text(), atual)
+    d.get_by_label("Ano da eleição").fill(str(int(atual) + 1))
+    gravar_dados(pg, d)
+    caso("Mudar dados da plataforma: grava só o ano", "Dados de Caio Prado gravados" in pg.locator(".avisos").inner_text() and not pg.erros, "; ".join(pg.erros))
+    ctx.close()
 
 
 def teste_equipe_aviso(b):
@@ -4467,13 +4613,13 @@ def teste_acoes_equipe(b):
     pg.locator(".rede-topo input").fill("nilo")
     pg.wait_for_function("document.querySelectorAll('.conteudo tbody tr').length === 1")
     caso("Acessos da organização: a busca acha pelo nome", contagem(pg) == (1, base + 1))
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     toque(pg, "ativo")
     caso("Acessos da organização: filtro Ativos", contagem(pg)[0] == pg.locator(".conteudo tbody tr").count())
     toque(pg, "ativo")
     escolher_filtro(pg, "perfil", "Acesso total")
     caso("Acessos da organização: filtro Perfil", contagem(pg)[0] == pg.locator(".conteudo tbody tr").count() >= 1)
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     pg.locator(".conteudo .linha-abrir", has_text="Nilo").click()
     caso("Acessos da organização: o nome abre o acesso, com perfil, senha e desativar", d.locator("#ac-perfil").count() == 1 and d.locator("#ac-regiao").count() == 0 and d.get_by_role("button", name="Gerar senha nova").count() == 1 and d.get_by_role("button", name="Desativar").count() == 1)
     fechar_janela(pg)
@@ -4507,11 +4653,11 @@ def teste_acoes_gastos(b):
     pg.locator(".rede-topo input").fill("lúcia")
     pg.wait_for_function("document.querySelectorAll('.conteudo tbody tr').length === 1")
     caso("Ação em Gastos: a busca acha pela pessoa", contagem(pg) == (1, base))
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     tipo = "Aluguel de espaço para comitê ou evento"
     escolher_filtro(pg, "tipo", tipo)
     caso("Ação em Gastos: filtro Tipo", contagem(pg)[0] == pg.locator(".conteudo tbody tr", has_text=tipo).count() == 1)
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     # incluir com pessoa e prestação de contas
     pg.locator("[data-acao=incluir-gasto]").click()
     d = pg.locator("dialog.janela[open]")
@@ -5352,10 +5498,10 @@ def teste_acoes_organizacao(b):
     n = contagem(pg)[0]
     escolher_filtro(pg, "periodo", "Hoje")
     m = contagem(pg)[0]
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     escolher_filtro(pg, "alvo_tipo", "Organização")
     k = contagem(pg)[0]
-    pg.locator("[data-limpar]").click()
+    limpar_filtros(pg)
     escolher_filtro(pg, "acao", pg.evaluate("document.querySelector('.conteudo tbody') && 'Criou uma candidatura'"))
     caso("Histórico da organização: filtros Período, Tipo e Ação", m <= n and k <= n and 1 <= contagem(pg)[0] <= n, f"{n}, {m}, {k}, {contagem(pg)[0]}")
     caso("Ações da organização sem erro de console", not pg.erros, "; ".join(pg.erros))
@@ -5482,7 +5628,7 @@ def teste_acoes_plataforma(b):
     for campo, texto in (("acao", "Criou uma organização"), ("alvo_tipo", "Perfil"), ("periodo", "Hoje"), ("organizacao", "Partido Exemplo")):
         escolher_filtro(pg, campo, texto)
         vistos[campo] = contagem(pg)[0]
-        pg.locator("[data-limpar]").click()
+        limpar_filtros(pg)
         esperar_rede(pg)
     caso("Histórico da plataforma: filtros Ação, Tipo, Período e Organização", all(v < n for v in vistos.values()) and vistos["alvo_tipo"] >= 1, f"{n}: {vistos}")
     caso("Ações da plataforma sem erro de console", not pg.erros, "; ".join(pg.erros))
@@ -6143,7 +6289,22 @@ LIGADOS = """() => { const topo = document.querySelector('.rede-topo').getBoundi
       if (l.some((x) => x.left < r.left - 0.5 || x.right > r.right + 0.5)) fora.push('texto fora da etiqueta: ' + m[0]);
       if (l.some((x) => x.top < r.top + 4 || x.bottom > r.bottom - 4)) fora.push('texto encosta na borda: ' + m[0]); } }
   pecas.forEach((a, i) => pecas.slice(i + 1).forEach((b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); if (x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5) fora.push('sobreposto: ' + a.textContent + ' e ' + b.textContent); }));
-  return { n: pecas.length, limpar: pecas.at(-1)?.matches('[data-limpar]') || false, fora, topo: Math.round(topo.height) }; }"""
+  const mais = cx.querySelector('.mais-ligados'), etiquetas = pecas.filter((e) => !e.matches('[data-limpar], .mais-ligados')), abre = document.querySelector('[data-filtros]');
+  return { n: pecas.length, limpar: pecas.at(-1)?.matches('[data-limpar]') || false, fora, topo: Math.round(topo.height), etiquetas: etiquetas.length, mais: mais ? +mais.textContent.slice(1) : 0,
+    linhas: new Set(pecas.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2))).size, abre: abre.checkVisibility() ? abre.textContent : '' }; }"""
+
+
+def ligados_ok(r, largura, n):
+    """600 px ou mais: todas as etiquetas e Limpar filtros. Celular: 1 etiqueta inteira; com 2 ou mais, 1 linha com as que cabem e "+N", ou só o botão Filtros (n)"""
+    if r["fora"]:
+        return False
+    if largura >= 600:
+        return r["n"] == n + 1 and r["limpar"]
+    if n == 1:
+        return r["etiquetas"] == 1
+    if not r["etiquetas"]:
+        return r["mais"] == 0 and r["abre"] == f"Filtros ({n})"
+    return r["linhas"] == 1 and r["etiquetas"] + r["mais"] == n and (r["mais"] > 0 or r["abre"] == f"Filtros ({n})")
 FILTROS_B7 = {1: "celular=pendente", 2: "cidade=3509502&celular=pendente", 4: "regiao=r-campinas&cidade=3509502&celular=pendente&mensagens=sem_mensagens"}
 
 
@@ -6158,20 +6319,27 @@ def teste_filtros_a_vista(b):
                 esperar_rede(pg)
                 pg.wait_for_function("!/(3509502|r-campinas)/.test(document.querySelector('.ligados').textContent)")
                 r = pg.evaluate(LIGADOS)
-                caso(f"{largura} px, {visao}, {n} filtros: etiquetas e Limpar filtros à vista, inteiros", r["n"] == n + 1 and r["limpar"] and not r["fora"] and sem_lateral(pg), str(r))
-        pg.locator(".ligados [data-tirar]").first.focus()
-        pg.keyboard.press("Enter")
+                caso(f"{largura} px, {visao}, {n} filtros: etiquetas à vista, inteiras, e Limpar filtros", ligados_ok(r, largura, n) and sem_lateral(pg), str(r))
+        if pg.locator(".ligados [data-tirar]:visible").count():
+            pg.locator(".ligados [data-tirar]:visible").first.focus()
+            pg.keyboard.press("Enter")
+        else:  # nenhuma etiqueta coube: tira pela janela
+            d = abrir_filtros(pg)
+            d.locator("#mf-situacao").select_option("")
+            d.get_by_role("button", name="Aplicar os filtros").focus()
+            pg.keyboard.press("Enter")
+            pg.wait_for_function("!document.querySelector('dialog[open]')")
         esperar_rede(pg)
         caso(f"{largura} px: tirar 1 filtro pelo teclado não perde o foco", pg.evaluate("document.activeElement !== document.body && !!document.activeElement.closest('.rede-topo')"))
         if largura < 600:
             toque(pg, "liderancas")
-            caso(f"{largura} px: ligar um filtro na janela põe a etiqueta à vista, com o foco no botão Filtros", pg.evaluate("document.activeElement.matches('[data-filtros]') && document.querySelector('.ligados [data-toque=liderancas]').checkVisibility()"))
+            caso(f"{largura} px: ligar um filtro na janela o liga no cabeçalho, com o foco no botão que abre a janela", pg.evaluate("document.activeElement.matches('[data-filtros], [data-mais-ligados]') && document.activeElement.checkVisibility() && !!document.querySelector('.ligados [data-toque=liderancas]')"))
         else:
             pg.locator("[data-toque=liderancas]").focus()
             pg.keyboard.press("Enter")
             esperar_rede(pg)
             caso(f"{largura} px: ligar um filtro leva a etiqueta para cima, com o foco nela", pg.evaluate("document.activeElement.matches('.ligados [data-toque=liderancas]')"))
-        pg.locator("[data-limpar]").click()
+        limpar_filtros(pg)
         esperar_rede(pg)
         caso(f"{largura} px: Limpar filtros tira todos, e a caixa some", pg.locator(".ligados").is_hidden() and pg.locator("[data-limpar]").is_hidden() and "celular" not in pg.url)
         caso(f"{largura} px: sem erro de console", not pg.erros, "; ".join(pg.erros))
@@ -6488,10 +6656,13 @@ def teste_filtros_iguais(b):
             for rota, f, n in telas:
                 ir(pg, f"{rota}?{f}")
                 r = pg.evaluate(LIGADOS)
-                caso(f"{largura} px, {perfil}, {rota}, {n}: etiquetas e Limpar filtros à vista, inteiros", r["n"] == n + 1 and r["limpar"] and not r["fora"] and sem_lateral(pg), str(r))
+                caso(f"{largura} px, {perfil}, {rota}, {n}: etiquetas à vista, inteiras, e Limpar filtros", ligados_ok(r, largura, n) and sem_lateral(pg), str(r))
                 caso(f"{largura} px, {perfil}, {rota}: só os desligados rolam de lado", pg.evaluate("document.querySelectorAll('.rede-filtros').length === 1 && !document.querySelector('.faixa [aria-pressed=true]') && getComputedStyle(document.querySelector('.rede-filtros')).overflowX === 'visible'"))
-                pg.locator("[data-limpar]").focus()
-                pg.keyboard.press("Enter")
+                if pg.locator("[data-limpar]").is_visible():
+                    pg.locator("[data-limpar]").focus()
+                    pg.keyboard.press("Enter")
+                else:
+                    limpar_filtros(pg)
                 pg.wait_for_function("!document.querySelector('.ligados').children.length")
                 caso(f"{largura} px, {perfil}, {rota}: Limpar filtros tira todos, e o foco fica nos filtros", pg.locator("[data-limpar]").count() == 0 and "?" not in pg.url.split("#")[1] and pg.evaluate("!!document.activeElement.closest('.rede-filtros, [data-filtros]')"), pg.url)
             ctx.close()
@@ -7084,7 +7255,7 @@ if __name__ == "__main__":
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
-                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
+                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,

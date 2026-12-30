@@ -234,11 +234,15 @@ export async function telaRede(alvo, ctx, params) {
   };
   // "Mais filtros", ou "Filtros" no celular, com os que no computador ficam no cabeçalho
   async function abrirFiltros(b, todos = false) {
-    const naTela = lugarDoToque(b), { abrirMaisFiltros } = await import('./mais-filtros.js');
+    const naTela = lugarDoToque(b), { abrirMaisFiltros, CAMPOS } = await import('./mais-filtros.js');
+    const lugares = lider ? ['municipio'] : ['municipio', 'regiao'];
     if (naTela()) abrirMaisFiltros({ st, nomes, origem: b, aplicar: (filtro) => mudar({ ...st, pedidos: false, filtro }),
-      todos: todos && { lugares: lider ? ['municipio'] : ['municipio', 'regiao'], escolherLugar, minha: lider ? 'sempre' : eu,
+      todos: todos && { lugares, escolherLugar, limpar: temFiltro(st) ? limpar : null,
+        outros: separados(st.filtro).filter(([c, v]) => ![...CAMPOS, ...lugares, 'texto', 'chaves'].includes(c) && !(c === 'sub_rede_de' && v === eu)).map(([c, v]) => [c, textoDoFiltro(c, v)]),
+        minha: lider ? 'sempre' : eu,
         verPedidos: vePedidos && !st.pedidos ? () => mudar({ ...st, visao: 'lista', pedidos: true, filtro: {} }) : null } });
   }
+  const limpar = () => { mudar({ ...st, filtro: {}, pedidos: false }); filtros.focar($('[data-mais]')); };
   topo.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -255,7 +259,7 @@ export async function telaRede(alvo, ctx, params) {
       return;
     }
     if ('mais' in b.dataset) { abrirFiltros(b); return; }
-    if ('limpar' in b.dataset) { mudar({ ...st, filtro: {}, pedidos: false }); filtros.focar($('[data-mais]')); return; }
+    if ('limpar' in b.dataset) { limpar(); return; }
     if ('baixar' in b.dataset) baixar(b);
   });
   async function baixar(b) {
