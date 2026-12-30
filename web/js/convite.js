@@ -2,6 +2,7 @@
    Página do link de convite: endereco/<slug>. Em teste local, convite.html?c=<slug>.
    1 tela só: quem chamou e a candidatura (o banco decide o que aparece de Partido ou Frente), nome, celular e cidade,
    as autorizações, quem vê o cadastro e 1 botão. Os opcionais que a campanha ligou e o CEP ficam em "Mais sobre você".
+   Tela baixa (até 560 px de altura): o mesmo cadastro em passos (componentes/passos.js), cada um inteiro na tela.
    Depois do envio: o link próprio, com WhatsApp, "Copiar link" e QR.
    Link de equipe (espera_aprovacao): o e-mail fica à vista, porque é com ele que a pessoa vai entrar, e a tela diz que a equipe confirma o acesso.
    Convite de candidatura: leva a entrar na Multiplica, e a Frente abre com o endereço já preenchido.
@@ -27,6 +28,9 @@ import { linhaCandidatura, textoQuemVe, textoOrganizacao } from './apresentacao.
 import { LINK_DA_CAMPANHA } from './regras.js';
 
 const raiz = $('#convite');
+const baixa = matchMedia('(max-height: 560px)');
+let Passos = null; // só a tela baixa baixa este arquivo
+const lerPassos = async () => { if (baixa.matches) Passos ||= (await import('./componentes/passos.js').catch(() => ({}))).Passos || null; };
 const busca = new URLSearchParams(location.search);
 
 function lerSlug() {
@@ -128,6 +132,24 @@ function convite(conv, listas) {
   const erro = html('<p class="erro-form" role="alert"></p>');
   const enviar = html('<button type="submit" class="bt cheio">Entrar na rede</button>');
   form.append(cons, quemVe, erro, enviar);
+  const quem = quemChamou(conv), fim = rodape(conv, listas);
+  const emPassos = baixa.matches && Passos;
+  if (emPassos) {
+    // confere cada campo do passo: o texto do primeiro erro e o campo que recebe o foco
+    const conferir = (...campos) => () => { for (const [texto, campo] of campos) { const r = campo.ler(); if (r.erro) return [r.recolhido || texto, { focus: r.focar || campo.focar }]; } return null; };
+    const maisDados = opcionais.map(([, campo]) => ['Confira os dados deste passo.', campo]), pares = [];
+    const deTexto = maisDados.filter(([, c]) => !c.el.matches('.redes')), redes = maisDados.filter(([, c]) => c.el.matches('.redes'));
+    for (let i = 0; i < deTexto.length; i += 2) pares.push(deTexto.slice(i, i + 2));
+    if (redes.length) pares.push(redes);
+    completar.remove();
+    Passos(form, { erro, enviar, passos: [
+      { nome: 'Convite', els: [quem, fim] },
+      { nome: 'Nome e celular', els: [nome.el, celular.el], conferir: conferir(['Confira o nome.', nome], ['Confira o celular.', celular]) },
+      { nome: deEquipe ? 'E-mail e cidade' : 'Cidade', els: [deEquipe && form.querySelector('h2 + .apoio'), deEquipe && email.el, cidade.el, cidade.elCep], conferir: conferir(...(deEquipe ? [['Confira o e-mail.', email]] : []), ['Confira a cidade.', cidade]) },
+      ...pares.map((p, i) => ({ nome: `Mais sobre você${pares.length > 1 ? `, parte ${i + 1}` : ''}`, els: p.map(([, c]) => c.el), conferir: conferir(...p) })),
+      { nome: 'Autorizações', els: [cons, quemVe] },
+    ] });
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -179,7 +201,13 @@ function convite(conv, listas) {
   });
 
   const grade = html('<div class="convite-grade"></div>');
-  grade.append(quemChamou(conv), form, rodape(conv, listas));
+  grade.append(...(emPassos ? [form] : [quem, form, fim]));
+  // a tela girou e nada foi preenchido: o cadastro é refeito no arranjo certo
+  baixa.addEventListener('change', async () => {
+    await lerPassos();
+    const vazio = [...form.elements].every((e) => (e.matches('[type=checkbox]') ? !e.checked : e.matches('input') ? !e.value : true));
+    if (form.isConnected && vazio && !form.contains(document.activeElement?.closest('input, select')) && !!(baixa.matches && Passos) !== !!emPassos) raiz.replaceChildren(...convite(conv, listas));
+  }, { once: true });
   return [topo(), grade];
 }
 
@@ -237,7 +265,7 @@ async function abrir() {
   raiz.replaceChildren(topo(), Estado.carregando('convite', 'Abrindo o convite.'));
   try {
     if (!slug) throw Object.assign(new Error('Este link não tem convite.'), { codigo: 'slug_nao_existe' });
-    const [conv, listas] = await Promise.all([dados.convite_abrir(slug), dados.listas_cadastro()]);
+    const [conv, listas] = await Promise.all([dados.convite_abrir(slug), dados.listas_cadastro(), lerPassos()]);
     // o banco abre o link de candidatura como convite e só recusa no envio: a tela avisa antes, sem pedir dado
     if (conv.tipo === 'candidatura') throw Object.assign(new Error('Este convite é para candidaturas.'), { codigo: 'link_de_candidatura' });
     document.title = `${conv.quem_chamou ? conv.quem_chamou + ' te chamou' : 'Convite'} | ${nomeCandidatura(conv)}`;

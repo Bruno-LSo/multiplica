@@ -159,7 +159,7 @@ export function PainelHistorico({ ctx, params, ajuda, buscar, ler, limite, extra
     escolhas: [{ campo: 'acao', nome: 'Ação', opcoes: Object.entries({ ...ACOES, ...EXTRAS.historico.acoes }).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]) },
       { campo: 'alvo_tipo', nome: 'Tipo', opcoes: tipos() }, { campo: 'periodo', nome: 'Período', opcoes: PERIODOS }, ...extras],
     baixar: (f) => baixar(paraBanco(f)),
-    colunas: [{ campo: 'quando', nome: 'Quando', formato: (l) => esc(fDataHoraFrase(l.quando)) },
+    colunas: [{ campo: 'quando', nome: 'Quando', data: true, formato: (l) => esc(fDataHoraFrase(l.quando)) },
       // endereço (palavras com hífen) desce inteiro para a linha de baixo, em vez de quebrar no hífen
       { campo: 'frase', nome: 'O que aconteceu', principal: true, formato: (l) => esc(fraseHistorico(l)).replace(/[a-z0-9]+(?:-[a-z0-9]+){2,}\.?/g, '<span class="inteiro">$&</span>') }] });
 }

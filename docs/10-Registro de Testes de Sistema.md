@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 2.3 | 29/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 2.4 | 30/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -22,6 +22,7 @@
 | 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: varredura de todas as telas em 10 larguras, com 4 medidas novas |
 | 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: varredura em 15 larguras, com sobreposição em 3 pontos da rolagem e contraste no pixel |
 | 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: janela de filtros no celular, medida de vazio na tela larga e abertura da Hoje |
+| 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: 5 grupos novos e varredura em 17 tamanhos |
 
 ## Escopo
 
@@ -110,10 +111,15 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-143 | `navegador.py`, `teste_foco_visivel` | A tecla Tab mostra onde está em 24 telas, nos 2 temas | RNF-013 |
 | CT-146 | `navegador.py`, `teste_perfis_do_lugar` | "Incluir acesso" na Frente mostra os 2 perfis. Com o banco antigo, mostra os em uso e avisa | RF-048 |
 | CT-148 | `navegador.py`, `teste_janela_de_filtros` | Celular: 1 botão "Filtros", janela com todos os filtros, etiquetas com "x", foco de volta, e a lista, a árvore e o mapa com 55% ou mais do miolo. De 600 px em diante, a faixa de antes | RF-018, RNF-026 |
-| CT-149 | `navegador.py`, `teste_tela_larga` | 1920 px: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
+| CT-151 | `navegador.py`, `teste_gastos_equipe_celular` | Gastos e Equipe: a lista com 55% ou mais do miolo em 390 × 844 px e 2 linhas inteiras em 280 × 480 px. "Por pessoa" na janela "Filtros", com etiqueta. "Ver" abre os pedidos de acesso | RNF-026 |
+| CT-152 | `navegador.py`, `teste_entrada_baixa` | 280 × 480 e 844 × 390 px: Entrar, senhas, convite e Meus dados sem rolar, com letra de 11 px ou mais e toque de 44 px. Girar o aparelho não apaga o que foi digitado | RNF-028 |
+| CT-153 | `navegador.py`, `teste_tabela_de_datas` | 14 larguras, de 600 a 5120 px: data em 1 linha e caixa de marcar todas na linha dos nomes, com diferença de até 2 px | RNF-030 |
+| CT-154 | `navegador.py`, `teste_hoje_inteira` | Hoje de 3 perfis, em 4 tamanhos a partir de 1920 × 1080 px: sem rolagem, letra de 12 px ou mais e nenhum cartão cortado | RNF-029 |
+| CT-155 | `navegador.py`, `teste_exemplo_b16` | Modo exemplo: a candidatura criada abre a Hoje dela e aparece 1 vez na volta | RF-040 |
+| CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
-| CT-88 | `larguras.py` | 15 tamanhos, 2 temas: rolagem lateral, sobreposição em 3 pontos da rolagem, texto cortado ou fora da janela, palavra partida, linha com mais de 80 letras, botão fora da vista na janela, alvo menor que 44 px, contraste no pior pixel e erro no console. De 1920 px em diante, faixa só com o fundo acima de 25% da altura do miolo | RNF-012, RNF-013, RNF-024, RNF-027 |
+| CT-88 | `larguras.py` | 17 tamanhos, 2 temas: rolagem lateral, sobreposição em 3 pontos da rolagem, texto cortado ou fora da janela, palavra partida, linha com mais de 80 letras, botão fora da vista na janela, alvo menor que 44 px, contraste no pior pixel e erro no console. De 1366 px em diante, faixa só com o fundo acima de 25% da altura do miolo | RNF-012, RNF-013, RNF-024, RNF-027 |
 | CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
 | CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
 | CT-91 | `conferir_rotas.mjs` | Rotas, cabeçalhos, `noindex` e `robots.txt` no servidor, no principal, no `www` e no endereço antigo | RF-001, RF-008, RF-056, RF-060, RNF-020 |
@@ -121,9 +127,23 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-93 | `tempo.py` e `peso.py` | Tempo até a tela pronta, chamadas e tamanho | RNF-016 |
 | CT-94 | PWABuilder, no endereço publicado | Manifesto, ícones e service worker | RNF-014 |
 
-As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
+As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 30/12/2026, ramo `fecho-b16`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 425 de 425 |
+| Navegador, dados de exemplo | Todos os grupos, @PARTES partes | @NAV casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 17 tamanhos, 2 temas | @LARG medições, 0 problema |
+| Contraste | Texto e borda sobre o pior fundo, 2 temas | @CONTR pares, 0 abaixo do mínimo |
+| Números | 10 blocos, cada número por 2 caminhos | @NUM conferidos, 0 diferença |
+| Aplicativo instalável | 16 grupos | @APP casos, 0 falha |
+| Movimento reduzido | Hoje, Rede, Mapa, Convites, Gestão, Gastos, Equipe, Entrar e convite | 0 animação |
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 29/12/2026, ramo `fecho-b15`
 

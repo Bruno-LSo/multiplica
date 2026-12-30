@@ -3,7 +3,7 @@
    PROJETO.md, seção 8, banco na versão 8), sobre web/exemplo/base.json (dados fictícios). Só carrega no modo exemplo (?modo=exemplo).
    As contas seguem as do banco: uma conta única de pessoas (filtradas), da qual saem todo número e toda lista.
    O relógio é o "agora" da base, para os números não mudarem com o dia. Mudanças ficam na memória da página;
-   a troca de senha, o nome que aparece, a escolha da organização e os dados da candidatura ficam guardados na aba,
+   a troca de senha, o nome que aparece, a escolha da organização, os dados da candidatura e a candidatura criada ficam guardados na aba,
    para seguir de uma página para outra (do app para o convite, de um acesso para outro). */
 import { ErroDados } from '../erros.js';
 import { grava } from '../gravacao.js';
@@ -29,6 +29,8 @@ function guardar(tipo, id, campos) {
 }
 function aplicarMudancas() {
   const m = JSON.parse(sessionStorage.getItem(MUDANCAS) || '{}');
+  // a candidatura criada no exemplo: cada lista da base recebe as linhas dela
+  for (const listas of Object.values(m.criadas || {})) for (const [lista, linhas] of Object.entries(listas)) B[lista].push(...linhas.filter((l) => lista !== 'contas' || !B.contas.some((c) => c.email === l.email)));
   for (const [email, v] of Object.entries(m.contas || {})) Object.assign(B.contas.find((c) => c.email === email) || {}, v);
   for (const [id, v] of Object.entries(m.organizacoes || {})) Object.assign(org(id) || {}, v);
   for (const [id, v] of Object.entries(m.campanhas || {})) Object.assign(camp(id) || {}, v);

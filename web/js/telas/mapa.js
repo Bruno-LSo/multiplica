@@ -20,7 +20,7 @@ import { mapaBase, metricas, populacaoDe } from './rede-dados.js';
 // a taxa é conta do mapa, com a população; o nome das outras vem de metricas
 const INDICADORES = [
   { chave: 'rede_total', cor: '--multiplica-vivo' },
-  { chave: 'por_mil', nome: 'Pessoas por 1.000 habitantes', cor: '--ideia', taxa: true },
+  { chave: 'por_mil', nome: 'Pessoas por 1.000 habitantes', curto: 'Por 1.000 habitantes', cor: '--ideia', taxa: true },
   { chave: 'novos_7d', filtro: true, cor: '--abraco-vivo' },
   { chave: 'liderancas', filtro: true, cor: '--violeta' },
 ];
@@ -68,7 +68,7 @@ export async function visaoMapa(area, st, tela) {
   const seletor = html(`<div class="indicadores" role="group" aria-label="Medida do mapa">${medidas.map((i) => `<button type="button" class="visao" data-ind="${i.chave}"></button>`).join('')}</div>`);
   // no celular, as mesmas medidas numa escolha só, para o mapa ficar com a tela
   const escolha = html('<label class="campo mapa-medida"><span class="so-leitor">Medida do mapa</span><select></select></label>'), lista = escolha.lastChild;
-  lista.append(...medidas.map((i) => new Option(nomeDa(i), i.chave)));
+  lista.append(...medidas.map((i) => new Option(i.curto || nomeDa(i), i.chave)));
   const titulo = html('<h2 class="t-subtitulo"></h2>');
   const svg = html(`<svg class="mapa-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa dos municípios. A lista ao lado traz os mesmos valores."><g>${features.map((f) => `<path d="${caminho(f, lim, W)}" data-cod="${f.id}"><title>${esc(f.properties.nome)}</title></path>`).join('')}</g></svg>`);
   const info = html('<div class="mapa-info cartao" aria-live="polite"></div>');

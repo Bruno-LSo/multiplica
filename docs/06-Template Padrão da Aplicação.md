@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 06. Template Padrão da Aplicação | 1.7 | 29/12/2026 | Bruno-LSO |
+| MultipliqueAi | 06. Template Padrão da Aplicação | 1.8 | 30/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 29/12/2026 | Bruno-LSO | Pé da janela (`pe-janela.js`): erro e botões sempre à vista |
 | 1.6 | 29/12/2026 | Bruno-LSO | Material de vidro em 3 alturas, regra do espaço, tempos dos efeitos e 15 larguras |
 | 1.7 | 29/12/2026 | Bruno-LSO | Janela de filtros no celular, tela larga sem vazio e relógio único dos números |
+| 1.8 | 30/12/2026 | Bruno-LSO | Tela baixa, celular de Gastos e Equipe, tela larga a partir de 1366 px e 17 tamanhos |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço e tempo. A forma do vidro (luz, aresta, espessura e sombra) fica no bloco "material" de `web/css/base.css`. Nenhuma tela escreve esses valores por conta própria.
 
@@ -121,7 +122,7 @@ Regras de composição:
 
 ## Responsividade
 
-As telas são medidas em 15 tamanhos, nos 2 temas. As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
+As telas são medidas em 17 tamanhos, nos 2 temas. As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
 
 A regra do espaço fica em 1 linha de `tokens.css`, `--letra`. Toda medida é em `rem` e segue a letra.
 
@@ -134,14 +135,16 @@ A regra do espaço fica em 1 linha de `tokens.css`, `--letra`. Toda medida é em
 | Faixa | Comportamento |
 |---|---|
 | Até 599 px | Com 4 filtros ou mais, os desligados ficam na janela "Filtros". Os ligados continuam à vista, com o "x" |
-| Até 599 px, com altura até 560 px | O cabeçalho afina, e cada pessoa ocupa 4 linhas curtas |
+| Até 599 px, em Gastos e Equipe | Todo filtro e a visão "Por pessoa" ficam na janela "Filtros". Os totais ocupam 1 linha, e os pedidos de acesso começam recolhidos |
+| Até 599 px, com altura até 560 px | O cabeçalho afina, e cada pessoa ocupa 4 linhas curtas. Os totais e os pedidos vêm depois da lista |
+| Altura até 560 px, antes do login | Cada etapa de Entrar cabe na tela. O convite vem em passos |
 | Até 899 px | Destinos no rodapé. Números e filtros quebram linha |
 | Altura até 520 px | Destinos no topo e barras finas. O cabeçalho alto rola com o miolo |
 | De 900 px em diante | Destinos no topo |
 | Tela larga | O conteúdo ganha colunas: Hoje, Gestão e Mapa |
-| De 1920 px em diante | O conteúdo curto cresce por igual, até 1,6 vez. As linhas dos cartões e das tabelas dividem a altura que sobra. Vazio, erro e formulário curto ficam no centro |
+| De 1366 px em diante | O conteúdo curto cresce por igual, até 1,6 vez. As linhas dos cartões e das tabelas dividem a altura que sobra. Vazio, erro e formulário curto ficam no centro |
 
-O teste procura rolagem lateral, sobreposição no início, no meio e no fim da rolagem, palavra quebrada, texto cortado, linha com mais de 80 letras e contraste baixo. Em 1920 px ou mais, procura também faixa vazia maior que 25% da altura do miolo.
+O teste procura rolagem lateral, sobreposição no início, no meio e no fim da rolagem, palavra quebrada, texto cortado, linha com mais de 80 letras e contraste baixo. Em 1366 px ou mais, procura também faixa vazia maior que 25% da altura do miolo.
 
 ## Logo
 
@@ -178,9 +181,9 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 | Número | `numero.js` | Valor, medida e a lista que abre |
 | Lista | `lista.js` | Tabela no computador, cartões no celular |
 | Cabeçalho | `cabecalho.js` | Contagem, busca, filtros com "x" e ação principal |
-| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro. Abaixo de 600 px, com 4 filtros ou mais, mostra o botão "Filtros", com o número de ligados |
+| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro. Abaixo de 600 px, com 4 filtros ou mais, mostra o botão "Filtros", com o número de ligados. Em Gastos e Equipe, basta 1 filtro (`recolher`) |
 | Janela de filtros | `janela-filtros.js` e `telas/mais-filtros.js` | 1 campo por filtro, aplicados de 1 vez. A 2ª é a da Rede |
-| Tela larga | `encher.js` | Acha o tamanho do conteúdo curto em 1920 px ou mais |
+| Tela larga | `encher.js` | Acha o tamanho do conteúdo curto em 1366 px ou mais |
 | Passos | `passos.js` | Formulário longo dividido |
 | Estado | `estado.js` | Carregando, vazio e erro, sempre com a próxima ação |
 | Aviso | `aviso.js` | Resposta curta, com Desfazer quando cabe |
