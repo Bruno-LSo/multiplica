@@ -420,6 +420,9 @@ def main():
                         for alvo, valor in preencher.items():
                             c = d.locator(alvo).first
                             c.check() if valor is True else c.select_option(valor) if c.evaluate("e => e.tagName") == "SELECT" else c.fill(valor)
+                        if "#nc-cargo" in preencher:
+                            d.locator("#nc-ano").wait_for()  # o ano da eleição aparece com o cargo
+                            registrar(f"{nome}-ano")
                         d.locator("[data-continuar]").click()
                         pg.wait_for_timeout(200)
                         registrar(f"{nome}-passo-{i}")

@@ -133,6 +133,18 @@ As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 256
 
 ## Resultado da última execução
 
+### 30/12/2026, ramo `fecho-b17`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 431 de 431 |
+| Navegador, dados de exemplo | Todos os grupos, 119 partes | 2.783 casos, 0 falha |
+| Larguras, com a medida do vazio | As telas mudadas, 17 tamanhos, 2 temas | 612 medições, 18 telas e estados, 0 problema |
+
+A primeira rodada do navegador acusou 5 casos em 2.783. 4 eram do botão novo de Ajustes, que ficava fora do lugar permitido numa lista de definições. O botão foi corrigido. O 5º era o gráfico da Hoje em 2560 px, que passou na repetição sem mudança.
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
+
 ### 30/12/2026, ramo `fecho-b16`
 
 | Bateria | Alcance | Resultado |

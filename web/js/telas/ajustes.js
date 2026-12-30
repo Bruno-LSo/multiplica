@@ -35,7 +35,9 @@ export async function telaAjustes(alvo, ctx) {
   const dadosFixos = html(`<div class="campo"><dl class="ficha-dados">${fixos.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${c.slug ? `<div><dt>Link de convite</dt><dd class="link-endereco">${linkHtml(enderecoDoConvite(c.slug))}</dd></div>` : ''}</dl><p class="dica">${esc(quemMudaDados(organizacaoVisivel({ acesso: ctx })))}</p></div>`);
   if (c.slug && ctx.pode.ajustes) {
     const dd = dadosFixos.querySelector('dd.link-endereco');
-    dd.after(botaoMudarLink({ acesso: ctx.acesso, slug: c.slug, titulo: 'Link para as pessoas entrarem na rede desta candidatura', depois: (s) => { dd.innerHTML = linkHtml(enderecoDoConvite(s)); } }));
+    const mudar = document.createElement('dd'); // dentro de dl só entram dt e dd
+    mudar.append(botaoMudarLink({ acesso: ctx.acesso, slug: c.slug, classe: 'bt link na-frase', titulo: 'Link para as pessoas entrarem na rede desta candidatura', depois: (s) => { dd.innerHTML = linkHtml(enderecoDoConvite(s)); } }));
+    dd.after(mudar);
   }
   const campoNome = html(`<div class="campo"><label for="aj-nome">Nome de exibição</label><p class="dica" id="aj-nome-d">De 2 a ${LIMITE_NOME} caracteres.</p><input id="aj-nome" maxlength="${LIMITE_NOME}" autocomplete="off" aria-describedby="aj-nome-d" value="${esc(c.nome_urna || '')}"></div>`);
   const situacao = html(`<div class="campo"><label for="aj-situacao">Situação</label><p class="dica" id="aj-situacao-d">Ativa recebe cadastros pelo convite. Suspensa não recebe.</p><select id="aj-situacao" aria-describedby="aj-situacao-d"><option value="ativa" ${c.situacao === 'ativa' ? 'selected' : ''}>Ativa</option><option value="suspensa" ${c.situacao === 'suspensa' ? 'selected' : ''}>Suspensa</option></select></div>`);

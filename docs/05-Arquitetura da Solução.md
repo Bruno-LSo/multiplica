@@ -1006,7 +1006,7 @@ A espera é do par origem e e-mail, desde a migração 44.
 | Pedidos simultâneos | 1 trava de transação para o total: conta e registro acontecem 1 de cada vez. O total não passa do limite |
 | Registro | `email_envio`, só de inclusão, com o hash do destinatário. Não guarda corpo, código nem e-mail |
 | Conferência da resposta | A cada 30 minutos, por tarefa do `pg_cron`, e quando o administrador consulta `plataforma_emails` |
-| Conteúdo | Sem senha, sem imagem e sem nome de pessoa. Só o aviso de acesso novo cita o lugar, e nunca o lugar com exibição "Nada" nem o acesso com a permissão financeira |
+| Conteúdo | Sem senha, sem imagem e sem nome de pessoa. Só o aviso de acesso novo cita o lugar e o perfil. Ele não cita a organização com exibição "Nada" nem o perfil com a permissão financeira |
 | Sem a chave | A tela manda pedir a senha nova à equipe, como antes |
 
 ### Permissão por perfil, no banco

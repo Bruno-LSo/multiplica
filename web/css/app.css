@@ -487,8 +487,9 @@
 .ficha, .minha-conta { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-4); min-width: 0; }
 .ficha-topo { display: flex; flex-wrap: wrap; gap: var(--espaco-2); align-items: center; }
 .ficha-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr)); gap: var(--espaco-2) var(--espaco-4); }
-.ficha-dados div { display: grid; min-width: 0; }
+.ficha-dados div { display: grid; align-content: start; min-width: 0; }
 .ficha-dados dd, .minha-conta dd { overflow-wrap: anywhere; }
+.ficha-dados dd > .bt.link { min-height: var(--alvo); padding: 0; margin-bottom: -0.1875rem; } /* 44 px de toque, sem passar sobre o texto vizinho */
 .ficha-bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-2); }
 .ficha-bloco h3 { font-weight: 600; }
 .ficha-bloco a { display: inline-flex; align-items: center; min-width: var(--alvo); min-height: var(--alvo); color: var(--multiplica); overflow-wrap: anywhere; text-align: right; }

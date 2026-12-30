@@ -1393,14 +1393,15 @@ def passo18_final_do_link(p):
             p.caso(f"{tabela}: o final {'antigo' if s == antigo else 'novo'} abre o convite pela tela", "não existe" not in cv.locator("#convite").inner_text() and (chave != "a" or cv.locator("form.form-convite").count() == 1))
         cv.context.close()
     p.passo("Acesso novo: quem já tem login recebe 1 e-mail, sem senha e sem código")
-    email = p.e["contas"]["rosa"]["email"]
+    # conta que não é pessoa cadastrada: a sonda procura pessoa da candidatura A nas respostas da C
+    email = p.e["contas"]["queda"]["email"]
     antes = len([x for x in caixa() if x["to"] == [email]])
     pg = p.aparelho("acesso novo")
     p.abrir(pg, "c")
     p.ir(pg, "equipe")
     pg.locator("[data-acao=incluir-pessoa]").click()
     d = pg.locator("dialog.janela[open]")
-    d.locator("#eq-nome").fill("Rosa Equipe")
+    d.locator("#eq-nome").fill("Queda Teste")
     d.locator("#eq-email").fill(email)
     d.locator("#eq-perfil").select_option(label="Acesso total")
     d.get_by_role("button", name="Incluir", exact=True).click()

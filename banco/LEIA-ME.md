@@ -864,10 +864,10 @@ Antes, a tela só conhecia os perfis que já tinham alguém. Na Frente recém-cr
 
 ### 8.33 Aviso do acesso novo (versão 19)
 
-1. Quem já tem conta e ganha um acesso recebe 1 e-mail: que ganhou um acesso, onde ele vale e o endereço de entrada. Sem senha e sem código.
+1. Quem já tem conta e ganha um acesso recebe 1 e-mail: o perfil, onde ele vale e o endereço de entrada. Sem senha e sem código.
 2. Quem envia é `email_enviar`, com o tipo `acesso_novo`, o mesmo remetente, o mesmo visual e os mesmos limites.
 3. O gatilho `acesso_ganho`, em `membro` e em `plataforma_admin`, pede o envio. Vale nas funções que incluem pessoa por e-mail.
-4. O lugar com exibição `nada` não tem o nome citado. O acesso com a permissão financeira também não.
+4. A organização com exibição `nada` não tem o nome citado: "O nome do lugar aparece depois que você entra." O perfil com a permissão financeira também não tem o nome citado. Nome com cara de endereço não sai.
 5. Falha no aviso não desfaz o acesso. `aviso_email` diz o resultado.
 
 ### 8.34 Mudar o final do link (versão 19)
@@ -1011,7 +1011,7 @@ node rodar.mjs
 | Tempo antes (30 migrações) e depois (versão 7), 27 chamadas em pares alternados. Critério: mediana das razões, com piora plantada | `t26_medicao_b1.mjs` | 27 |
 | Da produção para a versão 7: sonda, volta e nova ida de cada uma das 11; as 11 juntas; 56 chamadas antigas comparadas | `t25_producao_b1.mjs` | 106 |
 
-Total: 61 provas, 4.675 casos em 29/12/2026 (versão 17: 60 provas, 4.660 casos; versão 16: 59 provas, 4.629 casos; versão 15: 56 provas, 4.541 casos; versão 14: 50 provas, 4.393 casos; versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, 216 em 27/12/2026, 215 em 28/12/2026 e 212 em 29/12/2026.
+Total: 65 provas, 4.815 casos em 30/12/2026 (versão 18: 61 provas, 4.675 casos; versão 17: 60 provas, 4.660 casos; versão 16: 59 provas, 4.629 casos; versão 15: 56 provas, 4.541 casos; versão 14: 50 provas, 4.393 casos; versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, 216 em 27/12/2026, 215 em 28/12/2026 e 212 em 29/12/2026.
 
 Fora da bateria, `api_b2.mjs` prova pela API local (PostgREST em `127.0.0.1:8793`, pasta `integracao`) o que 1 conexão não mostra: chamadas ao mesmo tempo com a mesma chave e origem forjada. São 10 casos com as 50 migrações. `node api_b2.mjs antes` mostra o defeito da origem com 41.
 

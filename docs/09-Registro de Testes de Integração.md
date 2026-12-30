@@ -128,7 +128,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-158 | t63 | Aviso do acesso novo: texto, HTML, lugar com exibição "Nada", permissão financeira e limites; limite por origem em "Esqueci a senha", com a mesma resposta e o mesmo tempo | RF-062, RNF-022 | 38 |
 | CT-159 | t64 | Final do link: o antigo abre o convite, o usado é recusado, a volta ao próprio final, o Histórico e a recusa a cada perfil sem a permissão | RF-063, RNF-002 | 37 |
 | CT-160 | t65 | Volta e nova ida de cada migração da versão 19 | R-02 | 16 |
-| | **Total** | | | **4.675** |
+| | **Total** | | | **4.815** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -156,6 +156,25 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b17`, 30/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 65 provas | `fecho-b17` | 4.815 de 4.815 |
+| Roteiro, banco com 83 migrações, com a espera de 15 minutos | `fecho-b17` | 750 de 750 |
+| Roteiro, banco com 83 migrações, sem a espera | `fecho-b17` | 725 de 725 |
+| Roteiro, banco com 79 migrações, sem a espera | `fecho-b17` | 709 de 709 |
+| Árvore, bancos com 79 e com 83 migrações | `fecho-b17` | 8 de 8 em cada um |
+| Sonda, banco com 83 migrações | `fecho-b17` | 1.872 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 786 respostas, 0 com o assunto |
+| Sonda, banco com 79 migrações | `fecho-b17` | 1.848 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 780 respostas, 0 com o assunto |
+| Pedidos simultâneos, banco com 83 migrações | `fecho-b17` | 2 sessões e 1 vaga: saiu 1. 60 pedidos e 20 vagas: saíram 20. 2 pedidos de código e 1 vaga: saiu 1. O mesmo final para 2 candidaturas: 1 ficou com ele |
+| Pedidos simultâneos, banco com 79 migrações | `fecho-b17` | O defeito aparece: saíram 2, 21 e 2 |
+| Ensaio na produção, com desfazer | `aplicar_banco_b17.py` | Migrações 80 a 83 conferidas. Banco igual ao de antes. 0 candidaturas com ano diferente do calculado, em 0 candidaturas |
+
+A prova t56, que não mudou, deu 27 de 30 com outra operação usando a máquina. A repetição deu 30 de 30, e o total usa a repetição.
+
+Na primeira rodada da sonda, 2 leituras da Equipe mostraram pessoa de outra candidatura. A causa era o passo 18 do roteiro, que deu à mesma pessoa um acesso nas 2 candidaturas. O passo agora usa uma conta que não é pessoa cadastrada.
 
 ### Ramo `fecho-b14`, 29/12/2026
 
