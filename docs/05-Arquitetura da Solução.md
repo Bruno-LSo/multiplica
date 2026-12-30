@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 2.6 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 2.7 | 30/12/2026 | Bruno-LSO |
 | 2.6 | 30/12/2026 | Bruno-LSO | Migração 84: ano da eleição em "Mudar dados" |
+| 2.7 | 30/12/2026 | Bruno-LSO | Migração 85: a mesma faixa do ano na criação e em "Mudar dados" |
 
 **Histórico de versões**
 
@@ -278,11 +279,17 @@ As migrações 80 a 83 entraram em 30/12/2026. Elas criam 1 função da tela, `l
 | 82 | Quem já tem conta e ganha outro acesso recebe 1 aviso por e-mail |
 | 83 | O final do link da candidatura, da Frente e do Partido muda depois de criado. O final antigo continua a abrir o convite |
 
-A migração 84 aguarda aplicação. Nenhuma função entra ou sai: são 242.
+A migração 84 entrou em 30/12/2026. Nenhuma função entra ou sai: são 242.
 
 | Migração | O que muda |
 |---|---|
 | 84 | "Mudar dados" aceita o ano da eleição, do ano de hoje a 8 anos à frente. A regra está em `candidatura_gravar`, que serve à organização e à plataforma |
+
+A migração 85 aguarda aplicação. Ela cria 2 funções internas, `eleicao_faixa` e `eleicao_ano_ler`: são 244 funções, e a tela chama 89.
+
+| Migração | O que muda |
+|---|---|
+| 85 | A criação e "Mudar dados" usam a mesma faixa do ano, de `eleicao_faixa`. `listas_cadastro` entrega a faixa à tela |
 
 ### Modelo ER: relações entre todas as tabelas
 
@@ -946,8 +953,8 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 84 migrações, em ordem |
-| `banco/voltas` | 84 voltas, 1 por migração |
+| `banco/migracoes` | 85 migrações, em ordem |
+| `banco/voltas` | 85 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 

@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 11. Registro de Contribuição | 2.0 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 11. Registro de Contribuição | 2.1 | 30/12/2026 | Bruno-LSO |
 | 2.0 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b19` |
+| 2.1 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b20` |
 
 **Histórico de versões**
 
@@ -102,7 +103,7 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | Prova da origem inventada na produção | Bruno-LSO | 26/12/2026 | Concluído |
 | Fecho: migrações 51 a 55, itens pequenos da web e documentação (ramo `fecho-b3`) | Bruno-LSO | 26/12/2026 | Concluído e no ar |
 
-## Etapa 7: ondas B3 a B19 (26/12 a 30/12/2026)
+## Etapa 7: ondas B3 a B20 (26/12 a 30/12/2026)
 
 | PR | Entrega | Responsável | Situação |
 |---|---|---|---|
@@ -115,7 +116,8 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | 36 | Ramo `fecho-b16`: achados de tela da homologação 1.6. Sem migração | Bruno-LSO | Concluído e no ar |
 | 37 | Ramo `fecho-b17`: ano da eleição pelo cargo, aviso do acesso novo, limites de e-mail e final do link que muda. Migrações 80 a 83 | Bruno-LSO | Concluído e no ar |
 | 38 | Ramo `fecho-b18`: entrada sem sobreposição, filtros do celular em toda tela e Hoje inteira a partir de 1366 × 768 px. Sem migração | Bruno-LSO | Concluído e no ar |
-| 39 | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas de filtro em 1 linha e Hoje pela organização. Migração 84 | Bruno-LSO | Em conferência |
+| 39 | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas de filtro em 1 linha e Hoje pela organização. Migração 84 | Bruno-LSO | Concluído e no ar |
+| 40 | Ramo `fecho-b20`: totais de Gastos com filtro, faixa do ano igual nos 2 lugares, Cenários no celular, nome comprido na faixa e Hoje em janela baixa. Migração 85 | Bruno-LSO | Em conferência |
 
 Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
@@ -123,7 +125,7 @@ Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
 | Tarefa | Depende de | Situação |
 |---|---|---|
-| Aplicar a migração 84, integrar e publicar o ramo `fecho-b19` | Conferência da coordenação | Não iniciado |
+| Aplicar a migração 85, integrar e publicar o ramo `fecho-b20` | Conferência da coordenação | Não iniciado |
 | Conferir a última fase das sobras em Cenários (documento 07, pendência 12) | Leitura da resolução vigente e do acórdão | Não iniciado |
 | Corrigir o defeito 13 do documento 07 | Nova frente do banco | Não iniciado |
 | Página de homologação | Decisão do dono do produto | Não iniciado |

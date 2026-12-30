@@ -36,7 +36,7 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 84 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 85 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
@@ -46,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `38b33bd`, com o ramo `fecho-b18` |
-| Banco de produção | Migrações 1 a 83 aplicadas |
-| Ramo `fecho-b19` | Ano da eleição em "Mudar dados", etiquetas de filtro em 1 linha no celular e Hoje aberta pela organização inteira em 1366 × 768 px. Migração 84. Em conferência |
+| Aplicação no ar | Commit `10d6fd9`, com o ramo `fecho-b19` |
+| Banco de produção | Migrações 1 a 84 aplicadas |
+| Ramo `fecho-b20` | Os 3 totais de Gastos somam os gastos à vista. A faixa do ano é a mesma na criação e em "Mudar dados". Cenários, faixa "Você está em" e Hoje em janela baixa cabem melhor. Migração 85. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

@@ -6,11 +6,12 @@
 import dados from '../dados.js';
 import { fNum, fPercentual, fData, fDia, fDataHora, plural } from '../formato.js';
 import { enderecoDoConvite } from '../config.js';
-import { esc, html, linkHtml, iniciais } from '../util.js';
+import { esc, html, linkHtml, iniciais, semMovimento } from '../util.js';
 import { parteDaMeta, previsaoDaMeta } from '../regras.js';
 import { contar, desenharAnel, encherFaixa, crescerBarras, pulsar } from '../efeitos.js';
 import { Numero } from '../componentes/numero.js';
 import { Ajuda } from '../componentes/ajuda.js';
+import { icone } from '../componentes/icones.js';
 import { avisar } from '../componentes/aviso.js';
 import { lugarDoToque } from '../componentes/janela.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
@@ -198,6 +199,20 @@ function cartaoLink(slug) {
   return c;
 }
 
+// computador com janela baixa (600 a 759 px): os cartões de baixo ficam inteiros na 2ª altura, e este botão diz o que há lá.
+// Nas outras alturas o botão não aparece (app.css, "janela baixa")
+function maisAbaixo(base) {
+  const nomes = [...base.querySelectorAll('h2')].map((h) => h.textContent.trim().toLowerCase());
+  const b = html(`<button type="button" class="bt sec hoje-mais">${icone('ramo')}<span>Mais abaixo: ${esc(nomes.join(', ').replace(/, ([^,]*)$/, ' e $1'))}</span></button>`);
+  b.addEventListener('click', () => {
+    const primeiro = base.firstElementChild;
+    primeiro.tabIndex = -1;
+    primeiro.focus({ preventScroll: true });
+    primeiro.scrollIntoView({ block: 'start', behavior: semMovimento() ? 'auto' : 'smooth' });
+  });
+  return b;
+}
+
 /* ---------- Hoje ---------- */
 export async function telaHoje(alvo, ctx) {
   const d = await dados.inicio(ctx.acesso);
@@ -223,7 +238,7 @@ export async function telaHoje(alvo, ctx) {
   if (d.crescimento?.length) { const c = cartao('Entradas por dia', AJUDAS.crescimento, crescimento(d.crescimento, ctx)); c.classList.add('larga'); base.append(c); }
   if (d.ultimas?.length) { const c = quemEntrou(d.ultimas, ctx); c.classList.add('de-quem'); base.append(c); }
   if (d.fontes?.length) { const c = cartao('Fontes que mais cresceram', AJUDAS.fontes, fontes(d.fontes, ctx)); c.classList.add('das-fontes'); base.append(c); }
-  if (base.children.length) partes.push(base);
+  if (base.children.length) partes.push(maisAbaixo(base), base);
   alvo.replaceChildren(...partes);
   // sem rede agora: o toque tenta de novo e avisa
   setTimeout(() => Promise.all([modLista(), modFicha(), import('./rede-dados.js').then((m) => m.metricas())]).catch(() => {}), ADIANTAR_MS);

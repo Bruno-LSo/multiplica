@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 2.7 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 2.8 | 30/12/2026 | Bruno-LSO |
 | 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas em 1 linha e Hoje pela organização. Ramo `fecho-b18` no ar |
+| 2.8 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063 na tabela de requisitos. Ramo `fecho-b20`: 6 achados da homologação 1.7. Ramo `fecho-b19` no ar |
 
 **Histórico de versões**
 
@@ -78,6 +79,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-013 | Mudar o nome que aparece e a senha em Minha conta. | No ar | `web/js/telas/conta.js` | `navegador teste_nome_exibicao` |
 | RF-058 | Criar senha nova em "Esqueci a senha", com um código de 6 números enviado ao e-mail da conta. | No ar | `web/js/componentes/senha-codigo.js`, `web/js/entrar.js` | `navegador teste_entrada` |
 | RF-059 | Avisar por e-mail quem ganhou conta ou senha nova, sem a senha. | No ar | `banco/migracoes/2027010209*`, `web/js/componentes/senha-inicial.js` | provas t57 e t58; `onda-b12.test.mjs` |
+| RF-062 | Avisar por e-mail quem já tem conta e ganha outro acesso. | No ar | `banco/migracoes/202701050920_aviso_de_acesso_novo.sql`, `web/js/componentes/senha-inicial.js` | provas t58 e t63; `navegador teste_ano_e_final_do_link` |
 
 ### Hoje
 
@@ -119,11 +121,12 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança. | No ar | `web/js/telas/metas.js` | `navegador teste_ajustes` |
 | RF-033 | Calcular cenários de votos e comparar 2 de cada vez. | No ar | `web/js/telas/simular.js` | `navegador teste_simular teste_simular_celular teste_acoes_cenarios` |
 | RF-034 | Registrar aliados, com a força do apoio. | No ar | `web/js/telas/aliados.js` | `navegador teste_simular teste_acoes_cenarios` |
-| RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. Só para quem tem a permissão. | No ar | `web/js/total/` | `navegador teste_gastos teste_acoes_gastos teste_gastos_so_com_permissao teste_perfil_com_gastos` |
+| RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. Só para quem tem a permissão. | No ar | `web/js/total/` | `navegador teste_gastos teste_totais_de_gastos teste_acoes_gastos teste_gastos_so_com_permissao teste_perfil_com_gastos` |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | No ar | `web/js/telas/planilhas.js`, `web/js/telas/baixar-lista.js`, `web/js/csv.js` | `navegador teste_planilhas teste_rede_planilha teste_planilha_paginas` |
 | RF-037 | Mostrar quem fez o quê e quando. | No ar | `web/js/telas/historico.js` | `navegador teste_historico teste_historico_cortado teste_historico_periodo` |
 | RF-038 | Mudar o nome de exibição, o texto do convite, os campos opcionais e a situação da candidatura. | No ar | `web/js/telas/ajustes.js`, `web/js/componentes/previa.js` | `navegador teste_ajustes teste_acoes_ajustes` |
 | RF-039 | Ligar a candidatura a uma Frente ou a um Partido pelo convite da organização. | No ar | `web/js/telas/ajustes.js` | `navegador teste_ajustes teste_acoes_ajustes` |
+| RF-063 | Mudar o final do link da candidatura, da Frente e do Partido. O link antigo continua a abrir o convite. | No ar | `web/js/telas/mudar-link.js`, `web/js/telas/ajustes.js`, `web/js/telas/organizacao.js` | prova t64; `navegador teste_ano_e_final_do_link` |
 
 ### Organização: Partido e Frente
 
@@ -132,8 +135,9 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-040 | Mostrar as candidaturas da organização, com os mesmos números de cada uma. | No ar | `web/js/telas/organizacao.js` | `navegador teste_organizacoes teste_organizacao_d` |
 | RF-041 | Abrir a candidatura da organização e trabalhar nela. | No ar | `web/js/telas/organizacao.js`, `web/js/app.js` | `navegador teste_organizacoes teste_casca_organizacao` |
 | RF-042 | Criar candidatura e o primeiro acesso dela. | No ar | `web/js/telas/organizacao.js`, `web/js/campos/candidatura.js`, `web/js/campos/final-do-link.js` | `navegador teste_organizacao_d teste_acoes_organizacao teste_link_pronto` |
+| RF-061 | Preencher o ano da eleição pelo cargo e deixar trocar. | No ar. A faixa nova está em conferência | `web/js/campos/candidatura.js` | provas t62 e t68; `navegador teste_ano_e_final_do_link` |
 | RF-043 | Mudar partido, cargo, estado, município e número da candidatura, conforme o tipo da organização. | No ar | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_dados` |
-| RF-064 | Mudar o ano da eleição de uma candidatura que já existe. | Em conferência | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_ano` |
+| RF-064 | Mudar o ano da eleição de uma candidatura que já existe. | No ar | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_ano` |
 | RF-044 | Escolher o que aparece da organização para os candidatos e no convite. | No ar | `web/js/telas/organizacao.js`, `web/js/exibicao.js` | `navegador teste_nada teste_organizacao_d` |
 | RF-045 | Não mostrar partido nem número no contexto da Frente, fora de Ajustes. | No ar | `web/js/apresentacao.js` | `navegador teste_frente_e_nomeado teste_nada` |
 
@@ -165,9 +169,22 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b19`
+## O que muda com o ramo `fecho-b20`
 
-Migração 84. O banco vai antes da web.
+Migração 85. O banco vai antes da web.
+
+| Tela | Antes | Com o ramo `fecho-b20` |
+|---|---|---|
+| Gastos, com filtro ou busca | Combinado, Pago e A pagar somavam todos os gastos | Somam só os gastos à vista. O cartão de Gastos na Gestão segue com o total de todos |
+| Mudar dados | A ajuda dizia "próxima eleição do cargo", também com outro ano gravado | A ajuda diz que o campo abre com o ano gravado e que ele pode ser trocado |
+| Nova candidatura | Aceitava o ano de 2024 a 2100 | Aceita do ano de hoje a 8 anos à frente, como "Mudar dados" |
+| Cenários, em 390 × 844 px, com 1 filtro | Cabeçalho com 4 linhas, 210 px | 3 linhas, 162 px |
+| Faixa "Você está em", com nomes de 80 letras | A Hoje rolava 24 px em 1366 × 768 px e 12 px em 1920 × 1080 px | 1 linha com reticências, 0 px de rolagem |
+| Hoje, em 1366 × 650 px | Rolava 103 px, com cartão cortado | Cartões inteiros e o botão "Mais abaixo" |
+
+## O que mudou com o ramo `fecho-b19`
+
+Migração 84. O banco foi antes da web.
 
 | Tela | Antes | Com o ramo `fecho-b19` |
 |---|---|---|
@@ -439,10 +456,10 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-023 | Atendido | `teste_janelas_a_vista` |
 | RNF-024 | Atendido | `larguras.py` |
 | RNF-025 | Atendido | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
-| RNF-026 | Atendido. Etiquetas em 1 linha, no ramo `fecho-b19` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela` e `teste_etiquetas_em_linha` |
+| RNF-026 | Atendido. Cenários com 1 filtro, no ramo `fecho-b20` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
 | RNF-027 | Atendido | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Atendido | `teste_entrada_baixa` |
-| RNF-029 | Atendido. Aberta pela organização, pronto no ramo `fecho-b19` | `teste_hoje_inteira` |
+| RNF-029 | Atendido. Janela baixa e nome comprido, no ramo `fecho-b20` | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
 | RNF-030 | Atendido | `teste_tabela_de_datas` |
 
 ## Pendências conhecidas
@@ -453,7 +470,7 @@ Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Aplicar a migração 84, integrar o PR e publicar a web, nessa ordem | Coordenação |
+| 1 | Aplicar a migração 85, integrar o PR e publicar a web, nessa ordem | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto

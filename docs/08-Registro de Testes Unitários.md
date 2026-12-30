@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 08. Registro de Testes Unitários | 2.7 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 08. Registro de Testes Unitários | 2.8 | 30/12/2026 | Bruno-LSO |
 | 2.7 | 30/12/2026 | Bruno-LSO | Execução com a onda B19: 438 casos |
+| 2.8 | 30/12/2026 | Bruno-LSO | Execução com a onda B20: 443 casos |
 
 **Histórico de versões**
 
@@ -81,7 +82,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-161 | `web/testes/onda-b17.test.mjs` | Ano da eleição por cargo no exemplo, igual ao do banco; ano informado vale; o final antigo abre o convite e ninguém mais o usa; mensagem igual à do banco; aviso do acesso novo na janela | RF-061 a RF-063 | 6 |
 | CT-174 | `web/testes/onda-b18.test.mjs` | Prévia do convite com a mesma frase em Marca e em Ajustes; nenhuma tela com regra própria de filtro; o erro do final do link some ao digitar | RF-038, RF-063, RNF-026 | 4 |
 | CT-171 | `web/testes/onda-b19.test.mjs` | Troca do ano no exemplo, com a mesma faixa do banco; trocar só o cargo não troca o ano; recusa a quem não muda o cargo; frase do Histórico e mensagem do erro | RF-064 | 4 |
-| | **Total** | | | **438** |
+| CT-175 | `web/testes/onda-b20.test.mjs` | A faixa do ano chega à tela, e todo ano sugerido cabe nela; a criação e "Mudar dados" recusam o mesmo ano com a mesma resposta; a faixa fica em 1 lugar só; a lista devolve todas as linhas do filtro, de todas as páginas; Gastos tem 1 soma só | RF-035, RF-061, RF-064 | 5 |
+| | **Total** | | | **443** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -103,9 +105,9 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 30/12/2026 |
-| Código | ramo `fecho-b19` |
+| Código | ramo `fecho-b20` |
 | Node | 20.20.2 |
-| Resultado | 438 de 438, 0 falha |
+| Resultado | 443 de 443, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -129,3 +131,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 30/12/2026 | ramo `fecho-b16` | 425 de 425 | Execução feita para a versão 2.4 deste documento |
 | 30/12/2026 | ramo `fecho-b17` | 431 de 431 | Execução feita para a versão 2.5 deste documento |
 | 30/12/2026 | ramo `fecho-b18` | 434 de 434 | Execução feita para a versão 2.6 deste documento |
+| 30/12/2026 | ramo `fecho-b19` | 438 de 438 | Execução feita para a versão 2.7 deste documento |

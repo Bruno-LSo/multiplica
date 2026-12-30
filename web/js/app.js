@@ -160,6 +160,18 @@ function faixaOrganizacao(escolhido, diretos) {
   return faixa;
 }
 
+// computador: nome comum cabe em até 2 linhas dentro do topo, ou em 1 embaixo dele. O que passa disso fica em 1 linha, com
+// reticências em cada nome; o texto inteiro fica no título e no leitor de tela
+function encolherFaixa(p, noTopo) {
+  const computador = matchMedia('(min-width: 1366px)');
+  new ResizeObserver(() => {
+    p.classList.remove('uma-linha');
+    const longa = computador.matches && p.offsetHeight > parseFloat(getComputedStyle(p).lineHeight) * (noTopo.matches ? 2.5 : 1.5);
+    p.classList.toggle('uma-linha', longa);
+    if (longa) p.title = p.textContent; else p.removeAttribute('title');
+  }).observe(p);
+}
+
 // o que a busca oferece: telas e visões da casca, ações do perfil e as ações da conta
 function itensDaBusca(casca, ctx, daConta) {
   const telas = [...casca.barra, ...casca.gestao, ...casca.soltas].flatMap((k) => {
@@ -245,11 +257,12 @@ async function iniciar() {
   const via = escolhido.via_organizacao ? faixaOrganizacao(escolhido, diretos) : null;
   $('#topo').replaceChildren(nav.topo);
   if (via) {
-    // de 1366 a 1919 px, dentro do topo; nas outras larguras, embaixo dele
-    const comum = matchMedia('(min-width: 1366px) and (max-width: 1919.98px)');
+    // de 1366 a 1919 px, e na janela baixa mais larga que isso, dentro do topo; nas outras, embaixo dele
+    const comum = matchMedia('(min-width: 1366px) and (max-width: 1919.98px), (min-width: 1920px) and (min-height: 600px) and (max-height: 767.98px)');
     const lugarDaFaixa = () => { if (comum.matches) nav.topo.querySelector('.topo-lado').before(via); else $('#topo').append(via); };
     comum.addEventListener('change', lugarDaFaixa);
     lugarDaFaixa();
+    encolherFaixa(via.querySelector('p'), comum);
   }
   $('#app').append(nav.barra);
   document.documentElement.dataset.perfil = tipo;

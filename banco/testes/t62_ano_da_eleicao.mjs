@@ -40,8 +40,9 @@ for (const c of cargos) {
   const m = dias.find((x) => x.c === c).a === 'municipio' ? { municipio } : {}
   p.ok('criação sem ano', await anoDe(await criar({ cargo: c, ...m })) === espera[c], `${c}: ${espera[c]}`)
 }
-p.ok('ano informado', await anoDe(await criar({ cargo: 'vereador', municipio, eleicao_ano: 2032 })) === 2032, 'vale o ano que a pessoa digitou')
-p.ok('ano informado', await anoDe(await criar({ cargo: 'governador', eleicao_ano: 2026 })) === 2026, 'também fora do ano calculado')
+const hoje = await um('select extract(year from multiplica.dia_br(now()))::int')
+p.ok('ano informado', await anoDe(await criar({ cargo: 'vereador', municipio, eleicao_ano: hoje + 6 })) === hoje + 6, 'vale o ano que a pessoa digitou')
+p.ok('ano informado', await anoDe(await criar({ cargo: 'governador', eleicao_ano: hoje })) === hoje, 'também fora do ano calculado')
 for (const ruim of [2023, 2101, 'abc']) p.ok('ano informado', !!(await erroDe(criar({ cargo: 'governador', eleicao_ano: ruim }))), `recusa ${ruim}`)
 p.ok('candidatura que existe', JSON.stringify((await q('select id, eleicao_ano from multiplica.campanha order by id')).filter((x) => antes.includes(x.id))) === antes, 'nenhuma mudou')
 for (const papel of ['anon', 'authenticated']) p.ok('permissão', /permission denied/.test(await erroDe(como(db, papel, null, (tx) => tx.query(`select multiplica.eleicao_proxima('prefeito')`)))), `${papel}: a função é interna`)

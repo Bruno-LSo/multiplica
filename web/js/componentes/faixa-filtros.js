@@ -6,6 +6,7 @@
    ligados) abre a janela com todos (aoAbrir). A tela põe el.botao ao lado da busca. Os ligados continuam à vista, com o "x".
    Ainda abaixo de 600 px, com 2 ligados ou mais, as etiquetas ocupam 1 linha (caber): as que cabem, inteiras, e "+2", que abre a
    mesma janela. Se nenhuma cabe, fica só "Filtros (3)". "Limpar filtros" entra nessa linha se couber; a janela sempre tem o dela.
+   Com 1 ligado que não cabe ao lado do vizinho, a etiqueta fica só com o valor ("Quociente eleitoral"); o leitor de tela ouve o campo.
    arrumar(pecas): põe cada peça no lugar dela. Sem argumento, usa as mesmas peças, que mudaram de estado. */
 import { html } from '../util.js';
 
@@ -28,7 +29,7 @@ export function FaixaFiltros({ aoAbrir }) {
     const etiquetas = [...ligados.children].filter((p) => p !== limpar && !p.hidden).flatMap((p) => (p.matches('.chips') ? [...p.children] : [p]));
     const uma = celular.matches && etiquetas.length > 1;
     topo?.classList.toggle('em-linha', uma);
-    for (const p of [...etiquetas, ...(limpar ? [limpar] : [])]) p.classList.remove('fora');
+    for (const p of [...etiquetas, ...(limpar ? [limpar] : [])]) p.classList.remove('fora', 'curta');
     if (!celular.matches || !etiquetas.length || !topo?.clientWidth) return;
     const s = getComputedStyle(topo), vao = parseFloat(s.columnGap) || 0, linha = topo.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     // quem divide a linha com as etiquetas: na Rede, a busca; em Convites e Gestão, a ação principal ou, sem busca, o botão Filtros
@@ -36,7 +37,11 @@ export function FaixaFiltros({ aoAbrir }) {
     const vizinhos = naRede ? (uma && busca ? [parseFloat(getComputedStyle(busca).minWidth)] : []) : [...(acao ? [largura(acao)] : []), ...(busca ? [] : [largura(botao)])];
     let livre = vizinhos.reduce((resta, w) => (w + vao < resta ? resta - w - vao : linha - w - vao), linha);
     if (!uma) { // 1 filtro: a etiqueta fica sempre, na linha do vizinho ou na de baixo
-      const w = largura(etiquetas[0]);
+      let w = largura(etiquetas[0]);
+      if (w > livre) {
+        etiquetas[0].classList.add('curta');
+        if (largura(etiquetas[0]) > livre) etiquetas[0].classList.remove('curta'); else w = largura(etiquetas[0]);
+      }
       if (limpar) limpar.classList.toggle('fora', w + vao + largura(limpar) > (w <= livre ? livre : linha));
       return;
     }

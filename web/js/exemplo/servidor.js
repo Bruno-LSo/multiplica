@@ -10,7 +10,7 @@ import { grava } from '../gravacao.js';
 import { lerResposta } from '../rpc.js';
 import { NOME_REGIAO, podeMensagem, semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome, conferirSenha } from '../regras.js';
 import { funcoesGestao } from './gestao.js';
-import { eleicaoProxima } from './eleicao.js';
+import { eleicaoFaixa, eleicaoProxima } from './eleicao.js';
 import { CARGOS } from '../referencias.js';
 
 const URL_BASE = new URL('../../exemplo/', import.meta.url);
@@ -363,7 +363,7 @@ const publicas = {
     pedirAcesso(l, p, d.email, false);
     return { ok: true, slug, nome: nomeMostrar(p), nivel: p.nivel, situacao: p.situacao, espera_aprovacao: l.tipo === 'equipe' || undefined };
   },
-  listas_cadastro: () => ({ ...LISTAS, filtra_segmento: true, eleicoes: Object.fromEntries(CARGOS.map(([chave, , abrangencia]) => [chave, eleicaoProxima(abrangencia, diaBr(AGORA))])), autorizacoes: [{ chave: 'mensagens', nome: 'Autorizou' }, { chave: 'sem_mensagens', nome: 'Não autorizou' }] }),
+  listas_cadastro: () => ({ ...LISTAS, filtra_segmento: true, eleicoes: Object.fromEntries(CARGOS.map(([chave, , abrangencia]) => [chave, eleicaoProxima(abrangencia, diaBr(AGORA))])), eleicao_faixa: eleicaoFaixa(diaBr(AGORA)), autorizacoes: [{ chave: 'mensagens', nome: 'Autorizou' }, { chave: 'sem_mensagens', nome: 'Não autorizou' }] }),
   municipios_buscar({ p_texto, p_uf }) {
     const q = semAcento(p_texto || '').toLowerCase().trim();
     if (q.length < 2) return { ok: true, municipios: [] };

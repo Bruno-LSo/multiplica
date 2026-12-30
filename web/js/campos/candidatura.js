@@ -3,6 +3,7 @@
    Serve à Nova candidatura e ao Mudar dados da organização e da plataforma.
    id: prefixo dos ids ("nc" dá #nc-cargo). partido: 'editar', 'ler' ou false. numero: mostra o número de urna.
    ano: mostra o ano da eleição, que o banco calcula pelo cargo (listas_cadastro, eleicoes). O ano que a pessoa digita fica.
+   A faixa do ano (listas_cadastro, eleicao_faixa) é a mesma na criação e em Mudar dados. Quem decide é o banco.
    Em Mudar dados, o campo abre com o ano atual, e trocar o cargo sugere o ano do cargo novo, com aviso embaixo do campo.
    inicial: { partido_sigla, cargo (chave ou nome), ufs, municipio (código), municipio_nome, numero, eleicao_ano }.
    parcial: Mudar dados. Campo em branco fica como está, e ler() devolve só o que mudou (o banco grava envio parcial).
@@ -24,7 +25,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, ano = fa
     ${partido === 'editar' ? `<div class="campo"><label for="${id}-partido">Partido</label><input id="${id}-partido" placeholder="Sigla ou nome" value="${esc(inicial.partido_sigla || '')}"><p class="retorno" aria-live="polite"></p></div>` : ''}
     ${partido === 'ler' && inicial.partido_sigla ? `<dl class="ficha-dados"><div><dt>Partido</dt><dd>${esc(inicial.partido_sigla)}</dd></div></dl><p class="dica">O Partido só reúne candidaturas do próprio partido.</p>` : ''}
     <div class="campo"><label for="${id}-cargo">Cargo</label><select id="${id}-cargo"><option value="">Escolha o cargo</option>${CARGOS.map(([k, n]) => `<option value="${k}" ${k === cargo0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-    ${ano ? `<div class="campo" data-ano hidden><label for="${id}-ano">Ano da eleição</label><p class="dica" id="${id}-ano-d">É o ano da próxima eleição do cargo. Mude se for outro.</p><input id="${id}-ano" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="${id}-ano-d" value="${esc(ano0)}"><p class="retorno" aria-live="polite"></p></div>` : ''}
+    ${ano ? `<div class="campo" data-ano hidden><label for="${id}-ano">Ano da eleição</label><p class="dica" id="${id}-ano-d">${parcial ? 'O campo abre com o ano gravado da eleição desta candidatura. Você pode trocar.' : 'É o ano da próxima eleição do cargo. Mude se for outro.'}</p><input id="${id}-ano" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="${id}-ano-d" value="${esc(ano0)}"><p class="retorno" aria-live="polite"></p></div>` : ''}
     <div class="campo"><label for="${id}-uf">Estado</label><select id="${id}-uf"><option value="">${parcial && !uf0 ? 'Fica como está' : 'Escolha o estado'}</option>${uf0 ? `<option value="${esc(uf0)}" selected>${esc(uf0)}</option>` : ''}</select></div>
     <div class="campo" data-cidade hidden><label for="${id}-cidade">Cidade</label><input id="${id}-cidade" value="${esc(inicial.municipio_nome || '')}"><p class="retorno" aria-live="polite"></p></div>
     ${numero ? `<div class="campo"><label for="${id}-numero">Número de urna${opc}</label><p class="dica" id="${id}-numero-d">De 2 a 5 algarismos.</p><input id="${id}-numero" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="${id}-numero-d" value="${esc(inicial.numero || '')}"></div>` : ''}
@@ -32,7 +33,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, ano = fa
   const $ = (s) => el.querySelector(s);
   // o banco diz o ano de cada cargo; sem essa lista, o campo não aparece e o banco calcula na gravação
   const campoAno = $(`#${id}-ano`);
-  let eleicoes = null, anoTocado = false;
+  let eleicoes = null, faixa = null, anoTocado = false;
   const mostrarAno = () => {
     if (!campoAno || !(eleicoes || ano0)) return;
     const cargo = $(`#${id}-cargo`).value, mesmo = parcial && cargo === cargo0;
@@ -46,6 +47,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, ano = fa
   // estados por lista; o atual continua escolhido quando a lista chega
   dados.listas_cadastro().then((l) => {
     eleicoes = l.eleicoes || null;
+    faixa = l.eleicao_faixa || null;
     mostrarAno();
     const sel = $(`#${id}-uf`);
     const atual = sel.value;
@@ -77,9 +79,11 @@ export function CamposCandidatura({ id, partido = false, numero = true, ano = fa
     const v = { cargo: $(`#${id}-cargo`).value, uf: $(`#${id}-uf`).value, numero: num ? num.value.trim() : '' };
     if (!v.cargo) return falha('Escolha o cargo.', `#${id}-cargo`);
     const anoVisivel = campoAno && !$('[data-ano]').hidden;
-    // em Mudar dados, a faixa é regra do banco, que devolve a mensagem
-    if (anoVisivel && parcial && campoAno.value && campoAno.value.length !== 4) return falha('Digite o ano da eleição com 4 algarismos.', `#${id}-ano`);
-    if (anoVisivel && !parcial && !(/^\d{4}$/.test(campoAno.value) && campoAno.value >= 2024 && campoAno.value <= 2100)) return falha('Digite o ano da eleição com 4 algarismos, de 2024 a 2100.', `#${id}-ano`);
+    // em Mudar dados, o ano em branco ou igual ao gravado fica como está, mesmo de eleição passada
+    if (anoVisivel && !(parcial && ['', ano0].includes(campoAno.value))) {
+      if (campoAno.value.length !== 4) return falha('Digite o ano da eleição com 4 algarismos.', `#${id}-ano`);
+      if (faixa && (campoAno.value < faixa.de || campoAno.value > faixa.ate)) return falha(`O ano da eleição vai de ${faixa.de} a ${faixa.ate}.`, `#${id}-ano`);
+    }
     if (!v.uf && !parcial) return falha('Escolha o estado.', `#${id}-uf`);
     const municipal = abrangencia() === 'municipio';
     const mudouLugar = v.cargo !== cargo0 || (v.uf && v.uf !== uf0);

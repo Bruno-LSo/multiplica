@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 13. Referências | 2.3 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 13. Referências | 2.4 | 30/12/2026 | Bruno-LSO |
 | 2.3 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 20 |
+| 2.4 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 21 |
 
 **Histórico de versões**
 

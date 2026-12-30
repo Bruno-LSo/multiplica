@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 09. Registro de Testes de Integração | 2.3 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 09. Registro de Testes de Integração | 2.4 | 30/12/2026 | Bruno-LSO |
 | 2.3 | 30/12/2026 | Bruno-LSO | Provas t66 e t67 e o ano da eleição no passo 12 do roteiro |
+| 2.4 | 30/12/2026 | Bruno-LSO | Provas t68 e t69, e a faixa do ano na criação, no passo 2 do roteiro |
 
 **Histórico de versões**
 
@@ -131,7 +132,9 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-160 | t65 | Volta e nova ida de cada migração da versão 19 | R-02 | 16 |
 | CT-169 | t66 | Ano da eleição em "Mudar dados": faixa de hoje a 8 anos à frente, erro claro, Histórico com o antes e o depois, e recusa a cada perfil que não muda o cargo | RF-064, RNF-002 | 49 |
 | CT-170 | t67 | Volta e nova ida da migração 84 | R-02 | 8 |
-| | **Total** | | | **4.872** |
+| CT-176 | t68 | A mesma faixa do ano na criação e na mudança, com o mesmo erro; candidatura fora da faixa sem mudança; funções internas fechadas | RF-061, RF-064 | 29 |
+| CT-177 | t69 | Volta e nova ida da migração 85 | R-02 | 9 |
+| | **Total** | | | **4.909** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -139,7 +142,7 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 
 | ID | Passos do roteiro | O que prova | Requisitos |
 |---|---|---|---|
-| CT-60 | 1 a 4 | Plataforma, organizações, Partidos e preparo das candidaturas | RF-042, RF-046 |
+| CT-60 | 1 a 4 | Plataforma, organizações, Partidos e preparo das candidaturas. A criação recusa 2100 e diz a faixa do banco | RF-042, RF-046, RF-061 |
 | CT-61 | 5 e 6 | Convite público e Liderança | RF-001 a RF-003, RF-017 |
 | CT-62 | 7 e 8 | Acesso total e perfis criados, em todas as telas | RF-014 a RF-039 |
 | CT-63 | 7b | Do link de equipe até a pessoa entrar com a senha inicial. Na versão 9, também de Hoje até os pedidos | RF-015, RF-030 |
@@ -159,6 +162,16 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b20`, 30/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 69 provas | `fecho-b20` | 4.909 de 4.909 |
+| Roteiro, banco com 85 migrações, com a espera de 15 minutos | `fecho-b20` | 754 de 754 |
+| Árvore, banco com 85 migrações | `fecho-b20` | 8 de 8 |
+| Sonda, banco com 85 migrações | `fecho-b20` | 1.872 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 786 respostas, 0 com o assunto |
+| Pedidos simultâneos, banco com 85 migrações | `fecho-b20` | 4 de 4, 0 defeito conhecido |
 
 ### Ramo `fecho-b19`, 30/12/2026
 

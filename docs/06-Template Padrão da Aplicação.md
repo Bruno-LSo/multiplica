@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 06. Template Padrão da Aplicação | 2.0 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 06. Template Padrão da Aplicação | 2.1 | 30/12/2026 | Bruno-LSO |
 | 2.0 | 30/12/2026 | Bruno-LSO | Etiquetas de filtro em 1 linha no celular e faixa "Você está em" no topo |
+| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, faixa "Você está em" em 1 linha e etiqueta curta |
 
 **Histórico de versões**
 
@@ -183,7 +184,7 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 | Número | `numero.js` | Valor, medida e a lista que abre |
 | Lista | `lista.js` | Tabela no computador, cartões no celular |
 | Cabeçalho | `cabecalho.js` | Contagem, busca, filtros com "x" e ação principal |
-| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro. Abaixo de 600 px, com qualquer número de filtros, mostra o botão "Filtros", com o número de ligados. A ação principal e as etiquetas ligadas dividem a mesma linha. Com 2 filtros ligados ou mais, as etiquetas que não cabem viram "+N", que abre a janela. "Limpar filtros" fica na janela, e na linha quando cabe |
+| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro. Abaixo de 600 px, com qualquer número de filtros, mostra o botão "Filtros", com o número de ligados. A ação principal e as etiquetas ligadas dividem a mesma linha. Com 2 filtros ligados ou mais, as etiquetas que não cabem viram "+N", que abre a janela. "Limpar filtros" fica na janela, e na linha quando cabe. 1 etiqueta sozinha que não cabe mostra só o valor. O leitor de tela ouve o texto inteiro |
 | Janela de filtros | `janela-filtros.js` e `telas/mais-filtros.js` | 1 campo por filtro, aplicados de 1 vez. A 2ª é a da Rede |
 | Tela larga | `encher.js` | Acha o tamanho do conteúdo curto em 1366 px ou mais |
 | Passos | `passos.js` | Formulário longo dividido |
@@ -253,4 +254,14 @@ Telas em [04. Projeto de Interface](04-Projeto%20de%20Interface.md).
 
 Nos 2 desenhos, `encher.js` aumenta o conteúdo até ele ocupar a altura.
 
-De 1366 a 1919 px, a faixa "Você está em" fica dentro do topo. Assim, a Hoje aberta pela organização também cabe inteira. Nas outras larguras, a faixa fica abaixo do topo.
+De 1366 a 1919 px, a faixa "Você está em" fica dentro do topo. Assim, a Hoje aberta pela organização também cabe inteira. Nas outras larguras, a faixa fica abaixo do topo. A exceção é a janela de 1920 px ou mais de largura com 600 a 767 px de altura: a faixa também fica no topo.
+
+Nome comprido na faixa fica em 1 linha, com reticências. O nome inteiro está no título e no leitor de tela.
+
+De 1366 px de largura em diante, com 600 a 759 px de altura, a Hoje tem 2 alturas de tela:
+
+1. Em cima ficam a rede, "Fazer agora" e os números, inteiros.
+2. O botão "Mais abaixo" diz os cartões que faltam e rola até eles.
+3. Embaixo ficam as entradas, quem entrou e as fontes, inteiros.
+
+De 760 px de altura em diante, a tela cabe inteira até 1919 px de largura.

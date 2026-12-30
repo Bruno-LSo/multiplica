@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 2.6 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 2.7 | 30/12/2026 | Bruno-LSO |
 | 2.6 | 30/12/2026 | Bruno-LSO | Situação com a onda B19: ramo `fecho-b18` no ar, migração 84 em conferência |
+| 2.7 | 30/12/2026 | Bruno-LSO | Situação com a onda B20: ramo `fecho-b19` no ar, migração 85 em conferência |
 
 **Histórico de versões**
 
@@ -145,9 +146,9 @@ flowchart TB
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 83 aplicadas. As 80 a 83 entraram em 30/12/2026 |
-| Web no ar | `main` em `38b33bd`, com o ramo `fecho-b18` |
+| Banco em produção | Migrações 1 a 84 aplicadas. As 80 a 84 entraram em 30/12/2026 |
+| Web no ar | `main` em `10d6fd9`, com o ramo `fecho-b19` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas de filtro em 1 linha no celular e Hoje aberta pela organização inteira em 1366 × 768 px. Migração 84 |
+| Em conferência | Ramo `fecho-b20`: os 3 totais de Gastos somam os gastos à vista. A faixa do ano é a mesma na criação e em "Mudar dados". Cenários, faixa "Você está em" e Hoje em janela baixa cabem melhor. Migração 85 |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

@@ -7,6 +7,7 @@
    No celular, todo filtro e as visões ficam na janela "Filtros" (a visão que não é a primeira vira etiqueta com "x").
    busca: o nome do campo, para o leitor de tela. exemploBusca: o texto dentro dele, quando o nome não cabe a partir de 280 px.
    oQue: o que a tela mostra, para o quadro de erro e de falta de permissão ("o Histórico").
+   aoContar(resposta, filtros): recebe cada resposta da fonte, para a tela refazer o que segue os filtros (os totais de Gastos).
    baixar(filtros, linhas): monta a planilha com o que está à vista. linhas só vem na fonte local. */
 import { esc, html, nomeDe } from '../util.js';
 import { fNum } from '../formato.js';
@@ -37,7 +38,7 @@ export const botaoAcao = (rotulo, acao, aoClicar, classe = 'bt') => {
 };
 
 export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medida, busca = null, exemploBusca = busca, toques = [], escolhas = [], botoes = [], baixar = null,
-  linhas = null, fonte = null, colunas = null, aoAbrir = null, cartao = null, classe = '', vazio, antes = null, visoes = null, fixos = {}, oQue = undefined }) {
+  linhas = null, fonte = null, colunas = null, aoAbrir = null, cartao = null, classe = '', vazio, antes = null, visoes = null, fixos = {}, oQue = undefined, aoContar = null }) {
   const local = !fonte;
   const buscar = fonte || fonteLocal(linhas, cartao ? Infinity : 20);
   const campos = [...new Set([...(busca ? ['texto'] : []), ...toques.map((t) => t.campo), ...escolhas.map((e) => e.campo)])];
@@ -67,7 +68,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
     });
     for (const e of escolhas) {
       const v = f[e.campo], texto = v ? `${e.nome}: ${nomeDe(e.opcoes, v)}` : e.nome;
-      pecas.push(html(`<span class="toque-duplo${v ? ' ligado' : ''}"><button type="button" class="toque" data-f="e-${e.campo}" data-escolha="${e.campo}" aria-pressed="${!!v}" aria-haspopup="dialog">${esc(texto)}</button>${v ? `<button type="button" class="tirar" data-f="x-${e.campo}" data-tirar="${e.campo}" aria-label="Tirar o filtro ${esc(texto)}"><span aria-hidden="true">×</span></button>` : ''}</span>`));
+      pecas.push(html(`<span class="toque-duplo${v ? ' ligado' : ''}"><button type="button" class="toque" data-f="e-${e.campo}" data-escolha="${e.campo}" aria-pressed="${!!v}"${v ? ` aria-label="${esc(texto)}"` : ''} aria-haspopup="dialog">${v ? `<span><span class="do-campo">${esc(e.nome)}: </span>${esc(nomeDe(e.opcoes, v))}</span>` : esc(texto)}</button>${v ? `<button type="button" class="tirar" data-f="x-${e.campo}" data-tirar="${e.campo}" aria-label="Tirar o filtro ${esc(texto)}"><span aria-hidden="true">×</span></button>` : ''}</span>`));
     }
     if (visoes) {
       const [[primeira], [, nomeOutra]] = visoes.opcoes, outra = visoes.atual !== primeira;
@@ -89,6 +90,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
     $('.contagem').innerHTML = `<span class="total" data-total="${r.total}">${fNum(r.total)}</span> <small data-base="${base}">${comFiltro ? `de ${fNum(base)} ` : ''}${esc(base === 1 ? medida[0] : medida[1])}</small>`;
     const b = $('[data-baixar]');
     if (b) b.disabled = !r.total;
+    aoContar?.(r, f);
   }
   function mudar(novo) {
     f = Object.fromEntries(Object.entries(novo).filter(([, v]) => v));
@@ -137,7 +139,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
     };
     miolo.filtrar(f);
   } else if (local && !linhas.length) {
-    contar({ total: 0, total_sem_filtro: 0 });
+    contar({ total: 0, total_sem_filtro: 0, achadas: [] });
     miolo = Estado.vazio(vazio);
     miolo.filtrar = () => {};
   } else {

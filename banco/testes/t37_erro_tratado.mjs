@@ -49,7 +49,7 @@ const sigla = await um('select partido_sigla from multiplica.organizacao where i
 const A = coord.id, O = org.id, hoje = new Date().toISOString().slice(0, 10)
 const cadastro = { nome: 'Lia Prova Exemplo', nome_exibicao: 'Lia', celular: '11900004444', pais: 'BR', municipio, email: 'lia.prova@example.com', nascimento: '1990-01-02', segmento, cep: '01001000',
   logradouro: 'Rua da Prova', numero: '10', sem_numero: false, complemento: 'casa', bairro: 'Centro', titulo_eleitor: '', zona: '1', secao: '2', canal: 'link', redes: [{ rede: 'instagram', conta: 'lia.prova' }], tem_16_anos: true, consentimentos: { cadastro: true, mensagens: true } }
-const candidatura = { nome: 'Candidatura da Prova', nome_urna: 'Prova', cargo: 'depest', ufs: ['SP'], numero: '45999', slug: 'candidatura-prova', eleicao_ano: 2026, meta_pessoas: 100, campos_cadastro: ['email'], municipio: '' }
+const candidatura = { nome: 'Candidatura da Prova', nome_urna: 'Prova', cargo: 'depest', ufs: ['SP'], numero: '45999', slug: 'candidatura-prova', eleicao_ano: Number(hoje.slice(0, 4)), meta_pessoas: 100, campos_cadastro: ['email'], municipio: '' }
 const filtro = { chave: 'novos_7d', busca: 'a', regiao, cidade: municipio, sub_rede_de: pessoa, desde: hoje, ate: hoje }
 // função: [quem chama, argumentos pelo nome]
 const BASES = {

@@ -224,6 +224,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
 }
 
 // Fonte local para listas que chegam inteiras (municípios de mapa_dados, equipe): busca por nome, filtro por campo e páginas de 20.
+// achadas: todas as linhas do filtro, de todas as páginas.
 export function fonteLocal(linhas, porPagina = 20) {
   return async (extra, pagina) => {
     const q = paraBusca(extra.texto);
@@ -233,6 +234,6 @@ export function fonteLocal(linhas, porPagina = 20) {
     const paginas = Math.max(1, Math.ceil(achadas.length / porPagina));
     const p = Math.min(Math.max(1, pagina), paginas);
     return { total: achadas.length, total_sem_filtro: linhas.length, pagina: p, paginas, soma: achadas.reduce((s, l) => s + (l.valor || 0), 0),
-      linhas: achadas.slice((p - 1) * porPagina, p * porPagina) };
+      achadas, linhas: achadas.slice((p - 1) * porPagina, p * porPagina) };
   };
 }

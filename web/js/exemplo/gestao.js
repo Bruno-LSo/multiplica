@@ -6,7 +6,7 @@
 import { CARGOS, PARTIDOS } from '../referencias.js';
 import { LINK_DA_CAMPANHA, NOME_PERFIL, normEmail, normNome, normSlug, paraBusca } from '../regras.js';
 import { fReais } from '../formato.js';
-import { eleicaoProxima } from './eleicao.js';
+import { eleicaoFaixa, eleicaoProxima } from './eleicao.js';
 
 // as listas que o banco confere. Ficam aqui, e não em total/, para o exemplo não pedir o código de Gastos; onda-b9.test.mjs compara as 2
 export const TIPOS_GASTO = [
@@ -236,6 +236,12 @@ export function funcoesGestao(S) {
   const chaveCargo = (nome) => (CARGOS.find((x) => x[0] === nome || raizCargo(x[1]) === raizCargo(nome)) || [])[0] || null;
   const dadosDe = (ca, frente) => JSON.parse(JSON.stringify({ cargo: chaveCargo(ca.cargo), ufs: ca.ufs, municipio: ca.municipio_cod || undefined, eleicao_ano: ca.eleicao_ano,
     numero: frente ? undefined : ca.numero || undefined, partido_sigla: frente ? undefined : ca.partido_sigla || undefined }));
+  // eleicao_ano_ler (migração 85): a mesma conferência na criação e em Mudar dados
+  function anoLer(v) {
+    const { de, ate } = eleicaoFaixa(S.diaBr(S.AGORA)), ano = /^\d{4}$/.test(String(v ?? '')) ? Number(v) : 0;
+    if (ano < de || ano > ate) erro('ano_invalido', `O ano da eleição vai de ${de} a ${ate}.`);
+    return ano;
+  }
   function candidaturaGravar(ca, d, frente) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) erro('dados_invalidos', 'Confira os dados da candidatura.');
     for (const k of Object.keys(d)) {
@@ -252,11 +258,7 @@ export function funcoesGestao(S) {
     if ('ufs' in d) { if (!Array.isArray(d.ufs) || d.ufs.some((u) => typeof u !== 'string')) erro('dados_invalidos', 'Confira os dados da candidatura: nome, nome de urna, cargo, UF e município.'); novo.ufs = d.ufs.map((u) => u.trim().toUpperCase()); }
     if ('municipio' in d) novo.municipio = String(d.municipio ?? '').trim() || null;
     if ('numero' in d) novo.numero = String(d.numero ?? '').trim() || null;
-    if ('eleicao_ano' in d) {
-      const hoje = Number(S.diaBr(S.AGORA).slice(0, 4)), ano = /^\d{4}$/.test(String(d.eleicao_ano ?? '')) ? Number(d.eleicao_ano) : 0;
-      if (ano < hoje || ano > hoje + 8) erro('ano_invalido', `O ano da eleição vai de ${hoje} a ${hoje + 8}.`);
-      novo.eleicao_ano = ano;
-    }
+    if ('eleicao_ano' in d) novo.eleicao_ano = anoLer(d.eleicao_ano);
     const partido = B().vinculos.filter((v) => v.campanha_id === ca.id).map((v) => S.org(v.organizacao_id)).find((o) => o.tipo === 'partido');
     if (partido && novo.partido_sigla !== partido.partido_sigla) erro('partido_diferente', 'O Partido só reúne candidaturas do próprio partido.');
     // as mesmas recusas do gatilho campanha_regras
@@ -781,7 +783,7 @@ export function funcoesGestao(S) {
       const s = normSlug(d.slug || '');
       if (s.erro) erro(/reservado/.test(s.erro) ? 'slug_reservado' : 'slug_invalido');
       if (S.linkDe(s.valor) || B().campanhas.some((x) => x.slug === s.valor)) erro('slug_em_uso');
-      const cargo = CARGOS.find((x) => x[0] === d.cargo);
+      const cargo = CARGOS.find((x) => x[0] === d.cargo), anoPedido = d.eleicao_ano == null ? null : anoLer(d.eleicao_ano);
       if (!String(d.nome || '').trim() || !String(d.nome_urna || '').trim() || !cargo || !(d.ufs || []).length) erro('dados_invalidos', 'Confira os dados da candidatura: nome, nome de urna, cargo, UF e município.');
       if (cargo[2] === 'municipio' && !d.municipio) erro('campanha_sem_municipio');
       const id = novoId('c');
@@ -789,7 +791,7 @@ export function funcoesGestao(S) {
       if (partido && !PARTIDOS.some((p) => p[0] === partido) && !(partido in B().partidos)) erro('partido_invalido');
       const g = garantirConta(p_admin_nome, p_admin_email);
       const antes = ['campanhas', 'links', 'vinculos', 'perfis', 'membros'].map((k) => [k, B()[k].length]);
-      B().campanhas.push({ id, nome: d.nome.trim(), nome_urna: d.nome_urna.trim(), cargo: cargo[1], numero: d.numero || null, partido_sigla: partido, ufs: d.ufs, eleicao_ano: Number(d.eleicao_ano) || eleicaoProxima(cargo[2], S.diaBr(S.AGORA)),
+      B().campanhas.push({ id, nome: d.nome.trim(), nome_urna: d.nome_urna.trim(), cargo: cargo[1], numero: d.numero || null, partido_sigla: partido, ufs: d.ufs, eleicao_ano: anoPedido ?? eleicaoProxima(cargo[2], S.diaBr(S.AGORA)),
         municipio_cod: d.municipio || null, meta_pessoas: d.meta_pessoas || null, slug: s.valor, campos_cadastro: d.campos_cadastro || [], situacao: 'ativa' });
       B().links.push({ slug: s.valor, campanha_id: id, organizacao_id: null, dono_pessoa: null, tipo: 'nomeado', rotulo: LINK_DA_CAMPANHA, perfil: null, validade: null, ativo: true, criado_em: agoraIso() }); // gatilho campanha_criada
       B().vinculos.push({ organizacao_id: o.id, campanha_id: id, desde: agoraIso() });

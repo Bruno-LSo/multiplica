@@ -103,7 +103,15 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 20 do banco, com 84 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem 83. Aplique a migração 84 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 21 do banco, com 85 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem 84. Aplique a migração 85 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 21 na tela (onda B20):
+
+- **Totais de Gastos**: `somar`, em `js/total/gastos.js`, é a única soma. `aoContar`, em `js/componentes/cabecalho.js`, entrega as linhas achadas a cada filtro ou busca. O cartão da Gestão usa os totais do banco.
+- **Faixa do ano**: `js/campos/candidatura.js` lê `eleicao_faixa` de `listas_cadastro`, na criação e em "Mudar dados". Com 84 migrações, a faixa não vem, e o banco decide.
+- **Etiqueta curta**: com 1 filtro que não cabe na linha, `js/componentes/faixa-filtros.js` põe a classe `curta`, e a etiqueta mostra só o valor.
+- **Faixa "Você está em"**: `encolherFaixa`, em `js/app.js`, põe o nome comprido em 1 linha e o nome inteiro no título. Em 1920 px ou mais, com 600 a 767 px de altura, a faixa também fica no topo.
+- **Hoje em janela baixa**: o bloco "janela baixa", em `css/app.css`, vale de 600 a 759 px de altura, em 1366 px ou mais. `maisAbaixo`, em `js/telas/inicio.js`, cria o botão que rola até os cartões de baixo. Cartão novo na Hoje precisa entrar nesse bloco.
 
 Versão 20 na tela (onda B19):
 
