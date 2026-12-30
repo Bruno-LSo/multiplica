@@ -36,6 +36,21 @@ const palavraDe = (filtro) => (ligado(filtro, 'chaves', 'liderancas') ? ['lidera
 
 let jaAcendeu = false; // os municípios acendem só na primeira vez
 
+// a lista com rolagem diz quantos municípios estão inteiros à vista, e se há mais abaixo
+function contarAVista(ul, nota, total) {
+  const contar = () => {
+    if (!ul.isConnected) return;
+    const rola = ul.scrollHeight > ul.clientHeight + 1, q = ul.getBoundingClientRect();
+    const n = [...ul.children].filter((li) => { const r = li.getBoundingClientRect(); return r.top >= q.top - 1 && r.bottom <= q.bottom + 1; }).length;
+    const fim = ul.scrollTop + ul.clientHeight >= ul.scrollHeight - 1;
+    ul.classList.toggle('tem-mais', rola && !fim);
+    nota.hidden = !rola;
+    nota.textContent = `${fNum(n)} de ${fNum(total)} à vista. ${fim ? 'Fim da lista.' : 'Role a lista para ver mais.'}`;
+  };
+  ul.addEventListener('scroll', contar, { passive: true });
+  new ResizeObserver(contar).observe(ul);
+}
+
 export async function visaoMapa(area, st, tela) {
   const { ctx } = tela;
   const [base, numeros] = await Promise.all([mapaBase(ctx), metricas()]);
@@ -149,7 +164,9 @@ export async function visaoMapa(area, st, tela) {
       li.querySelector('button').addEventListener('click', () => escolher(m.cod));
       ul.append(li);
     }
-    cidades.append(ul);
+    const nota = html('<p class="apoio contagem" data-a-vista hidden></p>');
+    cidades.append(ul, nota);
+    contarAVista(ul, nota, linhas.length);
   }
   async function escolher(cod) {
     if (cod === agora.filtro.municipio) { tela.ligar('municipio', ''); return; }

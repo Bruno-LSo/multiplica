@@ -24,6 +24,7 @@
 | 2.3 | 29/12/2026 | Bruno-LSO | RNF-026 e RNF-027: conteúdo à vista no celular e tela larga sem vazio |
 | 2.4 | 30/12/2026 | Bruno-LSO | RNF-027 vale de 1366 px em diante. RNF-028 a RNF-030: entrada e convite sem rolar em tela baixa, Hoje inteira em 1920 × 1080 px e data em 1 linha |
 | 2.5 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063: ano da eleição pelo cargo, aviso do acesso novo e final do link que muda. RNF-022 com pedidos simultâneos e limite por origem |
+| 2.6 | 30/12/2026 | Bruno-LSO | RNF-024, RNF-026 e RNF-029 com os limites da onda B18 |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -232,12 +233,12 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-021 | A chave do envio de e-mail fica só no cofre do banco. Nenhuma função aberta a devolve | Alta | Cérebro, 28/12/2026 (onda B12) | Provas t57 e t58 |
 | RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total, também com pedidos simultâneos. Em "Esqueci a senha", cada origem pede até 2 códigos por hora e 3 por dia para o mesmo e-mail | Alta | Cérebro, 28/12/2026 (onda B12) e 30/12/2026 (onda B17) | Provas t58 e t63, `simultaneos.mjs` |
 | RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
-| RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem |
+| RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha. Na entrada, nas senhas e no convite, nenhum elemento cobre outro, de 280 a 430 px de largura e de 400 a 844 px de altura | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem, e `navegador teste_nada_cobre_*` |
 | RNF-025 | O vidro tem 3 alturas, definidas num lugar só. O efeito não atrasa a leitura nem o toque | Alta | Bruno, 28/12/2026 (onda B14) | `onda-b14.test.mjs`, `teste_efeitos` e `fluidez.py` |
-| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras | Alta | Bruno, 28/12/2026 (onda B15) | `teste_janela_de_filtros` |
+| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras. Abaixo de 600 px, todo cabeçalho tem o nome e até 2 linhas de controles, sem filtro ligado | Alta | Bruno, 28/12/2026 (onda B15) | `teste_janela_de_filtros`, `teste_gastos_equipe_celular` e `teste_filtros_em_toda_tela` |
 | RNF-027 | Em tela de 1366 px ou mais, a maior faixa só com o fundo tem até 25% da altura do miolo. No bloco centrado, as 2 margens somam até 50% | Alta | Bruno, 28/12/2026 (ondas B15 e B16) | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Em 280 × 480 e em 844 × 390 px, cada etapa de Entrar, das senhas e do convite mostra todos os campos e botões sem rolar | Alta | Bruno, 28/12/2026 (onda B16) | `teste_entrada_baixa` |
-| RNF-029 | Em 1920 × 1080 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais | Alta | Bruno, 28/12/2026 (onda B16) | `teste_hoje_inteira` |
+| RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais | Alta | Bruno, 28/12/2026 (ondas B16 e B18) | `teste_hoje_inteira` |
 | RNF-030 | A data e a hora de uma tabela ficam em 1 linha, em toda largura | Média | Bruno, 28/12/2026 (onda B16) | `teste_tabela_de_datas` |
 
 ## Restrições

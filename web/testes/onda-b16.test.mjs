@@ -30,7 +30,3 @@ test('convite: os passos só são baixados em tela baixa, e a falha volta ao cad
   assert.doesNotMatch(t, /^import .*passos/m);
   assert.match(t, /if \(baixa\.matches\) Passos \|\|= \(await import\('\.\/componentes\/passos\.js'\)\.catch/);
 });
-
-test('filtros: Gastos e Equipe recolhem todo filtro no celular', () => {
-  for (const f of ['js/total/gastos.js', 'js/telas/equipe.js']) assert.match(ler(f), /recolher: true/, f);
-});

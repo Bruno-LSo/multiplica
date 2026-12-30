@@ -24,6 +24,7 @@
 | 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: janela de filtros no celular, medida de vazio na tela larga e abertura da Hoje |
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: 5 grupos novos e varredura em 17 tamanhos |
 | 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, final do link que muda e aviso do acesso novo |
+| 2.6 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b18`: 12 grupos novos, medida de sobreposição na entrada e Hoje inteira a partir de 1366 × 768 px |
 
 ## Escopo
 
@@ -115,9 +116,15 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-151 | `navegador.py`, `teste_gastos_equipe_celular` | Gastos e Equipe: a lista com 55% ou mais do miolo em 390 × 844 px e 2 linhas inteiras em 280 × 480 px. "Por pessoa" na janela "Filtros", com etiqueta. "Ver" abre os pedidos de acesso | RNF-026 |
 | CT-152 | `navegador.py`, `teste_entrada_baixa` | 280 × 480 e 844 × 390 px: Entrar, senhas, convite e Meus dados sem rolar, com letra de 11 px ou mais e toque de 44 px. Girar o aparelho não apaga o que foi digitado | RNF-028 |
 | CT-153 | `navegador.py`, `teste_tabela_de_datas` | 14 larguras, de 600 a 5120 px: data em 1 linha e caixa de marcar todas na linha dos nomes, com diferença de até 2 px | RNF-030 |
-| CT-154 | `navegador.py`, `teste_hoje_inteira` | Hoje de 3 perfis, em 4 tamanhos a partir de 1920 × 1080 px: sem rolagem, letra de 12 px ou mais e nenhum cartão cortado | RNF-029 |
+| CT-154 | `navegador.py`, `teste_hoje_inteira` | Hoje de 3 perfis, em 7 tamanhos a partir de 1366 × 768 px: sem rolagem, letra de 12 px ou mais e nenhum cartão cortado | RNF-029 |
 | CT-155 | `navegador.py`, `teste_exemplo_b16` | Modo exemplo: a candidatura criada abre a Hoje dela e aparece 1 vez na volta | RF-040 |
 | CT-162 | `navegador.py`, `teste_ano_e_final_do_link` | Nova candidatura mostra o ano do cargo e guarda o digitado. "Mudar o final do link" em Ajustes e em Convites da organização, com cada recusa no campo e o final antigo a abrir. A janela diz se o aviso do acesso novo saiu. Em 390 e 1366 px | RF-061 a RF-063 |
+| CT-163 | `navegador.py`, `teste_nada_cobre_*` (7 grupos) | Nenhum elemento cobre outro em Entrar, Esqueci a senha, criar e trocar a senha, convite, convite de equipe e Meus dados: 16 larguras de 280 a 430 px por 6 alturas de 400 a 844 px, mais 844 × 390 e 1066 × 450 px, nos 2 temas | RNF-024 |
+| CT-164 | `navegador.py`, `teste_filtros_em_toda_tela` | 390 × 844 e 280 × 480 px: botão "Filtros" em 16 telas e visões de 3 lugares, com até 2 linhas de controles abaixo do nome. Gastos por pessoa com 2 pessoas inteiras | RNF-026 |
+| CT-165 | `navegador.py`, `teste_equipe_aviso` | O aviso do pedido de acesso antes da lista, em 1 linha | RF-030, RNF-026 |
+| CT-166 | `navegador.py`, `teste_mapa_lista` | A contagem da lista de municípios, o sinal de rolagem e o pé da lista no pé do mapa | RF-020 |
+| CT-167 | `navegador.py`, `teste_frase_do_convite` | A mesma frase em Marca e em Ajustes. O erro do final do link some ao digitar | RF-038, RF-063 |
+| CT-168 | `navegador.py`, `teste_convite_computador_baixo` | 1066 × 450 px: botões do passo na mesma linha, cartão no centro e link junto do botão Entrar | RNF-028 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
@@ -132,6 +139,22 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 30/12/2026, ramo `fecho-b18`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 434 de 434 |
+| Navegador, dados de exemplo | Todos os grupos, 131 partes | 3.281 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 17 tamanhos, 2 temas | 6.274 medições, 0 problema |
+| Contraste | Texto e borda sobre o pior fundo, 2 temas | 568 pares, 0 abaixo do mínimo |
+| Números | 10 blocos, cada número por 2 caminhos | 545 conferidos, 0 diferença |
+| Aplicativo instalável | 16 grupos | 67 casos, 0 falha |
+| Movimento reduzido | 11 telas em 3 tamanhos | 0 animação |
+
+A 1ª rodada do navegador acusou 7 falhas em 3.277 casos, em 4 grupos: a Hoje, os gastos, os filtros e a luz do cartão. A 1ª rodada das larguras acusou 24 medições em 728, todas na Hoje, em 1366 e 1600 px. O nome e a cidade se sobrepunham em "Quem entrou agora". As telas e as medidas foram corrigidas, e as 2 baterias rodaram inteiras de novo, com o resultado da tabela.
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 30/12/2026, ramo `fecho-b17`
 

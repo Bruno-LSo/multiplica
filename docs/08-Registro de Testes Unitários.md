@@ -24,6 +24,7 @@
 | 2.3 | 29/12/2026 | Bruno-LSO | Execução com a onda B15: 421 casos. Contagem de 3 arquivos corrigida pela execução |
 | 2.4 | 30/12/2026 | Bruno-LSO | Execução com a onda B16: 425 casos |
 | 2.5 | 30/12/2026 | Bruno-LSO | Execução com a onda B17: 431 casos |
+| 2.6 | 30/12/2026 | Bruno-LSO | Execução com a onda B18: 434 casos |
 
 ## Escopo
 
@@ -99,9 +100,9 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 30/12/2026 |
-| Código | ramo `fecho-b17` |
+| Código | ramo `fecho-b18` |
 | Node | 20.20.2 |
-| Resultado | 431 de 431, 0 falha |
+| Resultado | 434 de 434, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -123,3 +124,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 29/12/2026 | ramo `fecho-b15` | 421 de 421 | Execução feita para a versão 2.3 deste documento |
 | 29/12/2026 | ramo `fecho-b14` | 417 de 417 | Execução feita para a versão 2.2 deste documento |
 | 30/12/2026 | ramo `fecho-b16` | 425 de 425 | Execução feita para a versão 2.4 deste documento |
+| 30/12/2026 | ramo `fecho-b17` | 431 de 431 | Execução feita para a versão 2.5 deste documento |

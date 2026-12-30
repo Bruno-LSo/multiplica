@@ -15,6 +15,7 @@
 | 1.4 | 29/12/2026 | Bruno-LSO | Capturas com o vidro novo |
 | 1.5 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b16` |
 | 1.6 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b17` |
+| 1.7 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b18` |
 
 ## Título do Projeto
 

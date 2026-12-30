@@ -16,6 +16,7 @@
 | 1.5 | 29/12/2026 | Bruno-LSO | Só o miolo rola; capturas com o vidro novo |
 | 1.6 | 30/12/2026 | Bruno-LSO | Convite em passos na tela baixa; capturas das telas mudadas |
 | 1.7 | 30/12/2026 | Bruno-LSO | Ano da eleição em Nova candidatura e janela Mudar o final do link; capturas novas |
+| 1.8 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b18` |
 
 ## Visão geral
 

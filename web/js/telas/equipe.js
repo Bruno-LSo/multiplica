@@ -67,7 +67,7 @@ export async function telaEquipe(alvo, ctx, params) {
   const deHoje = params.get('pedidos') === '1' && naTela();
   if (deHoje) { params.delete('pedidos'); ctx.mudarEndereco(params); }
   alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: ctx.pode.verDados ? 'Buscar pelo nome' : null,
-    recolher: true, linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
+    linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'desativado', nome: 'Desativados' }],
     escolhas: [{ campo: 'perfil', nome: 'Perfil', opcoes: opcoesDePerfil(membros) }],
     botoes: ctx.pode.equipe ? [botaoAcao('Incluir pessoa', 'incluir-pessoa', (b) => janelaIncluir({ ctx, perfis: servem, regioes, origem: b, depois: recarregar }))] : [],

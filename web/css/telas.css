@@ -23,7 +23,7 @@
 .form-convite.cartao { padding-block: var(--espaco-3); }
 .form-convite .retorno:empty { display: none; }
 /* no celular, o cartão de cima já chama para a rede: o título fica só para o leitor de tela, e o botão cabe sem rolar */
-@media (max-width: 699px) { .form-convite .convite-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 699px) { .convite, .convite-grade { gap: var(--espaco-2); } .form-convite .convite-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (min-width: 900px) {
   .pagina-convite > main { --borda-v: var(--espaco-6); }
   .convite:has(.convite-grade) { --coluna: 68rem; align-content: safe center; }
@@ -38,8 +38,9 @@ details.completar summary::after { content: "+"; font: 600 1.125rem/1 var(--sans
 details.completar[open] summary::after { content: "-"; }
 details.completar .opc { font-weight: 400; color: var(--tinta-3); }
 details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(--espaco-3) var(--espaco-3); }
+/* o texto de 3 linhas enche a altura do toque: sem este espaço, uma autorização encosta na outra */
 .consentimentos { border: 0; padding: 0; margin: 0; display: grid; }
-.consentimentos > :nth-child(n + 4) { margin-top: var(--espaco-1); }
+.consentimentos > .autorizacao + .autorizacao { margin-top: 0.625rem; }
 .consentimentos .caixa { align-items: center; padding: 0; min-height: var(--alvo); font-size: 0.875rem; line-height: 1.125rem; }
 /* a autorização e o "Ler o texto" na mesma linha: o texto ocupa o que sobra, o botão vem logo depois */
 .autorizacao > span { display: flex; align-items: center; gap: var(--espaco-2); }
@@ -54,7 +55,8 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .qr svg { width: 10.5rem; height: 10.5rem; background: var(--papel); border-radius: var(--raio-p); padding: 0.5rem; }
 
 /* ---------- entrada ---------- */
-.pagina-entrar > main { --coluna: 61.25rem; display: grid; gap: var(--espaco-4); align-content: safe center; }
+/* a linha tem sempre a altura do que está nela. Sem isso, numa tela baixa, a linha do alto encolhia até o min-height, e o botão do tema ficava embaixo do cartão */
+.pagina-entrar > main { --coluna: 61.25rem; display: grid; grid-auto-rows: max-content; gap: var(--espaco-4); align-content: safe center; }
 .entrar-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); flex-wrap: wrap; }
 .entrar-grade { display: grid; gap: var(--espaco-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 820px) { .entrar-grade { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
@@ -124,10 +126,10 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
   .form-convite.em-passos .passos-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--espaco-2); }
   .form-convite.em-passos .passos-topo h3 { font: 650 1rem/1.375rem var(--sans); } .form-convite.em-passos .passos-topo p { font: var(--t-legenda); color: var(--tinta-2); }
   .form-convite.em-passos .passo-caixa:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem var(--espaco-4); align-items: start; }
-  .form-convite.em-passos .passos-fim { display: flex; gap: var(--espaco-2); } .form-convite.em-passos .passos-fim .bt { flex: 1 1 auto; padding-inline: var(--espaco-2); }
+  .form-convite.em-passos .passos-fim { display: flex; flex-wrap: nowrap; gap: var(--espaco-2); } .form-convite.em-passos .passos-fim .bt { flex: 1 1 auto; padding-inline: var(--espaco-2); }
   .form-convite.em-passos .quem { padding: 0; border: 0; background: none; box-shadow: none; }
   .form-convite.em-passos .quem .candidatura .nome-c { font-size: 1.625rem; line-height: 1.75rem; }
-  .form-convite.em-passos.cartao { padding-block: 0.375rem; } .form-convite.em-passos .consentimentos > * { margin-top: 0; }
+  .form-convite.em-passos.cartao { padding-block: 0.375rem; }
   .form-convite.em-passos :is(.quem-ve, .erro-form, .passo-caixa > .apoio, .rodape-convite, .dica, .retorno, .quem .apoio), .form-convite:not(.em-passos) :is(.t-abertura, .apoio, .dica, .retorno) { font: 400 0.75rem/0.9375rem var(--sans); }
   .pagina-convite .campo > label, .pagina-convite .campo legend { line-height: 1.125rem; }
   .pagina-convite .campo { gap: 0.125rem; } .pagina-convite .campo .retorno { min-height: 0; }
@@ -143,10 +145,13 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
   .convite > .nota ~ .link-proprio .qr svg { width: 7.75rem; }
   .qr { gap: 0; } .qr svg { width: min(10.5rem, 100dvh - 19rem); height: auto; aspect-ratio: 1; }
 }
-/* celular pequeno e baixo: o botão do tema fica só com o desenho, na linha da marca */
-@media (max-height: 560px) and (max-width: 339px) {
-  .pagina-entrar > main { gap: var(--espaco-2); } .entrar-topo { flex-wrap: nowrap; }
+/* celular baixo: o nome da marca e o do botão do tema não cabem na mesma linha, e o botão fica só com o desenho */
+@media (max-height: 560px) and (max-width: 399px) {
+  .entrar-topo { flex-wrap: nowrap; }
   .entrar-topo > .bt { width: var(--alvo); padding: 0; } .entrar-topo > .bt .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-height: 560px) and (max-width: 339px) {
+  .pagina-entrar > main { gap: var(--espaco-2); }
   .form-convite.em-passos .passos-fim .bt { font-size: 0.8125rem; }
 }
 /* tela baixa e larga (celular deitado): 2 colunas */
@@ -156,15 +161,28 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
   .form-entrar:not([data-senha-codigo]) > :is(.bt, .pe-janela) { align-self: end; }
   .form-convite > .campo { align-content: start; }
   .form-entrar .passo > :is(.apoio, .nota, .erro) { grid-column: 1 / -1; }
-  .form-entrar .saidas { justify-content: space-around; }
-  .pagina-convite > main { --coluna: 50rem; --borda-v: 0.5rem; }
+  .form-entrar .saidas { justify-content: flex-start; gap: var(--espaco-6); }
+  /* os links ficam na borda da coluna, junto do que está em volta, e o botão de enviar o código, na linha do campo */
+  .form-entrar.form-entrar.form-entrar .bt.link { justify-self: start; justify-content: flex-start; padding-inline: 0; }
+  .form-entrar .passo > .apoio + .campo + .erro + .bt { align-self: start; margin-top: 1.25rem; }
+  .pagina-convite > main, .convite:has(.em-passos) { --coluna: 50rem; --borda-v: 0.5rem; }
+  /* em passos há 1 cartão só: ele ocupa a coluna inteira, no centro da tela */
+  .convite-grade:has(> .em-passos) { grid-template: none; } .form-convite.em-passos.cartao { grid-area: auto; padding-inline: var(--espaco-4); }
   .form-convite.em-passos .passo-caixa.passo-caixa:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-entrar .campo:has(> .retorno.erro:not(:empty)) > .dica { display: none; }
+  /* a dica de 1 linha existe só em 1 dos 2 campos: o outro desce a mesma medida, e as caixas ficam na mesma linha */
+  .form-entrar:has(.dica):not(:has(.campo > .retorno.erro:not(:empty))) .campo:not(:has(.dica)) > label { padding-top: 1.0625rem; }
   .form-convite.em-passos .passo-caixa.passo-caixa:not([hidden]):has(.celular) { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
-  .form-convite.em-passos .passo-caixa > :is(.quem, .apoio, .consentimentos, .quem-ve, .redes) { grid-column: 1 / -1; }
-  .form-convite.em-passos .passos-fim { justify-content: flex-end; } .form-convite.em-passos .passos-fim .bt { flex: 0 1 14rem; }
+  .form-convite.em-passos .passo-caixa > :is(.apoio, .consentimentos, .quem-ve, .redes) { grid-column: 1 / -1; }
+  .form-convite.em-passos .passos-fim { justify-content: flex-end; } .form-convite.em-passos .passos-fim .bt { flex: 1 1 0; min-width: 0; max-width: 14rem; margin: 0; }
   .form-convite:not(.em-passos) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem var(--espaco-4); } .form-convite:not(.em-passos) > :not(.campo) { grid-column: 1 / -1; }
   .link-proprio:has(.qr) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .link-proprio > .qr { grid-area: 1 / 2 / 3 / 3; } .qr svg { width: 10.5rem; }
+}
+
+/* com largura, "Esqueci a senha" fica ao lado de "Manter neste aparelho", e "Entrar", na coluna da senha */
+@media (max-height: 560px) and (min-width: 700px) {
+  .form-entrar.form-entrar:not([data-senha-codigo]) { grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) minmax(0, 2fr); }
+  .form-entrar.form-entrar.form-entrar.form-entrar:not([data-senha-codigo]) { & > div:nth-of-type(odd) { grid-column: 1 / span 2; } & > div:nth-of-type(even), & > .bt { grid-column: 3; } & > .caixa { grid-column: 1; } & > .caixa ~ .bt.link { grid-column: 2; } }
 }
 
 /* ---------- quem vê e Meus dados ---------- */

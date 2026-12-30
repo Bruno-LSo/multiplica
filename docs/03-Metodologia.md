@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 03. Metodologia | 1.5 | 29/12/2026 | Bruno-LSO |
+| MultipliqueAi | 03. Metodologia | 1.7 | 30/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -15,6 +15,7 @@
 | 1.4 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b13` entre web e banco |
 | 1.5 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b14` entre web e banco |
 | 1.6 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b17` entre banco e web |
+| 1.7 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b18`, sem migração |
 
 ## Relação de Ambientes de Trabalho
 
@@ -98,6 +99,7 @@ flowchart LR
 6. O ramo `fecho-b13` aceita as 2 ordens. A web nova atende o banco com 77 e com 78 migrações, e a web anterior também.
 7. O ramo `fecho-b14` também aceita as 2 ordens. Sem a migração 79, "Incluir acesso" na plataforma mostra só os perfis em uso.
 8. O ramo `fecho-b17` está no caso 2: aplique as migrações 80 a 83, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 79 migrações não mostra o campo do ano, e "Mudar o final do link" avisa que a parte ainda não está ligada.
+9. O ramo `fecho-b18` não tem migração: integre o PR e publique a web. O banco fica com as 83 migrações.
 
 **Conferência de cada entrega.**
 

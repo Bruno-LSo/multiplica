@@ -46,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `e84107e`, com o ramo `fecho-b16` |
-| Banco de produção | Migrações 1 a 79 aplicadas |
-| Ramo `fecho-b17` | Ano da eleição pelo cargo, aviso do acesso novo, limites de e-mail e "Mudar o final do link". Migrações 80 a 83. Em conferência |
+| Aplicação no ar | Commit `cd97773`, com o ramo `fecho-b17` |
+| Banco de produção | Migrações 1 a 83 aplicadas |
+| Ramo `fecho-b18` | Entrada e convite sem sobreposição, filtros do celular em toda tela, lista do Mapa com contagem e Hoje inteira a partir de 1366 × 768 px. Sem migração. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 
