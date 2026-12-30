@@ -20,7 +20,7 @@ export const PORTAS = { pg: 5479, pgrst: 8793, porta: 8791, web: 8790, correio: 
 export const BANCO = `http://127.0.0.1:${PORTAS.porta}`;
 export const WEB = `http://127.0.0.1:${PORTAS.web}`;
 const DADOS = join(PASTA, 'pg');
-const exe = (nome) => join(PG, process.platform === 'win32' ? `${nome}.exe` : nome);
+export const exe = (nome) => join(PG, process.platform === 'win32' ? `${nome}.exe` : nome);
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const ocupada = (porta) => new Promise((ok) => { const s = connect(porta, '127.0.0.1', () => { s.destroy(); ok(true); }); s.on('error', () => ok(false)); });
 
@@ -42,7 +42,7 @@ async function esperarMemoria() {
   }
 }
 
-async function subirPostgres() {
+export async function subirPostgres() {
   if (!existsSync(join(DADOS, 'PG_VERSION'))) {
     rodar(exe('initdb'), ['-D', DADOS, '-U', 'supabase_admin', '-A', 'trust', '-E', 'UTF8', '--locale-provider=builtin', '--locale=C', '--builtin-locale=C.UTF-8', '--no-sync']);
     writeFileSync(join(DADOS, 'postgresql.auto.conf'), `listen_addresses = '127.0.0.1'\nport = ${PORTAS.pg}\ntimezone = 'UTC'\nshared_buffers = '224MB'\nwork_mem = '2184kB'\nmax_connections = 60\nfsync = off\n`);

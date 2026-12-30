@@ -39,11 +39,12 @@ if (outra) {
   const pf2 = await um(`select id from multiplica.perfil where campanha_id = (select campanha_id from multiplica.membro where id = $1) and tipo = 'acesso_total'`, [outra.id])
   const antes = correio.caixa.length
   r = await chamar(db, outra, `select multiplica.equipe_incluir($1, 'Marina Teste Exemplo', 'marina.aviso@example.com', $2) r`, [pf2]); await levar()
-  p.ok('aviso', r.conta_nova === false && !('aviso_email' in r) && correio.caixa.length === antes, 'conta que já existia não recebe e-mail')
+  m = correio.caixa.at(-1)
+  p.ok('aviso', r.conta_nova === false && r.aviso_email === 'pedido' && correio.caixa.length === antes + 1 && /acesso novo/.test(m.subject) && !/foi criada|senha anterior/.test(m.text), 'conta que já existia recebe só o aviso do acesso novo (migração 82; os casos dele estão na prova 63)')
 }
 p.ok('aviso', await erroDe(incluir('marina.aviso@example.com')) === 'ja_na_equipe' && (await q('select 1 from net.http_request_queue')).length === 0, 'gravação desfeita não deixa e-mail na fila')
 const nomes = (await q(`select nome n from multiplica.campanha union select nome_urna from multiplica.campanha union select nome from multiplica.organizacao union select marca_nome from multiplica.organizacao where marca_nome is not null`)).map((x) => x.n)
-p.ok('aviso', !nomes.some((n) => correio.caixa.some((c) => (c.subject + c.text + c.html).includes(n))), `nenhum e-mail cita candidatura, Frente ou partido (${nomes.length} nomes)`)
+p.ok('aviso', !nomes.some((n) => correio.caixa.some((c) => !/acesso novo/.test(c.subject) && (c.subject + c.text + c.html).includes(n))), `fora o do acesso novo, nenhum e-mail cita candidatura, Frente ou partido (${nomes.length} nomes)`)
 
 // ---------- limites ----------
 await levar(); await zerar()

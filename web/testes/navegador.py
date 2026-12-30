@@ -6476,6 +6476,106 @@ def teste_link_pronto(b):
         ctx.close()
 
 
+def teste_ano_e_final_do_link(b):
+    """Onda B17: o ano da eleição segue o cargo e aceita outro; o final do link muda em Ajustes e em Convites da organização, e o antigo abre; quem já tem login recebe o aviso"""
+    for largura, altura in ((390, 844), (1366, 768)):
+        # ---------- ano da eleição ----------
+        ctx, pg, _ = pagina_espiada(b, largura, altura)
+        entrar(pg, "Partido")
+        onde = f"Nova candidatura em {largura}"
+        pg.get_by_role("button", name="Nova candidatura").click()
+        d = pg.locator("dialog.janela[open]")
+        d.locator("#nc-nome").fill("Olga Teste Ano"); d.locator("#nc-urna").fill("Olga do Ano")
+        continuar(pg)
+        eleicoes = pg.evaluate("import('/js/exemplo/servidor.js').then((m) => m.chamar('listas_cadastro', {})).then((l) => l.eleicoes)")
+        ano, campo = d.get_by_label("Ano da eleição"), d.locator("[data-ano]")
+        caso(f"{onde}: sem cargo, o ano não aparece", campo.is_hidden())
+        d.locator("#nc-cargo").select_option("vereador")
+        caso(f"{onde}: Vereador mostra o ano que o servidor calcula", ano.is_visible() and ano.input_value() == str(eleicoes["vereador"]) and eleicoes["vereador"] % 4 == 0, ano.input_value())
+        d.locator("#nc-cargo").select_option("depest")
+        caso(f"{onde}: Deputado Estadual troca o ano", ano.input_value() == str(eleicoes["depest"]) and eleicoes["depest"] % 4 == 2, ano.input_value())
+        caso(f"{onde}: a dica do ano cabe na janela", pg.evaluate("(() => { const c = document.querySelector('dialog[open] .janela-corpo'); return c.scrollWidth <= c.clientWidth; })()"))
+        d.locator("#nc-uf").select_option("SP"); d.locator("#nc-numero").fill("99778")
+        ano.fill("19x9")
+        continuar(pg)
+        caso(f"{onde}: ano incompleto é recusado, com o foco no campo", "ano da eleição" in d.locator("form [role=alert]").inner_text() and pg.evaluate("document.activeElement.id") == "nc-ano", ano.input_value())
+        ano.fill("2034")
+        d.locator("#nc-cargo").select_option("depfed")
+        caso(f"{onde}: o ano que a pessoa digitou não muda com o cargo", ano.input_value() == "2034")
+        continuar(pg)
+        d.locator("#nc-adm-nome").fill("Pessoa Teste Ano"); d.locator("#nc-adm-email").fill("frente@exemplo.com.br")
+        d.get_by_role("button", name="Criar candidatura").click()
+        d.locator("[data-aviso]").wait_for()
+        r = pedido(pg, "organizacao_candidatura_criar")["p_dados"]
+        caso(f"{onde}: o pedido leva o ano digitado", r["eleicao_ano"] == 2034, str(r))
+        caso(f"{onde}: quem já tem login recebe o aviso do acesso novo, sem senha", "acesso novo" in d.inner_text() and "já tem login" in d.inner_text() and d.locator(".senha-caixa").count() == 0, d.inner_text()[:200])
+        concluir_senha(pg)
+        pg.wait_for_function("document.querySelector('.conteudo').innerText.includes('Olga do Ano')")
+        caso(f"{onde}: a candidatura mostra 2034", "2034" in pg.locator(".candidatura-linha", has_text="Olga do Ano").inner_text())
+
+        # ---------- convite da organização ----------
+        ir(pg, "convites")
+        antigo = pg.locator(".link-cartao").first.get_attribute("data-link")
+        pg.get_by_role("button", name="Mudar o final do link").first.click()
+        d.locator("#ml-slug").fill(f"partido-novo-{largura}")
+        d.get_by_role("button", name="Gravar o link").click()
+        pg.locator(f"[data-link=partido-novo-{largura}]").wait_for()
+        caso(f"Convites da organização em {largura}: o convite mostra o final novo", pg.locator(f"[data-link={antigo}]").count() == 0)
+        pg.goto(apoio.BASE + f"convite.html?c={antigo}")
+        pg.get_by_text("Este convite é para candidaturas").first.wait_for()
+        caso(f"Convites da organização em {largura}: o final antigo abre o convite", "não existe" not in pg.locator("body").inner_text())
+        caso(f"Ano e convite da organização em {largura} sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+
+        # ---------- final do link da candidatura ----------
+        ctx, pg, _ = pagina_espiada(b, largura, altura)
+        entrar(pg, "Acesso total")
+        ir(pg, "ajustes")
+        onde = f"Ajustes em {largura}"
+        d = pg.locator("dialog.janela[open]")
+        dd, abre = pg.locator(".ficha-dados .link-endereco"), pg.get_by_role("button", name="Mudar o final do link")
+        antigo = dd.inner_text().split("/")[-1]
+        pg.locator("#aj-nome").fill("Nome Sem Gravar")
+        abre.click()
+        campo = d.get_by_label("Final do link")
+        caso(f"{onde}: a janela abre com o final atual, o foco e a nota do link antigo", campo.input_value() == antigo and pg.evaluate("document.activeElement.id") == "ml-slug" and campo.get_attribute("aria-invalid") is None and "continuam a abrir" in d.inner_text())
+        gravar = d.get_by_role("button", name="Gravar o link")
+        gravar.click()
+        caso(f"{onde}: o mesmo final não vai ao banco", "é o mesmo" in d.locator("form [role=alert]").inner_text() and "link_final_mudar" not in chamadas(pg))
+        for texto, erro in (("ab", "3 a 40"), ("entrar", "reservado"), ("partido-exemplo", "já foi de outro convite")):
+            campo.fill(texto); gravar.click()
+            pg.wait_for_function("(t) => document.querySelector('dialog[open] form [role=alert]').textContent.includes(t)", arg=erro)
+            caso(f"{onde}: {texto} é recusado, com o motivo e o foco no campo", pg.evaluate("document.activeElement.id") == "ml-slug" and campo.get_attribute("aria-invalid") == "true")
+        longo = "campanha-em-defesa-das-aguas-das-cidades"  # 40 caracteres, o máximo
+        campo.fill(longo)
+        caso(f"{onde}: o link segue a edição, e 40 caracteres cabem", d.locator(".link-endereco").inner_text().endswith(longo) and pg.evaluate("(() => { const c = document.querySelector('dialog[open] .janela-corpo'); return c.scrollWidth <= c.clientWidth; })()"))
+        gravar.click()
+        pg.wait_for_function("!document.querySelector('dialog[open]')")
+        caso(f"{onde}: a tela mostra o final novo e guarda o que ainda não foi gravado", dd.inner_text().endswith(longo) and pg.locator("#aj-nome").input_value() == "Nome Sem Gravar", dd.inner_text())
+        caso(f"{onde}: o aviso diz que o antigo continua", "link antigo continua" in pg.locator(".avisos").inner_text())
+        abre.click()
+        caso(f"{onde}: abrir de novo mostra o final que ficou", campo.input_value() == longo)
+        fechar_janela(pg)
+        ir(pg, "historico")
+        caso(f"{onde}: a mudança entra no Histórico", f"mudou o final do link do convite: de {antigo} para {longo}" in pg.locator(".conteudo").inner_text())
+        ir(pg, "convites")
+        pg.wait_for_selector(".link-cartao")
+        caso(f"{onde}: Convites não mostra o final antigo", pg.locator(f"[data-link={antigo}]").count() == 0)
+        for s in (antigo, longo):
+            pg.goto(apoio.BASE + f"convite.html?c={s}")
+            pg.wait_for_selector("input[autocomplete=name], #nome")
+            caso(f"{onde}: {s} abre o convite", "Renata" in pg.locator("body").inner_text())
+        caso(f"{onde} sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+        ctx, pg = nova_pagina(b, largura, altura)
+        pg.goto(apoio.BASE + "app/entrar.html")
+        pg.get_by_label("E-mail", exact=True).fill("consulta@exemplo.com.br"); pg.locator("#senha").fill("exemplo-2026"); pg.locator("#entrar-ok").click()
+        pg.wait_for_selector(".cartao-acesso, .conteudo h1")
+        ir(pg, "ajustes")
+        caso(f"{onde}: quem só lê vê o link, sem o botão", pg.locator(".ficha-dados .link-endereco").count() == 1 and pg.get_by_role("button", name="Mudar o final do link").count() == 0)
+        ctx.close()
+
+
 # inteiro na tela e dentro da parte da janela que rola
 A_VISTA = """(e) => { const r = e.getBoundingClientRect(), c = e.closest('.janela-corpo')?.getBoundingClientRect() || { top: 0, bottom: innerHeight }, m = [...e.closest('.janela-corpo')?.querySelectorAll('.pe-janela') || []].find((p) => !p.contains(e))?.getBoundingClientRect().top ?? c.bottom;
   return r.height > 0 && r.top >= Math.max(0, c.top) - 1 && r.bottom <= Math.min(innerHeight, c.bottom, m) + 1; }"""
@@ -6697,7 +6797,7 @@ if __name__ == "__main__":
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,
-                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_arvore_inteira, teste_arvore_banco_antigo, teste_quem_trouxe_de_fora, teste_rotulo_com_valor, teste_filtros_iguais, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_gastos_so_com_permissao, teste_gastos_so_com_permissao_celular, teste_perfil_com_gastos, teste_faixa_larga, teste_ajustes_280, teste_b9_telas, teste_link_pronto, teste_axe_escuro_mesa)
+                  teste_erro_de_regiao, teste_filtros_a_vista, teste_pagamentos_no_celular, teste_planilha_cenarios, teste_arvore_inteira, teste_arvore_banco_antigo, teste_quem_trouxe_de_fora, teste_rotulo_com_valor, teste_filtros_iguais, teste_quatro_estados, teste_axe_claro_celular, teste_axe_claro_mesa, teste_axe_escuro_celular, teste_gastos_so_com_permissao, teste_gastos_so_com_permissao_celular, teste_perfil_com_gastos, teste_faixa_larga, teste_ajustes_280, teste_b9_telas, teste_link_pronto, teste_ano_e_final_do_link, teste_axe_escuro_mesa)
         so = sys.argv[1:]
         if so == ["--grupos"]:  # paralelo.py pergunta quais são
             print("\n".join(t.__name__ for t in grupos))

@@ -1,6 +1,7 @@
 /* web/js/telas/ajustes.js
    Ajustes da candidatura (campanha_abrir, campanha_ajustar, migração 1702), em 3 passos: a candidatura (nome de exibição
    e situação), o texto curto do convite (até 140 caracteres) e os campos a mais, com a prévia do convite.
+   O final do link de convite muda numa janela (mudar-link.js), sem mexer no que ainda não foi gravado aqui.
    Partido, cargo, UF, município e número ficam só para ler: quem muda é a organização, quando ela aparece para a
    candidatura, ou a administração (apresentacao.js). Na Frente, partido e número nem aparecem.
    Frente, em tela própria: a ligação de hoje (campanha_abrir, organizacoes) e a entrada pelo convite da organização. Metas ficam em metas.js. */
@@ -16,6 +17,7 @@ import { AJUDAS } from './ajudas.js';
 import { organizacaoVisivel } from '../apresentacao.js';
 import { quemMudaDados } from '../exibicao.js';
 import { enderecoDoConvite } from '../config.js';
+import { botaoMudarLink } from './mudar-link.js';
 
 const LIMITE_NOME = 30;
 const cabecalho = (nome, ajuda) => { const t = html(`<div class="secao-topo"><h1>${esc(nome)}</h1></div>`); t.append(Ajuda(nome, ajuda)); return t; };
@@ -31,6 +33,10 @@ export async function telaAjustes(alvo, ctx) {
   const form = html('<form class="form-ajustes" novalidate></form>');
   const erro = html('<p class="retorno erro" role="alert"></p>');
   const dadosFixos = html(`<div class="campo"><dl class="ficha-dados">${fixos.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${c.slug ? `<div><dt>Link de convite</dt><dd class="link-endereco">${linkHtml(enderecoDoConvite(c.slug))}</dd></div>` : ''}</dl><p class="dica">${esc(quemMudaDados(organizacaoVisivel({ acesso: ctx })))}</p></div>`);
+  if (c.slug && ctx.pode.ajustes) {
+    const dd = dadosFixos.querySelector('dd.link-endereco');
+    dd.after(botaoMudarLink({ acesso: ctx.acesso, slug: c.slug, titulo: 'Link para as pessoas entrarem na rede desta candidatura', depois: (s) => { dd.innerHTML = linkHtml(enderecoDoConvite(s)); } }));
+  }
   const campoNome = html(`<div class="campo"><label for="aj-nome">Nome de exibição</label><p class="dica" id="aj-nome-d">De 2 a ${LIMITE_NOME} caracteres.</p><input id="aj-nome" maxlength="${LIMITE_NOME}" autocomplete="off" aria-describedby="aj-nome-d" value="${esc(c.nome_urna || '')}"></div>`);
   const situacao = html(`<div class="campo"><label for="aj-situacao">Situação</label><p class="dica" id="aj-situacao-d">Ativa recebe cadastros pelo convite. Suspensa não recebe.</p><select id="aj-situacao" aria-describedby="aj-situacao-d"><option value="ativa" ${c.situacao === 'ativa' ? 'selected' : ''}>Ativa</option><option value="suspensa" ${c.situacao === 'suspensa' ? 'selected' : ''}>Suspensa</option></select></div>`);
   const campoTexto = html(`<div class="campo"><label for="aj-texto">Texto curto do convite <span class="opc">(opcional)</span></label><p class="dica" id="aj-texto-d">Até ${LIMITE_TEXTO} caracteres, só texto.</p>

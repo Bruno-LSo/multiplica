@@ -675,6 +675,15 @@ def main():
                 registrar("senha-inicial")
                 pg.locator("dialog[open]").get_by_role("button", name="Concluir").click()
                 pg.wait_for_function("!document.querySelector('dialog[open]')")
+                # quem já tem login: sem senha, com o aviso do acesso novo
+                pg.get_by_role("button", name="Incluir pessoa").click()
+                pg.locator("dialog[open] #eq-nome").fill("Pessoa Que Já Entra")
+                pg.locator("dialog[open] #eq-email").fill("partido@exemplo.com.br")
+                pg.locator("dialog[open]").get_by_role("button", name="Incluir", exact=True).click()
+                pg.locator("dialog[open] [data-aviso]").wait_for()
+                registrar("acesso-ja-tem-login")
+                pg.locator("dialog[open]").get_by_role("button", name="Concluir").click()
+                pg.wait_for_function("!document.querySelector('dialog[open]')")
                 janela(pg.locator(".conteudo .linha-abrir").first, "equipe-acesso", campo=".form-acesso")
                 # a resposta com a senha se perdeu
                 pg.get_by_role("button", name="Incluir pessoa").click()
@@ -752,6 +761,7 @@ def main():
                 tela_app("planilhas", "[data-planilha]", "planilhas")
                 tela_app("historico", topo, "historico")
                 tela_app("ajustes", ".previa-convite", "ajustes")
+                janela("Mudar o final do link", "ajustes-mudar-link", campo="#ml-slug")
                 for nome in ("Texto", "Campos"):
                     pg.locator(".passos-topo .visao", has_text=nome).click()
                     registrar(f"ajustes-{nome.lower()}", longa=True)
@@ -833,6 +843,7 @@ def main():
                 fechar()
                 tela_app("marca", ".previa-convite", "marca-partido")
                 tela_app("convites", ".conteudo h1", "convites-organizacao")
+                janela("Mudar o final do link", "convites-organizacao-mudar-link", campo="#ml-slug")
                 tela_app("acessos", topo, "acessos-organizacao")
                 tela_app("perfis", ".perfil-cartao", "perfis-organizacao")
                 tela_app("historico", topo, "historico-organizacao")

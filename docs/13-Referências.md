@@ -20,6 +20,7 @@
 | 1.9 | 28/12/2026 | Bruno-LSO | Fontes sobre `noindex`, envio de e-mail e `pg_net`; contrato do banco na versão 16 |
 | 2.0 | 29/12/2026 | Bruno-LSO | Contrato do banco na versão 17 |
 | 2.1 | 29/12/2026 | Bruno-LSO | Referências do material de vidro; contrato do banco na versão 18 |
+| 2.2 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 19; Código Eleitoral lido também no portal da Câmara |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -29,6 +30,7 @@ Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde
 |---|---|
 | BRASIL. **Lei nº 13.709, de 14 de agosto de 2018**. Lei Geral de Proteção de Dados Pessoais (LGPD). Brasília, DF: Presidência da República, 2018. Disponível em: <https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm>. | 01, 02, 05 |
 | BRASIL. **Lei nº 4.737, de 15 de julho de 1965**. Código Eleitoral, art. 106 a 109, com a redação da Lei nº 14.211, de 2021. Brasília, DF: Presidência da República, 1965. Disponível em: <https://www.planalto.gov.br/ccivil_03/leis/l4737compilado.htm>. Acesso em: 26 dez. 2026. | Cenários, quociente e sobras |
+| BRASIL. **Lei nº 4.737, de 15 de julho de 1965**: texto atualizado. Brasília, DF: Câmara dos Deputados. Disponível em: <https://www2.camara.leg.br/legin/fed/lei/1960-1969/lei-4737-15-julho-1965-356297-normaatualizada-pl.html>. Acesso em: 30 dez. 2026. | Conferência dos art. 106 a 109 e 111 |
 | BRASIL. Supremo Tribunal Federal. **Supremo invalida regra sobre distribuição de sobras eleitorais em eleições proporcionais**: ADIs 7228, 7263 e 7325. Brasília, DF: STF, 28 fev. 2024. Disponível em: <https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=528283&ori=1>. Acesso em: 26 dez. 2026. | Cenários, última fase das sobras |
 | BRASIL. Tribunal Superior Eleitoral. **Resolução nº 23.610, de 18 de dezembro de 2019**. Dispõe sobre propaganda eleitoral. Brasília, DF: TSE, 2019. | 01, 02, `banco/LEIA-ME.md` |
 | AUTORIDADE NACIONAL DE PROTEÇÃO DE DADOS; TRIBUNAL SUPERIOR ELEITORAL. **Guia orientativo**: aplicação da Lei Geral de Proteção de Dados Pessoais (LGPD) por agentes de tratamento no contexto eleitoral. Brasília, DF: ANPD; TSE. | Desenho das autorizações |

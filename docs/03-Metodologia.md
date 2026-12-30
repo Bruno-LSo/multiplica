@@ -14,6 +14,7 @@
 | 1.3 | 28/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b12` entre web e banco e serviço de envio de e-mail na produção |
 | 1.4 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b13` entre web e banco |
 | 1.5 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b14` entre web e banco |
+| 1.6 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b17` entre banco e web |
 
 ## Relação de Ambientes de Trabalho
 
@@ -96,6 +97,7 @@ flowchart LR
 5. O ramo `fecho-b12` também está no caso 1: publique a web e, logo depois, aplique as migrações 74 a 77. O e-mail de aviso manda usar "Esqueci a senha", que só a web nova tem.
 6. O ramo `fecho-b13` aceita as 2 ordens. A web nova atende o banco com 77 e com 78 migrações, e a web anterior também.
 7. O ramo `fecho-b14` também aceita as 2 ordens. Sem a migração 79, "Incluir acesso" na plataforma mostra só os perfis em uso.
+8. O ramo `fecho-b17` está no caso 2: aplique as migrações 80 a 83, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 79 migrações não mostra o campo do ano, e "Mudar o final do link" avisa que a parte ainda não está ligada.
 
 **Conferência de cada entrega.**
 

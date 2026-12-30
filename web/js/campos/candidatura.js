@@ -2,6 +2,7 @@
    CamposCandidatura: partido, cargo, estado, cidade (quando o cargo pede) e número de urna, por lista ou máscara.
    Serve à Nova candidatura e ao Mudar dados da organização e da plataforma.
    id: prefixo dos ids ("nc" dá #nc-cargo). partido: 'editar', 'ler' ou false. numero: mostra o número de urna.
+   ano: mostra o ano da eleição, que o banco calcula pelo cargo (listas_cadastro, eleicoes). O ano que a pessoa digita fica.
    inicial: { partido_sigla, cargo (chave ou nome), ufs, municipio (código), municipio_nome, numero }.
    parcial: Mudar dados. Campo em branco fica como está, e ler() devolve só o que mudou (o banco grava envio parcial).
    ler(): { valor } pronto para p_dados, ou { erro, focar }. */
@@ -15,20 +16,33 @@ import { ligarCombo, buscarCidade } from './combo.js';
 const raiz = (t) => paraBusca(t || '').split(' ').map((w) => w.replace(/[ao]$/, '')).join(' ');
 const chaveDoCargo = (t) => (CARGOS.find(([k, n]) => k === t || raiz(n) === raiz(t)) || [])[0] || '';
 
-export function CamposCandidatura({ id, partido = false, numero = true, inicial = {}, parcial = false }) {
+export function CamposCandidatura({ id, partido = false, numero = true, ano = false, inicial = {}, parcial = false }) {
   const cargo0 = chaveDoCargo(inicial.cargo), uf0 = (inicial.ufs || [])[0] || '';
   const opc = parcial ? '' : ' <span class="opc">(opcional)</span>';
   const el = html(`<div class="campos-candidatura">
     ${partido === 'editar' ? `<div class="campo"><label for="${id}-partido">Partido</label><input id="${id}-partido" placeholder="Sigla ou nome" value="${esc(inicial.partido_sigla || '')}"><p class="retorno" aria-live="polite"></p></div>` : ''}
     ${partido === 'ler' && inicial.partido_sigla ? `<dl class="ficha-dados"><div><dt>Partido</dt><dd>${esc(inicial.partido_sigla)}</dd></div></dl><p class="dica">O Partido só reúne candidaturas do próprio partido.</p>` : ''}
     <div class="campo"><label for="${id}-cargo">Cargo</label><select id="${id}-cargo"><option value="">Escolha o cargo</option>${CARGOS.map(([k, n]) => `<option value="${k}" ${k === cargo0 ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    ${ano ? `<div class="campo" data-ano hidden><label for="${id}-ano">Ano da eleição</label><p class="dica" id="${id}-ano-d">É o ano da próxima eleição do cargo. Mude se for outro.</p><input id="${id}-ano" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="${id}-ano-d"></div>` : ''}
     <div class="campo"><label for="${id}-uf">Estado</label><select id="${id}-uf"><option value="">${parcial && !uf0 ? 'Fica como está' : 'Escolha o estado'}</option>${uf0 ? `<option value="${esc(uf0)}" selected>${esc(uf0)}</option>` : ''}</select></div>
     <div class="campo" data-cidade hidden><label for="${id}-cidade">Cidade</label><input id="${id}-cidade" value="${esc(inicial.municipio_nome || '')}"><p class="retorno" aria-live="polite"></p></div>
     ${numero ? `<div class="campo"><label for="${id}-numero">Número de urna${opc}</label><p class="dica" id="${id}-numero-d">De 2 a 5 algarismos.</p><input id="${id}-numero" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="${id}-numero-d" value="${esc(inicial.numero || '')}"></div>` : ''}
   </div>`);
   const $ = (s) => el.querySelector(s);
+  // o banco diz o ano de cada cargo; sem essa lista, o campo não aparece e o banco calcula na gravação
+  const campoAno = $(`#${id}-ano`);
+  let eleicoes = null, anoTocado = false;
+  const mostrarAno = () => {
+    if (!campoAno || !eleicoes) return;
+    const cargo = $(`#${id}-cargo`).value;
+    $('[data-ano]').hidden = !cargo;
+    if (!anoTocado) campoAno.value = eleicoes[cargo] ?? '';
+  };
+  campoAno?.addEventListener('input', () => { campoAno.value = campoAno.value.replace(/\D/g, ''); anoTocado = !!campoAno.value; });
   // estados por lista; o atual continua escolhido quando a lista chega
   dados.listas_cadastro().then((l) => {
+    eleicoes = l.eleicoes || null;
+    mostrarAno();
     const sel = $(`#${id}-uf`);
     const atual = sel.value;
     sel.querySelectorAll('option[value]:not([value=""])').forEach((o) => o.remove());
@@ -46,7 +60,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
   $(`#${id}-cidade`).addEventListener('input', () => { cidade = null; cidadeTocada = true; });
   const abrangencia = () => (CARGOS.find(([k]) => k === $(`#${id}-cargo`).value) || [])[2];
   const mostrarCidade = () => { $('[data-cidade]').hidden = abrangencia() !== 'municipio'; };
-  $(`#${id}-cargo`).addEventListener('change', mostrarCidade);
+  $(`#${id}-cargo`).addEventListener('change', () => { mostrarCidade(); mostrarAno(); });
   // outro estado pede a cidade de novo
   $(`#${id}-uf`).addEventListener('change', () => { if ($(`#${id}-uf`).value !== uf0 || cidadeTocada) { cidade = null; cidadeTocada = true; $(`#${id}-cidade`).value = ''; $('[data-cidade] .retorno').textContent = ''; } });
   const num = $(`#${id}-numero`);
@@ -57,6 +71,8 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
     const falha = (erro, sel) => ({ erro, focar: () => $(sel).focus() });
     const v = { cargo: $(`#${id}-cargo`).value, uf: $(`#${id}-uf`).value, numero: num ? num.value.trim() : '' };
     if (!v.cargo) return falha('Escolha o cargo.', `#${id}-cargo`);
+    const anoVisivel = campoAno && !$('[data-ano]').hidden;
+    if (anoVisivel && !(/^\d{4}$/.test(campoAno.value) && campoAno.value >= 2024 && campoAno.value <= 2100)) return falha('Digite o ano da eleição com 4 algarismos, de 2024 a 2100.', `#${id}-ano`);
     if (!v.uf && !parcial) return falha('Escolha o estado.', `#${id}-uf`);
     const municipal = abrangencia() === 'municipio';
     const mudouLugar = v.cargo !== cargo0 || (v.uf && v.uf !== uf0);
@@ -66,7 +82,7 @@ export function CamposCandidatura({ id, partido = false, numero = true, inicial 
     if (precisaCidade && !cidade) return falha('Escolha a cidade na lista.', `#${id}-cidade`);
     if (v.numero && !/^\d{2,5}$/.test(v.numero)) return falha('Digite o número de urna com 2 a 5 algarismos.', `#${id}-numero`);
     if (partido === 'editar' && $(`#${id}-partido`).value.trim() && !sigla) return falha('Escolha o partido na lista.', `#${id}-partido`);
-    if (!parcial) return { valor: { cargo: v.cargo, ufs: [v.uf], municipio: municipal ? cidade : null, ...(v.numero ? { numero: v.numero } : {}) } };
+    if (!parcial) return { valor: { cargo: v.cargo, ufs: [v.uf], municipio: municipal ? cidade : null, ...(v.numero ? { numero: v.numero } : {}), ...(anoVisivel ? { eleicao_ano: Number(campoAno.value) } : {}) } };
     // envio parcial: só o que mudou
     const d = {};
     if (v.cargo !== cargo0) d.cargo = v.cargo;

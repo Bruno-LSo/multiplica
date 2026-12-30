@@ -36,19 +36,19 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 79 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 83 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
 | `docs/` | Documentação do projeto | seção "Documentação" |
 
-## Situação em 28/12/2026
+## Situação em 30/12/2026
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `50d2783` |
-| Banco de produção | Migrações 1 a 77 aplicadas |
-| Ramo `fecho-b13` | 15 defeitos de tela corrigidos, janelas com os botões sempre à vista e nome de perfil sem repetição. Migração 78. Em conferência |
+| Aplicação no ar | Commit `e84107e`, com o ramo `fecho-b16` |
+| Banco de produção | Migrações 1 a 79 aplicadas |
+| Ramo `fecho-b17` | Ano da eleição pelo cargo, aviso do acesso novo, limites de e-mail e "Mudar o final do link". Migrações 80 a 83. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

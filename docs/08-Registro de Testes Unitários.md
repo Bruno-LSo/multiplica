@@ -23,6 +23,7 @@
 | 2.2 | 29/12/2026 | Bruno-LSO | Execução com a onda B14 |
 | 2.3 | 29/12/2026 | Bruno-LSO | Execução com a onda B15: 421 casos. Contagem de 3 arquivos corrigida pela execução |
 | 2.4 | 30/12/2026 | Bruno-LSO | Execução com a onda B16: 425 casos |
+| 2.5 | 30/12/2026 | Bruno-LSO | Execução com a onda B17: 431 casos |
 
 ## Escopo
 
@@ -75,7 +76,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-144 | `web/testes/onda-b14.test.mjs` | Vidro só no bloco "material", 3 alturas, letra base decidida em 1 linha, medida em `rem`, efeitos de 120 a 320 ms e nenhuma faixa que rola de lado | RNF-012, RNF-018, RNF-024, RNF-025 | 5 |
 | CT-147 | `web/testes/onda-b15.test.mjs` | A faixa decide sozinha quando vira janela, em 1 lugar; os números e o anel usam o mesmo relógio; o aumento da tela larga só carrega em 1366 px ou mais e para em 1,6 vez | RNF-026, RNF-027 | 3 |
 | CT-150 | `web/testes/onda-b16.test.mjs` | O link da campanha do exemplo tem entradas em 30 dias, e a soma dos dias é o total; a célula de data não quebra; os passos do convite só são baixados em tela baixa; Gastos e Equipe recolhem todo filtro no celular | RF-027, RNF-026, RNF-028, RNF-030 | 4 |
-| | **Total** | | | **425** |
+| CT-161 | `web/testes/onda-b17.test.mjs` | Ano da eleição por cargo no exemplo, igual ao do banco; ano informado vale; o final antigo abre o convite e ninguém mais o usa; mensagem igual à do banco; aviso do acesso novo na janela | RF-061 a RF-063 | 6 |
+| | **Total** | | | **431** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -97,9 +99,9 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 30/12/2026 |
-| Código | ramo `fecho-b16` |
+| Código | ramo `fecho-b17` |
 | Node | 20.20.2 |
-| Resultado | 425 de 425, 0 falha |
+| Resultado | 431 de 431, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -120,3 +122,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 29/12/2026 | ramo `fecho-b13` | 412 de 412 | Execução feita para a versão 2.1 deste documento |
 | 29/12/2026 | ramo `fecho-b15` | 421 de 421 | Execução feita para a versão 2.3 deste documento |
 | 29/12/2026 | ramo `fecho-b14` | 417 de 417 | Execução feita para a versão 2.2 deste documento |
+| 30/12/2026 | ramo `fecho-b16` | 425 de 425 | Execução feita para a versão 2.4 deste documento |

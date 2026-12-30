@@ -35,6 +35,7 @@ export const ACOES = {
   link_desativar: 'pausou um convite',
   link_reativar: 'reativou um convite',
   link_mudar: 'mudou um convite',
+  link_final_mudar: 'mudou o final do link do convite',
   planilha: 'baixou uma planilha',
   pessoa_registrar_contato: 'registrou um contato',
   pessoa_marcar_confirmado: 'marcou celular confirmado',
@@ -94,6 +95,7 @@ function acaoComDetalhe(l) {
   switch (l.acao) {
     case 'planilha': return `baixou a planilha ${EXTRAS.historico.planilhas[l.alvo_id] || PLANILHAS[l.alvo_id] || ''}${Number.isInteger(d.linhas) ? `, com ${plural(d.linhas, ...(l.alvo_id === 'cenarios' ? ['cenário', 'cenários'] : ['linha', 'linhas']))}` : ''}${d.em_paginas ? ', em páginas' : ''}`.replace(' ,', ',');
     case 'link_criar': case 'link_desativar': case 'link_reativar': case 'link_mudar': return l.alvo_id && l.alvo_id !== APAGADO ? `${base}: ${l.alvo_id}` : base;
+    case 'link_final_mudar': return d.antes && d.depois ? `${base}: de ${d.antes} para ${d.depois}` : base;
     case 'equipe_mudar':
       if (d.ativo === false) return 'desativou um acesso da equipe';
       if (d.ativo === true) return 'reativou um acesso da equipe';

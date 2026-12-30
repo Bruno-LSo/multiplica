@@ -3,13 +3,15 @@
    PROJETO.md, seção 8, banco na versão 8), sobre web/exemplo/base.json (dados fictícios). Só carrega no modo exemplo (?modo=exemplo).
    As contas seguem as do banco: uma conta única de pessoas (filtradas), da qual saem todo número e toda lista.
    O relógio é o "agora" da base, para os números não mudarem com o dia. Mudanças ficam na memória da página;
-   a troca de senha, o nome que aparece, a escolha da organização, os dados da candidatura e a candidatura criada ficam guardados na aba,
+   a troca de senha, o nome que aparece, a escolha da organização, os dados da candidatura, o final do link e a candidatura criada ficam guardados na aba,
    para seguir de uma página para outra (do app para o convite, de um acesso para outro). */
 import { ErroDados } from '../erros.js';
 import { grava } from '../gravacao.js';
 import { lerResposta } from '../rpc.js';
 import { NOME_REGIAO, podeMensagem, semAcento, digitos, normCelular, normNome, normNomeExibicao, normSlug, normRede, slugDoNome, conferirSenha } from '../regras.js';
 import { funcoesGestao } from './gestao.js';
+import { eleicaoProxima } from './eleicao.js';
+import { CARGOS } from '../referencias.js';
 
 const URL_BASE = new URL('../../exemplo/', import.meta.url);
 const ler = async (arquivo) => {
@@ -27,6 +29,11 @@ function guardar(tipo, id, campos) {
   m[tipo] = { ...m[tipo], [id]: { ...(m[tipo] || {})[id], ...campos } };
   sessionStorage.setItem(MUDANCAS, JSON.stringify(m));
 }
+// as trocas de final valem na ordem em que foram feitas
+function guardarTroca(antes, depois) {
+  const m = JSON.parse(sessionStorage.getItem(MUDANCAS) || '{}');
+  guardar('finais', 'lista', { trocas: [...(m.finais?.lista?.trocas || []), { antes, depois }] });
+}
 function aplicarMudancas() {
   const m = JSON.parse(sessionStorage.getItem(MUDANCAS) || '{}');
   // a candidatura criada no exemplo: cada lista da base recebe as linhas dela
@@ -34,6 +41,14 @@ function aplicarMudancas() {
   for (const [email, v] of Object.entries(m.contas || {})) Object.assign(B.contas.find((c) => c.email === email) || {}, v);
   for (const [id, v] of Object.entries(m.organizacoes || {})) Object.assign(org(id) || {}, v);
   for (const [id, v] of Object.entries(m.campanhas || {})) Object.assign(camp(id) || {}, v);
+  for (const { antes, depois } of m.finais?.lista?.trocas || []) trocarFinal(antes, depois);
+}
+// link_final_mudar: o link e tudo que aponta para ele passam ao final novo; o antigo fica em finais_antigos
+function trocarFinal(antes, depois) {
+  B.finais_antigos = (B.finais_antigos || []).filter((x) => x.slug !== depois).map((x) => (x.atual === antes ? { ...x, atual: depois } : x));
+  B.finais_antigos.push({ slug: antes, tipo: 'antigo', ativo: true, atual: depois });
+  for (const x of [...B.links, ...B.link_dia, ...B.campanhas, ...B.organizacoes]) if (x.slug === antes) x.slug = depois;
+  for (const x of [...B.pessoas, ...B.pedidos_acesso]) if (x.link_slug === antes) x.link_slug = depois;
 }
 // o nome que aparece (nome_mostrar do banco): o nome de exibição, quando existe; senão, o nome completo
 const nomeMostrar = (x) => (x ? x.nome_exibicao || x.nome : undefined);
@@ -88,7 +103,9 @@ const t = (iso) => new Date(iso).getTime();
 const munNome = (cod) => MUN.get(cod)?.nome;
 const camp = (id) => B.campanhas.find((c) => c.id === id);
 const org = (id) => B.organizacoes.find((o) => o.id === id);
-const linkDe = (slug) => B.links.find((l) => l.slug === slug);
+const antigoDe = (slug) => (B.finais_antigos || []).find((l) => l.slug === slug);
+const linkDe = (slug) => B.links.find((l) => l.slug === slug) || antigoDe(slug); // final que já foi de um convite também não serve a outro
+const linkAtual = (slug) => linkDe(antigoDe(slug)?.atual || slug);
 const linkPessoal = (pid) => B.links.find((l) => l.dono_pessoa === pid && l.tipo === 'pessoal')?.slug ?? null;
 const ativas = (campanha) => B.pessoas.filter((p) => p.campanha_id === campanha && !p.removido_em);
 const diretasDe = (id, area) => B.pessoas.filter((f) => f.indicado_por === id && !f.removido_em && (!area?.muns || area.muns.has(f.municipio_cod))).length;
@@ -285,7 +302,7 @@ function quemVe(l) {
 
 /* ---------- funções públicas ---------- */
 function linkAtivo(slug) {
-  const l = linkDe(String(slug || '').trim().toLowerCase());
+  const l = linkAtual(String(slug || '').trim().toLowerCase());
   if (!l) erro('slug_nao_existe', 'Este convite não existe. Confira o link.');
   if (!l.ativo) erro('link_inativo');
   if (l.validade && t(l.validade) < AGORA) erro('link_vencido');
@@ -346,7 +363,7 @@ const publicas = {
     pedirAcesso(l, p, d.email, false);
     return { ok: true, slug, nome: nomeMostrar(p), nivel: p.nivel, situacao: p.situacao, espera_aprovacao: l.tipo === 'equipe' || undefined };
   },
-  listas_cadastro: () => ({ ...LISTAS, filtra_segmento: true, autorizacoes: [{ chave: 'mensagens', nome: 'Autorizou' }, { chave: 'sem_mensagens', nome: 'Não autorizou' }] }),
+  listas_cadastro: () => ({ ...LISTAS, filtra_segmento: true, eleicoes: Object.fromEntries(CARGOS.map(([chave, , abrangencia]) => [chave, eleicaoProxima(abrangencia, diaBr(AGORA))])), autorizacoes: [{ chave: 'mensagens', nome: 'Autorizou' }, { chave: 'sem_mensagens', nome: 'Não autorizou' }] }),
   municipios_buscar({ p_texto, p_uf }) {
     const q = semAcento(p_texto || '').toLowerCase().trim();
     if (q.length < 2) return { ok: true, municipios: [] };
@@ -774,7 +791,7 @@ function livreDe(base) {
 // as funções das telas de Mais, Organização e Plataforma (gestao.js) usam a mesma base e as mesmas regras
 const S = {
   get B() { return B; }, get MUN() { return MUN; }, get AGORA() { return AGORA; },
-  erro, contexto, exigir, exigirArea, exigirDestino, podeArea, conviteVe, naArea, linkDeEntrada, daRede, diaBr, diasAte, contaDe, esquecerSenha, escopo, camp, org, linkDe, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar,
+  erro, contexto, exigir, exigirArea, exigirDestino, podeArea, conviteVe, naArea, linkDeEntrada, daRede, diaBr, diasAte, contaDe, esquecerSenha, escopo, camp, org, linkDe, linkAtual, antigoDe, trocarFinal, munNome, frenteDa, valor, apresentacao, nomeMostrar, guardar, guardarTroca,
   municipiosDaRegiao, destinosPelaOrganizacao, perfilOculto, segmentoDe,
   organizacaoResumo: (p_acesso, token) => comSessao.organizacao_resumo({ p_acesso }, token),
   pessoasDe: (campanha, area, eu, f, ver) => filtradas(campanha, area, eu, validarFiltro(f)).sort((a, b) => t(b.entrada_em) - t(a.entrada_em) || (a.id < b.id ? -1 : 1)).map((p) => pessoaJson(p, ver, area)),

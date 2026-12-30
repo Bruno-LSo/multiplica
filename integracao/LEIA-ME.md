@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Sem opção, o banco recebe todas as migrações do repositório. A produção está com 78. Para provar a web nova nos 2 bancos, rode `--banco 78,79`. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Sem opção, o banco recebe todas as migrações do repositório. A produção está com 79. Para provar a web nova nos 2 bancos, rode `--banco 79,83`. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16, `78` é a versão 17 e `79` é a versão 18. Com menos de 73, o roteiro para no passo 16: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
+| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16, `78` é a versão 17, `79` é a versão 18 e `83` é a versão 19. Com menos de 73, o roteiro para no passo 16: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -66,6 +66,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `comum.py` e `conferir.py` | Apoio do roteiro e a conferência: número da tela = lista que abre = consulta direta. |
 | `sonda.mjs` | Cada função x cada perfil, na própria candidatura e em candidatura alheia. Depois, varre a resposta inteira de cada leitura em 5 perfis: nenhum id, link, celular, e-mail ou nome de pessoa fora da área. Inclui o Histórico e a planilha dele, com 2 ações antigas do perfil preso à região sobre pessoa que saiu da região. Por fim, a varredura de Gastos: cada função com cada perfil sem a permissão financeira, sem dado, contagem, nome de perfil nem palavra do assunto. A mesma varredura com o Acesso total precisa achar: sem isso, 0 não provaria nada. |
 | `gerar.sql` | Pessoas fictícias para medir o tempo. |
+| `simultaneos.mjs` | Pedidos ao mesmo tempo, com sessões de verdade: total de e-mails por dia e o mesmo final do link para 2 candidaturas. Roda no fim de cada rodada. Com menos de 81 migrações, passar do total conta como `DEFEITO`. |
 | `comparar.mjs` | Tabela de diferenças, quando `--banco` recebe 2 números. |
 | `testes/` | `node --test integracao/testes/`: o endereço local não entra no pacote. |
 
@@ -78,6 +79,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `passo7c_senha_por_codigo` | "Esqueci a senha": o código chega ao correio de prova, o errado é recusado, o certo grava e encerra as outras sessões. Nenhum e-mail traz senha nem nome. Com 73 migrações, a tela manda falar com a equipe. |
 | `passo11_semnomes` e `passo11b_consulta` | O perfil sem dado pessoal não vê nome. O perfil que não edita não vê botão de gravar. |
 | `passo13b_espera` | A espera da entrada, com contagem. |
+| `passo18_final_do_link` | Ajustes muda o final do link: o antigo e o novo abrem o convite, o cadastro entra na mesma candidatura e o Histórico mostra os 2. |
 | `arvore` | Depois da sonda, com o perfil preso à região: o alto, a soma dos ramos, as pessoas na árvore, a Lista e o banco dão o mesmo total. Com menos de 66 migrações, a tela diz quantas pessoas não aparecem. |
 | `tempo` | A planilha em páginas com 30.000 pessoas: linhas do arquivo = banco. Traz também "Cancelar". |
 

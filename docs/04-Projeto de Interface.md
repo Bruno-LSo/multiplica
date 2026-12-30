@@ -15,6 +15,7 @@
 | 1.4 | 29/12/2026 | Bruno-LSO | Pé fixo da janela e foco ao trocar de passo; capturas das telas mudadas |
 | 1.5 | 29/12/2026 | Bruno-LSO | Só o miolo rola; capturas com o vidro novo |
 | 1.6 | 30/12/2026 | Bruno-LSO | Convite em passos na tela baixa; capturas das telas mudadas |
+| 1.7 | 30/12/2026 | Bruno-LSO | Ano da eleição em Nova candidatura e janela Mudar o final do link; capturas novas |
 
 ## Visão geral
 
@@ -137,9 +138,9 @@ flowchart LR
 | Gastos | `#/gastos` | RF-035 |
 | Planilhas | `#/planilhas` | RF-036 |
 | Histórico | `#/historico` | RF-037 |
-| Ajustes | `#/ajustes` | RF-038 |
+| Ajustes | `#/ajustes` | RF-038, RF-063 |
 | Frente | `#/frente` | RF-039 |
-| Candidaturas | `#/candidaturas` | RF-040 a RF-043 |
+| Candidaturas | `#/candidaturas` | RF-040 a RF-043, RF-061 |
 | Acessos da organização | `#/acessos` | RF-029 |
 | Marca | `#/marca` | RF-044 |
 | Organizações | `#/organizacoes` | RF-046 |
@@ -283,6 +284,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 *Ajustes. Partido e número só aparecem aqui quando há Frente.*
 
+![Janela Mudar o final do link, com o link pronto e a nota do link antigo](img/mudar-link-1366.jpg)
+
+*Mudar o final do link. O link antigo e o QR já enviados continuam a abrir o convite.*
+
 ![Frente](img/frente-1366.jpg)
 
 *Frente.*
@@ -292,6 +297,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 ![Candidaturas da Frente](img/candidaturas-frente-1366.jpg)
 
 *Candidaturas de uma Frente.*
+
+![Nova candidatura, com o ano da eleição preenchido pelo cargo](img/nova-candidatura-ano-1366.jpg)
+
+*Nova candidatura. O ano segue o cargo e pode ser trocado.*
 
 ![Marca](img/marca-1366.jpg)
 

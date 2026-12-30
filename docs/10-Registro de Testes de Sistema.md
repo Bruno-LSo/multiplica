@@ -23,6 +23,7 @@
 | 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: varredura em 15 larguras, com sobreposição em 3 pontos da rolagem e contraste no pixel |
 | 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: janela de filtros no celular, medida de vazio na tela larga e abertura da Hoje |
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: 5 grupos novos e varredura em 17 tamanhos |
+| 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, final do link que muda e aviso do acesso novo |
 
 ## Escopo
 
@@ -116,6 +117,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-153 | `navegador.py`, `teste_tabela_de_datas` | 14 larguras, de 600 a 5120 px: data em 1 linha e caixa de marcar todas na linha dos nomes, com diferença de até 2 px | RNF-030 |
 | CT-154 | `navegador.py`, `teste_hoje_inteira` | Hoje de 3 perfis, em 4 tamanhos a partir de 1920 × 1080 px: sem rolagem, letra de 12 px ou mais e nenhum cartão cortado | RNF-029 |
 | CT-155 | `navegador.py`, `teste_exemplo_b16` | Modo exemplo: a candidatura criada abre a Hoje dela e aparece 1 vez na volta | RF-040 |
+| CT-162 | `navegador.py`, `teste_ano_e_final_do_link` | Nova candidatura mostra o ano do cargo e guarda o digitado. "Mudar o final do link" em Ajustes e em Convites da organização, com cada recusa no campo e o final antigo a abrir. A janela diz se o aviso do acesso novo saiu. Em 390 e 1366 px | RF-061 a RF-063 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
