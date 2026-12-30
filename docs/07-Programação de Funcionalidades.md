@@ -377,7 +377,7 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-009 | Atendido | Provas t4, t43, t46 e t49 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 538 conferências, 0 diferença |
 | RNF-011 | Atendido | Navegador com a CSP: 2.338 casos, 0 violação |
-| RNF-012 | Atendido | `larguras.py`: 5.320 medições em 15 tamanhos de tela, 0 problema |
+| RNF-012 | Atendido | `larguras.py`: 6.104 medições em 17 tamanhos de tela, 0 problema |
 | RNF-013 | Atendido | `contraste.py`: 568 pares, 0 abaixo do mínimo. `larguras.py`: 0 texto abaixo do mínimo no pior pixel. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |

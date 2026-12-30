@@ -159,6 +159,13 @@ O requisito RF-054 vale em toda tela que grava. O requisito RF-045 vale em toda 
 | Convite | Convite de equipe | Meus dados | Página não existe |
 |---|---|---|---|
 | ![Convite em 390 px, com o formulário em 1 tela](img/convite-390.jpg) | ![Convite de equipe, que pede também o e-mail](img/convite-equipe-390.jpg) | ![Meus dados, com as 2 opções do titular](img/meus-dados-390.jpg) | ![Página não existe](img/pagina-404-390.jpg) |
+
+Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entrar cabe inteira:
+
+| Convite, passo 1 | Convite, passo 2 | Esqueci a senha, código |
+|---|---|---|
+| ![Convite em 280 x 480 px, passo 1, com quem chamou](img/convite-passo-1-280.jpg) | ![Convite em 280 x 480 px, passo 2, com nome e celular](img/convite-passo-2-280.jpg) | ![Esqueci a senha em 280 x 480 px, com o código e a senha nova](img/senha-codigo-280.jpg) |
+
 ![Convite pronto, com o link próprio, WhatsApp, copiar e QR](img/convite-pronto-1366.jpg)
 
 *Convite pronto, em 1366 px.*
@@ -259,6 +266,10 @@ O requisito RF-054 vale em toda tela que grava. O requisito RF-045 vale em toda 
 ![Gastos](img/gastos-1366.jpg)
 
 *Gastos, com o combinado, o pago e o que falta pagar.*
+
+| Gastos no celular | Equipe no celular |
+|---|---|
+| ![Gastos em 390 px, com 1 botão Filtros e os totais em 1 linha](img/gastos-390.jpg) | ![Equipe em 390 px, com os pedidos de acesso recolhidos](img/equipe-390.jpg) |
 
 ![Planilhas](img/planilhas-1366.jpg)
 

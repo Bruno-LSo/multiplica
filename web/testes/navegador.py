@@ -103,8 +103,8 @@ def continuar(pg):
 
 def total_da_janela(pg):
     d = pg.locator("dialog.janela[open]").last
-    d.locator("[data-total]").wait_for()
-    total = int(d.locator("[data-total]").get_attribute("data-total"))
+    d.locator("[data-total]:visible").wait_for()
+    total = int(d.locator("[data-total]:visible").get_attribute("data-total"))
     soma = d.locator("[data-soma]")
     return total, (int(soma.get_attribute("data-soma")) if soma.count() else None)
 

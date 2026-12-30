@@ -360,6 +360,7 @@
   .pedidos-caixa .secao-topo h2 { margin-right: auto; }
   .pedidos-caixa:not(.aberta) > .linhas-simples { display: none; }
 }
+@media (max-width: 339px) { .totais.numeros > .numero:last-child:nth-child(odd) { grid-column: 1 / -1; } .pedidos-caixa.aberta .secao-topo { flex-wrap: wrap; } .pedidos-caixa.aberta .secao-topo h2 { flex: 1 0 100%; } }
 /* celular pequeno e baixo: o cabeçalho afina e cada pessoa ocupa menos altura, para 2 linhas inteiras caberem */
 @media (max-width: 599.98px) and (max-height: 560px) {
   .rede:only-child > .rede-topo.rede-topo { margin-top: 2px; padding-block: 0.25rem; }
@@ -558,6 +559,7 @@
 .periodo { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espaco-3); }
 .periodo .campo { flex: 1 1 9.25rem; min-width: 0; }
 .dias-convite [data-dias] { display: grid; gap: var(--espaco-3); }
+.dias-convite [data-origem] { display: inline-block; } /* sem espaço, desce inteira: não passa por baixo do botão do número */
 .baixando progress { width: 100%; height: 0.625rem; accent-color: var(--multiplica); }
 .tabela.compacta td, .tabela.compacta th { padding: 0.375rem var(--espaco-2); }
 @media (max-width: 320px) { .tabela.compacta :is(td, th) { padding-inline: 2px; letter-spacing: 0; } }

@@ -136,11 +136,11 @@ As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 256
 | Bateria | Alcance | Resultado |
 |---|---|---|
 | Regra, `node --test` | Web, publicação e integração | 425 de 425 |
-| Navegador, dados de exemplo | Todos os grupos, @PARTES partes | @NAV casos, 0 falha |
-| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 17 tamanhos, 2 temas | @LARG medições, 0 problema |
-| Contraste | Texto e borda sobre o pior fundo, 2 temas | @CONTR pares, 0 abaixo do mínimo |
-| Números | 10 blocos, cada número por 2 caminhos | @NUM conferidos, 0 diferença |
-| Aplicativo instalável | 16 grupos | @APP casos, 0 falha |
+| Navegador, dados de exemplo | Todos os grupos, 118 partes | 2.729 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 17 tamanhos, 2 temas | 6.104 medições, 0 problema |
+| Contraste | Texto e borda sobre o pior fundo, 2 temas | 568 pares, 0 abaixo do mínimo |
+| Números | 10 blocos, cada número por 2 caminhos | 545 conferidos, 0 diferença |
+| Aplicativo instalável | 16 grupos | 67 casos, 0 falha |
 | Movimento reduzido | Hoje, Rede, Mapa, Convites, Gestão, Gastos, Equipe, Entrar e convite | 0 animação |
 
 Não houve teste em aparelho físico, Safari nem leitor de tela.

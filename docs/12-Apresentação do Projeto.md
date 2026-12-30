@@ -61,6 +61,6 @@ O modo exemplo usa só dados fictícios e não grava no banco.
 | Vídeo de demonstração | Não iniciado |
 | Protótipo navegável | Pronto: <https://bruno-lso.github.io/multiplica/> |
 | Aplicação com modo exemplo | No ar |
-| Capturas de tela | 42 imagens em `docs/img` |
+| Capturas de tela | 47 imagens em `docs/img` |
 
 Os arquivos da apresentação entram em `presentation/`. Os vídeos entram em `videos/`.
