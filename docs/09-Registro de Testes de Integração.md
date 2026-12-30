@@ -2,7 +2,8 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 09. Registro de Testes de Integração | 2.1 | 29/12/2026 | Bruno-LSO |
+| MultipliqueAi | 09. Registro de Testes de Integração | 2.3 | 30/12/2026 | Bruno-LSO |
+| 2.3 | 30/12/2026 | Bruno-LSO | Provas t66 e t67 e o ano da eleição no passo 12 do roteiro |
 
 **Histórico de versões**
 
@@ -128,7 +129,9 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-158 | t63 | Aviso do acesso novo: texto, HTML, lugar com exibição "Nada", permissão financeira e limites; limite por origem em "Esqueci a senha", com a mesma resposta e o mesmo tempo | RF-062, RNF-022 | 38 |
 | CT-159 | t64 | Final do link: o antigo abre o convite, o usado é recusado, a volta ao próprio final, o Histórico e a recusa a cada perfil sem a permissão | RF-063, RNF-002 | 37 |
 | CT-160 | t65 | Volta e nova ida de cada migração da versão 19 | R-02 | 16 |
-| | **Total** | | | **4.815** |
+| CT-169 | t66 | Ano da eleição em "Mudar dados": faixa de hoje a 8 anos à frente, erro claro, Histórico com o antes e o depois, e recusa a cada perfil que não muda o cargo | RF-064, RNF-002 | 49 |
+| CT-170 | t67 | Volta e nova ida da migração 84 | R-02 | 8 |
+| | **Total** | | | **4.872** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -146,7 +149,7 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 | CT-64 | 9 | Pedido do titular, do link até o atendimento | RF-006, RF-024 |
 | CT-65 | 10 | A rede cai depois da gravação: 2 envios, 1 registro | RF-054 |
 | CT-66 | 11 e 11b | Perfil sem dado pessoal e perfil que só consulta | RNF-007, RF-031 |
-| CT-67 | 12 | Organização e candidatura aberta por ela | RF-040, RF-041 |
+| CT-67 | 12 | Organização e candidatura aberta por ela. O cargo novo sugere o ano, 1999 é recusado e o banco grava o ano da tela | RF-040, RF-041, RF-064 |
 | CT-68 | 13 a 14 | Sessão, espera na entrada e sessão aberta por mais de 15 minutos | RF-011, RNF-004 |
 | CT-69 | 15 a 17 | Varredura das telas, mudança de dia e capturas | RNF-010 |
 | CT-70 | sonda | Cada função com cada perfil, na própria candidatura e em outra. A resposta inteira de cada leitura, em 5 perfis, sem pessoa de fora da área. A de cada função, em 6 perfis sem a permissão financeira, sem dado, contagem ou palavra de gasto | RNF-002, RNF-009, RF-035 |
@@ -156,6 +159,17 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b19`, 30/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 67 provas | `fecho-b19` | 4.872 de 4.872 |
+| Roteiro, banco com 84 migrações, com a espera de 15 minutos | `fecho-b19` | 752 de 752 |
+| Roteiro, banco com 84 migrações, sem a espera | `fecho-b19` | 727 de 727 |
+| Árvore, banco com 84 migrações | `fecho-b19` | 8 de 8 |
+| Sonda, banco com 84 migrações | `fecho-b19` | 1.872 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 786 respostas, 0 com o assunto |
+| Pedidos simultâneos, banco com 84 migrações | `fecho-b19` | 4 de 4, 0 defeito conhecido |
 
 ### Ramo `fecho-b17`, 30/12/2026
 

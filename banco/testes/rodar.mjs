@@ -23,7 +23,8 @@ const provas = ['t1_ida_volta.mjs', 't2_formato.mjs', 't3_unicidade_publicas.mjs
   't55_volta_b9.mjs', 't56_medicao_b9.mjs',
   't57_senha_codigo.mjs', 't58_email.mjs', 't59_volta_b12.mjs',
   't60_perfil_nome.mjs', 't61_perfis_do_lugar.mjs',
-  't62_ano_da_eleicao.mjs', 't63_email_acesso.mjs', 't64_final_do_link.mjs', 't65_volta_b17.mjs'].filter((f) => { const n = parseInt(f.slice(1)); return n >= de && n <= ate })
+  't62_ano_da_eleicao.mjs', 't63_email_acesso.mjs', 't64_final_do_link.mjs', 't65_volta_b17.mjs',
+  't66_mudar_ano.mjs', 't67_volta_b19.mjs'].filter((f) => { const n = parseInt(f.slice(1)); return n >= de && n <= ate })
 const resumo = []
 for (const f of provas) {
   const t0 = Date.now()

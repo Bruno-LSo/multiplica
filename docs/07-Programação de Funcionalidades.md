@@ -2,7 +2,8 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 2.4 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 2.7 | 30/12/2026 | Bruno-LSO |
+| 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas em 1 linha e Hoje pela organização. Ramo `fecho-b18` no ar |
 
 **Histórico de versões**
 
@@ -132,6 +133,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-041 | Abrir a candidatura da organização e trabalhar nela. | No ar | `web/js/telas/organizacao.js`, `web/js/app.js` | `navegador teste_organizacoes teste_casca_organizacao` |
 | RF-042 | Criar candidatura e o primeiro acesso dela. | No ar | `web/js/telas/organizacao.js`, `web/js/campos/candidatura.js`, `web/js/campos/final-do-link.js` | `navegador teste_organizacao_d teste_acoes_organizacao teste_link_pronto` |
 | RF-043 | Mudar partido, cargo, estado, município e número da candidatura, conforme o tipo da organização. | No ar | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_dados` |
+| RF-064 | Mudar o ano da eleição de uma candidatura que já existe. | Em conferência | `web/js/telas/mudar-dados.js`, `web/js/campos/candidatura.js` | `navegador teste_mudar_ano` |
 | RF-044 | Escolher o que aparece da organização para os candidatos e no convite. | No ar | `web/js/telas/organizacao.js`, `web/js/exibicao.js` | `navegador teste_nada teste_organizacao_d` |
 | RF-045 | Não mostrar partido nem número no contexto da Frente, fora de Ajustes. | No ar | `web/js/apresentacao.js` | `navegador teste_frente_e_nomeado teste_nada` |
 
@@ -163,9 +165,22 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b18`
+## O que muda com o ramo `fecho-b19`
 
-Só a web muda. Não há migração.
+Migração 84. O banco vai antes da web.
+
+| Tela | Antes | Com o ramo `fecho-b19` |
+|---|---|---|
+| Mudar dados, na organização e na plataforma | O ano da eleição não mudava depois da criação | O ano muda, do ano de hoje a 8 anos à frente. Trocar o cargo sugere o ano dele e mostra o gravado |
+| Rede, em 390 × 844 px, com 3 filtros | Cabeçalho com 7 linhas | 3 linhas. 1 etiqueta e "+2", que abre a janela Filtros |
+| Gastos e Equipe, em 390 × 844 px, com 2 filtros e a busca | Cabeçalho com 5 linhas | 3 linhas |
+| Histórico, em 390 × 844 px, com 3 filtros | Cabeçalho com 4 linhas | 2 linhas |
+| Janela Filtros, no celular | "Limpar estes" | "Limpar filtros", que limpa todos os filtros |
+| Hoje aberta pela organização, em 1366 × 768 px | Rolava 55 px | Cabe inteira. A faixa "Você está em" fica no topo |
+
+## O que mudou com o ramo `fecho-b18`
+
+Só a web mudou. Não há migração.
 
 | Tela | Antes | Com o ramo `fecho-b18` |
 |---|---|---|
@@ -180,7 +195,7 @@ Só a web muda. Não há migração.
 | Marca | A prévia não dizia os campos que a candidatura pede a mais | A mesma frase de Ajustes, da mesma função |
 | Hoje, de 1366 a 1919 px | Rolava 718 px com 1.370 px de largura, 331 com 1.570 e 178 com 1.864 | Cabe inteira em 1366 × 768, 1600 × 900 e 1864 × 1000 px, com letra de 12 px ou mais |
 
-A troca do ano da eleição de uma candidatura que já existe não entrou: o banco não aceita o ano. Ver a pendência 1.
+A troca do ano da eleição de uma candidatura que já existe entrou no ramo `fecho-b19`.
 
 ## O que mudou com o ramo `fecho-b17`
 
@@ -424,10 +439,10 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-023 | Atendido | `teste_janelas_a_vista` |
 | RNF-024 | Atendido | `larguras.py` |
 | RNF-025 | Atendido | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
-| RNF-026 | Atendido. Toda tela com filtro, no ramo `fecho-b18` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular` e `teste_filtros_em_toda_tela` |
+| RNF-026 | Atendido. Etiquetas em 1 linha, no ramo `fecho-b19` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela` e `teste_etiquetas_em_linha` |
 | RNF-027 | Atendido | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Atendido | `teste_entrada_baixa` |
-| RNF-029 | Atendido de 1920 px em diante. De 1366 a 1919 px, pronto no ramo `fecho-b18` | `teste_hoje_inteira` |
+| RNF-029 | Atendido. Aberta pela organização, pronto no ramo `fecho-b19` | `teste_hoje_inteira` |
 | RNF-030 | Atendido | `teste_tabela_de_datas` |
 
 ## Pendências conhecidas
@@ -438,7 +453,7 @@ Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Deixar trocar o ano da eleição de uma candidatura que já existe. Falta o banco aceitar `eleicao_ano` em `candidatura_gravar`, `organizacao_candidatura_ajustar` e `plataforma_candidatura_mudar` | Coordenação |
+| 1 | Aplicar a migração 84, integrar o PR e publicar a web, nessa ordem | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto

@@ -181,7 +181,7 @@ const c1depois = await campanha(camp.ana)
 p.ok('ajuste: recusas', JSON.stringify(c1depois) === JSON.stringify({ ...c1antes, numero: '9702' }), 'nenhuma recusa mudou a candidatura')
 // Frente: muda cargo, UF e município; não muda nem vê partido e número.
 const rF = await ocAj(frenteAdm, camp.bruno, { ufs: ['SP'], cargo: 'depest' })
-p.ok('ajuste pela Frente', rF.editaveis.join() === 'cargo,ufs,municipio' && partidoNoJson(rF).length === 0, `a saída para a Frente não traz partido nem número (${partidoNoJson(rF).join(', ')})`)
+p.ok('ajuste pela Frente', rF.editaveis.join() === 'cargo,ufs,municipio,eleicao_ano' && partidoNoJson(rF).length === 0, `a saída para a Frente não traz partido nem número (${partidoNoJson(rF).join(', ')})`)
 p.ok('ajuste pela Frente', (await ocErr(frenteAdm, camp.bruno, { numero: '97124' })) === 'campo_nao_editavel' && (await ocErr(frenteAdm, camp.bruno, { partido_sigla: 'PEXA' })) === 'campo_nao_editavel', 'a Frente não muda partido nem número')
 await ocAj(partA, camp.bruno, { numero: '97124' })
 const histF = await chamar(db, { id: camp.bruno, usuario: frenteAdm.usuario }, 'select multiplica.historico_listar($1) r')

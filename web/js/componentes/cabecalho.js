@@ -49,7 +49,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
       <div class="rede-fim">${baixar ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
     ${visoes ? `<div class="visoes so-mesa" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}</header>`);
   const $ = (s) => topo.querySelector(s);
-  const filtros = FaixaFiltros({ aoAbrir: (b) => abrirJanelaFiltros({ campos: camposDaJanela, atuais: { ...f, visao: visoes?.atual }, origem: b, aplicar: ({ visao, ...novo }) => (visao && visao !== visoes.atual ? visoes.aoEscolher(visao, novo) : mudar({ ...f, ...novo })) }) }), campo = $('.rede-busca input'), fim = $('.rede-fim');
+  const filtros = FaixaFiltros({ aoAbrir: (b) => abrirJanelaFiltros({ campos: camposDaJanela, atuais: { ...f, visao: visoes?.atual }, origem: b, limpar: Object.keys(f).length ? () => { limpar(); filtros.focar(); } : null, aplicar: ({ visao, ...novo }) => (visao && visao !== visoes.atual ? visoes.aoEscolher(visao, novo) : mudar({ ...f, ...novo })) }) }), campo = $('.rede-busca input'), fim = $('.rede-fim');
   if (ajuda) fim.append(Ajuda(nome, ajuda));
   // a ação principal fica ao lado da busca, com o nome inteiro também no celular
   if (botoes.length) { const g = html('<div class="rede-acoes"></div>'); g.append(...botoes); fim.after(g); }

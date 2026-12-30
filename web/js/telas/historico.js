@@ -83,7 +83,7 @@ const tipos = () => comExtras(TIPOS_COMUNS, EXTRAS.historico.tipos);
 const APAGADO = '[apagado]'; // o que a exclusão do titular tirou da trilha
 const EXIBICAO = { marca: 'a marca', responsavel: 'o nome do responsável', nada: 'nada' };
 // versão 5: o banco grava antes e depois só do que mudou; na Frente, sem partido nem número
-const DADOS_CANDIDATURA = { partido_sigla: 'partido', cargo: 'cargo', ufs: 'estado', municipio: 'cidade', numero: 'número' };
+const DADOS_CANDIDATURA = { partido_sigla: 'partido', cargo: 'cargo', ufs: 'estado', municipio: 'cidade', numero: 'número', eleicao_ano: 'ano da eleição' };
 const mudados = (d) => Object.keys(d.depois || {}).map((k) => DADOS_CANDIDATURA[k]).filter(Boolean).join(', ');
 
 // a ação com o detalhe que ajuda a entender; sem detalhe, só a ação

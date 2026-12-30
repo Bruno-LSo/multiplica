@@ -73,10 +73,10 @@ function linhaDaCandidatura(c, depois) {
   b.setAttribute('aria-label', `${ativa ? 'Suspender' : 'Ativar'} a candidatura de ${c.nome_urna}`);
   b.addEventListener('click', () => trocarComDesfazer({ el: li, texto: `Candidatura de ${c.nome_urna} ${ativa ? 'suspensa' : 'ativada'}.`,
     gravar: () => dados.plataforma_candidatura_mudar(c.campanha_id, { situacao: ativa ? 'suspensa' : 'ativa' }), depois }));
-  // a plataforma muda partido e número também na Frente; plataforma_resumo só traz o cargo
+  // a plataforma muda partido e número também na Frente; plataforma_resumo só traz o cargo e o ano
   const m = html('<button type="button" class="bt sec">Mudar dados</button>');
   m.setAttribute('aria-label', `Mudar dados de ${c.nome_urna}`);
-  m.addEventListener('click', () => abrirMudarDados({ nome: c.nome_urna, origem: m, partido: 'editar', numero: true, inicial: { cargo: c.cargo },
+  m.addEventListener('click', () => abrirMudarDados({ nome: c.nome_urna, origem: m, partido: 'editar', numero: true, inicial: { cargo: c.cargo, eleicao_ano: c.eleicao_ano },
     dica: 'Campo em branco fica como está.', gravar: (p) => dados.plataforma_candidatura_mudar(c.campanha_id, p), depois }));
   const acoes = html('<div class="acoes"></div>');
   acoes.append(m, b);

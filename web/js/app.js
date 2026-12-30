@@ -242,7 +242,15 @@ async function iniciar() {
 
   const nav = Navegacao({ destinos: casca.barra.map((k) => ({ chave: k, ...TELAS[k] })),
     contexto: { onde: escolhido.nome, nome: conta.nome, perfil: escolhido.perfil, busca: vePessoas && pode.verDados ? 'Buscar pessoa, cidade ou tela' : 'Buscar tela ou ação' }, aoBuscar: buscar, aoConta: abrirConta });
-  $('#topo').replaceChildren(nav.topo, ...(escolhido.via_organizacao ? [faixaOrganizacao(escolhido, diretos)] : []));
+  const via = escolhido.via_organizacao ? faixaOrganizacao(escolhido, diretos) : null;
+  $('#topo').replaceChildren(nav.topo);
+  if (via) {
+    // de 1366 a 1919 px, dentro do topo; nas outras larguras, embaixo dele
+    const comum = matchMedia('(min-width: 1366px) and (max-width: 1919.98px)');
+    const lugarDaFaixa = () => { if (comum.matches) nav.topo.querySelector('.topo-lado').before(via); else $('#topo').append(via); };
+    comum.addEventListener('change', lugarDaFaixa);
+    lugarDaFaixa();
+  }
   $('#app').append(nav.barra);
   document.documentElement.dataset.perfil = tipo;
   document.addEventListener('keydown', (e) => {

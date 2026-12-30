@@ -2,7 +2,8 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 1.6 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 1.9 | 30/12/2026 | Bruno-LSO |
+| 1.9 | 30/12/2026 | Bruno-LSO | Janela Mudar dados com o ano da eleição e etiquetas de filtro em 1 linha |
 
 **Histórico de versões**
 
@@ -201,6 +202,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 *Lista, com a contagem, a busca, os filtros e a planilha no mesmo cabeçalho.*
 
+![Rede em 390 px, com 3 filtros: 1 etiqueta e o botão +2](img/rede-filtros-390.jpg)
+
+*Rede no celular, com 3 filtros ligados. "+2" abre a janela Filtros.*
+
 ![Rede, Quem trouxe quem](img/rede-quem-trouxe-1366.jpg)
 
 *Quem trouxe quem. Cada linha mostra as diretas e a rede inteira.*
@@ -302,6 +307,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 ![Nova candidatura, com o ano da eleição preenchido pelo cargo](img/nova-candidatura-ano-1366.jpg)
 
 *Nova candidatura. O ano segue o cargo e pode ser trocado.*
+
+![Mudar dados, com o ano sugerido para o cargo novo e o ano gravado](img/mudar-dados-ano-1366.jpg)
+
+*Mudar dados. Trocar o cargo sugere o ano dele. A pessoa decide.*
 
 ![Marca](img/marca-1366.jpg)
 

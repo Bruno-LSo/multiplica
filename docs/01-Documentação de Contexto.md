@@ -2,7 +2,8 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 2.3 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 2.6 | 30/12/2026 | Bruno-LSO |
+| 2.6 | 30/12/2026 | Bruno-LSO | Situação com a onda B19: ramo `fecho-b18` no ar, migração 84 em conferência |
 
 **Histórico de versões**
 
@@ -145,8 +146,8 @@ flowchart TB
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
 | Banco em produção | Migrações 1 a 83 aplicadas. As 80 a 83 entraram em 30/12/2026 |
-| Web no ar | `main` em `cd97773`, com o ramo `fecho-b17` |
+| Web no ar | `main` em `38b33bd`, com o ramo `fecho-b18` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b18`: entrada e convite sem sobreposição, filtros do celular em toda tela e Hoje inteira a partir de 1366 × 768 px. Sem migração |
+| Em conferência | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas de filtro em 1 linha no celular e Hoje aberta pela organização inteira em 1366 × 768 px. Migração 84 |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

@@ -79,6 +79,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `passo7c_senha_por_codigo` | "Esqueci a senha": o código chega ao correio de prova, o errado é recusado, o certo grava e encerra as outras sessões. Nenhum e-mail traz senha nem nome. Com 73 migrações, a tela manda falar com a equipe. |
 | `passo11_semnomes` e `passo11b_consulta` | O perfil sem dado pessoal não vê nome. O perfil que não edita não vê botão de gravar. |
 | `passo13b_espera` | A espera da entrada, com contagem. |
+| `passo12_organizacao` | A organização abre a candidatura, volta e muda os dados dela. Com 84 migrações, o cargo novo sugere o ano, 1999 é recusado e o banco grava o ano da tela. |
 | `passo18_final_do_link` | Ajustes muda o final do link: o antigo e o novo abrem o convite, o cadastro entra na mesma candidatura e o Histórico mostra os 2. |
 | `arvore` | Depois da sonda, com o perfil preso à região: o alto, a soma dos ramos, as pessoas na árvore, a Lista e o banco dão o mesmo total. Com menos de 66 migrações, a tela diz quantas pessoas não aparecem. |
 | `tempo` | A planilha em páginas com 30.000 pessoas: linhas do arquivo = banco. Traz também "Cancelar". |

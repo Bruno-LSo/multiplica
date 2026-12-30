@@ -829,7 +829,16 @@ def passo12_organizacao(p):
         d.locator("#md-cidade").fill("")
         d.locator("#md-cidade").press_sequentially("Americana")
         d.locator("[role=option]", has_text=re.compile("^Americana")).first.click()
+        if p.banco >= 84:
+            sugerido = d.locator("#md-ano").input_value()
+            p.igual("Frente: o cargo novo sugere o ano da próxima eleição dele", sugerido, p.sql("select eleicao_proxima('prefeito')"))
+            d.locator("#md-ano").fill("1999")
+            d.get_by_role("button", name="Gravar os dados").click()
+            d.get_by_text(re.compile(r"O ano da eleição vai de \d{4} a \d{4}")).first.wait_for()
+            d.locator("#md-ano").fill(sugerido)
     mudar(p, pg, CANDIDATURAS["b"][1], preencher)
+    if p.banco >= 84:
+        p.igual("Frente: o ano no banco é o da tela, depois de recusar 1999", p.sql(f"select eleicao_ano from campanha where id = '{p.e['ids']['b']}'"), p.sql("select eleicao_proxima('prefeito')"))
     p.igual("Frente: cargo e cidade no banco, e o partido e o número ficam", p.sql(f"select cargo || ' ' || municipio_cod || ' ' || partido_sigla || ' ' || numero from campanha where id = '{p.e['ids']['b']}'"), "prefeito 3501608 MDB 15456")
     pg.context.close()
 
