@@ -134,7 +134,7 @@ function ultimas(linhas, ctx) {
   const ul = html('<ul class="linhas-simples recentes"></ul>');
   linhas.forEach((l, i) => {
     const nome = l.nome || 'Pessoa';
-    const li = html(`<li><span class="avatar c${(i % 5) + 1}" aria-hidden="true">${esc(iniciais(nome))}</span><span class="quem-l"><button type="button" class="linha-abrir">${esc(nome)}</button><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por_nome ? `, por ${esc(l.indicado_por_nome)}` : ''}</span></span><span class="t-legenda">${esc(fDataHora(l.entrada_em))}</span></li>`);
+    const li = html(`<li><span class="avatar c${(i % 5) + 1}" aria-hidden="true">${esc(iniciais(nome))}</span><button type="button" class="linha-abrir quem-l"><b>${esc(nome)}</b><span>${esc(l.municipio)} - ${esc(l.uf)}${l.indicado_por_nome ? `, por ${esc(l.indicado_por_nome)}` : ''}</span></button><span class="t-legenda">${esc(fDataHora(l.entrada_em))}</span></li>`);
     li.querySelector('button').addEventListener('click', (e) => abrirFicha({ ctx, id: l.id, origem: e.currentTarget }));
     ul.append(li);
   });

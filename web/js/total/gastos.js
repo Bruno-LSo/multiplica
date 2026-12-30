@@ -75,7 +75,7 @@ export async function telaGastos(alvo, ctx, params) {
       nota.append(botaoAcao('Ver os gastos sem pessoa', '', (b) => abrirLista('Gastos sem pessoa', semPessoa, b), 'bt link'));
       antes.append(nota);
     }
-    const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', antes, recolher: true,
+    const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', exemploBusca: 'Buscar pessoa', antes,
       visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']], sozinha: 'pessoa',
         aoEscolher: (v, filtros = {}) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : Object.entries(filtros).filter(([, x]) => x)); ctx.mudarEndereco?.(n); desenhar(n); (alvo.querySelector('[data-filtros]:not([hidden])') || alvo.querySelector(`[data-ver="${v}"]`))?.focus(); } } : null,
       botoes: [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] }; // quem abre Gastos lança: o banco pede só a permissão de gastos

@@ -24,6 +24,7 @@
 | 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: filtros do celular em janela, tela larga sem vazio e abertura da Hoje |
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: achados de tela da homologação 1.6 |
 | 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, aviso do acesso novo, limites de e-mail e final do link que muda |
+| 2.6 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b18`: achados de tela da homologação 1.7. Ramo `fecho-b17` no ar |
 
 ## Como ler este documento
 
@@ -162,9 +163,28 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b17`
+## O que muda com o ramo `fecho-b18`
 
-Migrações 80 a 83. O banco vai antes da web.
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b18` |
+|---|---|---|
+| Entrar, de 340 a 370 px de largura, com 462 px de altura | "Usar tema escuro" ficava sob o cartão | Nada cobre nada, em nenhuma etapa da entrada, das senhas e do convite |
+| Convite em 1066 × 450 px | Os 2 botões do passo em linhas diferentes. O cartão deixava 53% da largura só com a logo | Os 2 botões na mesma linha e o cartão no centro, com 800 px |
+| Entrar, Sair e Esqueci a senha, em computador baixo | Os links ficavam longe do formulário | Os links ficam na linha do formulário |
+| Mudar o final do link | O erro ficava depois de digitar outro final | O erro some na 1ª letra |
+| Perfis, Metas, Cenários, Histórico, Organizações, Acessos e Convites da organização, abaixo de 600 px | Filtros soltos, com até 4 linhas de controles | Botão "Filtros", com a janela e as etiquetas. Até 2 linhas de controles abaixo do nome, sem filtro ligado |
+| Gastos, "Por pessoa", em 390 × 844 px | 3 linhas de controles e 1 pessoa inteira à vista | 2 linhas de controles e 2 pessoas inteiras à vista |
+| Equipe, em 280 × 480 px | O aviso do pedido de acesso vinha depois da lista | O aviso vem antes da lista, em 1 linha, e 2 acessos inteiros ficam à vista |
+| Mapa, lista de municípios | Nada dizia que havia mais itens | "5 de 19 à vista. Role a lista para ver mais." A lista acaba no pé do mapa |
+| Marca | A prévia não dizia os campos que a candidatura pede a mais | A mesma frase de Ajustes, da mesma função |
+| Hoje, de 1366 a 1919 px | Rolava 718 px com 1.370 px de largura, 331 com 1.570 e 178 com 1.864 | Cabe inteira em 1366 × 768, 1600 × 900 e 1864 × 1000 px, com letra de 12 px ou mais |
+
+A troca do ano da eleição de uma candidatura que já existe não entrou: o banco não aceita o ano. Ver a pendência 1.
+
+## O que mudou com o ramo `fecho-b17`
+
+Migrações 80 a 83.
 
 | Tela | Antes | Com o ramo `fecho-b17` |
 |---|---|---|
@@ -404,21 +424,21 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-023 | Atendido | `teste_janelas_a_vista` |
 | RNF-024 | Atendido | `larguras.py` |
 | RNF-025 | Atendido | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
-| RNF-026 | Atendido. Gastos e Equipe, no ramo `fecho-b16` | `teste_janela_de_filtros` e `teste_gastos_equipe_celular` |
-| RNF-027 | Atendido de 1920 px em diante. De 1366 a 1919 px, no ramo `fecho-b16` | `larguras.py` e `teste_tela_larga` |
-| RNF-028 | Pronto no ramo `fecho-b16` | `teste_entrada_baixa` |
-| RNF-029 | Pronto no ramo `fecho-b16` | `teste_hoje_inteira` |
-| RNF-030 | Pronto no ramo `fecho-b16` | `teste_tabela_de_datas` |
+| RNF-026 | Atendido. Toda tela com filtro, no ramo `fecho-b18` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular` e `teste_filtros_em_toda_tela` |
+| RNF-027 | Atendido | `larguras.py` e `teste_tela_larga` |
+| RNF-028 | Atendido | `teste_entrada_baixa` |
+| RNF-029 | Atendido de 1920 px em diante. De 1366 a 1919 px, pronto no ramo `fecho-b18` | `teste_hoje_inteira` |
+| RNF-030 | Atendido | `teste_tabela_de_datas` |
 
 ## Pendências conhecidas
 
 Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
-### Para publicar o ramo `fecho-b17`
+### Espera a coordenação
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Aplicar as migrações 80 a 83, integrar o PR e publicar a web, nessa ordem | Coordenação |
+| 1 | Deixar trocar o ano da eleição de uma candidatura que já existe. Falta o banco aceitar `eleicao_ano` em `candidatura_gravar`, `organizacao_candidatura_ajustar` e `plataforma_candidatura_mudar` | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto

@@ -19,6 +19,7 @@ export function botaoMudarLink({ acesso, slug, titulo, depois, classe = 'bt link
     const erro = html('<p class="retorno erro" role="alert"></p>'), ok = html('<button type="submit" class="bt cheio">Gravar o link</button>');
     form.append(link.el, html('<p class="nota" role="note">O link antigo e o QR que você já mandou continuam a abrir este convite.</p>'), PeJanela(erro, ok));
     const j = abrirJanela({ titulo: 'Mudar o final do link', conteudo: form, origem: b });
+    form.addEventListener('input', () => { erro.textContent = ''; }); // o erro é do final que saiu
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const novo = link.ler();

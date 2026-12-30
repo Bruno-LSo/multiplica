@@ -103,7 +103,14 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 19 do banco, com 83 migrações (`banco/LEIA-ME.md`, seção 13). Ela também atende a versão 18, com 79 migrações, que está em produção. Aplique as migrações 80 a 83 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 19 do banco, com 83 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem as 83. A web também atende a versão 18, com 79 migrações. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Onda B18, só na web:
+
+- **Hoje no computador**: de 1366 a 1919 px, o CSS "computador comum", em `css/app.css`, põe a tela em 3 faixas. De 1920 px em diante, vale o desenho em 2 lados. Mude os 2 blocos quando a Hoje ganhar um cartão.
+- **Lista do Mapa**: `contarAVista`, em `js/telas/mapa.js`, diz quantos municípios estão inteiros à vista. O texto some quando todos cabem.
+- **Prévia do convite**: `fraseDoPedido`, em `js/componentes/previa.js`, escreve a frase sobre o que o convite pede. Marca lê os campos da 1ª candidatura com `campanha_abrir`. Sem permissão ou sem candidatura, a frase diz que a candidatura escolhe os outros campos.
+- **Entrada em tela baixa**: a grade usa `grid-auto-rows: max-content`. Sem isso, a linha com altura mínima encolhe, e o conteúdo passa por cima do vizinho.
 
 Versão 19 na tela:
 
@@ -133,7 +140,7 @@ Versão 14 na tela:
 - **Quem trouxe quem**: o ramo com gente trazida por quem não está à vista abre com um grupo no alto. O nome diz o caso: "Trazidas por pessoas de fora da sua área", "Trazidas por quem saiu da rede" ou os 2 juntos. O alto, a soma dos ramos e a Lista dão o mesmo total. Com banco de 50 a 65 migrações, no lugar do grupo vai uma frase com a contagem.
 - **Quem trouxe**: `quemTrouxe`, em `js/regras.js`, é a regra única da Lista, da ficha e das planilhas. Quem está fora sai como "Pessoa de fora da sua área". Quem está no topo da rede não tem quem trouxe, e o rótulo não aparece.
 - **Rótulo sem valor**: em tela estreita, a célula vazia de qualquer tabela some com o rótulo. A regra está em `css/app.css`, num lugar só.
-- **Faixa de filtros** (`js/componentes/faixa-filtros.js`): 1 componente para a Rede e para toda tela com `Painel`. O corte de 1240 px está em 2 lugares, `css/app.css` e o componente: mude os 2 juntos. Abaixo de 600 px, com 4 filtros ou mais, os desligados saem da faixa e o botão "Filtros" abre a janela. A Rede usa `js/telas/mais-filtros.js`; as outras telas, `js/componentes/janela-filtros.js`. Tela com `Painel` ganha isso sozinha: se o campo de um filtro de 1 toque é novo, dê o nome dele em `NOME_DO_CAMPO`, em `cabecalho.js`. Em Gastos e Equipe, `recolher: true` manda todo filtro e as visões para a janela, com qualquer número de filtros.
+- **Faixa de filtros** (`js/componentes/faixa-filtros.js`): 1 componente para a Rede e para toda tela com `Painel`. O corte de 1240 px está em 2 lugares, `css/app.css` e o componente: mude os 2 juntos. Abaixo de 600 px, em toda tela com filtro, os desligados saem da faixa e o botão "Filtros" abre a janela, com as visões da tela, quando há. A Rede usa `js/telas/mais-filtros.js`; as outras telas, `js/componentes/janela-filtros.js`. Tela com `Painel` ganha isso sozinha: se o campo de um filtro de 1 toque é novo, dê o nome dele em `NOME_DO_CAMPO`, em `cabecalho.js`. No celular, a ação principal e as etiquetas dividem a linha: abaixo do nome ficam até 2 linhas de controles.
 - **Tela larga** (`js/componentes/encher.js`): em 1366 px ou mais, acha o maior tamanho do conteúdo em que o miolo não rola, de 1 a 1,6 vez, e grava em `--z`. O CSS está no fim de `css/app.css`, "tela larga". Medida lida com `getBoundingClientRect` e escrita em `style` precisa ser dividida por `currentCSSZoom`.
 
 Versão 13 na tela:

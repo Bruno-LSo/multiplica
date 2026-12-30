@@ -23,6 +23,7 @@
 | 2.2 | 29/12/2026 | Bruno-LSO | Situação com a onda B15: web da B14 e migração 79 na produção. A B15 não tem migração |
 | 2.3 | 30/12/2026 | Bruno-LSO | Situação com a onda B16: web da B15 na produção. A B16 não tem migração |
 | 2.4 | 30/12/2026 | Bruno-LSO | Situação com a onda B17: banco de produção na migração 79, migrações 80 a 83 à espera |
+| 2.5 | 30/12/2026 | Bruno-LSO | Situação com a onda B18: ramo `fecho-b17` no ar, banco na migração 83 |
 
 ## Introdução
 
@@ -143,9 +144,9 @@ flowchart TB
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 79 aplicadas. A 78 e a 79 entraram em 29/12/2026 |
-| Web no ar | `main` em `e84107e`, com o ramo `fecho-b16` |
+| Banco em produção | Migrações 1 a 83 aplicadas. As 80 a 83 entraram em 30/12/2026 |
+| Web no ar | `main` em `cd97773`, com o ramo `fecho-b17` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b17`: ano da eleição pelo cargo, aviso por e-mail do acesso novo, limites de e-mail e "Mudar o final do link". Migrações 80 a 83 |
+| Em conferência | Ramo `fecho-b18`: entrada e convite sem sobreposição, filtros do celular em toda tela e Hoje inteira a partir de 1366 × 768 px. Sem migração |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

@@ -3434,9 +3434,9 @@ def teste_hoje_celular(b):
             entrar(pg, perfil)
             m = pg.evaluate("""() => { const l = {}; document.querySelectorAll('.faixa-numeros > *').forEach((c) => { const b = c.getBoundingClientRect(); (l[Math.round(b.top)] ??= []).push(Math.round(b.right)); });
               const c = document.querySelector('.hoje-base .larga'), d = document.querySelector('.crescimento');
-              return { fins: Object.values(l).map((x) => Math.max(...x)), sobra: Math.round(c.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom - parseFloat(getComputedStyle(c).paddingBottom)), dias: document.querySelector('.crescimento .dias').offsetHeight }; }""")
+              return { fins: Object.values(l).map((x) => Math.max(...x)), sobra: Math.round(c.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(c).paddingBottom) + parseFloat(getComputedStyle(c).borderBottomWidth)) * c.currentCSSZoom), dias: document.querySelector('.crescimento .dias').offsetHeight }; }""")
             caso(f"Hoje em {largura}, {perfil}: a grade de números não deixa vaga", len(set(m["fins"])) == 1, str(m))
-            caso(f"Hoje em {largura}, {perfil}: o gráfico ocupa a altura do cartão", abs(m["sobra"]) <= 2 and m["dias"] >= 190, str(m))
+            caso(f"Hoje em {largura}, {perfil}: o gráfico ocupa a altura do cartão", abs(m["sobra"]) <= 2 and m["dias"] >= (110 if largura == 1366 else 190), str(m))
             ctx.close()
 
 
@@ -3686,6 +3686,179 @@ def teste_entrada_baixa(b):
     ctx.close()
 
 
+# nenhuma peça cobre outra. Peça: tudo o que tem desenho próprio (cartão, botão, campo, imagem e a caixa de cada linha de
+# texto). O cartão entra na conta: em 346 x 462 px, o botão do tema ficava embaixo dele, e a medida só de texto não acusava
+INTERSECAO = r"""() => {
+  const raiz = [...document.querySelectorAll('dialog[open]')].at(-1) || document.querySelector('body > main'), pecas = [];
+  const cor = (c) => c !== 'transparent' && !/^rgba\(.*, 0\)$/.test(c);
+  for (const el of raiz.querySelectorAll('*')) {
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('.so-leitor, .reflexo') || (el.closest('svg') && el.tagName !== 'svg')) continue;
+    let some = false;
+    for (let e = el; e && e !== raiz; e = e.parentElement) if (getComputedStyle(e).clipPath !== 'none') some = true;
+    if (some) continue;
+    const s = getComputedStyle(el), textos = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+    const desenho = cor(s.backgroundColor) || s.backgroundImage !== 'none' || (s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0) || /^(svg|img|input|select|textarea|button)$/i.test(el.tagName);
+    // a caixa da letra passa da linha quando a linha é apertada: vale o que está dentro do bloco do texto
+    const q = el.getBoundingClientRect(), bloco = s.display !== 'inline';
+    const caixas = desenho ? [q] : textos.flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].map((c) => (bloco ? new DOMRect(c.x, Math.max(c.top, q.top), c.width, Math.min(c.bottom, q.bottom) - Math.max(c.top, q.top)) : c)); });
+    for (const r of caixas) if (r.width > 1 && r.height > 1) pecas.push({ el, r });
+  }
+  const nome = (e) => `${e.tagName.toLowerCase()}.${e.getAttribute('class') || ''} "${(e.textContent || '').trim().slice(0, 18)}"`, pares = [];
+  for (let i = 0; i < pecas.length; i++) for (let j = i + 1; j < pecas.length; j++) {
+    const { el: a, r } = pecas[i], { el: b, r: q } = pecas[j];
+    if (a.contains(b) || b.contains(a)) continue;
+    const l = Math.min(r.right, q.right) - Math.max(r.left, q.left), h = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+    if (l > 1 && h > 1) pares.push(`${nome(a)} x ${nome(b)}: ${Math.round(l)} x ${Math.round(h)} px`);
+  }
+  return { n: pecas.length, pares };
+}"""
+ENTRADA_ALTURAS = (400, 462, 480, 560, 640, 844)
+ENTRADA_LARGURAS = range(280, 431, 10)
+
+
+def sem_cobrir(pg, etapa, tema, alturas=ENTRADA_ALTURAS):
+    """a etapa aberta, em cada largura e altura, sem recarregar: 1 caso por altura, com a largura de cada par que aparecer"""
+    volta = pg.viewport_size
+    for altura in (*alturas, "largas"):
+        tamanhos = ((844, 390), (1066, 450)) if altura == "largas" else [(w, altura) for w in ENTRADA_LARGURAS]
+        achados, menos = [], 999
+        for w, h in tamanhos:
+            if altura == "largas" and alturas[0] > 560:  # a etapa de tela alta não existe na baixa
+                continue
+            pg.set_viewport_size({"width": w, "height": h})
+            pg.evaluate("() => new Promise((r) => requestAnimationFrame(r))")
+            m = pg.evaluate(INTERSECAO)
+            menos = min(menos, m["n"])
+            achados += [f"{w} x {h}: {x}" for x in m["pares"]]
+        if menos < 999:
+            caso(f"{etapa}, {tema}, {'844 x 390 e 1066 x 450' if altura == 'largas' else f'280 a 430 x {altura}'}: nada cobre nada", not achados and menos > 3, f"{len(achados)} pares, {menos} peças ou mais. {'; '.join(achados[:3])}")
+    pg.set_viewport_size(volta)
+    pg.wait_for_timeout(60)
+
+
+def nada_cobre_na_entrada(b, tema):
+    ctx, pg = nova_pagina(b, 346, 462, tema=tema)
+    pg.goto(apoio.BASE + "app/entrar.html")
+    pg.locator("#entrar-ok").wait_for()
+    sem_cobrir(pg, "Entrar, com os perfis de teste", tema)
+    pg.goto(apoio.BASE + "app/entrar.html?sessao=terminou")
+    pg.locator("#entrar-ok").wait_for()
+    pg.add_style_tag(content=".perfis-teste { display: none !important }")  # como no ar
+    sem_cobrir(pg, "Entrar, com o aviso de sessão", tema)
+    pg.get_by_label("E-mail").fill("total@exemplo.com.br")
+    pg.locator("#senha").fill("errada")
+    pg.locator("#entrar-ok").click()
+    pg.wait_for_function("document.querySelector('.form-entrar [role=alert]').textContent")
+    sem_cobrir(pg, "Entrar, com erro", tema)
+    pg.get_by_role("button", name="Esqueci a senha").click()
+    pg.locator("[data-senha-codigo]").wait_for()
+    sem_cobrir(pg, "Esqueci a senha, e-mail", tema)
+    pg.get_by_role("button", name="Enviar código").click()
+    pg.get_by_label("Código de 6 números").wait_for()
+    sem_cobrir(pg, "Esqueci a senha, código", tema)
+    pg.get_by_label("Código de 6 números").fill("123456")
+    pg.locator("#senha-nova").fill("senha-nova-77")
+    pg.locator("[type=submit]").click()
+    pg.wait_for_function("document.querySelector('.form-entrar [role=alert]').textContent")
+    sem_cobrir(pg, "Esqueci a senha, código errado", tema)
+    pg.goto(apoio.BASE + "app/entrar.html")
+    pg.get_by_label("E-mail").fill("novo@exemplo.com.br")
+    pg.locator("#senha").fill("exemplo-2026")
+    pg.locator("#entrar-ok").click()
+    pg.wait_for_selector("h1:text('Crie a sua senha')")
+    sem_cobrir(pg, "criar a senha", tema)
+    pg.goto(apoio.BASE + "app/entrar.html?trocar=1")
+    pg.locator("#senha-atual").wait_for()
+    sem_cobrir(pg, "trocar a senha", tema)
+    pg.locator("#senha-atual").fill("exemplo-2026")
+    pg.locator("#senha-nova").fill("curta1")
+    pg.locator("[type=submit]").click()
+    sem_cobrir(pg, "trocar a senha, com erro", tema)
+    caso(f"Nada cobre nada na entrada, {tema}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def nada_cobre_no_convite(b, slug, tema):
+    baixas, altas = tuple(h for h in ENTRADA_ALTURAS if h <= 560), tuple(h for h in ENTRADA_ALTURAS if h > 560)
+    if slug:
+        ctx, pg = nova_pagina(b, 346, 462, tema=tema)
+        pg.goto(apoio.BASE + slug)
+        pg.locator("[data-continuar]").wait_for()
+        passo = 1
+        sem_cobrir(pg, f"{slug}, passo 1", tema, baixas)
+        while pg.locator("[data-continuar]").is_visible():
+            pg.locator("[data-continuar]").click()
+            if passo in (2, 3):
+                sem_cobrir(pg, f"{slug}, passo {passo} com erro", tema, baixas)
+            if passo == 2:
+                pg.get_by_label("Nome completo").fill("Maria da Silva")
+                pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567" if slug == "paula-souza" else "19987654321")
+                pg.locator("[data-continuar]").click()
+            if passo == 3:
+                if slug == "equipe-renata":
+                    pg.get_by_label("E-mail").fill("maria.passos@exemplo.com.br")
+                escolher_cidade(pg)
+                pg.locator("[data-continuar]").click()
+            passo += 1
+            sem_cobrir(pg, f"{slug}, passo {passo}", tema, baixas)
+        pg.locator("form button[type=submit]").click()
+        sem_cobrir(pg, f"{slug}, autorizações com erro", tema, baixas)
+        aceitar(pg)
+        pg.locator("form button[type=submit]").click()
+        pg.locator(".link-proprio .qr svg, [data-espera]").first.wait_for()
+        pg.wait_for_timeout(300)
+        sem_cobrir(pg, f"{slug}, depois do envio", tema)
+        caso(f"Nada cobre nada no convite {slug}, {tema}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+        # tela alta: o cadastro inteiro, com "Mais sobre você" aberto e com erro
+        ctx, pg = nova_pagina(b, 390, 844, tema=tema)
+        pg.goto(apoio.BASE + slug)
+        pg.wait_for_selector("form.form-convite")
+        pg.locator("details.completar summary").click()
+        sem_cobrir(pg, f"{slug}, cadastro inteiro", tema, altas)
+        pg.locator("form button[type=submit]").click()
+        sem_cobrir(pg, f"{slug}, cadastro inteiro com erro", tema, altas)
+        ctx.close()
+        return
+    ctx, pg = nova_pagina(b, 346, 462, tema=tema)
+    pg.goto(apoio.BASE + "paula-souza?meus-dados=1")
+    pg.wait_for_selector("h1:text('Meus dados')")
+    sem_cobrir(pg, "Meus dados", tema)
+    pg.goto(apoio.BASE + "nao-existe-este")
+    pg.wait_for_selector("[data-estado=vazio]")
+    sem_cobrir(pg, "convite que não existe", tema)
+    ctx.close()
+
+
+def teste_nada_cobre_entrada_claro(b):
+    nada_cobre_na_entrada(b, "claro")
+
+
+def teste_nada_cobre_entrada_escuro(b):
+    nada_cobre_na_entrada(b, "escuro")
+
+
+def teste_nada_cobre_convite_claro(b):
+    nada_cobre_no_convite(b, "paula-souza", "claro")
+
+
+def teste_nada_cobre_convite_escuro(b):
+    nada_cobre_no_convite(b, "paula-souza", "escuro")
+
+
+def teste_nada_cobre_equipe_claro(b):
+    nada_cobre_no_convite(b, "equipe-renata", "claro")
+
+
+def teste_nada_cobre_equipe_escuro(b):
+    nada_cobre_no_convite(b, "equipe-renata", "escuro")
+
+
+def teste_nada_cobre_meus_dados(b):
+    for tema in ("claro", "escuro"):
+        nada_cobre_no_convite(b, None, tema)
+
+
 def teste_tabela_de_datas(b):
     """a data e a hora ficam em 1 linha, e a caixa de marcar todas fica na linha dos nomes das colunas"""
     ctx, pg = nova_pagina(b, 1066, 800)
@@ -3705,17 +3878,135 @@ def teste_tabela_de_datas(b):
 
 
 def teste_hoje_inteira(b):
-    """1920 x 1080 e maiores: a Hoje inteira no miolo, sem rolar, sem letra menor que 12 px e sem cartão cortado"""
+    """de 1366 x 768 a 5120 x 2160: a Hoje inteira no miolo, sem rolar, sem letra menor que 12 px e sem cartão cortado"""
     for perfil in ("Acesso total", "Liderança", "Financeiro"):
         ctx, pg = nova_pagina(b, 1920, 1080)
         entrar(pg, perfil)
-        for largura, altura in ((1920, 1080), (2560, 1440), (3840, 2160), (5120, 2160)):
+        for largura, altura in ((1366, 768), (1600, 900), (1864, 1000), (1920, 1080), (2560, 1440), (3840, 2160), (5120, 2160)):
             pg.set_viewport_size({"width": largura, "height": altura})
             pg.wait_for_timeout(500)
             m = pg.evaluate("""() => { const c = document.querySelector('.conteudo'), t = [...c.querySelectorAll('*')].filter((e) => e.checkVisibility() && !e.closest('svg, .so-leitor') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
               return { rola: c.scrollHeight - c.clientHeight, letra: Math.min(...t.map((e) => parseFloat(getComputedStyle(e).fontSize))), cortado: [...c.querySelectorAll('.cartao:not(.grande)')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className) }; }""")
             caso(f"Hoje em {largura} x {altura}, {perfil}: cabe inteira", m["rola"] <= 1 and m["letra"] >= 12 and not m["cortado"], str(m))
         ctx.close()
+
+
+# as linhas de controles do cabeçalho, sem contar a do nome da tela
+LINHAS_TOPO = """() => { const t = document.querySelector('.rede-topo'), b = (e) => e.getBoundingClientRect(), tops = [], c = b(document.querySelector('#conteudo'));
+  for (const e of t.querySelectorAll('.rede-busca, .rede-topo button')) { if (!e.checkVisibility() || e.closest('.rede-fim')) continue; const m = b(e).top + b(e).height / 2; if (!tops.some((x) => Math.abs(x - m) < 16)) tops.push(m); }
+  return { linhas: tops.length, inteiras: [...document.querySelectorAll('.rede-miolo tbody tr')].filter((e) => b(e).top >= c.top && b(e).bottom <= c.bottom + 0.5).length }; }"""
+
+
+def teste_filtros_em_toda_tela(b):
+    """abaixo de 600 px, toda tela com filtro usa o botão Filtros, com 2 linhas de controles ou menos abaixo do nome"""
+    telas = {"Acesso total": ("convites", "equipe", "perfis", "metas", "simular", "aliados", "gastos", "gastos?por=pessoa", "historico"),
+             "Partido": ("convites", "acessos", "perfis", "historico"), "Plataforma": ("organizacoes", "plataforma_acessos", "plataforma_historico")}
+    for largura, altura in ((390, 844), (280, 480)):
+        for perfil, rotas in telas.items():
+            ctx, pg = nova_pagina(b, largura, altura)
+            entrar(pg, perfil, int(perfil == "Plataforma"))
+            for rota in rotas:
+                ir(pg, rota)
+                esperar_rede(pg)
+                m = pg.evaluate(LINHAS_TOPO)
+                caso(f"{largura} x {altura}, {perfil}, {rota}: botão Filtros e 2 linhas de controles ou menos", m["linhas"] <= 2 and pg.locator("[data-filtros]").is_visible() and pg.locator(".faixa").is_hidden() and sem_lateral(pg), str(m))
+                if "por=" in rota:
+                    caso(f"{largura} x {altura}, Gastos por pessoa: 2 pessoas inteiras à vista", m["inteiras"] >= 2, str(m))
+                elif perfil != "Plataforma" or rota == "organizacoes":
+                    d = abrir_filtros(pg)
+                    caso(f"{largura} x {altura}, {perfil}, {rota}: a janela tem os filtros da tela, com nome", d.locator("select").count() >= 1 and "undefined" not in d.inner_text(), d.inner_text()[:200])
+                    pg.keyboard.press("Escape")
+            caso(f"{largura} x {altura}, {perfil}, filtros: sem erro de console", not pg.erros, "; ".join(pg.erros))
+            ctx.close()
+
+
+def teste_equipe_aviso(b):
+    """Equipe: o aviso do pedido fica no alto, em 1 linha, antes da lista, e 2 acessos cabem em 280 x 480"""
+    for largura, altura in ((280, 480), (320, 568), (390, 844)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Acesso total")
+        ir(pg, "equipe")
+        esperar_rede(pg)
+        m = pg.evaluate("""() => { const b = (s) => document.querySelector(s).getBoundingClientRect(), h = b('.pedidos-caixa h2'), v = b('[data-ver-pedidos-acesso]'), k = document.createRange(); k.selectNodeContents(document.querySelector('.pedidos-caixa h2'));
+          return { antes: b('.pedidos-caixa').bottom <= b('.rede-miolo .lista').top + 0.5, depoisDoTopo: b('.pedidos-caixa').top >= b('.rede-topo').bottom - 0.5, linhas: new Set([...k.getClientRects()].map((r) => Math.round(r.top))).size, juntos: v.top < h.bottom && h.top < v.bottom, dentro: b('.pedidos-caixa .secao-topo').right <= b('.pedidos-caixa').right, texto: document.querySelector('.pedidos-caixa h2').textContent }; }""")
+        caso(f"{largura} x {altura}, Equipe: aviso do pedido no alto, em 1 linha, com Ver", m["antes"] and m["depoisDoTopo"] and m["linhas"] == 1 and m["juntos"] and m["dentro"] and m["texto"] == "1 pedido de acesso", str(m))
+        if altura != 568:
+            n = pg.evaluate(LISTA)
+            caso(f"{largura} x {altura}, Equipe com o aviso: 2 acessos inteiros à vista", n["inteiras"] >= 2 and sem_lateral(pg), str(n))
+        ctx.close()
+
+
+def teste_mapa_lista(b):
+    """Mapa: a lista diz quantos municípios estão à vista, some aos poucos quando há mais e acaba junto do mapa"""
+    for largura, altura in ((1366, 768), (1600, 900), (1920, 1080), (390, 844)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Acesso total")
+        ir(pg, "rede?visao=mapa")
+        esperar_rede(pg)
+        pg.wait_for_timeout(300)
+        medir = """() => { const u = document.querySelector('.mapa-cidades .linhas-simples'), q = u.getBoundingClientRect(), c = document.querySelector('#conteudo').getBoundingClientRect(), b = (s) => document.querySelector(s).getBoundingClientRect();
+          return { vistos: [...u.children].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= q.top - 1 && r.bottom <= q.bottom + 1; }).length, total: u.children.length, texto: document.querySelector('[data-a-vista]').checkVisibility() ? document.querySelector('[data-a-vista]').textContent : '',
+            mais: u.classList.contains('tem-mais'), rola: u.scrollHeight > u.clientHeight + 1, pes: Math.abs(b('.mapa-cidades').bottom - b('.mapa-esq').bottom), dentro: b('.mapa-cidades').bottom <= c.bottom }; }"""
+        m = pg.evaluate(medir)
+        caso(f"{largura}, Mapa: a lista diz quantos dos {m['total']} estão à vista", m["rola"] and m["mais"] and m["texto"] == f"{m['vistos']} de {m['total']} à vista. Role a lista para ver mais.", str(m))
+        if largura > 1000:
+            caso(f"{largura} x {altura}, Mapa: a lista acaba no pé do mapa e cabe no miolo, com 5 linhas ou mais", m["pes"] <= 2 and m["dentro"] and m["vistos"] >= 5, str(m))
+        pg.evaluate("(() => { const u = document.querySelector('.mapa-cidades .linhas-simples'); u.scrollTop = u.scrollHeight; })()")
+        pg.wait_for_function("document.querySelector('[data-a-vista]').textContent.endsWith('Fim da lista.')")
+        caso(f"{largura}, Mapa: no fim da lista, o sinal some", not pg.evaluate(medir)["mais"])
+        ir(pg, "rede?visao=mapa&cidade=3509502")
+        esperar_rede(pg)
+        m = pg.evaluate(medir)
+        caso(f"{largura}, Mapa: com 1 cidade, a linha inteira e sem contagem", m["total"] == 1 == m["vistos"] and not m["texto"], str(m))
+        ctx.close()
+
+
+def teste_frase_do_convite(b):
+    """Marca e Ajustes: a mesma frase sobre o que o convite pede. E o erro do final do link some ao digitar"""
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Partido")
+    ir(pg, "marca")
+    marca = pg.locator(".previa-convite .t-legenda").inner_text()
+    nome = pg.locator(".previa-convite .nome-c").inner_text()
+    ir(pg, "candidaturas")
+    pg.get_by_role("button", name=f"Abrir candidatura de {nome}").click()
+    pg.wait_for_selector(".faixa-via")
+    ir(pg, "ajustes")
+    ajustes = pg.locator(".previa-convite .t-legenda").inner_text()
+    caso("Marca e Ajustes: a mesma frase sobre o que o convite pede", marca == ajustes and "Pede nome, celular" in marca, f"{marca} | {ajustes}")
+    pg.locator("[data-mudar-final]").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("[type=submit]").click()
+    erro = d.locator(".pe-janela [role=alert]")
+    caso("Mudar o final do link: o mesmo final dá erro", "é o mesmo" in erro.inner_text(), erro.inner_text())
+    d.locator("#ml-slug").press_sequentially("x")
+    caso("Mudar o final do link: o erro some quando a pessoa digita outro final", erro.inner_text() == "", erro.inner_text())
+    caso("Marca, Ajustes e link: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def teste_convite_computador_baixo(b):
+    """1066 x 450: os botões do passo na mesma linha, o cartão no centro e os links junto do formulário"""
+    ctx, pg = nova_pagina(b, 1066, 450)
+    pg.goto(apoio.BASE + "paula-souza")
+    pg.locator("[data-continuar]").wait_for()
+    for passo in range(1, 5):
+        m = pg.evaluate("""() => { const b = (e) => e.getBoundingClientRect(), c = b(document.querySelector('.form-convite')), t = [...document.querySelectorAll('.passos-fim .bt')].filter((e) => e.checkVisibility()).map(b);
+          return { meio: Math.abs((c.left + c.right) / 2 - innerWidth / 2), largura: c.width / innerWidth, altos: new Set(t.map((r) => Math.round(r.top + r.height / 2))).size, n: t.length }; }""")
+        caso(f"1066 x 450, convite, passo {passo}: cartão no centro, com 60% da largura ou mais, e {m['n']} botões na mesma linha", m["meio"] <= 2 and m["largura"] >= 0.6 and m["altos"] == 1 and m["n"] == (1 if passo == 1 else 2), str(m))
+        if passo == 2:
+            pg.get_by_label("Nome completo").fill("Maria da Silva")
+            pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567")
+        if passo == 3:
+            escolher_cidade(pg)
+        if passo < 4:
+            pg.locator("[data-continuar]").click()
+            pg.wait_for_timeout(150)
+    pg.goto(apoio.BASE + "app/entrar.html")
+    pg.locator("#entrar-ok").wait_for()
+    m = pg.evaluate("""() => { const b = (e) => e.getBoundingClientRect(), l = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Esqueci a senha'), ok = document.querySelector('#entrar-ok'); return { alto: Math.abs(b(l).top + b(l).height / 2 - b(ok).top - b(ok).height / 2), vao: b(ok).left - b(l).right, no: l.closest('form') === ok.closest('form') || b(l).left >= b(document.querySelector('form')).left - 1 }; }""")
+    caso("1066 x 450, Entrar: Esqueci a senha na linha do botão Entrar, dentro do formulário", m["alto"] <= 12 and m["vao"] >= 8 and m["no"], str(m))
+    ctx.close()
 
 
 def teste_exemplo_b16(b):
@@ -3790,7 +4081,7 @@ def teste_efeitos(b):
             caso("número chega ao valor final", pg.evaluate("[...document.querySelectorAll('.numero[data-valor]')].every((e) => e.querySelector('.valor').textContent.replace(/\\D/g, '') === e.dataset.valor) && document.querySelector('.anel-meio b').textContent === '80,0%'"))
             c = pg.locator(".cartao-rede").bounding_box()
             pg.mouse.move(c["x"] + 60, c["y"] + 70); pg.wait_for_timeout(100)
-            luz = pg.evaluate("(() => { const e = document.querySelector('.cartao-rede'); return [e.dataset.luz, parseFloat(e.style.getPropertyValue('--mx')), parseFloat(e.style.getPropertyValue('--my'))]; })()")
+            luz = pg.evaluate("(() => { const e = document.querySelector('.cartao-rede'); return [e.dataset.luz, parseFloat(e.style.getPropertyValue('--mx')) * e.currentCSSZoom, parseFloat(e.style.getPropertyValue('--my')) * e.currentCSSZoom]; })()")
             caso("luz do ponteiro: acompanha o ponteiro dentro do cartão", luz[0] == "" and abs(luz[1] - 60) < 6 and abs(luz[2] - 70) < 6, str(luz))
             # na borda de baixo do cartão que sobe, o ponteiro não faz o cartão tremer
             n = pg.locator(".numeros .numero").first
@@ -6793,7 +7084,7 @@ if __name__ == "__main__":
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
-                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
+                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,

@@ -4,7 +4,7 @@
    Painel junta o cabeçalho com o miolo: a tabela da Lista (colunas) ou cartões (cartao).
    toques: [{ campo, valor, nome }]. Os do mesmo campo são 1 campo só na janela "Filtros" do celular. escolhas: [{ campo, nome, opcoes: [[valor, texto]] }]. Filtro ligado vai no endereço.
    visoes: { nome, atual, opcoes: [[chave, nome]], aoEscolher(chave) }: 2 jeitos de ver o mesmo assunto. fixos: o que fica sempre no endereço.
-   recolher: no celular, todo filtro e as visões ficam na janela "Filtros" (a visão que não é a primeira vira etiqueta com "x").
+   No celular, todo filtro e as visões ficam na janela "Filtros" (a visão que não é a primeira vira etiqueta com "x").
    busca: o nome do campo, para o leitor de tela. exemploBusca: o texto dentro dele, quando o nome não cabe a partir de 280 px.
    oQue: o que a tela mostra, para o quadro de erro e de falta de permissão ("o Histórico").
    baixar(filtros, linhas): monta a planilha com o que está à vista. linhas só vem na fonte local. */
@@ -37,7 +37,7 @@ export const botaoAcao = (rotulo, acao, aoClicar, classe = 'bt') => {
 };
 
 export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medida, busca = null, exemploBusca = busca, toques = [], escolhas = [], botoes = [], baixar = null,
-  linhas = null, fonte = null, colunas = null, aoAbrir = null, cartao = null, classe = '', vazio, antes = null, visoes = null, fixos = {}, oQue = undefined, recolher = false }) {
+  linhas = null, fonte = null, colunas = null, aoAbrir = null, cartao = null, classe = '', vazio, antes = null, visoes = null, fixos = {}, oQue = undefined }) {
   const local = !fonte;
   const buscar = fonte || fonteLocal(linhas, cartao ? Infinity : 20);
   const campos = [...new Set([...(busca ? ['texto'] : []), ...toques.map((t) => t.campo), ...escolhas.map((e) => e.campo)])];
@@ -47,16 +47,15 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
   const topo = html(`<header class="rede-topo" aria-label="${esc(nome)}: contagem e filtros"><div class="rede-linha-1 sem-visoes"><h1><span class="nome-tela">${esc(nome)}</span><span class="so-leitor">: </span><span class="contagem" aria-live="polite"></span></h1>
       ${busca ? `<label class="rede-busca">${icone('busca')}<span class="so-leitor">${esc(busca)}</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="${esc(exemploBusca)}"></label>` : ''}
       <div class="rede-fim">${baixar ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
-    ${visoes ? `<div class="visoes${recolher ? ' so-mesa' : ''}" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}</header>`);
+    ${visoes ? `<div class="visoes so-mesa" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}</header>`);
   const $ = (s) => topo.querySelector(s);
-  const filtros = FaixaFiltros({ ...(recolher ? { minimo: 1 } : {}), aoAbrir: (b) => abrirJanelaFiltros({ campos: camposDaJanela, atuais: { ...f, visao: visoes?.atual }, origem: b, aplicar: ({ visao, ...novo }) => (visao && visao !== visoes.atual ? visoes.aoEscolher(visao, novo) : mudar({ ...f, ...novo })) }) }), campo = $('.rede-busca input'), fim = $('.rede-fim');
+  const filtros = FaixaFiltros({ aoAbrir: (b) => abrirJanelaFiltros({ campos: camposDaJanela, atuais: { ...f, visao: visoes?.atual }, origem: b, aplicar: ({ visao, ...novo }) => (visao && visao !== visoes.atual ? visoes.aoEscolher(visao, novo) : mudar({ ...f, ...novo })) }) }), campo = $('.rede-busca input'), fim = $('.rede-fim');
   if (ajuda) fim.append(Ajuda(nome, ajuda));
   // a ação principal fica ao lado da busca, com o nome inteiro também no celular
   if (botoes.length) { const g = html('<div class="rede-acoes"></div>'); g.append(...botoes); fim.after(g); }
   topo.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.ver !== visoes.atual) visoes.aoEscolher(b.dataset.ver); }));
   const camposDaJanela = [...new Set(toques.map((t) => t.campo))].map((c) => ({ campo: c, nome: NOME_DO_CAMPO[c], opcoes: toques.filter((t) => t.campo === c).map((t) => [t.valor, t.nome]) })).concat(escolhas);
-  const visaoNaJanela = recolher && visoes;
-  if (visaoNaJanela) camposDaJanela.unshift({ campo: 'visao', nome: visoes.nome, todos: '', opcoes: visoes.opcoes, sozinho: visoes.sozinha });
+  if (visoes) camposDaJanela.unshift({ campo: 'visao', nome: visoes.nome, todos: '', opcoes: visoes.opcoes, sozinho: visoes.sozinha });
   if (camposDaJanela.length) { topo.append(filtros); (campo ? campo.parentElement : fim).after(filtros.botao); }
   if (campo) campo.value = f.texto || '';
 
@@ -70,7 +69,7 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
       const v = f[e.campo], texto = v ? `${e.nome}: ${nomeDe(e.opcoes, v)}` : e.nome;
       pecas.push(html(`<span class="toque-duplo${v ? ' ligado' : ''}"><button type="button" class="toque" data-f="e-${e.campo}" data-escolha="${e.campo}" aria-pressed="${!!v}" aria-haspopup="dialog">${esc(texto)}</button>${v ? `<button type="button" class="tirar" data-f="x-${e.campo}" data-tirar="${e.campo}" aria-label="Tirar o filtro ${esc(texto)}"><span aria-hidden="true">×</span></button>` : ''}</span>`));
     }
-    if (visaoNaJanela) {
+    if (visoes) {
       const [[primeira], [, nomeOutra]] = visoes.opcoes, outra = visoes.atual !== primeira;
       const p = html(`<button type="button" class="toque so-celular" data-f="visao" data-visao aria-pressed="${outra}">${esc(nomeOutra)}${outra ? '<span class="x" aria-hidden="true">×</span>' : ''}</button>`);
       p.addEventListener('click', (e) => { e.stopPropagation(); visoes.aoEscolher(primeira); });

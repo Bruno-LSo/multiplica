@@ -150,7 +150,9 @@ export async function telaMarca(alvo, ctx) {
   // a escolha vem do banco (exibicao, versão 5); sem ela, o nome que o convite mostra diz qual é
   const nomeVisto = a.organizacao?.nome || '';
   const atual = d.exibicao || (!nomeVisto ? 'nada' : nomeVisto === ctx.nome || tipo === 'partido' ? 'marca' : 'responsavel');
-  const exemplo = d.candidaturas?.[0]?.apresentacao || { nome_urna: 'Nome da candidatura', cargo: 'Vereador', eleicao_ano: (await dados.listas_cadastro().catch(() => null))?.eleicoes?.vereador };
+  // os campos do convite são da candidatura: a organização entra nela pelo id. Sem essa leitura, a prévia diz só o que todo convite pede
+  const primeira = d.candidaturas?.[0], campos = primeira ? await dados.campanha_abrir(primeira.campanha_id).then((c) => c.campos_cadastro, () => null) : null;
+  const exemplo = primeira?.apresentacao || { nome_urna: 'Nome da candidatura', cargo: 'Vereador', eleicao_ano: (await dados.listas_cadastro().catch(() => null))?.eleicoes?.vereador };
   const form = html(`<form class="form-marca" novalidate>
     ${grupoExibicao(tipo, atual)}
     <div class="campo" data-marca><label for="mc-marca">Nome da marca</label><input id="mc-marca" maxlength="80" autocomplete="off" value="${esc(atual === 'marca' && nomeVisto ? nomeVisto : d.organizacao_nome || ctx.nome || '')}"></div>
@@ -164,7 +166,7 @@ export async function telaMarca(alvo, ctx) {
     const resp = form.querySelector('[data-responsavel]');
     if (resp) resp.hidden = e !== 'responsavel';
     const nome = e === 'marca' ? form.querySelector('#mc-marca').value.trim() : e === 'responsavel' ? form.querySelector('#mc-resp').value.trim() : '';
-    previa.mostrar({ a: { contexto: tipo, organizacao: nome ? { nome } : null, candidatura: exemplo } });
+    previa.mostrar({ a: { contexto: tipo, organizacao: nome ? { nome } : null, candidatura: exemplo }, campos });
   };
   form.addEventListener('input', atualizar);
   form.addEventListener('change', atualizar);

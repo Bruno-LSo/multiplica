@@ -17,6 +17,7 @@
 | 1.6 | 29/12/2026 | Bruno-LSO | Material de vidro em 3 alturas, regra do espaço, tempos dos efeitos e 15 larguras |
 | 1.7 | 29/12/2026 | Bruno-LSO | Janela de filtros no celular, tela larga sem vazio e relógio único dos números |
 | 1.8 | 30/12/2026 | Bruno-LSO | Tela baixa, celular de Gastos e Equipe, tela larga a partir de 1366 px e 17 tamanhos |
+| 1.9 | 30/12/2026 | Bruno-LSO | Filtros do celular em toda tela, Hoje em 3 faixas de 1366 a 1919 px, lista do Mapa com contagem e frase única da prévia |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço e tempo. A forma do vidro (luz, aresta, espessura e sombra) fica no bloco "material" de `web/css/base.css`. Nenhuma tela escreve esses valores por conta própria.
 
@@ -181,7 +182,7 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 | Número | `numero.js` | Valor, medida e a lista que abre |
 | Lista | `lista.js` | Tabela no computador, cartões no celular |
 | Cabeçalho | `cabecalho.js` | Contagem, busca, filtros com "x" e ação principal |
-| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro. Abaixo de 600 px, com 4 filtros ou mais, mostra o botão "Filtros", com o número de ligados. Em Gastos e Equipe, basta 1 filtro (`recolher`) |
+| Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro. Abaixo de 600 px, com qualquer número de filtros, mostra o botão "Filtros", com o número de ligados. A ação principal e as etiquetas ligadas dividem a mesma linha |
 | Janela de filtros | `janela-filtros.js` e `telas/mais-filtros.js` | 1 campo por filtro, aplicados de 1 vez. A 2ª é a da Rede |
 | Tela larga | `encher.js` | Acha o tamanho do conteúdo curto em 1366 px ou mais |
 | Passos | `passos.js` | Formulário longo dividido |
@@ -192,7 +193,7 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 | Navegação | `navegacao.js` | Barra do topo e do rodapé |
 | Escolha em lista | `escolha-lista.js` | Lista com busca, no lugar de texto livre |
 | Ações do link | `acoes-link.js` e `qr.js` | WhatsApp, copiar e QR |
-| Prévia | `previa.js` | O convite como o apoiador vê |
+| Prévia | `previa.js` | O convite como o apoiador vê. `fraseDoPedido` é o único lugar da frase sobre o que o convite pede |
 | Senha | `senha.js` e `senha-inicial.js` | Troca de senha e senha que aparece 1 vez |
 | Espera | `espera.js` | Contagem depois de senha errada |
 | Instalar | `instalar.js` | Botão ou passo a passo, conforme o aparelho |
@@ -241,3 +242,12 @@ Telas em [04. Projeto de Interface](04-Projeto%20de%20Interface.md).
 2. O campo que recebe o foco nunca fica atrás do pé.
 3. Em tela de até 520 px de altura, o pé fica mais baixo, com os botões lado a lado.
 4. Toda janela nova com botão de gravar usa este componente.
+
+## Hoje no computador
+
+| Largura da tela | Desenho |
+|---|---|
+| De 1366 a 1919 px | 3 faixas. Em cima, a rede e "Fazer agora". No meio, os números em 1 linha. Embaixo, as entradas, quem entrou e as fontes. Cada linha de lista tem 44 px |
+| A partir de 1920 px | 2 lados. À esquerda, a rede, os números e as entradas. À direita, "Fazer agora", as fontes e quem entrou |
+
+Nos 2 desenhos, `encher.js` aumenta o conteúdo até ele ocupar a altura.

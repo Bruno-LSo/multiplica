@@ -9,11 +9,11 @@ import { fileURLToPath } from 'node:url';
 
 const ler = (f) => readFileSync(fileURLToPath(new URL(`../${f}`, import.meta.url)), 'utf8').replaceAll('\r\n', '\n');
 
-test('filtros: a faixa decide sozinha, em 1 lugar, com 4 controles ou mais e abaixo de 600 px', () => {
+test('filtros: a faixa decide sozinha, em 1 lugar, em toda tela com filtro e abaixo de 600 px', () => {
   const t = ler('js/componentes/faixa-filtros.js');
-  assert.match(t, /const MUITOS = 4;/);
+  assert.match(t, /faixa\.hidden = celular\.matches && controles\.length > 0;/);
   assert.match(t, /matchMedia\('\(max-width: 599\.98px\)'\)/);
-  for (const f of ['js/telas/rede.js', 'js/componentes/cabecalho.js']) assert.match(ler(f), /FaixaFiltros\(\{ (\.\.\.\(recolher \? \{ minimo: 1 \} : \{\}\), )?aoAbrir:/, f);
+  for (const f of ['js/telas/rede.js', 'js/componentes/cabecalho.js']) assert.match(ler(f), /FaixaFiltros\(\{ aoAbrir:/, f);
 });
 
 test('abertura: os números e o anel andam no mesmo relógio, em passos de 40 ms ou mais', () => {
