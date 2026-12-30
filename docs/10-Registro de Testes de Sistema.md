@@ -143,6 +143,8 @@ As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 256
 | Aplicativo instalável | 16 grupos | 67 casos, 0 falha |
 | Movimento reduzido | Hoje, Rede, Mapa, Convites, Gestão, Gastos, Equipe, Entrar e convite | 0 animação |
 
+A rodada inteira das larguras acusou 4 medições com problema, todas na janela "Ver por dia", em 360 e 390 px. A janela foi corrigida e medida de novo nos 17 tamanhos e 2 temas: 34 medições, 0 problema.
+
 Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 29/12/2026, ramo `fecho-b15`
