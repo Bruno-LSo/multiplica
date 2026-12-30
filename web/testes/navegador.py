@@ -4011,6 +4011,143 @@ def teste_etiquetas_em_linha(b):
     ctx.close()
 
 
+def teste_totais_de_gastos(b):
+    """Onda B20: os 3 totais de Gastos somam os gastos à vista, em cada gasto e por pessoa, e cada um abre a lista que o soma"""
+    para_num = "(t) => Number(t.replace(/[^\\d,]/g, '').replace(',', '.'))"
+    for largura, altura in ((390, 844), (1366, 768)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Acesso total")
+        onde = f"Totais de Gastos em {largura}"
+
+        def ler():
+            esperar_rede(pg)
+            pg.wait_for_timeout(100)
+            return pg.evaluate(f"""() => {{ const n = {para_num}, s = (i) => Math.round([...document.querySelectorAll('.conteudo tbody tr')].reduce((t, l) => t + n(l.querySelectorAll('td.num')[i].textContent), 0) * 100) / 100, k = [...document.querySelector('.conteudo tbody tr')?.querySelectorAll('td.num') || []].length;
+              return {{ totais: [...document.querySelectorAll('.totais .numero')].map((e) => +e.dataset.valor), lista: k ? [k - 3, k - 2, k - 1].map(s) : [0, 0, 0], linhas: document.querySelectorAll('.conteudo tbody tr').length }}; }}""")
+        ir(pg, "gastos")
+        todos = ler()
+        caso(f"{onde}: sem filtro, somam todos os gastos", todos["linhas"] > 2 and todos["totais"] == todos["lista"] and todos["totais"][0] > 0, str(todos))
+        for rota in ("gastos?situacao=a_aprovar", "gastos?situacao=aprovado", "gastos?tipo=coordenacao", "gastos?busca=zzz", "gastos?situacao=a_aprovar&tipo=coordenacao"):
+            ir(pg, rota)
+            r = ler()
+            caso(f"{onde}: {rota.split('?')[1]} soma só o que está à vista", r["linhas"] < todos["linhas"] and r["totais"] == r["lista"] and len(r["totais"]) == 3, str(r))
+        ir(pg, "gastos?por=pessoa")
+        r = ler()
+        caso(f"{onde}: por pessoa, sem busca, seguem somando todos", r["totais"] == todos["totais"], str(r))
+        nome = pg.locator(".conteudo tbody tr .linha-abrir").first.inner_text()
+        ir(pg, f"gastos?por=pessoa&busca={nome}")
+        r = ler()
+        caso(f"{onde}: por pessoa, a busca soma só as pessoas à vista", r["linhas"] == 1 and r["totais"] == r["lista"] and r["totais"][0] < todos["totais"][0], str(r))
+        # ligar e desligar na tela, sem recarregar, e abrir o total
+        ir(pg, "gastos")
+        ler()
+        toque(pg, "a_aprovar")
+        r = ler()
+        caso(f"{onde}: ligar o filtro na tela refaz os 3", r["totais"] == r["lista"] and r["totais"] != todos["totais"], str(r))
+        t = pg.locator(".totais .numero").first
+        caso(f"{onde}: o leitor de tela ouve que são só os gastos à vista", "à vista" in t.get_attribute("aria-label"), t.get_attribute("aria-label"))
+        t.click()
+        soma = pg.locator("dialog.janela[open] [data-soma]")
+        soma.wait_for()
+        caso(f"{onde}: o total abre a lista que o soma", float(soma.get_attribute("data-soma")) == r["totais"][0], soma.get_attribute("data-soma"))
+        fechar_janela(pg)
+        limpar_filtros(pg)
+        caso(f"{onde}: limpar os filtros volta a somar todos", ler()["totais"] == todos["totais"])
+        ir(pg, "gestao")
+        pg.wait_for_function("!document.querySelector('.gestao .resumo[aria-busy]')")
+        falta = pg.evaluate("(v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })", todos["totais"][2])
+        caso(f"{onde}: o cartão da Gestão segue com o total de todos", falta in pg.locator(".gestao").inner_text(), falta)
+        caso(f"{onde}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+
+
+def teste_cenarios_celular(b):
+    """Onda B20: em 390 x 844, o cabeçalho de Cenários tem 3 linhas ou menos, com 0, 1 e todos os filtros que a tela tem"""
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    for rota, n in (("simular", 0), ("simular?busca=a", 0), *[(f"simular?tipo={t}{x}", 1) for t in ("quociente", "aliancas", "dobradinha", "meta") for x in ("", "&busca=a")]):
+        ir(pg, rota)
+        esperar_rede(pg)
+        pg.wait_for_timeout(150)
+        m, r = pg.evaluate(LINHAS_TOPO), pg.evaluate(LIGADOS)
+        caso(f"390 x 844, {rota}: 3 linhas ou menos, contando o nome, com a etiqueta inteira", m["linhas"] <= 2 and not r["fora"] and r["etiquetas"] == n and sem_lateral(pg), f"{m} {r}")
+    ir(pg, "simular?tipo=quociente")
+    esperar_rede(pg)
+    e = pg.locator(".ligados .toque-duplo .toque")
+    caso("Etiqueta curta: a vista tem o valor, e o leitor de tela ouve o campo", pg.locator(".ligados .curta").count() == 1 and e.inner_text() == "Quociente eleitoral" and e.get_attribute("aria-label") == "Tipo: Quociente eleitoral" and pg.locator(".ligados .tirar").get_attribute("aria-label") == "Tirar o filtro Tipo: Quociente eleitoral", e.text_content())
+    pg.set_viewport_size({"width": 560, "height": 900})
+    pg.wait_for_function("!document.querySelector('.ligados .curta')")
+    caso("Etiqueta curta: com lugar, o nome do campo volta", True)
+    caso("Cenários no celular: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+FAIXA = """() => { const b = (e) => e.getBoundingClientRect(), p = document.querySelector('.faixa-via p'), c = document.querySelector('.conteudo'), pecas = [...document.querySelectorAll('.topo > *')].filter((e) => e.checkVisibility()).map(b);
+  return { linhas: Math.round(p.offsetHeight / parseFloat(getComputedStyle(p).lineHeight)), cortada: [...p.querySelectorAll('b')].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).overflow === 'hidden'), titulo: p.title, texto: p.textContent,
+    rola: c.scrollHeight - c.clientHeight, topo: document.querySelector('.topo').offsetHeight, cobre: pecas.some((r, i) => i && r.left < pecas[i - 1].right - 0.5), fora: b(document.querySelector('.topo')).right > innerWidth }; }"""
+
+
+def teste_faixa_com_nome_longo(b):
+    """Onda B20: a faixa "Você está em" com nomes de 80 letras fica em 1 linha, com o nome inteiro no título, e a Hoje não rola"""
+    longo = "Movimento Regional Exemplo de Nome Comprido para Medir a Faixa do Topo do Painel"
+    caso("Nome de prova com 80 letras", len(longo) == 80, str(len(longo)))
+    for perfil in ("Partido", "Frente"):
+        ctx, pg = nova_pagina(b, 1366, 768)
+        entrar(pg, perfil)
+        pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
+        pg.wait_for_selector(".faixa-via")
+        esperar_tela(pg)
+        pg.wait_for_timeout(400)
+        m = pg.evaluate(FAIXA)
+        caso(f"{perfil}: nome comum aparece inteiro, sem reticências nem título", not m["cortada"] and not m["titulo"] and m["linhas"] <= 2 and m["rola"] <= 1, str(m))
+        comum = pg.evaluate("[...document.querySelectorAll('.faixa-via b')].map((e) => e.textContent)")
+        pg.evaluate("(t) => document.querySelectorAll('.faixa-via b').forEach((e) => { e.textContent = t; })", longo)
+        for largura, altura in ((1366, 768), (1600, 900), (1864, 1000), (1920, 1080), (1366, 768)):
+            pg.set_viewport_size({"width": largura, "height": altura})
+            pg.wait_for_timeout(500)
+            m = pg.evaluate(FAIXA)
+            caso(f"{perfil}, {largura} x {altura}, nomes de 80 letras: 1 linha, nada coberto, e a Hoje não rola", m["linhas"] == 1 and m["rola"] <= 1 and m["topo"] <= 72 and not m["cobre"] and not m["fora"] and m["texto"].count(longo) == 2 and (not m["cortada"] or m["titulo"] == m["texto"]) and (m["cortada"] or largura >= 1920), str(m))
+        pg.evaluate("(l) => document.querySelectorAll('.faixa-via b').forEach((e, i) => { e.textContent = l[i]; })", comum)
+        for largura in (1600, 1366):  # a conta se refaz quando a largura muda
+            pg.set_viewport_size({"width": largura, "height": 768})
+            pg.wait_for_timeout(400)
+        m = pg.evaluate(FAIXA)
+        caso(f"{perfil}: de volta ao nome comum, sem reticências", not m["cortada"] and not m["titulo"], str(m))
+        ctx.close()
+
+
+BAIXA = """() => { const c = document.querySelector('.conteudo'), q = c.getBoundingClientRect(), b = (e) => e.getBoundingClientRect(), t = [...c.querySelectorAll('*')].filter((e) => e.checkVisibility() && !e.closest('svg, .so-leitor') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  const cartoes = [...c.querySelectorAll('.hoje-topo > *, .faixa-numeros > *, .hoje-base > *, .tela > .secao')], mais = c.querySelector('.hoje-mais');
+  return { rola: c.scrollHeight - c.clientHeight, letra: Math.min(...t.map((e) => parseFloat(getComputedStyle(e).fontSize))), partidos: cartoes.filter((e) => (b(e).top < q.bottom - 1 && b(e).bottom > q.bottom + 1) || (b(e).top < q.top - 1 && b(e).bottom > q.top + 1)).map((e) => e.className), aVista: cartoes.filter((e) => b(e).top >= q.top - 1 && b(e).bottom <= q.bottom + 1).length,
+    cortado: cartoes.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className), mais: mais.checkVisibility() && b(mais).top >= q.top && b(mais).bottom <= q.bottom ? mais.innerText : '', base: c.querySelectorAll('.hoje-base > *').length, lateral: document.documentElement.scrollWidth > innerWidth }; }"""
+
+
+def teste_hoje_baixa(b):
+    """Onda B20: em janela baixa de computador, de 600 a 767 px, a Hoje cabe ou mostra cada cartão inteiro, com o botão que diz o que há abaixo"""
+    for perfil in ("Acesso total", "Liderança", "Financeiro", "Partido"):
+        ctx, pg = nova_pagina(b, 1366, 650)
+        entrar(pg, perfil)
+        if perfil == "Partido":
+            pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
+            pg.wait_for_selector(".faixa-via")
+            esperar_tela(pg)
+        for largura, altura in ((1366, 600), (1366, 650), (1370, 646), (1366, 700), (1366, 759), (1366, 760), (1366, 767), (1600, 650), (1920, 600), (1920, 767), (2560, 700)):
+            pg.set_viewport_size({"width": largura, "height": altura})
+            pg.wait_for_timeout(400)
+            m, onde = pg.evaluate(BAIXA), f"Hoje em {largura} x {altura}, {perfil}"
+            if altura >= 760:
+                caso(f"{onde}: cabe sem rolar, sem o botão", m["rola"] <= 1 and not m["mais"] and m["letra"] >= 12 and not m["cortado"] and not m["partidos"], str(m))
+                continue
+            caso(f"{onde}: nenhum cartão cortado, letra de 12 px ou mais, e o botão diz o que há abaixo", not m["partidos"] and not m["cortado"] and m["letra"] >= 12 and m["mais"].startswith("Mais abaixo: entradas por dia") and not m["lateral"], str(m))
+            pg.locator(".hoje-mais").click()
+            pg.wait_for_timeout(150)
+            m = pg.evaluate(BAIXA)
+            caso(f"{onde}: o botão leva aos cartões de baixo, inteiros, com o foco no 1º", m["aVista"] == m["base"] and not m["partidos"] and pg.evaluate("document.activeElement === document.querySelector('.hoje-base > *')"), str(m))
+            pg.evaluate("document.querySelector('.conteudo').scrollTo(0, 0)")
+        caso(f"Hoje em janela baixa, {perfil}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+
+
 def teste_mudar_ano(b):
     """Onda B19: Mudar dados mostra o ano atual, sugere o do cargo novo, a pessoa decide, e o servidor recusa fora da faixa"""
     for largura, altura in ((390, 844), (1366, 768)):
@@ -4022,7 +4159,7 @@ def teste_mudar_ano(b):
         d = abrir_mudar(pg, "Caio Prado")
         ano, nota = d.get_by_label("Ano da eleição"), d.locator("[data-ano] .retorno")
         atual = ano.input_value()
-        caso(f"{onde}: mostra o ano gravado e a mesma ajuda da criação", ano.is_visible() and atual in cartao.inner_text() and len(atual) == 4 and "É o ano da próxima eleição do cargo. Mude se for outro." in d.inner_text() and nota.inner_text() == "", atual)
+        caso(f"{onde}: mostra o ano gravado, e a ajuda diz que é ele", ano.is_visible() and atual in cartao.inner_text() and len(atual) == 4 and "O campo abre com o ano gravado da eleição desta candidatura. Você pode trocar." in d.inner_text() and "próxima eleição" not in d.inner_text() and nota.inner_text() == "", atual)
         d.get_by_role("button", name="Gravar os dados").click()
         caso(f"{onde}: sem mudança não grava", "Nenhum dado mudou" in d.inner_text())
         novo = "depest" if str(eleicoes["depest"]) != atual else "prefeito"
@@ -6961,6 +7098,12 @@ def teste_ano_e_final_do_link(b):
         ano.fill("19x9")
         continuar(pg)
         caso(f"{onde}: ano incompleto é recusado, com o foco no campo", "ano da eleição" in d.locator("form [role=alert]").inner_text() and pg.evaluate("document.activeElement.id") == "nc-ano", ano.input_value())
+        faixa = pg.evaluate("import('/js/exemplo/servidor.js').then((m) => m.chamar('listas_cadastro', {})).then((l) => l.eleicao_faixa)")
+        for fora in (faixa["de"] - 1, faixa["ate"] + 1, 2100):
+            ano.fill(str(fora))
+            continuar(pg)
+            caso(f"{onde}: {fora} é recusado com a mesma mensagem de Mudar dados, com o foco no campo", d.locator("form [role=alert]").inner_text() == f"O ano da eleição vai de {faixa['de']} a {faixa['ate']}." and pg.evaluate("document.activeElement.id") == "nc-ano", d.locator("form [role=alert]").inner_text())
+        caso(f"{onde}: a ajuda da criação não muda", "É o ano da próxima eleição do cargo. Mude se for outro." in d.inner_text())
         ano.fill("2034")
         d.locator("#nc-cargo").select_option("depfed")
         caso(f"{onde}: o ano que a pessoa digitou não muda com o cargo", ano.input_value() == "2034")
@@ -7255,7 +7398,7 @@ if __name__ == "__main__":
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
-                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
+                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,

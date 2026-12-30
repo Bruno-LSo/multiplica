@@ -93,6 +93,12 @@ def passo2_organizacoes(p):
             d.locator("#nc-cargo").select_option(cargo)
             d.locator("#nc-uf").select_option("SP")
             ano = d.locator("#nc-ano").input_value()
+            if p.banco >= 85 and k == chaves[0]:
+                # a faixa vem do banco: a mesma da mudança
+                d.locator("#nc-ano").fill("2100")
+                nv.continuar(pg)
+                p.igual(f"{org}: a criação recusa 2100 e diz a faixa do banco", d.locator("form [role=alert]").inner_text(), p.sql("select format('O ano da eleição vai de %s a %s.', de, ate) from eleicao_faixa()"))
+                d.locator("#nc-ano").fill(ano)
             if cidade:
                 d.locator("#nc-cidade").press_sequentially(cidade)
                 d.locator("[role=option]", has_text=re.compile(f"^{cidade}")).first.click()

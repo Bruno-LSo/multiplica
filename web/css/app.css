@@ -46,6 +46,10 @@
 /* computador comum: a faixa fica dentro do topo (js/app.js, lugarDaFaixa), e a altura dela volta para o miolo */
 .topo > .faixa-via.faixa-via { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .topo > .faixa-via p { line-height: 1.25; text-align: right; }
+/* nome muito longo no computador (js/app.js, encolherFaixa): 1 linha, e cada nome cede por igual */
+@media (min-width: 1366px) { .faixa-via p { max-width: none; } }
+.topo-fixo > * { min-width: 0; }
+.faixa-via p.uma-linha { flex: 1 1 0; display: flex; white-space: pre; } .faixa-via p.uma-linha b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .topo > .faixa-via .bt { flex: none; } .topo:has(> .faixa-via) .topo-nav { flex: none; }
 
 /* os destinos no topo: tela larga, ou celular deitado, para a altura ficar com o miolo */
@@ -206,7 +210,7 @@
 }
 /* tela larga: tudo à vista na altura da tela. À esquerda, a rede, os números e as entradas; à direita, o que fazer em cima e,
    embaixo, as fontes ao lado de quem entrou. As caixas .hoje-topo e .hoje-base somem do desenho; --n é a linha do link */
-@media (min-width: 1920px) {
+@media (min-width: 1920px) and (max-height: 599.98px), (min-width: 1920px) and (min-height: 768px) {
   .tela:has(> .hoje-topo) { --n: 0; min-height: 100%; gap: var(--espaco-4); grid-template-columns: minmax(0, 11fr) minmax(0, 6fr) minmax(0, 6fr); align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
   .tela:has(> .hoje-topo):has(> .secao) { --n: 1; grid-template-rows: auto auto auto minmax(0, 1fr); }
   .tela > :is(.hoje-topo, .hoje-base) { display: contents; }
@@ -262,9 +266,9 @@
 .fontes .meta-barra { grid-column: 1 / -1; height: 0.375rem; }
 @media (max-width: 310px) { .linhas-simples.fontes li { grid-template-columns: minmax(0, 1fr); } }
 
-/* computador comum, de 1366 a 1919 px: a mesma tela em 3 faixas, inteira na altura. Em cima, a rede e o que fazer; no meio, os
+/* computador comum, de 1366 a 1919 px, e janela baixa mais larga que isso: a mesma tela em 3 faixas, inteira na altura. Em cima, a rede e o que fazer; no meio, os
    números numa linha; embaixo, as entradas, as fontes e quem entrou, com 44 px por linha */
-@media (min-width: 1366px) and (max-width: 1919.98px) {
+@media (min-width: 1366px) and (max-width: 1919.98px), (min-width: 1920px) and (min-height: 600px) and (max-height: 767.98px) {
   .tela:has(> .hoje-topo) { min-height: 100%; gap: var(--espaco-3); grid-template-columns: repeat(24, minmax(0, 1fr)); grid-template-rows: auto auto minmax(0, 1fr); }
   .tela:has(> .hoje-topo):has(> .secao) { grid-template-rows: auto auto auto minmax(0, 1fr); }
   .tela > :is(.hoje-topo, .hoje-base) { display: contents; }
@@ -293,6 +297,25 @@
   .recentes .linha-abrir { gap: 0; } .recentes .linha-abrir > b { min-height: 0; }
   .hoje-base .linhas-simples.fontes li > .bt { grid-area: 1 / 2 / span 2; align-self: center; } .hoje-base .linhas-simples.fontes .meta-barra { grid-column: 1; }
 }
+/* janela baixa: a tela inteira pede 754 px. Abaixo disso, 2 alturas cheias: em cima, a rede, o que fazer, os números e o botão
+   que diz o que há abaixo; na outra, os 3 cartões. Nenhum cartão fica cortado pela dobra */
+.hoje-mais { display: none; }
+@media (min-width: 1366px) and (min-height: 600px) and (max-height: 759.98px) {
+  .conteudo:has(> .tela > .hoje-base) { container-type: size; }
+  .tela:has(> .hoje-base) { --topo-z: 1.1; --numeros: 7.25rem; --link: 0rem; grid-template-rows: none; grid-auto-rows: auto; align-content: start; }
+  .tela:has(> .hoje-base):has(> .secao) { --link: calc(4rem + var(--espaco-3)); }
+  .tela:has(> .hoje-base) > .secao { min-height: 4rem; }
+  .tela:has(> .hoje-base) > .hoje-topo > .cartao { min-height: calc(100cqh + var(--espaco-2) - var(--link) - var(--numeros) - var(--alvo) - 2 * var(--espaco-3)); }
+  /* o que sobra da altura vai para o conteúdo: tudo cresce junto, como em encher.js */
+  .tela:has(> .hoje-base) > .hoje-topo > .cartao-rede { align-content: center; }
+  .tela:has(> .hoje-base) .rede-grade.rede-grade > .acoes { grid-row: 4; grid-column: -3 / -1; justify-self: start; margin-top: var(--espaco-2); } .tela:has(> .hoje-base) .rede-grade.rede-grade > .anel { grid-row: 1 / span 4; }
+  .tela:has(> .hoje-base) > .hoje-topo > .da-acao { grid-template-rows: auto minmax(0, 1fr); } .tela:has(> .hoje-base) .fazer { grid-auto-rows: minmax(0, 1fr); max-height: 17rem; }
+  .tela:has(> .hoje-base) > .hoje-topo > .cartao > * { zoom: var(--topo-z); }
+  .tela:has(> .hoje-base) > .faixa-numeros { min-height: var(--numeros); }
+  .hoje-mais { display: inline-flex; grid-column: 1 / -1; justify-self: center; } .hoje-mais .icone { width: 1.125rem; height: 1.125rem; transform: rotate(90deg); }
+  .hoje-base > .cartao { min-height: 100cqh; scroll-margin-top: var(--espaco-2); }
+}
+@media (min-width: 1366px) and (min-height: 650px) and (max-height: 759.98px) { .tela:has(> .hoje-base) { --topo-z: 1.2; } }
 
 /* ---------- Rede: cabeçalho fixo, visões, árvore, ficha ---------- */
 /* o cabeçalho tem linha própria e só o miolo dele rola. Tela baixa, ou cabeçalho alto de tantos filtros ligados: rola tudo
@@ -382,6 +405,7 @@
   .painel .ligados > * { order: 4; }
   /* 2 filtros ou mais: as etiquetas ficam em 1 linha, inteiras, e "+2" abre a janela. Na Rede, a linha é a da busca */
   .ligados .fora { display: none; }
+  .ligados .curta .do-campo { display: none; }
   .em-linha .ligados :is(.toque, .chip, .toque-duplo) { max-width: none; white-space: nowrap; }
   .em-linha .ligados .mais-ligados { justify-content: center; min-width: var(--alvo); }
   .rede:not(.painel) > .rede-topo.em-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) var(--espaco-2); }

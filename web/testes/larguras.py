@@ -1,5 +1,5 @@
 # web/testes/larguras.py
-# Mede em cada tela, de 280 a 5120 px, no celular deitado (844 x 390), no notebook baixo (1365 x 600) e no zoom de 200%
+# Mede em cada tela, de 280 a 5120 px, no celular deitado (844 x 390), no notebook baixo (1365 x 600 e 1370 x 650) e no zoom de 200%
 # (683 x 384), nos 2 temas: rolagem lateral, sobreposição com a rolagem no início, no meio e no fim (barra fixa contra
 # conteúdo também), palavra quebrada, texto cortado ou fora da janela, linha com mais de 80 letras, botão principal fora da
 # vista na janela, alvo de toque menor que 44 px, contraste no pior pixel atrás de cada texto e erro no console.
@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
 import navegador as nav  # noqa: E402
 
-LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 430: 932, 683: 384, 768: 1024, 844: 390, 1024: 768, 1365: 600, 1366: 768, 1600: 900, 1864: 1000, 1920: 1080, 2560: 1440, 3840: 2160, 5120: 2160}
+LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 430: 932, 683: 384, 768: 1024, 844: 390, 1024: 768, 1365: 600, 1366: 768, 1370: 650, 1600: 900, 1864: 1000, 1920: 1080, 2560: 1440, 3840: 2160, 5120: 2160}
 CAPTURAR = {280, 390, 1366, 1864, 1920, 3840, 5120}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 

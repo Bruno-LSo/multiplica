@@ -1,6 +1,6 @@
 /* web/js/total/gastos.js
-   Gastos da candidatura (gasto_listar), só para perfil com financeiro. No alto, combinado, pago e a pagar:
-   cada total abre a lista que soma o total. 2 visões: cada gasto e por pessoa. Cada gasto abre na janela:
+   Gastos da candidatura (gasto_listar), só para perfil com financeiro. No alto, combinado, pago e a pagar dos gastos à
+   vista: com filtro ou busca, os totais seguem a lista; sem filtro, somam todos. Cada total abre a lista que o soma. 2 visões: cada gasto e por pessoa. Cada gasto abre na janela:
    registrar pagamento, aprovar (quem registrou não aprova), corrigir antes da aprovação e marcar o lançamento na
    prestação de contas, também depois da aprovação. Reais no padrão brasileiro. */
 import dados from '../dados.js';
@@ -31,6 +31,10 @@ const COLUNAS = [{ campo: 'nome', nome: 'Pessoa', principal: true, abrir: (l) =>
   { campo: 'situacao', nome: 'Situação', formato: (l) => esc(nomeDe(SITUACAO, l.situacao)) }];
 const tiposEm = (linhas) => TIPOS_GASTO.filter(([k]) => linhas.some((l) => l.tipo === k));
 
+// a única soma da tela: os 3 totais, a linha de cada pessoa e os gastos sem pessoa
+const SOMADOS = ['valor_combinado', 'pago', 'a_pagar'];
+const somar = (linhas) => Object.fromEntries(SOMADOS.map((k) => [k, centavos(linhas.reduce((s, g) => s + g[k], 0))]));
+
 // a lista de uma janela: os gastos que somam um total ou os de uma pessoa
 function listaGastos(linhas, { valor = null, aoAbrir }) {
   return Lista({
@@ -50,32 +54,32 @@ export async function telaGastos(alvo, ctx, params) {
   const recarregar = recarregador(telaGastos, alvo, ctx);
   const abrir = (l, b) => janelaGasto({ ctx, gasto: l, mudaSpce: !!r.muda_spce, origem: b, depois: recarregar });
   const abrirLista = (titulo, linhas, origem, valor = null) => abrirJanela({ titulo, conteudo: listaGastos(linhas, { valor, aoAbrir: abrir }), origem });
-  // os 3 totais vêm do banco (totais); cada um abre a lista das linhas que somam o mesmo valor
-  const totais = [['Combinado', 'valor_combinado', 'combinado', 'Tudo o que a campanha combinou pagar.'], ['Pago', 'pago', 'pago', 'Soma dos pagamentos registrados.'], ['A pagar', 'a_pagar', 'saldo', 'Combinado menos pago.']];
+  const TOTAIS = [['Combinado', 'valor_combinado', 'Tudo o que a campanha combinou pagar.'], ['Pago', 'pago', 'Soma dos pagamentos registrados.'], ['A pagar', 'a_pagar', 'Combinado menos pago.']];
   // por pessoa: o que cada pessoa tem a receber. Gasto sem pessoa não entra na contagem de pessoas
   const semPessoa = gastos.filter((g) => !g.pessoa_id);
-  const porPessoa = Object.values(gastos.filter((g) => g.pessoa_id).reduce((a, g) => {
-    a[g.pessoa_id] ??= { id: g.pessoa_id, nome: g.nome, gastos: 0, valor_combinado: 0, pago: 0, a_pagar: 0 };
-    const p = a[g.pessoa_id];
-    p.gastos++;
-    for (const k of ['valor_combinado', 'pago', 'a_pagar']) p[k] = centavos(p[k] + g[k]);
-    return a;
-  }, {})).sort((a, b) => b.a_pagar - a.a_pagar);
+  const daPessoa = new Map();
+  for (const g of gastos) if (g.pessoa_id) daPessoa.set(g.pessoa_id, [...(daPessoa.get(g.pessoa_id) || []), g]);
+  const porPessoa = [...daPessoa].map(([id, dela]) => ({ id, nome: dela[0].nome, gastos: dela.length, ...somar(dela) })).sort((a, b) => b.a_pagar - a.a_pagar);
 
   function desenhar(q) {
     const pessoa = q.get('por') === 'pessoa';
     const antes = html('<div class="secao antes"></div>');
-    if (gastos.length) {
-      const grade = html('<div class="numeros totais"></div>');
-      for (const [rotulo, k, total, descricao] of totais) grade.append(Numero({ rotulo, valor: r.totais[total], medida: 'reais', formatar: fReais, descricao, aoClicar: (b) => abrirLista(`${rotulo}: gastos que somam o total`, gastos.filter((g) => g[k] > 0), b, k) }));
-      antes.append(grade);
-    }
+    const grade = html('<div class="numeros totais"></div>');
+    if (gastos.length) antes.append(grade);
+    // a cada resposta da lista, os 3 totais dos gastos à vista. Por pessoa, com busca, os gastos das pessoas à vista
+    const aoContar = ({ achadas }, filtros) => {
+      const filtrado = Object.keys(filtros).length > 0;
+      const aVista = !filtrado ? gastos : pessoa ? achadas.flatMap((p) => daPessoa.get(p.id)) : achadas;
+      const soma = somar(aVista);
+      grade.replaceChildren(...TOTAIS.map(([rotulo, k, descricao]) => Numero({ rotulo, valor: soma[k], medida: 'reais', formatar: fReais, descricao: filtrado ? 'Só os gastos à vista, com os filtros ligados.' : descricao,
+        aoClicar: (b) => abrirLista(`${rotulo}: gastos que somam o total`, aVista.filter((g) => g[k] > 0), b, k) })));
+    };
     if (pessoa && semPessoa.length) {
-      const nota = html(`<p class="apoio" data-sem-pessoa>${esc(plural(semPessoa.length, 'gasto', 'gastos'))} sem pessoa, ${esc(fReais(centavos(semPessoa.reduce((s, g) => s + g.valor_combinado, 0))))} combinados, fora desta lista. </p>`);
+      const nota = html(`<p class="apoio" data-sem-pessoa>${esc(plural(semPessoa.length, 'gasto', 'gastos'))} sem pessoa, ${esc(fReais(somar(semPessoa).valor_combinado))} combinados, fora desta lista. </p>`);
       nota.append(botaoAcao('Ver os gastos sem pessoa', '', (b) => abrirLista('Gastos sem pessoa', semPessoa, b), 'bt link'));
       antes.append(nota);
     }
-    const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', exemploBusca: 'Buscar pessoa', antes,
+    const comum = { ctx, params: q, aoContar, nome: 'Gastos', busca: 'Buscar pela pessoa', exemploBusca: 'Buscar pessoa', antes,
       visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']], sozinha: 'pessoa',
         aoEscolher: (v, filtros = {}) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : Object.entries(filtros).filter(([, x]) => x)); ctx.mudarEndereco?.(n); desenhar(n); (alvo.querySelector('[data-filtros]:not([hidden])') || alvo.querySelector(`[data-ver="${v}"]`))?.focus(); } } : null,
       botoes: [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] }; // quem abre Gastos lança: o banco pede só a permissão de gastos

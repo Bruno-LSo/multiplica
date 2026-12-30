@@ -2,8 +2,9 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 2.7 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 2.8 | 30/12/2026 | Bruno-LSO |
 | 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: etiquetas em 1 linha, ano da eleição em "Mudar dados" e Hoje pela organização |
+| 2.8 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20`: totais de Gastos, Cenários no celular, faixa com nome comprido e Hoje em janela baixa. Larguras com 1370 × 650 px |
 
 **Histórico de versões**
 
@@ -128,10 +129,14 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-168 | `navegador.py`, `teste_convite_computador_baixo` | 1066 × 450 px: botões do passo na mesma linha, cartão no centro e link junto do botão Entrar | RNF-028 |
 | CT-172 | `navegador.py`, `teste_etiquetas_em_linha` | No celular, com 2 filtros ou mais: etiquetas em 1 linha, "+N" que abre a janela, "Limpar filtros" na janela, cabeçalho com até 3 linhas e lista com 50% ou mais do miolo em 390 × 844 px | RNF-026 |
 | CT-173 | `navegador.py`, `teste_mudar_ano` | A janela mostra o ano gravado, sugere o do cargo novo, guarda o digitado, recusa fora da faixa e manda só o que mudou, na Frente e na plataforma | RF-064 |
+| CT-178 | `navegador.py`, `teste_totais_de_gastos` | Com filtro, busca e "Por pessoa", os 3 totais são a soma da lista à vista. Sem filtro, somam todos. A Gestão segue com o total de todos. Em 390 e 1366 px | RF-035 |
+| CT-179 | `navegador.py`, `teste_cenarios_celular` | Cenários em 390 × 844 px, sem filtro, com 1 filtro e com a busca: até 3 linhas de cabeçalho | RNF-026 |
+| CT-180 | `navegador.py`, `teste_faixa_com_nome_longo` | Faixa "Você está em" com nomes de 80 letras: 1 linha, nome inteiro no título e a Hoje sem rolar | RNF-029 |
+| CT-181 | `navegador.py`, `teste_hoje_baixa` | Hoje de 600 a 767 px de altura, a partir de 1366 px: nenhum cartão cortado pela dobra, letra de 12 px ou mais, botão "Mais abaixo" com o foco no 1º cartão de baixo | RNF-029 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
-| CT-88 | `larguras.py` | 17 tamanhos, 2 temas: rolagem lateral, sobreposição em 3 pontos da rolagem, texto cortado ou fora da janela, palavra partida, linha com mais de 80 letras, botão fora da vista na janela, alvo menor que 44 px, contraste no pior pixel e erro no console. De 1366 px em diante, faixa só com o fundo acima de 25% da altura do miolo | RNF-012, RNF-013, RNF-024, RNF-027 |
+| CT-88 | `larguras.py` | 18 tamanhos, 2 temas: rolagem lateral, sobreposição em 3 pontos da rolagem, texto cortado ou fora da janela, palavra partida, linha com mais de 80 letras, botão fora da vista na janela, alvo menor que 44 px, contraste no pior pixel e erro no console. De 1366 px em diante, faixa só com o fundo acima de 25% da altura do miolo | RNF-012, RNF-013, RNF-024, RNF-027 |
 | CT-89 | `numeros.py` | Cada número por 2 caminhos | RNF-010, RF-016 |
 | CT-90 | `aplicativo.py` | Instalar, sem rede, versão nova, desligamento e alcance | RF-052, RF-053 |
 | CT-91 | `conferir_rotas.mjs` | Rotas, cabeçalhos, `noindex` e `robots.txt` no servidor, no principal, no `www` e no endereço antigo | RF-001, RF-008, RF-056, RF-060, RNF-020 |
@@ -139,9 +144,21 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-93 | `tempo.py` e `peso.py` | Tempo até a tela pronta, chamadas e tamanho | RNF-016 |
 | CT-94 | PWABuilder, no endereço publicado | Manifesto, ícones e service worker | RNF-014 |
 
-As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px) e o zoom de 200% (683 × 384 px).
+As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px), a janela baixa (1370 × 650 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 30/12/2026, ramo `fecho-b20`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 443 de 443 |
+| Navegador, dados de exemplo | Todos os grupos, 137 partes | 3.537 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | 6.746 medições, 0 problema |
+
+A 1ª rodada do navegador acusou 2 falhas em 3.537 casos, em 2 grupos. Em Equipe, o espaço entre o nome do filtro e o valor ficou maior. A marcação foi corrigida. Na Gestão, em 1920 px, 1 medida de rolagem não se repetiu. A bateria rodou inteira de novo, com o resultado da tabela.
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 30/12/2026, ramo `fecho-b19`
 
