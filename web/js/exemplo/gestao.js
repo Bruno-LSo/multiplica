@@ -769,6 +769,7 @@ export function funcoesGestao(S) {
       const partido = o.partido_sigla || (d.partido_sigla ? String(d.partido_sigla).toUpperCase() : null);
       if (partido && !PARTIDOS.some((p) => p[0] === partido) && !(partido in B().partidos)) erro('partido_invalido');
       const g = garantirConta(p_admin_nome, p_admin_email);
+      const antes = ['campanhas', 'links', 'vinculos', 'perfis', 'membros'].map((k) => [k, B()[k].length]);
       B().campanhas.push({ id, nome: d.nome.trim(), nome_urna: d.nome_urna.trim(), cargo: cargo[1], numero: d.numero || null, partido_sigla: partido, ufs: d.ufs,
         municipio_cod: d.municipio || null, meta_pessoas: d.meta_pessoas || null, slug: s.valor, campos_cadastro: d.campos_cadastro || [], situacao: 'ativa' });
       B().links.push({ slug: s.valor, campanha_id: id, organizacao_id: null, dono_pessoa: null, tipo: 'nomeado', rotulo: LINK_DA_CAMPANHA, perfil: null, validade: null, ativo: true, criado_em: agoraIso() }); // gatilho campanha_criada
@@ -777,6 +778,8 @@ export function funcoesGestao(S) {
       B().perfis.push(pf, { ...B().perfis.find((p) => p.campanha_id === 'c-renata' && p.tipo === 'lideranca'), id: novoId('pf'), campanha_id: id });
       const m = { id: novoId('m'), conta: g.conta.email, campanha_id: id, organizacao_id: null, perfil_id: pf.id, pessoa_id: null, regiao_id: null, ativo: true, criado_em: agoraIso() };
       B().membros.push(m);
+      // abrir a candidatura recarrega a página: ela fica guardada na aba
+      S.guardar('criadas', id, { ...Object.fromEntries(antes.map(([k, n]) => [k, B()[k].slice(n)])), contas: g.senha ? [g.conta] : [] });
       auditar(c, 'organizacao_candidatura_criar', 'campanha', id, { nome_urna: d.nome_urna, cargo: cargo[0], conta_nova: !!g.senha });
       return JSON.parse(JSON.stringify({ campanha_id: id, slug: s.valor, acesso: m.id, conta: g.conta.email, conta_nova: !!g.senha, senha_inicial: g.senha || undefined, aviso_email: g.senha ? 'pedido' : undefined }));
     },

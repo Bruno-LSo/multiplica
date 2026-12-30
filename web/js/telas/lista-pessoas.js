@@ -103,7 +103,7 @@ export const COLUNAS = {
   cidade: { campo: 'municipio', nome: 'Cidade', formato: (l) => `${esc(l.municipio)} - ${esc(l.uf)}` },
   celular: { campo: 'situacao', nome: 'Celular', formato: (l) => `<span class="situacao ${esc(l.situacao)}">${esc(nomeDe(SITUACOES, l.situacao))}</span>${podeMensagem(l) === false ? '<span class="sem-mensagem">Não autorizou mensagens</span>' : ''}` },
   papel: { campo: 'papel', nome: 'Papel', formato: (l) => esc(nomeDe(PAPEIS, l.papel)) },
-  entrada: { campo: 'entrada_em', nome: 'Entrada', formato: (l) => esc(fDataHora(l.entrada_em)) },
+  entrada: { campo: 'entrada_em', nome: 'Entrada', data: true, formato: (l) => esc(fDataHora(l.entrada_em)) },
   indicada: { campo: 'indicado_por_nome', nome: 'Quem trouxe', formato: (l) => esc(quemTrouxe(l)) },
 };
 // sem a permissão de ver nomes, o banco não manda quem trouxe: a coluna sai

@@ -103,8 +103,8 @@ def continuar(pg):
 
 def total_da_janela(pg):
     d = pg.locator("dialog.janela[open]").last
-    d.locator("[data-total]").wait_for()
-    total = int(d.locator("[data-total]").get_attribute("data-total"))
+    d.locator("[data-total]:visible").wait_for()
+    total = int(d.locator("[data-total]:visible").get_attribute("data-total"))
     soma = d.locator("[data-soma]")
     return total, (int(soma.get_attribute("data-soma")) if soma.count() else None)
 
@@ -3537,7 +3537,7 @@ def teste_janela_de_filtros(b):
 
 
 def teste_tela_larga(b):
-    """1920 px ou mais: o conteúdo curto cresce por igual e ocupa a altura; volta ao tamanho normal na tela menor"""
+    """1366 px ou mais: o conteúdo curto cresce por igual e ocupa a altura; volta ao tamanho normal na tela menor"""
     ctx, pg = nova_pagina(b, 1920, 1080)
     entrar(pg, "Acesso total")
     ir(pg, "gestao")
@@ -3548,11 +3548,202 @@ def teste_tela_larga(b):
     esperar_rede(pg)
     pg.wait_for_function("+document.querySelector('.conteudo').style.getPropertyValue('--z') === 1")
     caso("1920: a lista que já enche a tela fica no tamanho normal", pg.evaluate("document.querySelector('.conteudo table').currentCSSZoom") == 1)
-    pg.set_viewport_size({"width": 1366, "height": 768})
+    for largura, altura in ((1366, 768), (1600, 900), (1864, 1000)):
+        pg.set_viewport_size({"width": largura, "height": altura})
+        ir(pg, "gestao")
+        pg.wait_for_function("!document.querySelector('.resumo[aria-busy]')")
+        pg.wait_for_timeout(300)
+        m = pg.evaluate("(() => { const c = document.querySelector('.conteudo'), g = document.querySelector('.gestao'), q = c.getBoundingClientRect(); return { sobra: (q.bottom - g.getBoundingClientRect().bottom) / q.height, rola: c.scrollHeight > c.clientHeight + 1 }; })()")
+        caso(f"{largura} x {altura}: Gestão ocupa a altura e não rola", m["sobra"] < 0.08 and not m["rola"], str(m))
+    pg.set_viewport_size({"width": 1365, "height": 768})
     ir(pg, "gestao")
     pg.wait_for_function("!document.querySelector('.conteudo').style.getPropertyValue('--z')")
-    caso("1366: sem aumento", pg.evaluate("document.querySelector('.gestao').currentCSSZoom") == 1)
+    caso("1365: sem aumento", pg.evaluate("document.querySelector('.gestao').currentCSSZoom") == 1)
     caso("Tela larga: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+# a lista de verdade, sem os totais e os pedidos que ficam em volta dela
+LISTA = """() => { const q = document.querySelector('#conteudo').getBoundingClientRect(), l = document.querySelector('.rede-miolo .lista').getBoundingClientRect();
+  return { parte: (Math.min(q.bottom, l.bottom) - Math.max(q.top, l.top)) / q.height, inteiras: [...document.querySelectorAll('.rede-miolo tbody tr')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= q.top && r.bottom <= q.bottom + 0.5; }).length }; }"""
+
+
+def teste_gastos_equipe_celular(b):
+    """Gastos e Equipe no celular: 1 botão Filtros, a visão dentro dele e a lista com 55% ou mais do miolo"""
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    for rota in ("gastos", "equipe"):
+        ir(pg, rota)
+        esperar_rede(pg)
+        m = pg.evaluate(LISTA)
+        caso(f"390 x 844, {rota}: a lista ocupa 55% ou mais do miolo", m["parte"] >= 0.55, str(m))
+        caso(f"390 x 844, {rota}: 1 botão Filtros, sem filtro nem visão no cabeçalho", pg.locator("[data-filtros]").inner_text() == "Filtros" and not pg.locator(".rede-topo .faixa, .rede-topo .visoes").evaluate_all("(l) => l.some((e) => e.checkVisibility())"))
+    pg.locator("[data-ver-pedidos-acesso]").click()
+    caso("Equipe, 390: Ver abre o pedido no lugar, com Aprovar e Recusar", pg.locator("[data-pedido]").get_by_role("button").count() == 2 and pg.locator("[data-pedido]").is_visible() and pg.locator("[data-ver-pedidos-acesso]").get_attribute("aria-expanded") == "true")
+    ir(pg, "gastos")
+    d = abrir_filtros(pg)
+    d.locator("#mf-situacao").select_option("a_aprovar")
+    d.locator("#mf-visao").select_option("pessoa")
+    caso("Gastos, 390: Por pessoa para os filtros que não valem nela", d.locator("#mf-situacao").is_disabled() and d.locator("#mf-tipo").is_disabled())
+    aplicar_filtros(pg, d)
+    caso("Gastos, 390: Por pessoa vira etiqueta, conta no botão e fica no endereço", pg.locator(".ligados [data-visao]").is_visible() and pg.locator("[data-filtros]").inner_text() == "Filtros (1)" and pg.url.endswith("por=pessoa"), pg.url)
+    pg.locator(".ligados [data-visao]").click()
+    esperar_rede(pg)
+    caso("Gastos, 390: o x da etiqueta volta para Cada gasto", "?" not in pg.url.split("#")[1] and pg.locator("[data-filtros]").inner_text() == "Filtros")
+    pg.set_viewport_size({"width": 600, "height": 900})
+    ir(pg, "equipe")
+    ir(pg, "gastos")
+    caso("600 px: filtros e visões no cabeçalho, sem o botão Filtros", pg.locator("[data-ver=pessoa]").is_visible() and pg.locator("[data-toque=a_aprovar]").is_visible() and pg.locator("[data-filtros]").is_hidden() and pg.locator("[data-visao]").count() == pg.locator("[data-visao]:not(:visible)").count())
+    pg.set_viewport_size({"width": 280, "height": 480})
+    for rota in ("equipe", "gastos"):
+        ir(pg, rota)
+        esperar_rede(pg)
+        m = pg.evaluate(LISTA)
+        caso(f"280 x 480, {rota}: 2 linhas inteiras ou mais, sem rolar de lado", m["inteiras"] >= 2 and sem_lateral(pg), str(m))
+    caso("Gastos e Equipe no celular: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
+def cabe_inteiro(pg):
+    """todo campo e botão da etapa à vista, sem rolar, com letra de 11 px ou mais e toque de 44 px. Os perfis de teste só existem no exemplo"""
+    return pg.evaluate("""() => { const m = document.querySelector('body > main'), v = (e) => e.checkVisibility() && getComputedStyle(e).clipPath === 'none' && !e.closest('.so-leitor, .perfis-teste'), b = (e) => e.getBoundingClientRect();
+      const c = [...m.querySelectorAll('button, input, select, a[href], label.caixa')].filter(v), t = [...m.querySelectorAll('*')].filter((e) => v(e) && !e.closest('svg') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+      return { fora: c.filter((e) => b(e).top < 0 || b(e).bottom > innerHeight + 0.5).map((e) => e.textContent || e.id), rola: Math.max(0, m.scrollHeight - m.clientHeight), letra: Math.min(...t.map((e) => parseFloat(getComputedStyle(e).fontSize))), pequenos: c.filter((e) => !e.matches('[type=checkbox], [type=radio]') && (b(e).height < 43.5 || b(e).width < 43.5)).map((e) => e.textContent) }; }""")
+
+
+def teste_entrada_baixa(b):
+    """280 x 480 e 844 x 390: cada etapa de Entrar, das senhas e do convite cabe sem rolar"""
+    for largura, altura in ((280, 480), (844, 390)):
+        ctx, pg = nova_pagina(b, largura, altura)
+
+        def cabe(etapa):
+            pg.wait_for_timeout(150)
+            m = cabe_inteiro(pg)
+            caso(f"{largura} x {altura}, {etapa}: campos e botões à vista, sem rolar", not m["fora"] and m["rola"] <= 1 and m["letra"] >= 11 and not m["pequenos"] and sem_lateral(pg), str(m))
+        pg.goto(apoio.BASE + "app/entrar.html?sessao=terminou")
+        pg.locator("#entrar-ok").wait_for()
+        pg.add_style_tag(content=".perfis-teste { display: none !important }")  # como no ar
+        cabe("Entrar, com o aviso de sessão")
+        pg.get_by_role("button", name="Esqueci a senha").click()
+        pg.locator("[data-senha-codigo]").wait_for()
+        cabe("Esqueci a senha, e-mail")
+        pg.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
+        pg.get_by_role("button", name="Enviar código").click()
+        pg.get_by_label("Código de 6 números").wait_for()
+        cabe("Esqueci a senha, código")
+        pg.get_by_label("Código de 6 números").fill("123456")
+        pg.locator("#senha-nova").fill("senha-nova-77")
+        pg.locator("[type=submit]").click()
+        pg.wait_for_function("document.querySelector('.form-entrar [role=alert]').textContent")
+        cabe("Esqueci a senha, código errado")
+        pg.goto(apoio.BASE + "app/entrar.html")
+        pg.get_by_label("E-mail").fill("novo@exemplo.com.br")
+        pg.locator("#senha").fill("exemplo-2026")
+        pg.locator("#entrar-ok").click()
+        pg.wait_for_selector("h1:text('Crie a sua senha')")
+        cabe("criar a senha")
+        pg.goto(apoio.BASE + "app/entrar.html?trocar=1")
+        pg.locator("#senha-atual").wait_for()
+        cabe("trocar a senha")
+        for slug in ("paula-souza", "equipe-renata"):
+            pg.goto(apoio.BASE + slug)
+            pg.locator("[data-continuar]").wait_for()
+            passo = 1
+            cabe(f"{slug}, passo 1")
+            while pg.locator("[data-continuar]").is_visible():
+                pg.locator("[data-continuar]").click()
+                if passo == 2:
+                    caso(f"{largura} x {altura}, {slug}: Continuar com o nome vazio fica no passo e foca o nome", "Passo 2 de" in pg.locator(".passos-topo").inner_text() and pg.evaluate("document.activeElement.closest('.campo')?.querySelector('label')?.textContent") == "Nome completo")
+                    pg.get_by_label("Nome completo").fill("Maria da Silva")
+                    pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567" if slug == "paula-souza" else "19987654321")
+                    pg.locator("[data-continuar]").click()
+                if passo == 3:
+                    if slug == "equipe-renata":
+                        pg.get_by_label("E-mail").fill("maria.passos@exemplo.com.br")
+                    escolher_cidade(pg)
+                    pg.locator("[data-continuar]").click()
+                passo += 1
+                cabe(f"{slug}, passo {passo}")
+            aceitar(pg)
+            pg.locator("form button[type=submit]").click()
+            pg.locator(".link-proprio .qr svg, [data-espera]").first.wait_for()
+            cabe(f"{slug}, depois do envio")
+        pg.goto(apoio.BASE + "paula-souza?meus-dados=1")
+        pg.wait_for_selector("h1:text('Meus dados')")
+        cabe("Meus dados")
+        caso(f"{largura} x {altura}: entrada e convite sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+    # girar o aparelho antes de preencher refaz o arranjo; depois de preencher, o que a pessoa digitou fica
+    ctx, pg = nova_pagina(b, 844, 390)
+    pg.goto(apoio.BASE + "paula-souza")
+    pg.locator("[data-continuar]").wait_for()
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_function("!document.querySelector('[data-continuar]')")
+    pg.get_by_label("Nome completo").fill("Maria da Silva")
+    pg.set_viewport_size({"width": 844, "height": 390})
+    pg.wait_for_timeout(300)
+    caso("Convite: girar vazio refaz o arranjo; com o nome digitado, nada se perde", pg.get_by_label("Nome completo").input_value() == "Maria da Silva" and pg.locator("[data-continuar]").count() == 0)
+    ctx.close()
+
+
+def teste_tabela_de_datas(b):
+    """a data e a hora ficam em 1 linha, e a caixa de marcar todas fica na linha dos nomes das colunas"""
+    ctx, pg = nova_pagina(b, 1066, 800)
+    entrar(pg, "Acesso total")
+    for rota in ("rede?visao=lista", "historico"):
+        ir(pg, rota)
+        esperar_rede(pg)
+        for largura in (600, 700, 768, 820, 900, 1000, 1066, 1150, 1240, 1366, 1600, 1920, 2560, 5120):
+            pg.set_viewport_size({"width": largura, "height": 900})
+            pg.wait_for_timeout(120)
+            m = pg.evaluate("""() => { const l = [...document.querySelectorAll('.conteudo td.data')], linhas = (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
+              const meio = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }, texto = (e) => { const r = document.createRange(); r.selectNodeContents(e); return meio(r); };
+              const caixa = document.querySelector('.conteudo [data-todas]'), mesa = getComputedStyle(document.querySelector('.conteudo .tabela')).display === 'table';
+              return { n: l.length, quebradas: l.filter((e) => linhas(e) > 1).length, desvio: caixa && mesa ? Math.max(...[...document.querySelectorAll('.conteudo th:not(.sel)')].map((t) => Math.abs(texto(t) - meio(caixa)))) : 0, lado: document.querySelector('.rede-miolo').scrollWidth - document.querySelector('.rede-miolo').clientWidth, tabela: (() => { const t = document.querySelector('.conteudo .tabela').getBoundingClientRect(), p = document.querySelector('.conteudo .lista').getBoundingClientRect(); return t.right - p.right; })() }; }""")
+            caso(f"{largura} px, {rota}: data em 1 linha, caixa na linha dos nomes e tabela dentro do quadro", m["n"] > 0 and not m["quebradas"] and m["desvio"] <= 2 and m["lado"] <= 0 and m["tabela"] <= 0, str(m))
+    ctx.close()
+
+
+def teste_hoje_inteira(b):
+    """1920 x 1080 e maiores: a Hoje inteira no miolo, sem rolar, sem letra menor que 12 px e sem cartão cortado"""
+    for perfil in ("Acesso total", "Liderança", "Financeiro"):
+        ctx, pg = nova_pagina(b, 1920, 1080)
+        entrar(pg, perfil)
+        for largura, altura in ((1920, 1080), (2560, 1440), (3840, 2160), (5120, 2160)):
+            pg.set_viewport_size({"width": largura, "height": altura})
+            pg.wait_for_timeout(500)
+            m = pg.evaluate("""() => { const c = document.querySelector('.conteudo'), t = [...c.querySelectorAll('*')].filter((e) => e.checkVisibility() && !e.closest('svg, .so-leitor') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+              return { rola: c.scrollHeight - c.clientHeight, letra: Math.min(...t.map((e) => parseFloat(getComputedStyle(e).fontSize))), cortado: [...c.querySelectorAll('.cartao:not(.grande)')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className) }; }""")
+            caso(f"Hoje em {largura} x {altura}, {perfil}: cabe inteira", m["rola"] <= 1 and m["letra"] >= 12 and not m["cortado"], str(m))
+        ctx.close()
+
+
+def teste_exemplo_b16(b):
+    """modo exemplo: a candidatura recém-criada abre a Hoje, e Ver por dia do link da campanha tem entradas"""
+    ctx, pg = nova_pagina(b, 1366, 900)
+    entrar(pg, "Partido")
+    ir(pg, "candidaturas")
+    pg.get_by_role("button", name="Nova candidatura").click()
+    d = pg.locator("dialog.janela[open]")
+    d.locator("#nc-nome").fill("Pessoa Recente da Silva")
+    d.locator("#nc-urna").fill("Pessoa Recente")
+    continuar(pg)
+    d.locator("#nc-cargo").select_option("depest")
+    d.locator("#nc-uf").select_option("SP")
+    d.locator("#nc-numero").fill("99778")
+    continuar(pg)
+    d.locator("#nc-adm-nome").fill("Acesso Primeiro")
+    d.locator("#nc-adm-email").fill("primeiro.recente@exemplo.com.br")
+    d.locator("[type=submit]").click()
+    concluir_senha(pg)
+    pg.get_by_role("button", name="Abrir candidatura de Pessoa Recente").click()
+    pg.wait_for_selector(".faixa-via")
+    esperar_tela(pg)
+    caso("Exemplo: a candidatura recém-criada abre a Hoje dela", titulo(pg) == "Hoje" and pg.locator(".cartao-rede").count() == 1 and "Pessoa Recente" in pg.locator(".faixa-via").inner_text(), pg.locator(".conteudo").inner_text()[:160])
+    pg.get_by_role("button", name="Voltar à organização").click()
+    pg.locator("[data-campanha]", has_text="Pessoa Recente").wait_for()
+    caso("Exemplo: na volta, a candidatura criada aparece 1 vez", pg.locator("[data-campanha]", has_text="Pessoa Recente").count() == 1)
+    caso("Exemplo, candidatura criada: sem erro de console", not pg.erros, "; ".join(pg.erros))
     ctx.close()
 
 
@@ -5077,6 +5268,7 @@ def teste_pedidos_acesso(b):
     entrar(pg, "Acesso total")
     ir(pg, "equipe")
     base = contagem(pg)[0]
+    pg.locator("[data-ver-pedidos-acesso]").click()
     pg.locator("[data-pedido]").get_by_role("button", name="Recusar").click()
     pg.wait_for_function("!document.querySelector('[data-pedido]')")
     ir(pg, "historico")
@@ -6402,7 +6594,7 @@ def teste_onda_b13(b):
     entrar(pg, "Acesso total")
     abrir_rede(pg, "visao=mapa&papel=apoiador")
     # no celular, as 4 medidas são 1 campo de escolha
-    pg.locator(".mapa-medida select").select_option(label="Pessoas por 1.000 habitantes")
+    pg.locator(".mapa-medida select").select_option(label="Por 1.000 habitantes")
     pg.wait_for_function("document.querySelector('.legenda').innerText.includes('por 1.000')")
     casas = {len(n) for x in pg.locator(".legenda li").all_inner_texts() for n in re.findall(r"\d,(\d+)", x)}
     caso("Mapa: a legenda por 1.000 habitantes usa as mesmas casas em todas as faixas", len(casas) == 1, str(pg.locator(".legenda li").all_inner_texts()))
@@ -6501,7 +6693,7 @@ if __name__ == "__main__":
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
-                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_tela_larga, teste_efeitos, teste_fundo,
+                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,

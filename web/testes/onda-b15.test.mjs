@@ -13,7 +13,7 @@ test('filtros: a faixa decide sozinha, em 1 lugar, com 4 controles ou mais e aba
   const t = ler('js/componentes/faixa-filtros.js');
   assert.match(t, /const MUITOS = 4;/);
   assert.match(t, /matchMedia\('\(max-width: 599\.98px\)'\)/);
-  for (const f of ['js/telas/rede.js', 'js/componentes/cabecalho.js']) assert.match(ler(f), /FaixaFiltros\(\{ aoAbrir:/, f);
+  for (const f of ['js/telas/rede.js', 'js/componentes/cabecalho.js']) assert.match(ler(f), /FaixaFiltros\(\{ (\.\.\.\(recolher \? \{ minimo: 1 \} : \{\}\), )?aoAbrir:/, f);
 });
 
 test('abertura: os números e o anel andam no mesmo relógio, em passos de 40 ms ou mais', () => {
@@ -23,10 +23,10 @@ test('abertura: os números e o anel andam no mesmo relógio, em passos de 40 ms
   assert.doesNotMatch(t, /animar\(arco/, 'o anel voltou a ter animação própria');
 });
 
-test('tela larga: só carrega em 1920 px ou mais e aumenta no máximo 1,6 vez', () => {
+test('tela larga: só carrega em 1366 px ou mais e aumenta no máximo 1,6 vez', () => {
   assert.doesNotMatch(ler('js/app.js'), /^import .*encher/m);
   const t = ler('js/componentes/encher.js');
   const passos = Number(t.match(/PASSOS = (\d+)/)[1]), passo = Number(t.match(/1 \+ n \* (0\.\d+)/)[1]);
   assert.ok(1 + passos * passo <= 1.6 + 1e-9);
-  for (const f of ['css/app.css', 'css/telas.css']) for (const parte of ler(f).split('@media').filter((x) => /zoom:/.test(x))) assert.match(parte, /^ \(min-width: 1920px\)/, f);
+  for (const f of ['css/app.css', 'css/telas.css']) for (const parte of ler(f).split('@media').filter((x) => /zoom:/.test(x))) assert.match(parte, f === 'css/app.css' ? /^ \(min-width: 1366px\)/ : /^ \(min-width: 1(366|700|920)px\)/, f);
 });

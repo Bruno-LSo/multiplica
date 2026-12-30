@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 2.3 | 29/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 2.4 | 30/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -22,6 +22,7 @@
 | 2.1 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b13`: 15 defeitos de tela corrigidos. RF-058 a RF-060 no ar |
 | 2.2 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b14`: vidro com profundidade, tudo à vista e perfis do lugar |
 | 2.3 | 29/12/2026 | Bruno-LSO | Ramo `fecho-b15`: filtros do celular em janela, tela larga sem vazio e abertura da Hoje |
+| 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: achados de tela da homologação 1.6 |
 
 ## Como ler este documento
 
@@ -160,7 +161,24 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b15`
+## O que muda com o ramo `fecho-b16`
+
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b16` |
+|---|---|---|
+| Gastos e Equipe, abaixo de 600 px | 3 a 4 linhas de controles antes da lista | Contagem, busca, ação principal e 1 botão "Filtros". Em Gastos, a visão "Por pessoa" fica na mesma janela. Os totais ocupam 1 linha. Em Equipe, "Ver" abre os pedidos de acesso |
+| Entrar, Esqueci a senha, criar e trocar a senha, em tela baixa | Botões fora da tela, com rolagem | Cada etapa cabe inteira |
+| Convite e Meus dados, em tela baixa | 1 página com rolagem | O convite vem em passos, cada um inteiro na tela. Meus dados cabe em 1 tela |
+| Rede em lista, no computador | A caixa de marcar todas ficava acima dos nomes das colunas | A caixa fica na linha dos nomes |
+| Rede e Histórico, em tabela | A data e a hora quebravam em 2 linhas | 1 linha, em toda largura |
+| Mapa, abaixo de 600 px | "Regiões" descia de linha | A medida e "Regiões" ficam em 1 linha. A medida por habitante aparece como "Por 1.000 habitantes" na escolha |
+| Todas, de 1366 a 1919 px | Conteúdo curto no alto, com o resto vazio | O conteúdo cresce e ocupa a altura |
+| Hoje, em 1920 × 1080 px | Rolava 155 px | Cabe inteira |
+| Planilhas | A linha do link "Abrir a Rede" ficava afastada | Mesma distância das outras linhas |
+| Só no modo exemplo | A candidatura criada não abria, e o link da campanha não tinha entradas em 30 dias | A candidatura abre a Hoje dela, e "Ver por dia" mostra entradas |
+
+## O que mudou com o ramo `fecho-b15`
 
 Só a web muda. Não há migração.
 
@@ -359,7 +377,7 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-009 | Atendido | Provas t4, t43, t46 e t49 e sonda |
 | RNF-010 | Atendido | `numeros.py`: 538 conferências, 0 diferença |
 | RNF-011 | Atendido | Navegador com a CSP: 2.338 casos, 0 violação |
-| RNF-012 | Atendido | `larguras.py`: 5.320 medições em 15 tamanhos de tela, 0 problema |
+| RNF-012 | Atendido | `larguras.py`: 6.104 medições em 17 tamanhos de tela, 0 problema |
 | RNF-013 | Atendido | `contraste.py`: 568 pares, 0 abaixo do mínimo. `larguras.py`: 0 texto abaixo do mínimo no pior pixel. axe-core: 0 problema grave ou sério em 67 telas e janelas |
 | RNF-014 | Atendido | PWABuilder: 0 erro e 0 aviso |
 | RNF-015 | Atendido | Plano grátis da Cloudflare |
@@ -370,8 +388,11 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-023 | Atendido | `teste_janelas_a_vista` |
 | RNF-024 | Atendido | `larguras.py` |
 | RNF-025 | Atendido | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
-| RNF-026 | Pronto no ramo `fecho-b15` | `teste_janela_de_filtros` |
-| RNF-027 | Pronto no ramo `fecho-b15` | `larguras.py` e `teste_tela_larga` |
+| RNF-026 | Atendido. Gastos e Equipe, no ramo `fecho-b16` | `teste_janela_de_filtros` e `teste_gastos_equipe_celular` |
+| RNF-027 | Atendido de 1920 px em diante. De 1366 a 1919 px, no ramo `fecho-b16` | `larguras.py` e `teste_tela_larga` |
+| RNF-028 | Pronto no ramo `fecho-b16` | `teste_entrada_baixa` |
+| RNF-029 | Pronto no ramo `fecho-b16` | `teste_hoje_inteira` |
+| RNF-030 | Pronto no ramo `fecho-b16` | `teste_tabela_de_datas` |
 
 ## Pendências conhecidas
 

@@ -67,7 +67,7 @@ export async function telaEquipe(alvo, ctx, params) {
   const deHoje = params.get('pedidos') === '1' && naTela();
   if (deHoje) { params.delete('pedidos'); ctx.mudarEndereco(params); }
   alvo.replaceChildren(Painel({ ctx, params, nome, ajuda: AJUDAS.equipe, medida: ['acesso', 'acessos'], busca: ctx.pode.verDados ? 'Buscar pelo nome' : null,
-    linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
+    recolher: true, linhas: membros.map((m) => ({ ...m, situacao: m.ativo ? 'ativo' : 'desativado' })),
     toques: [{ campo: 'situacao', valor: 'ativo', nome: 'Ativos' }, { campo: 'situacao', valor: 'desativado', nome: 'Desativados' }],
     escolhas: [{ campo: 'perfil', nome: 'Perfil', opcoes: opcoesDePerfil(membros) }],
     botoes: ctx.pode.equipe ? [botaoAcao('Incluir pessoa', 'incluir-pessoa', (b) => janelaIncluir({ ctx, perfis: servem, regioes, origem: b, depois: recarregar }))] : [],
@@ -78,10 +78,17 @@ export async function telaEquipe(alvo, ctx, params) {
     aoAbrir: (l, b) => janelaAcesso({ ctx, membro: l, perfis: servem, regioes, origem: b, depois: recarregar }),
     vazio: { titulo: 'Nenhum acesso ainda', texto: ctx.pode.equipe ? 'Toque em Incluir pessoa.' : 'Quem coordena a equipe inclui o primeiro.' } }));
   // 1 pedido só: a janela de aprovar já abre. Com mais, a pessoa escolhe na lista do alto
-  if (deHoje && pedidos.total === 1) alvo.querySelector('[data-acao=aprovar-pedido]')?.click();
+  if (deHoje && pedidos.total) { abrirPedidos(alvo.querySelector('.pedidos-caixa')); if (pedidos.total === 1) alvo.querySelector('[data-acao=aprovar-pedido]')?.click(); else alvo.querySelector('.pedidos-caixa').scrollIntoView({ block: 'nearest' }); }
 }
 
 /* ---------- pedidos de acesso ---------- */
+// no celular, o cartão começa numa linha só, com "Ver", para a lista da equipe aparecer; na tela maior está sempre aberto
+function abrirPedidos(s, abrir = true) {
+  s.classList.toggle('aberta', abrir);
+  const b = s.querySelector('[data-ver-pedidos-acesso]');
+  b.setAttribute('aria-expanded', String(abrir));
+  b.textContent = abrir ? 'Esconder' : 'Ver';
+}
 function secaoPedidos({ ctx, pedidos, perfis, regioes, depois }) {
   const ul = html('<ul class="linhas-simples pedidos-acesso"></ul>');
   for (const p of pedidos.linhas) {
@@ -100,7 +107,10 @@ function secaoPedidos({ ctx, pedidos, perfis, regioes, depois }) {
     ul.append(li);
   }
   const s = secao(plural(pedidos.total, 'pedido de acesso', 'pedidos de acesso'), AJUDAS.pedidosDeAcesso, ul);
-  s.classList.add('cartao');
+  s.classList.add('cartao', 'pedidos-caixa');
+  s.querySelector('h2').after(botaoAcao('Ver', '', () => abrirPedidos(s, !s.classList.contains('aberta')), 'bt sec so-celular'));
+  s.querySelector('h2 + button').dataset.verPedidosAcesso = '';
+  abrirPedidos(s, false);
   return s;
 }
 

@@ -2,7 +2,7 @@
    Lista: tabela que vira lista em tela estreita. Seleção de várias linhas com barra de ação única,
    filtros visíveis e removíveis, "4 de 11" só com filtro ativo, paginação.
    fonte(filtroExtra, pagina) devolve { total, total_sem_filtro, pagina, paginas, linhas, soma? }.
-   colunas: [{ campo, nome, num?, principal?, formato?(linha), abrir?(linha) }]. O botão que abre a linha fica na coluna
+   colunas: [{ campo, nome, num?, data?, principal?, formato?(linha), abrir?(linha) }]. data: dia e hora nunca quebram em 2 linhas. O botão que abre a linha fica na coluna
    principal; abrir(linha) escolhe, linha a linha, outra coluna para ele (a linha sem pessoa abre pelo tipo).
    filtros: [{ campo, nome, opcoes: [[valor, texto]] }] mais a busca por nome (busca: false tira a busca).
    acoes: [{ rotulo, executar(marcadas, limpar) }]. Sem acoes, a lista não tem seleção. marcadas() dá as linhas marcadas agora.
@@ -161,7 +161,7 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
     const linhas = r.linhas.map((l) => {
       const k = l[chaveLinha];
       const marcada = st.marcadas.has(k);
-      return `<tr class="${marcada ? 'marcada' : ''}" data-k="${esc(k)}">${comSel ? `<td class="sel"><label><input type="checkbox" data-k="${esc(k)}" ${marcada ? 'checked' : ''}><span class="so-leitor">Marcar ${esc(l.nome || 'esta linha')}</span></label></td>` : ''}${colunas.map((c) => { const v = c.formato ? c.formato(l) : esc(l[c.campo] ?? ''); return `<td class="${c.num ? 'num ' : ''}${c.principal ? 'principal' : ''}" data-rotulo="${esc(c.nome)}">${aoAbrir && (c.abrir ? c.abrir(l) : c.principal) ? `<button type="button" class="linha-abrir" data-abrir="${esc(k)}">${v}</button>` : v}</td>`; }).join('')}</tr>`;
+      return `<tr class="${marcada ? 'marcada' : ''}" data-k="${esc(k)}">${comSel ? `<td class="sel"><label><input type="checkbox" data-k="${esc(k)}" ${marcada ? 'checked' : ''}><span class="so-leitor">Marcar ${esc(l.nome || 'esta linha')}</span></label></td>` : ''}${colunas.map((c) => { const v = c.formato ? c.formato(l) : esc(l[c.campo] ?? ''); return `<td class="${c.num ? 'num ' : ''}${c.data ? 'data ' : ''}${c.principal ? 'principal' : ''}" data-rotulo="${esc(c.nome)}">${aoAbrir && (c.abrir ? c.abrir(l) : c.principal) ? `<button type="button" class="linha-abrir" data-abrir="${esc(k)}">${v}</button>` : v}</td>`; }).join('')}</tr>`;
     }).join('');
     corpo.innerHTML = `<table class="tabela"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`;
     mostrarBarra();

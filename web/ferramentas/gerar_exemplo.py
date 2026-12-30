@@ -182,6 +182,12 @@ paula = next(p for p in p1 if p["nome"] == "Paula Souza")
 joao = next(p for p in p2 if p["nome"] == "João Mendes")
 
 # ---------- links e visitas por dia ----------
+# parte das entradas dos últimos 30 dias veio pelo link da campanha: "Ver por dia" abre com entradas, e não só com o total
+for camp, ps, quantas in ((C1, p1, 4), (C2, p2, 2)):
+    recentes = [p for p in ps if p["nivel"] >= 2 and p["link_slug"] not in ("paula-souza", "joao-mendes", "festa-do-peao", "feira-de-campinas", "bairro-cambui")
+                and iso(AGORA - timedelta(days=29)) <= p["entrada_em"] < iso(AGORA - timedelta(days=1))]
+    for p in sorted(recentes, key=lambda p: p["entrada_em"])[::max(1, len(recentes) // quantas)][:quantas]:
+        p["link_slug"] = camp["slug"]
 links = []
 for p in pessoas:
     if p["slug"]:

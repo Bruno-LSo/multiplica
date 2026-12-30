@@ -169,7 +169,7 @@ def abrir_total(pg, botao):
     """abre a lista do número, lê o total e a soma, e fecha"""
     botao.evaluate("(b) => b.click()")
     d = pg.locator(CLIQUE_LISTA).last
-    d.locator("[data-total]").wait_for()
+    d.locator("[data-total]:visible").wait_for()
     total, soma = nav.total_da_janela(pg)
     while pg.locator(CLIQUE_LISTA).count():  # a lista pode ter saído de outra janela: Esc volta 1 página de cada vez
         pg.keyboard.press("Escape")

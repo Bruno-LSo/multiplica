@@ -3,7 +3,7 @@
 # (683 x 384), nos 2 temas: rolagem lateral, sobreposição com a rolagem no início, no meio e no fim (barra fixa contra
 # conteúdo também), palavra quebrada, texto cortado ou fora da janela, linha com mais de 80 letras, botão principal fora da
 # vista na janela, alvo de toque menor que 44 px, contraste no pior pixel atrás de cada texto e erro no console.
-# Em 1920 px ou mais, mede também o vazio: a maior faixa só de fundo, de lado a lado do miolo (VAZIO, abaixo).
+# Em 1366 px ou mais, mede também o vazio: a maior faixa só de fundo, de lado a lado do miolo (VAZIO, abaixo).
 # Com --capturas <pasta>, salva as capturas das larguras de CAPTURAR.
 # A medição inteira, mais rápida: py -3.12 web/testes/paralelo.py larguras. Uma parte:
 # Uso: py -3.12 web/testes/larguras.py [--capturas <pasta>] [--tema claro|escuro] [--larguras 390,768] [--telas simular,ajustes]
@@ -21,8 +21,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
 import navegador as nav  # noqa: E402
 
-LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 430: 932, 683: 384, 768: 1024, 844: 390, 1024: 768, 1365: 600, 1366: 768, 1920: 1080, 2560: 1440, 3840: 2160, 5120: 2160}
-CAPTURAR = {280, 390, 1366, 1920, 3840, 5120}
+LARGURAS = {280: 800, 320: 800, 360: 780, 390: 844, 430: 932, 683: 384, 768: 1024, 844: 390, 1024: 768, 1365: 600, 1366: 768, 1600: 900, 1864: 1000, 1920: 1080, 2560: 1440, 3840: 2160, 5120: 2160}
+CAPTURAR = {280, 390, 1366, 1864, 1920, 3840, 5120}
 PASTA = Path(sys.argv[sys.argv.index("--capturas") + 1]) if "--capturas" in sys.argv else None
 
 PAGINAS = apoio.RAIZ.parent / "publicacao" / "paginas"
@@ -205,7 +205,7 @@ SEM_TEXTO = "*, *::before, *::after { color: transparent !important; -webkit-tex
 # iguais, com diferença de até 4% do miolo): as 2 somadas, até 50%. Com janela aberta não mede: a tela de trás tem a
 # própria medição.
 VAZIO = r"""() => {
-  if (innerWidth < 1920 || document.querySelector('dialog[open]')) return [];
+  if (innerWidth < 1366 || document.querySelector('dialog[open]')) return [];
   const m = document.querySelector('.conteudo, body > main'); if (!m) return [];
   const q = m.getBoundingClientRect(), H = q.height, faixas = [];
   const cor = (c) => c !== 'transparent' && !/^rgba\(.*, 0\)$/.test(c);
@@ -279,10 +279,25 @@ def servir_pagina(corpo, status=404, tipo="text/html; charset=utf-8"):
     return lambda r: r.fulfill(status=status, body=corpo, content_type=tipo)
 
 
+def dados_do_passo(pg):
+    """tela baixa: o convite vem em passos. Preenche o que o passo aberto pede"""
+    if pg.get_by_label("Nome completo").is_visible():
+        pg.get_by_label("Nome completo").fill("Maria da Silva")
+        pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567")
+    if pg.get_by_label("Cidade", exact=True).is_visible():
+        pg.get_by_label("Cidade", exact=True).press_sequentially("campinas")
+        pg.locator("[role=option]", has_text=re.compile("^Campinas")).first.click()
+    if pg.get_by_label("E-mail").is_visible():
+        pg.get_by_label("E-mail").fill("joana.larguras@exemplo.com.br")
+
+
 def fora_do_app(pg, registrar):
     """o que abre sem login: o texto da autorização, a senha por código e a página sem conexão"""
     pg.goto(apoio.BASE + "paula-souza")
     pg.wait_for_selector("h1.chamou")
+    while pg.locator("[data-continuar]").is_visible():
+        dados_do_passo(pg)
+        pg.locator("[data-continuar]").click()
     pg.get_by_role("button", name="Ler o texto").first.click()
     pg.locator("dialog.janela[open]").wait_for()
     registrar("convite-texto-da-autorizacao")
@@ -376,6 +391,25 @@ def main():
                 def fechar():
                     pg.locator("dialog.janela[open]").last.get_by_role("button", name="Fechar").click()
 
+                def ver_pedidos():
+                    # Equipe no celular: os pedidos de acesso começam recolhidos
+                    b = pg.locator("[data-ver-pedidos-acesso]")
+                    if b.is_visible():
+                        b.click()
+                        registrar("equipe-pedidos-abertos")
+
+                def convite_em_passos(nome, preencher):
+                    # tela baixa: mede cada passo vazio, com erro e preenchido, até o último
+                    passo, continuar = 1, pg.locator("[data-continuar]")
+                    while continuar.is_visible():
+                        continuar.click()
+                        if f"Passo {passo + 1} de" not in pg.locator(".passos-topo").inner_text():
+                            registrar(f"{nome}-passo-{passo}-erro")
+                            preencher()
+                            continuar.click()
+                        passo += 1
+                        registrar(f"{nome}-passo-{passo}")
+
                 def janela(botao, nome, passos=None, campo=None):
                     # abre a janela, mede cada passo e fecha. passos: o que preencher antes de cada Continuar.
                     (botao if not isinstance(botao, str) else pg.get_by_role("button", name=botao).first).click()
@@ -410,17 +444,22 @@ def main():
                 pg.goto(apoio.BASE + "paula-souza")
                 pg.wait_for_selector("h1.chamou")
                 registrar("convite", longa=True)
+                em_passos = altura <= 560
+
+                if em_passos:
+                    convite_em_passos("convite", lambda: dados_do_passo(pg))
                 pg.locator("form button[type=submit]").click()
                 registrar("convite-erro", longa=True)
-                pg.locator("details.completar summary").click()
-                pg.get_by_label("Como quer aparecer").fill("N")
-                pg.get_by_label("Como quer aparecer").blur()
-                registrar("convite-mais", longa=True)
-                pg.get_by_label("Como quer aparecer").fill("Mari")
-                pg.get_by_label("Nome completo").fill("Maria da Silva")
-                pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567")
-                pg.get_by_label("CEP da sua casa").press_sequentially("13010111")
-                pg.wait_for_function("document.querySelector('.form-convite').innerText.includes('Campinas - SP')")
+                if not em_passos:
+                    pg.locator("details.completar summary").click()
+                    pg.get_by_label("Como quer aparecer").fill("N")
+                    pg.get_by_label("Como quer aparecer").blur()
+                    registrar("convite-mais", longa=True)
+                    pg.get_by_label("Como quer aparecer").fill("Mari")
+                    pg.get_by_label("Nome completo").fill("Maria da Silva")
+                    pg.get_by_label("Celular com WhatsApp").press_sequentially("19991234567")
+                    pg.get_by_label("CEP da sua casa").press_sequentially("13010111")
+                    pg.wait_for_function("document.querySelector('.form-convite').innerText.includes('Campinas - SP')")
                 nav.aceitar(pg)
                 pg.locator("form button[type=submit]").click()
                 pg.wait_for_selector(".qr svg")
@@ -435,11 +474,14 @@ def main():
                 pg.goto(apoio.BASE + "equipe-renata")
                 pg.wait_for_selector("form.form-convite")
                 registrar("convite-equipe", longa=True)
-                pg.get_by_label("Nome completo").fill("Joana Larguras")
-                pg.get_by_label("Celular com WhatsApp").press_sequentially("19987654321")
-                pg.get_by_label("E-mail").fill("joana.larguras@exemplo.com.br")
-                pg.get_by_label("Cidade", exact=True).press_sequentially("campinas")
-                pg.locator("[role=option]", has_text=re.compile("^Campinas")).first.click()
+                if em_passos:
+                    convite_em_passos("convite-equipe", lambda: dados_do_passo(pg))
+                else:
+                    pg.get_by_label("Nome completo").fill("Joana Larguras")
+                    pg.get_by_label("Celular com WhatsApp").press_sequentially("19987654321")
+                    pg.get_by_label("E-mail").fill("joana.larguras@exemplo.com.br")
+                    pg.get_by_label("Cidade", exact=True).press_sequentially("campinas")
+                    pg.locator("[role=option]", has_text=re.compile("^Campinas")).first.click()
                 nav.aceitar(pg)
                 pg.locator("form button[type=submit]").click()
                 pg.locator("[data-espera]").wait_for()
@@ -622,6 +664,7 @@ def main():
 
                 # Gestão, 1 tela por assunto
                 tela_app("equipe", topo, "equipe")
+                ver_pedidos()
                 janela(pg.locator("[data-pedido]").get_by_role("button", name="Aprovar"), "equipe-aprovar", campo="#pa-email")
                 pg.get_by_role("button", name="Incluir pessoa").click()
                 pg.locator("dialog[open] #eq-nome").fill("Pessoa de Teste Larguras")
@@ -697,7 +740,13 @@ def main():
                 janela(pg.locator(".conteudo .linha-abrir").first, "gastos-gasto")
                 janela(pg.locator(".conteudo tr", has_text="Paula Souza").locator(".linha-abrir").first, "gastos-pagamentos", campo=".parcelas")
                 janela("Incluir gasto", "gastos-incluir", campo="#gs-tipo")
-                pg.locator("[data-ver=pessoa]").click()
+                if pg.locator("[data-ver=pessoa]").is_visible():
+                    pg.locator("[data-ver=pessoa]").click()
+                else:  # celular: a visão está na janela "Filtros"
+                    pg.locator("[data-filtros]").click()
+                    registrar("gastos-filtros")
+                    pg.locator("dialog[open] #mf-visao").select_option("pessoa")
+                    pg.get_by_role("button", name="Aplicar os filtros").click()
                 pg.locator("[data-sem-pessoa]").wait_for()
                 registrar("gastos-por-pessoa", longa=True)
                 tela_app("planilhas", "[data-planilha]", "planilhas")
@@ -874,13 +923,13 @@ def main():
                 entrar("Acesso total")
                 tela_app("hoje", ".fazer li", "hoje-pedidos-acesso")
                 pg.get_by_role("button", name="Abrir os pedidos").click()
-                pg.locator("[data-pedido]").first.wait_for()
+                pg.locator("[data-pedido]").first.wait_for()  # veio de Hoje: no celular, a lista de pedidos já vem aberta
                 pg.wait_for_timeout(400)
                 registrar("equipe-pedidos", longa=True)
                 tela_app("rede?visao=mapa&cidade=5101837", ".foco-nome", "rede-mapa-municipio-novo")
                 # no celular, a medida do mapa é 1 campo de escolha
                 if pg.locator(".mapa-medida select").is_visible():
-                    pg.locator(".mapa-medida select").select_option(label="Pessoas por 1.000 habitantes")
+                    pg.locator(".mapa-medida select").select_option(label="Por 1.000 habitantes")
                 else:
                     pg.get_by_role("button", name="Pessoas por 1.000 habitantes").click()
                 pg.wait_for_timeout(400)

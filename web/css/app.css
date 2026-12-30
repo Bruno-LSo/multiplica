@@ -27,6 +27,7 @@
 .volta a { display: inline-flex; align-items: center; gap: var(--espaco-1); min-height: var(--alvo); padding-right: var(--espaco-2); font-weight: 600; color: var(--tinta); }
 .volta .icone { width: 1.125rem; height: 1.125rem; transform: rotate(180deg); }
 .conteudo { container: miolo / inline-size; padding: var(--espaco-2) var(--m-dir) var(--espaco-8) var(--m-esq); }
+.conteudo:has(> .tela > .hoje-topo) { padding-bottom: var(--espaco-4); }
 .tela { display: grid; gap: var(--espaco-6); align-content: start; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .conteudo:focus { outline: none; }
 .tela > h1, .tela > .secao-topo h1 { font: var(--t-titulo); letter-spacing: -0.02em; }
@@ -99,7 +100,7 @@
 /* ---------- Gestão ---------- */
 .palavra { white-space: nowrap; }
 .gestao { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14.375rem, 18%)), 1fr)); }
-@container miolo (min-width: 92rem) { .gestao .cartao.cartao { min-height: 15rem; padding: var(--espaco-6); gap: var(--espaco-3); } .gestao .valor.valor { font: var(--t-numero); } }
+@container miolo (min-width: 92rem) { .gestao .cartao.cartao { min-height: 15rem; padding: var(--espaco-6); gap: var(--espaco-3); } .gestao .cartao.cartao .resumo { container-type: inline-size; } .gestao .valor.valor { font: var(--t-numero); font-size: min(2.375rem, 16cqi); } }
 .gestao .cartao { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espaco-1) var(--espaco-2); align-content: start; padding: var(--espaco-6) var(--espaco-4); color: var(--tinta); text-decoration: none; transition: transform var(--t-rapido) var(--curva); }
 .gestao .resumo { grid-column: 1 / -1; min-height: 1.875rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-1); }
 .gestao .resumo:empty { display: none; }
@@ -215,6 +216,17 @@
   .hoje-base > .larga.larga { grid-row: calc(3 + var(--n)); grid-column: 1; }
   .hoje-base > .de-quem { grid-row: calc(2 + var(--n)) / span 2; grid-column: 3; }
   .hoje-base > .das-fontes { grid-row: calc(2 + var(--n)) / span 2; grid-column: 2; }
+  /* os 3 blocos da esquerda cabem na altura: a medida ao lado do número, e "Ver os dias" ao lado da soma */
+  .hoje-topo.hoje-topo > .cartao { padding: var(--espaco-4); }
+  .rede-grade.rede-grade:not(.sem-anel) { padding: 0 var(--espaco-3); row-gap: var(--espaco-2); }
+  .faixa-numeros > .numero { display: flex; flex-wrap: wrap; align-items: baseline; align-content: space-between; column-gap: var(--espaco-2); min-height: 0; padding: var(--espaco-3); }
+  .faixa-numeros > .numero > .nome { flex: 1 0 100%; letter-spacing: 0.02em; }
+  .crescimento { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .crescimento > :not(figcaption, details:not([open])) { grid-column: 1 / -1; }
+  .crescimento .dias { align-self: stretch; }
+  .link-lider { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; }
+  /* aberta pela organização, a faixa do alto toma uma linha: o gráfico cede */
+  .app:has(.faixa-via) .crescimento { grid-template-rows: auto minmax(8rem, 1fr); } .app:has(.faixa-via) .crescimento .dias { min-height: 8rem; }
   .hoje-base:not(:has(> .das-fontes)) > .de-quem, .hoje-base:not(:has(> .de-quem)) > .das-fontes { grid-column: 2 / -1; }
 }
 .fazer { display: grid; gap: var(--espaco-2); }
@@ -333,6 +345,22 @@
   .rede-linha-1 .visoes .visao { padding-inline: 0.25rem; font-size: 0.8125rem; }
   .rede-topo h1 small { font-size: 0.8125rem; }
 }
+/* Gastos e Equipe: no celular, a visão fica na janela "Filtros", os totais numa linha e os pedidos recolhidos: a lista aparece ao abrir */
+@media (min-width: 600px) { .so-celular { display: none !important; } .rede-filtros:not(:has(:is(.ligados, .faixa) > :not(.so-celular))) { display: none; } .ligados:not(:has(> :not(.so-celular))) { display: none; } }
+@media (max-width: 599.98px) {
+  .so-mesa { display: none !important; }
+  .antes { display: contents; }
+  .antes > [data-sem-pessoa] { order: 1; }
+  .totais.numeros { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: var(--espaco-2); }
+  .totais.numeros > .numero:last-child { grid-column: auto; }
+  .totais .numero { min-height: var(--alvo); gap: 0; padding: var(--espaco-2) var(--espaco-3); }
+  .totais .numero .nome { min-height: 0; }
+  .totais .numero.formatado .valor { font-size: clamp(0.8125rem, 3.8vw, 1.125rem); letter-spacing: -0.02em; }
+  .pedidos-caixa { padding-block: var(--espaco-2); }
+  .pedidos-caixa .secao-topo h2 { margin-right: auto; }
+  .pedidos-caixa:not(.aberta) > .linhas-simples { display: none; }
+}
+@media (max-width: 339px) { .totais.numeros > .numero:last-child:nth-child(odd) { grid-column: 1 / -1; } .pedidos-caixa.aberta .secao-topo { flex-wrap: wrap; } .pedidos-caixa.aberta .secao-topo h2 { flex: 1 0 100%; } }
 /* celular pequeno e baixo: o cabeçalho afina e cada pessoa ocupa menos altura, para 2 linhas inteiras caberem */
 @media (max-width: 599.98px) and (max-height: 560px) {
   .rede:only-child > .rede-topo.rede-topo { margin-top: 2px; padding-block: 0.25rem; }
@@ -348,6 +376,12 @@
   .rede-miolo .tabela td.principal { flex-basis: 100%; font-size: 0.875rem; }
   .rede-miolo .tabela td.sel + td.principal { padding-left: 2.75rem; }
   .rede-miolo .tabela td[data-rotulo="Celular"] { order: 1; flex-basis: 100%; } .rede-miolo .tabela td[data-rotulo="Quem trouxe"] { order: 2; }
+  /* a lista vem antes dos totais e dos pedidos, e o tipo do gasto fica ao lado do nome */
+  .rede-miolo > .antes > *, .rede-miolo > .pedidos-caixa { order: 1; }
+  .rede-topo.rede-topo .sem-visoes h1 { font-size: 1.25rem; line-height: 1.375rem; }
+  .rede-miolo .tabela td.principal:has(+ [data-rotulo="Tipo"]) { flex: 0 0 38%; display: flex; align-items: center; }
+  .rede-miolo .tabela td.principal + [data-rotulo="Tipo"] { flex: 1 1 55%; min-width: 0; display: flex; align-items: center; min-height: var(--alvo); }
+  .rede-miolo .tabela td.principal + [data-rotulo="Tipo"]::before { content: none; }
   .rede-miolo .tabela .situacao { padding-block: 0; }
   .rede-miolo .tabela .sem-mensagem { display: inline; margin: 0 0 0 0.25rem; font: inherit; }
   .rede-miolo .tabela.tabela td.sel ~ td:is([data-rotulo="Cidade"], [data-rotulo="Celular"], [data-rotulo="Papel"], [data-rotulo="Entrada"])::before { content: none; }
@@ -472,7 +506,9 @@
 @media (max-width: 599.98px) {
   /* a escolha já diz a medida: o título fica para o leitor de tela */
   .mapa-topo + .t-subtitulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .mapa-topo > .indicadores { display: none; } .mapa-topo > .mapa-medida { display: grid; flex: 1 1 auto; } .mapa-topo > .mapa-medida select { width: 100%; padding-inline: var(--espaco-2) 0; } }
+  .mapa-topo { flex-wrap: nowrap; }
+  .mapa-topo > .indicadores { display: none; } .mapa-topo > .mapa-medida { display: grid; flex: 1 1 0; min-width: 0; } .mapa-topo > .mapa-medida select { width: 100%; padding-inline: var(--espaco-2) 0; } }
+@media (max-width: 339px) { .mapa-topo > .mapa-medida select { font-size: 0.8125rem; padding-left: var(--espaco-1); } .mapa-topo > .bt { padding-inline: var(--espaco-2); font-size: 0.8125rem; } }
 .mapa-lado { display: grid; gap: var(--espaco-4); align-content: start; min-width: 0; }
 .foco-nome b { font: var(--t-titulo); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .indicadores .visao { border-color: var(--linha-forte); }
@@ -523,6 +559,7 @@
 .periodo { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espaco-3); }
 .periodo .campo { flex: 1 1 9.25rem; min-width: 0; }
 .dias-convite [data-dias] { display: grid; gap: var(--espaco-3); }
+.dias-convite [data-origem] { display: inline-block; } /* sem espaço, desce inteira: não passa por baixo do botão do número */
 .baixando progress { width: 100%; height: 0.625rem; accent-color: var(--multiplica); }
 .tabela.compacta td, .tabela.compacta th { padding: 0.375rem var(--espaco-2); }
 @media (max-width: 320px) { .tabela.compacta :is(td, th) { padding-inline: 2px; letter-spacing: 0; } }
@@ -561,7 +598,10 @@
 .situacao.pendente { color: var(--alerta); }
 /* nome nunca quebra no meio da palavra; em tabela apertada, quem desce de linha é o título da coluna */
 .tabela td.principal, .tabela td.principal * { overflow-wrap: break-word; }
-@container (max-width: 62rem) { .tabela th { white-space: normal; vertical-align: bottom; } }
+@container (max-width: 62rem) { .tabela th { white-space: normal; } }
+/* dia e hora nunca quebram; o centro da caixa de marcar todas é o centro dos nomes das colunas */
+.tabela td.data { white-space: nowrap; }
+.tabela th { vertical-align: middle; }
 /* 6 colunas não cabem abaixo de 760 px sem quebrar nome: a tabela vira lista */
 @container (max-width: 47.5rem) {
   .tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -636,6 +676,8 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 .planilha-item { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); }
 .planilha-item .txt b { font: var(--t-subtitulo); }
 .planilha-item > .bt { flex: none; }
+/* o link no meio da frase não empurra a linha dele */
+.bt.link.na-frase { display: inline; min-height: 0; padding: 0.85rem 0; line-height: inherit; } /* o respiro aumenta só a área de toque: numa linha de texto, ele não empurra nada */
 @media (max-width: 520px) { .planilha-item { flex-direction: column; align-items: stretch; } }
 
 /* metas */
@@ -684,10 +726,10 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 .rotulo-ajuda > label { font-weight: 600; font-size: 0.875rem; color: var(--tinta); }
 .resultado dt:has(.bt-ajuda) { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); }
 
-/* ---------- tela larga, 1920 px ou mais: o conteúdo ocupa a altura ---------- */
+/* ---------- tela larga, 1366 px ou mais: o conteúdo ocupa a altura ---------- */
 /* js/componentes/encher.js acha --z, de 1 a 1,6: letra, número, ícone e espaço crescem juntos, sem deformar. O que sobra
    da altura vai para as linhas dos cartões e das tabelas. Formulário curto, vazio e erro ficam no centro */
-@media (min-width: 1920px) {
+@media (min-width: 1366px) {
   .conteudo > .tela > :not(h1, .secao-topo:has(h1), .rede), .rede-miolo > * { zoom: var(--z, 1); }
   .tela:not(:has(> .hoje-topo), :has(> .rede:only-child:not(.tudo-rola))) { min-height: 100%; }
   .tela:not(:has(> .hoje-topo), :has(> .rede:only-child:not(.tudo-rola))), .tela > .secao:last-child, .visao-area > .secao { display: flex; flex-direction: column; }
@@ -696,10 +738,9 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
   :is(.rede-miolo, .visao-area):has(> p:first-child + :last-child) { grid-template-rows: auto 1fr; }
   /* cartões vizinhos: o nome na mesma altura, no alto, e os botões no pé */
   :is(.gestao, .links, .perfis, .metas, .cenarios, .planilhas, .candidaturas, .regioes, .lado-a-lado) { grid-auto-rows: 1fr; }
-  .gestao { grid-template-columns: repeat(auto-fit, minmax(max(17rem, 18%), 1fr)); }
   .gestao .cartao { grid-template-rows: auto auto 1fr; } .gestao .cartao > .apoio { align-self: end; }
   :is(.link-cartao, .perfil-cartao, .meta-item, .regiao, .candidatura-linha) { display: flex; flex-direction: column; } :is(.link-cartao, .perfil-cartao, .meta-item, .regiao, .candidatura-linha) > .acoes { margin-top: auto; }
-  :is(.metas, .planilhas, .candidaturas):not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(max(30rem, 45%), 1fr)); } :is(.metas, .planilhas, .candidaturas) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  :is(.metas, .planilhas):not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(max(30rem, 45%), 1fr)); } :is(.metas, .planilhas) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cenarios:not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); } :is(.links, .perfis):has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hoje-base > .secao { grid-template-rows: auto minmax(0, 1fr); }
   /* tabela, árvore e fila: as linhas dividem a altura */
@@ -712,3 +753,5 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
   .estado { justify-items: center; align-content: center; text-align: center; }
   .tela > .estado, .visao-area > .estado, .rede-miolo > .estado, .sem-linhas > .estado { margin: auto; width: min(100%, 45rem); max-width: none; min-height: calc(50dvh / var(--z, 1)); }
 }
+/* de 1920 px em diante: cartão de Gestão mais largo, porque a letra cresce, e candidaturas em 2 colunas */
+@media (min-width: 1920px) { .gestao { grid-template-columns: repeat(auto-fit, minmax(max(17rem, 18%), 1fr)); } .candidaturas:not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(max(30rem, 45%), 1fr)); } .candidaturas > :last-child:nth-child(odd) { grid-column: 1 / -1; } }

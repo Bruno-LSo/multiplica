@@ -48,7 +48,7 @@ export const planilhasDoPerfil = (ctx, baixa) => planilhas().filter((p) => baixa
 
 export async function telaPlanilhas(alvo, ctx, params) {
   const linhas = await dados.planilhas_contar(ctx.acesso);
-  const antes = temLista(ctx) ? html('<p class="apoio">A planilha de pessoas e a de lideranças saem da tela Rede, com os filtros que você ligar. <a class="bt link" href="#/rede">Abrir a Rede</a></p>') : null;
+  const antes = temLista(ctx) ? html('<p class="apoio">A planilha de pessoas e a de lideranças saem da tela Rede, com os filtros que você ligar. <a class="bt link na-frase" href="#/rede">Abrir a Rede</a></p>') : null;
   alvo.replaceChildren(Painel({ ctx, params, nome: 'Planilhas', ajuda: AJUDAS.planilhas, medida: ['planilha', 'planilhas'], classe: 'planilhas', antes,
     linhas: planilhasDoPerfil(ctx, (p) => p.qual in linhas),
     cartao: (p) => {

@@ -75,9 +75,9 @@ export async function telaGastos(alvo, ctx, params) {
       nota.append(botaoAcao('Ver os gastos sem pessoa', '', (b) => abrirLista('Gastos sem pessoa', semPessoa, b), 'bt link'));
       antes.append(nota);
     }
-    const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', antes,
-      visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']],
-        aoEscolher: (v) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : {}); ctx.mudarEndereco?.(n); desenhar(n); alvo.querySelector(`[data-ver="${v}"]`)?.focus(); } } : null,
+    const comum = { ctx, params: q, nome: 'Gastos', busca: 'Buscar pela pessoa', antes, recolher: true,
+      visoes: gastos.length ? { nome: 'Como ver os gastos', atual: pessoa ? 'pessoa' : 'gasto', opcoes: [['gasto', 'Cada gasto'], ['pessoa', 'Por pessoa']], sozinha: 'pessoa',
+        aoEscolher: (v, filtros = {}) => { const n = new URLSearchParams(v === 'pessoa' ? { por: 'pessoa' } : Object.entries(filtros).filter(([, x]) => x)); ctx.mudarEndereco?.(n); desenhar(n); (alvo.querySelector('[data-filtros]:not([hidden])') || alvo.querySelector(`[data-ver="${v}"]`))?.focus(); } } : null,
       botoes: [botaoAcao('Incluir gasto', 'incluir-gasto', (b) => janelaIncluir({ ctx, origem: b, depois: recarregar }))] }; // quem abre Gastos lança: o banco pede só a permissão de gastos
     alvo.replaceChildren(pessoa ? Painel({ ...comum, ajuda: AJUDAS_GASTOS.gastosPessoa, medida: ['pessoa', 'pessoas'], fixos: { por: 'pessoa' }, linhas: porPessoa,
       // a soma por pessoa só existe nesta tela: o banco não tem esta planilha
@@ -144,7 +144,7 @@ function janelaGasto({ ctx, gasto: g, mudaSpce, origem, depois }) {
       <div><dt>Pago</dt><dd>${esc(fReais(g.pago))}</dd></div><div><dt>A pagar</dt><dd>${esc(fReais(g.a_pagar))}</dd></div>
       <div><dt>Registrado por</dt><dd>${esc(g.registrado_por || '-')}</dd></div><div><dt>Aprovação</dt><dd>${g.aprovado_em ? `${esc(g.aprovado_por || '')}, em ${esc(fData(g.aprovado_em))}` : 'A aprovar'}</dd></div>
       <div><dt>${esc(ROTULO_SPCE)}</dt><dd data-spce>${g.lancado_spce ? 'Sim' : 'Não'}</dd></div></dl>
-    <h3>Pagamentos</h3>${pagamentos.length ? `<div class="parcelas"><table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
+    <h3>Pagamentos</h3>${pagamentos.length ? `<div class="parcelas"><table class="tabela compacta"><thead><tr><th scope="col">Data</th><th scope="col">Forma</th><th scope="col" class="num">Valor</th></tr></thead><tbody>${pagamentos.map((p) => `<tr><td class="data" data-rotulo="Data">${esc(fData(p.data))}</td><td data-rotulo="Forma">${esc(nomeDe(FORMAS_PAGAMENTO, p.forma))}</td><td class="num" data-rotulo="Valor">${esc(fReais(p.valor))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="apoio">Nenhum pagamento registrado.</p>'}
     <div class="pe-janela"><p class="retorno erro" role="alert"></p><div class="acoes"></div></div></div>`);
   const j = abrirJanela({ titulo: `Gasto: ${g.nome}`, conteudo: corpo, origem });
   const erro = corpo.querySelector('[role="alert"]');
