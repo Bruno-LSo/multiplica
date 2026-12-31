@@ -2919,6 +2919,8 @@ def teste_busca(b):
     d = abrir_busca(pg, "santo andre")
     d.locator(".busca-grupo[aria-label=Cidades] .busca-item").first.click()
     pg.wait_for_function("location.hash.includes('cidade=3547809')")
+    # o endereço muda antes de a Rede receber o aviso da troca: espera a contagem da cidade nova, e o número que não chega é falha
+    pg.wait_for_function("(n) => document.querySelector('.rede-topo [data-total]')?.dataset.total === String(n)", arg=len(pessoas_do_exemplo(cidade="3547809")))
     caso("Busca com a Rede aberta: troca a cidade no lugar", contagem(pg)[0] == len(pessoas_do_exemplo(cidade="3547809")))
     # cada ação abre a janela ou a tela dela
     acoes = {"Criar convite": "Criar convite", "Incluir gasto": "Incluir gasto", "Incluir pessoa na equipe": "Incluir pessoa", "Criar perfil": "Criar perfil", "Incluir meta": "Incluir meta",
