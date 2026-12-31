@@ -117,7 +117,8 @@ def total_da_janela(pg):
 
 
 def filtro_da_lista(lista, rotulo):
-    # o filtro pode estar atrás de "Mais filtros": abre antes de usar
+    # o filtro pode estar atrás de "Mais filtros": abre antes de usar. A lista se arruma no quadro seguinte ao que abre
+    pintar(lista.page)
     sel = lista.get_by_label(rotulo, exact=True)
     if not sel.is_visible():
         lista.locator(".mais-filtros-bt").click()
@@ -2451,6 +2452,7 @@ def teste_emails_enviados(b):
         pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length !== 50")
         caso(f"E-mails em {largura}: a página 2 traz os 14 que faltam", linhas.count() in (14, 64), str(linhas.count()))
         for campo, valor, nome in (("tipo", "senha_nova", "Senha nova"), ("situacao", "falhou", "Falhou")):
+            pintar(pg)
             s = d.locator(f"[data-campo={campo}]")
             if not s.is_visible():
                 d.locator(".mais-filtros-bt").click()
