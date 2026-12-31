@@ -852,7 +852,7 @@ def bloco_plataforma(b):
     nav.ir(pg, "plataforma_historico")
     n_hist = nav.contagem(pg)[0]
     conferir("plataforma.historico", nome, "Histórico: N registros", n_hist, len(G["auditoria"]))
-    cartoes_gestao(pg, nome, {"plataforma_admins": str(len(adm)), "plataforma_acessos": str(lugares), "plataforma_historico": inteiro(len(G["auditoria"]))})
+    cartoes_gestao(pg, nome, {"plataforma_admins": str(len(adm)), "plataforma_acessos": str(lugares), "plataforma_historico": inteiro(len(G["auditoria"])), "emails": "5"})  # 1 e-mail a cada 5 horas no exemplo: 5 em 24 horas
     painel(pg, "plataforma_admins", nome, len(adm), "Administradores: N administradores")
     painel(pg, "plataforma_acessos", nome, lugares, "Acessos: N lugares")
     for alvo, conta in (("o-partido", len(quantos(None, "o-partido"))), ("c-renata", len(quantos("c-renata")))):

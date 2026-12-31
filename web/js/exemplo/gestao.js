@@ -932,6 +932,17 @@ export function funcoesGestao(S) {
       auditar({ conta: pc.conta }, 'plataforma_admin_tirar', 'conta', p_conta, {});
       return { conta: p_conta, administradores: n - 1 };
     },
+    // 64 e-mails fictícios, os mesmos em toda visita: 1 a cada 5 horas, para as contas do exemplo
+    plataforma_emails({ p_filtro = {}, p_pagina = 1 }, token) {
+      exigirPlataforma(token);
+      if (!ehObjeto(p_filtro) || Object.keys(p_filtro).some((k) => !['tipo', 'situacao', 'email'].includes(k))) erro('filtro_invalido', 'Este filtro não existe nos e-mails enviados.');
+      const tipos = ['senha_codigo', 'acesso_novo', 'conta_nova', 'senha_codigo', 'senha_nova'], situacoes = { 9: 'falhou', 17: 'recusado_limite' }, contas = B().contas.map((x) => x.email);
+      const todos = Array.from({ length: 64 }, (_, i) => ({ id: `em-${i}`, quando: new Date(Date.now() - (i * 5 + 0.2) * 36e5).toISOString(), tipo: tipos[i % 5], situacao: i ? situacoes[i % 23] || 'enviado' : 'pedido', email: contas[(i * 7) % contas.length] }));
+      const achados = todos.filter((x) => ['tipo', 'situacao', 'email'].every((k) => !p_filtro[k] || x[k] === p_filtro[k])), pagina = Math.max(1, p_pagina || 1);
+      return { ligado: true, pedidos_24h: todos.filter((x) => Date.now() - new Date(x.quando) < 864e5 && !/^(recusado_limite|nao_configurado)$/.test(x.situacao)).length, limite_24h: 80,
+        total: achados.length, total_sem_filtro: todos.length, pagina, por_pagina: 50, paginas: Math.max(1, Math.ceil(achados.length / 50)),
+        linhas: achados.slice((pagina - 1) * 50, pagina * 50).map(({ email, ...x }) => ({ ...x, motivo: x.situacao === 'falhou' ? 'sem_resposta' : null, para: `${email[0]}***@${email.split('@')[1]}` })) };
+    },
     plataforma_historico({ p_filtro = {}, p_pagina = 1 }, token) {
       const pc = exigirPlataforma(token);
       for (const k of ['desde', 'ate']) if (p_filtro[k] && !/^\d{4}-\d{2}-\d{2}$/.test(p_filtro[k])) erro('filtro_invalido', 'Filtro inválido.');

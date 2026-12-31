@@ -74,7 +74,7 @@ const novoSlug = 'sonda-de-permissao', email = 'sonda@exemplo.com.br';
 const ARGS = {
   convite_abrir: (ac, m) => ({ p_slug: m.slug }), convite_cadastrar: (ac, m) => ({ p_slug: m.slug, p_dados: { nome: 'Sonda de Teste', celular: '11990009999', municipio: '3550308', canal: 'link', tem_16_anos: true, consentimentos: { cadastro: true } } }),
   listas_cadastro: () => ({}), municipios_buscar: () => ({ p_texto: 'campinas' }), titular_pedir: (ac, m) => ({ p_slug: m.slug, p_pais: 'BR', p_celular: '11990009999', p_tipo: 'excluir' }), entrar: () => ({ p_email: email, p_senha: 'senha-que-nao-existe-1' }),
-  senha_codigo_pedir: () => ({ p_email: email }), senha_codigo_usar: () => ({ p_email: email, p_codigo: '000000', p_nova: 'senha-qualquer-22' }), plataforma_emails: () => ({ p_email: email }),
+  senha_codigo_pedir: () => ({ p_email: email }), senha_codigo_usar: () => ({ p_email: email, p_codigo: '000000', p_nova: 'senha-qualquer-22' }), plataforma_emails: () => ({ p_filtro: { email } }),
   sair: () => ({}), conta_minha: () => ({}), senha_trocar: (ac, m, k) => ({ p_atual: e.contas[k]?.senha || 'senha-errada-1', p_nova: 'senha-qualquer-22' }), meus_acessos: () => ({}), metricas: () => ({}), conta_nome_mudar: () => ({ p_nome_exibicao: 'Sonda' }),
   inicio: (ac) => ({ p_acesso: ac }), organizacao_resumo: (ac) => ({ p_acesso: ac }), pessoas_listar: (ac) => ({ p_acesso: ac, p_filtro: {}, p_pagina: 1 }), liderancas_listar: (ac) => ({ p_acesso: ac, p_filtro: {}, p_pagina: 1 }),
   pessoa_abrir: (ac, m) => ({ p_acesso: ac, p_pessoa: m.pessoa }), pessoa_acao: (ac, m) => ({ p_acesso: ac, p_ids: [m.pessoa], p_acao: 'registrar_contato', p_valor: { tipo: 'mensagem', resultado: 'respondeu' } }),

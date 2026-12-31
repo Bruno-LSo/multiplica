@@ -36,6 +36,34 @@ test('sobras: candidato inválido é recusado, e a planilha traz os votos dos ca
   assert.deepEqual(l.map((x) => [x.informado, x.onde, x.valor]), [['Vagas em disputa', undefined, 1], ['Votos da sua lista', 'A', 100], ['Votos do candidato', 'A', 60], ['Votos do candidato', 'A', 40], ['Votos da lista', 'B', 5]]);
 });
 
+const plataforma = (p_filtro, p_pagina) => chamar('plataforma_emails', { p_filtro, p_pagina }, 'exemplo:plataforma@exemplo.com.br');
+
+test('e-mails enviados: 50 por página, filtro por tipo e situação, endereço mascarado, sem corpo nem código', async () => {
+  const [a, b] = [await plataforma({}, 1), await plataforma({}, 2)], todas = [...a.linhas, ...b.linhas];
+  assert.deepEqual([a.total, a.paginas, a.linhas.length, b.linhas.length], [64, 2, 50, 14]);
+  assert.deepEqual([...new Set(todas.flatMap(Object.keys))].sort(), ['id', 'motivo', 'para', 'quando', 'situacao', 'tipo']);
+  assert.ok(todas.every((x) => /^.\*\*\*@exemplo\.com\.br$/.test(x.para)));
+  assert.deepEqual(todas.map((x) => x.quando), todas.map((x) => x.quando).sort().reverse());
+  for (const campo of ['tipo', 'situacao']) {
+    let soma = 0;
+    for (const v of new Set(todas.map((x) => x[campo]))) {
+      const r = await plataforma({ [campo]: v }, 1);
+      assert.ok(r.linhas.every((x) => x[campo] === v));
+      soma += r.total;
+    }
+    assert.equal(soma, 64);
+  }
+  await assert.rejects(plataforma({ corpo: 'x' }, 1), (e) => e.codigo === 'filtro_invalido');
+});
+
+test('e-mails enviados: só o dono da plataforma lê, e a tela tem o nome de todo tipo e de toda situação que o banco grava', async () => {
+  await assert.rejects(chamar('plataforma_emails', { p_filtro: {}, p_pagina: 1 }, 'exemplo:total@exemplo.com.br'), (e) => e.codigo === 'sem_permissao');
+  const { TIPOS_EMAIL, SITUACOES_EMAIL } = await import('../js/telas/emails-enviados.js');
+  const lista = (arquivo, campo) => ler(`../banco/migracoes/${arquivo}`).match(new RegExp(`${campo} in \\(([^)]*)\\)`))[1].match(/\w+/g).sort();
+  assert.deepEqual(TIPOS_EMAIL.map(([k]) => k).sort(), lista('202701050920_aviso_de_acesso_novo.sql', 'tipo'));
+  assert.deepEqual(SITUACOES_EMAIL.map(([k]) => k).sort(), lista('202701020910_email_envio.sql', 'situacao'));
+});
+
 test('sobras: a ajuda cita a fonte, não promete resultado oficial e não traz mais o aviso antigo', () => {
   const t = JSON.stringify([AJUDAS.sobras, AJUDAS.cenarios, AJUDAS.votosCandidatos]);
   for (const x of ['Resolução TSE 23.677/2021, art. 11 e art. 12-A', 'Código Eleitoral, art. 109', 'resultado oficial é o da Justiça Eleitoral', 'simulação']) assert.ok(t.includes(x), x);

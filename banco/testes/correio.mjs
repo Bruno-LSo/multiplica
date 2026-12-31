@@ -34,6 +34,7 @@ export async function resendFalso(porta = 0) {
     if (r[0] === 200) estado.caixa.push(pedido)
     dizer(...r)
   })
+  servidor.keepAliveTimeout = 0 // conexão parada não fecha: o 1º envio depois de uma pausa se perdia
   await new Promise((ok) => servidor.listen(porta, '127.0.0.1', ok))
   return Object.assign(estado, { porta: servidor.address().port, fechar: () => { servidor.closeAllConnections(); servidor.close() } })
 }
@@ -60,7 +61,7 @@ export async function bancada() {
   const anon = (sql, args, de = ipNovo(), extra = {}) => como(db, 'anon', null, async (tx) => (await tx.query(sql, args)).rows[0].r, de, undefined, extra)
   const pedir = (email, de, extra) => anon('select multiplica.senha_codigo_pedir($1) r', [email], de, extra)
   const usar = (email, codigo, nova, de, extra) => anon('select multiplica.senha_codigo_usar($1, $2, $3) r', [email, codigo, nova], de, extra)
-  const entrar = (email, senha) => anon('select multiplica.entrar($1, $2) r', [email, senha])
+  const entrar = (email, senha, de) => anon('select multiplica.entrar($1, $2) r', [email, senha], de)
   const conta = async (email, campos = '') => um(`insert into multiplica.conta (email, nome, senha_hash, trocar_senha) values ($1, 'Conta de Prova', extensions.crypt('senha-antiga-1', extensions.gen_salt('bf', 4)), true) returning id`, [email])
   const situacoes = (email) => q('select situacao s from multiplica.email_envio where para_hash = multiplica.email_hash($1) order by id', [email]).then((r) => r.map((x) => x.s).join())
   // o registro só aceita inclusão: para simular o tempo, a prova desliga o gatilho

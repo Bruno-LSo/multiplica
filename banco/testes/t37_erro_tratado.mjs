@@ -89,7 +89,7 @@ const BASES = {
   rede_abrir: [coord, { p_acesso: A, p_pessoa: pessoa, p_filtro: filtro, p_raizes: false }],
   regiao_criar: [coord, { p_acesso: A, p_nome: 'Região Nova', p_nivel: 1, p_pai: regiao, p_cor: '#0a7d8c' }], regiao_listar: [coord, { p_acesso: A }], regiao_mudar: [coord, { p_acesso: A, p_regiao: regiao, p_dados: { nome: 'Região Dois', cor: '#0a7d8c' } }],
   regiao_municipio_incluir: [coord, { p_acesso: A, p_regiao: regiao, p_municipios: [municipio], p_excecao: false }], regiao_municipio_tirar: [coord, { p_acesso: A, p_regiao: regiao, p_municipios: [municipio] }],
-  plataforma_emails: [plat, { p_email: 'rui.prova@example.com' }], senha_codigo_pedir: [null, { p_email: 'rui.prova@example.com' }], senha_codigo_usar: [null, { p_email: 'rui.prova@example.com', p_codigo: '123456', p_nova: 'senha-nova-2026' }],
+  plataforma_emails: [plat, { p_filtro: { email: 'rui.prova@example.com' } }], senha_codigo_pedir: [null, { p_email: 'rui.prova@example.com' }], senha_codigo_usar: [null, { p_email: 'rui.prova@example.com', p_codigo: '123456', p_nova: 'senha-nova-2026' }],
   sair: [coord, {}], senha_trocar: [coord, { p_atual: 'x', p_nova: 'senha-nova-2026' }], slug_livre: [coord, { p_slug: 'livre' }],
   titular_atender: [coord, { p_acesso: A, p_pedido: titular }], titular_listar: [coord, { p_acesso: A }], titular_pedir: [null, { p_slug: linkPessoal, p_pais: 'BR', p_celular: '11900004444', p_tipo: 'excluir' }],
 }

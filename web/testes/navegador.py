@@ -2427,6 +2427,75 @@ def teste_plataforma(b):
     ctx.close()
 
 
+def teste_emails_enviados(b):
+    """Plataforma: E-mails enviados abre em janela, com filtros, 50 por página, "?" e os 4 estados. Só leitura"""
+    for largura, altura in ((1366, 768), (390, 844), (280, 480)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Plataforma", 1)
+        ir(pg, "gestao")
+        pg.wait_for_function("!document.querySelector('.resumo[aria-busy]')")
+        cartao = pg.locator("[data-cartao=emails]")
+        no_dia, endereco = cartao.locator(".valor").inner_text(), pg.url
+        cartao.focus()
+        pg.keyboard.press("Enter")
+        d = pg.locator("dialog.janela[open]")
+        d.locator("tbody tr").first.wait_for()
+        linhas = d.locator("tbody tr")
+        caso(f"E-mails em {largura}: janela por cima da Gestão, sem tela nova, com 50 de 64", pg.url == endereco and d.locator("h2").first.inner_text() == "E-mails enviados" and linhas.count() == 50 and d.locator("[data-total]").get_attribute("data-total") == "64")
+        caso(f"E-mails em {largura}: o cartão e a janela dizem o mesmo número de 24 horas", d.locator("[data-dia]").inner_text().startswith(f"Em 24 horas: {no_dia} de 80 e-mails"), d.locator("[data-dia]").inner_text())
+        texto = d.inner_text()
+        caso(f"E-mails em {largura}: endereço mascarado, sem código de 6 números e sem ação de mudar", "t***@exemplo.com.br" in texto and not re.search(r"[a-z]{2,}@|\b\d{6}\b", texto) and d.locator("tbody button, tbody a").count() == 0)
+        fora = d.evaluate("(d) => { const r = d.getBoundingClientRect(); return [...d.querySelectorAll('td, p, select, button')].filter((e) => e.offsetWidth && (e.getBoundingClientRect().right > r.right + 0.5 || e.getBoundingClientRect().left < r.left - 0.5)).length; }")
+        caso(f"E-mails em {largura}: nada sai da janela", fora == 0 and sem_lateral(pg), str(fora))
+        d.get_by_role("button", name=re.compile("Próxima|Mais")).last.click()
+        pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length !== 50")
+        caso(f"E-mails em {largura}: a página 2 traz os 14 que faltam", linhas.count() in (14, 64), str(linhas.count()))
+        for campo, valor, nome in (("tipo", "senha_nova", "Senha nova"), ("situacao", "falhou", "Falhou")):
+            s = d.locator(f"[data-campo={campo}]")
+            if not s.is_visible():
+                d.locator(".mais-filtros-bt").click()
+            s.select_option(valor)
+            pg.wait_for_function("(n) => { const l = [...document.querySelectorAll('dialog[open] tbody tr')]; return l.length && l.every((x) => x.textContent.includes(n)); }", arg=nome)
+            caso(f"E-mails em {largura}: filtro {nome}", 0 < linhas.count() < 50, str(linhas.count()))
+            s.select_option("")
+            pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length === 50")
+        s = d.locator("[data-campo=situacao]")
+        s.select_option("nao_configurado")
+        d.locator("[data-estado]").wait_for()
+        caso(f"E-mails em {largura}: filtro sem resultado diz e oferece limpar", "Nenhum resultado com estes filtros" in d.inner_text())
+        d.locator("[data-estado]").get_by_role("button", name="Limpar filtros").click()
+        linhas.first.wait_for()
+        d.get_by_role("button", name="Ajuda: E-mails enviados").click()
+        a = pg.locator("dialog[open], [popover]").last
+        caso(f"E-mails em {largura}: o ? diz o que é, e que o texto e o código não aparecem", "nunca aparecem" in a.inner_text())
+        pg.keyboard.press("Escape")
+        for _ in range(2):
+            if d.count():
+                pg.keyboard.press("Escape")
+                pg.wait_for_timeout(400)
+        caso(f"E-mails em {largura}: Esc fecha, e o foco volta ao cartão", d.count() == 0 and pg.evaluate("document.activeElement.dataset.cartao") == "emails")
+        caso(f"E-mails em {largura} sem erro de console", not pg.erros, "; ".join(pg.erros))
+        for codigo, estado in (("servidor", "erro"), ("sem_permissao", "sem-permissao"), ("segurar", "carregando")):
+            apoio.falhar(pg, plataforma_emails=codigo)
+            cartao.click()
+            q = d.locator(f"[data-estado={estado}]")
+            q.first.wait_for()
+            caso(f"E-mails em {largura}: estado {estado} dentro da janela", linhas.count() == 0 and sem_lateral(pg))
+            if estado == "erro":
+                apoio.falhar(pg)
+                q.get_by_role("button", name="Tentar de novo").click()
+                linhas.first.wait_for()
+                caso(f"E-mails em {largura}: Tentar de novo traz a lista", linhas.count() == 50)
+            fechar_janela(pg)
+        apoio.falhar(pg)
+        ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 768)
+    entrar(pg, "Acesso total")
+    ir(pg, "gestao")
+    caso("E-mails: fora da plataforma, o cartão não existe", pg.locator("[data-cartao=emails]").count() == 0)
+    ctx.close()
+
+
 def teste_trocar_celular(b):
     ctx, pg = nova_pagina(b, 390, 844)
     entrar(pg, "Acesso total")
@@ -7485,7 +7554,7 @@ if __name__ == "__main__":
         grupos = (teste_janelas_a_vista, teste_onda_b13, teste_foco_visivel, teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_gravacao_atrasada, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_sobras, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
-                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
+                  teste_organizacao_d, teste_plataforma, teste_emails_enviados, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,

@@ -112,6 +112,8 @@
 .gestao { display: grid; gap: var(--espaco-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14.375rem, 18%)), 1fr)); }
 @container miolo (min-width: 92rem) { .gestao .cartao.cartao { min-height: 15rem; padding: var(--espaco-6); gap: var(--espaco-3); } .gestao .cartao.cartao .resumo { container-type: inline-size; } .gestao .valor.valor { font: var(--t-numero); font-size: min(2.375rem, 16cqi); } }
 .gestao .cartao { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espaco-1) var(--espaco-2); align-content: start; padding: var(--espaco-6) var(--espaco-4); color: var(--tinta); text-decoration: none; transition: transform var(--t-rapido) var(--curva); }
+/* o cartão que abre janela é botão, com a cara dos outros */
+.gestao button.cartao { width: 100%; font: inherit; text-align: start; cursor: pointer; }
 .gestao .resumo { grid-column: 1 / -1; min-height: 1.875rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-1); }
 .gestao .resumo:empty { display: none; }
 .gestao .resumo .linha-e { display: block; width: 45%; height: 1.25rem; margin: 0.3125rem 0; border-radius: var(--raio-p); background: var(--cheio); }

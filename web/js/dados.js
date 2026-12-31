@@ -86,6 +86,7 @@ export const PARAMS = {
   plataforma_admin_incluir: ['p_nome', 'p_email'],
   plataforma_admin_tirar: ['p_conta'],
   plataforma_historico: ['p_filtro', 'p_pagina'],
+  plataforma_emails: ['p_filtro', 'p_pagina'],
   plataforma_planilha: ['p_qual', 'p_alvo'],
   // versão 4 do banco (migrações 1700 a 1705)
   link_reativar: ['p_acesso', 'p_slug'],
