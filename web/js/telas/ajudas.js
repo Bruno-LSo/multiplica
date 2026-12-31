@@ -220,7 +220,7 @@ export const AJUDAS = {
     exemplo: 'Frente Exemplo criada, em 01/12 às 09:00.',
   },
   emailsEnviados: {
-    oque: 'Os e-mails que a plataforma mandou: código de senha, conta criada, senha nova e acesso novo. É só leitura. O texto do e-mail e o código nunca aparecem, e o endereço sai com a maior parte escondida.',
+    oque: 'Os e-mails que a plataforma mandou: código de senha, conta criada, senha nova e acesso novo. É só leitura. O texto e o código nunca aparecem, e o endereço sai com a maior parte escondida.',
     como: 'Filtre pelo tipo ou pela situação. "Enviado" quer dizer que o serviço de e-mail aceitou. "Esperando resposta" muda em até 30 minutos. "Recusado pelo limite" não saiu: a pessoa ou a plataforma chegou ao limite de e-mails.',
     exemplo: 'Código de senha para m***@exemplo.com.br, enviado em 30/12, 14:05.',
   },

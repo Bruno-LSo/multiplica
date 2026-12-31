@@ -323,6 +323,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 *Hoje em janela baixa. O botão rola até os cartões de baixo.*
 
+![Hoje em 1366 por 490 px, a menor altura com cartões inteiros](img/hoje-1366x490.jpg)
+
+*Hoje na menor altura que funciona, com o botão "Mais abaixo".*
+
 ![Hoje em 1920 por 950 px, inteira, em 3 faixas](img/hoje-larga-baixa-1920.jpg)
 
 *Hoje em tela larga e baixa. A tela inteira cabe, sem rolar.*

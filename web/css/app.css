@@ -859,7 +859,7 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
   .gestao .cartao { grid-template-rows: auto auto 1fr; } .gestao .cartao > .apoio { align-self: end; }
   :is(.link-cartao, .perfil-cartao, .meta-item, .regiao, .candidatura-linha) { display: flex; flex-direction: column; } :is(.link-cartao, .perfil-cartao, .meta-item, .regiao, .candidatura-linha) > .acoes { margin-top: auto; }
   :is(.metas, .planilhas):not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(max(30rem, 45%), 1fr)); } :is(.metas, .planilhas) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .cenarios:not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); } :is(.links, .perfis):has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cenarios:not(.sem-linhas) { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); } :is(.links, .perfis, .gestao):has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hoje-base > .secao { grid-template-rows: auto minmax(0, 1fr); }
   /* tabela, árvore e fila: as linhas dividem a altura */
   .tela .lista:not(.cartao .lista) { display: flex; flex-direction: column; } .tela .lista > .lista-corpo { flex: 1 0 auto; display: grid; }

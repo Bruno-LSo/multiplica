@@ -19,7 +19,7 @@ export function janelaEmails(origem) {
     filtros: [{ campo: 'tipo', nome: 'Tipo', opcoes: TIPOS_EMAIL, todos: 'Todos' }, { campo: 'situacao', nome: 'Situação', opcoes: SITUACOES_EMAIL }],
     colunas: [{ campo: 'tipo', nome: 'Tipo', principal: true, formato: (l) => esc(nomeDe(TIPOS_EMAIL, l.tipo)) }, { campo: 'para', nome: 'Para', formato: (l) => esc(l.para || 'Sem conta') },
       { campo: 'situacao', nome: 'Situação', formato: (l) => esc(nomeDe(SITUACOES_EMAIL, l.situacao)) }, { campo: 'quando', nome: 'Data e hora', data: true, formato: (l) => esc(fDataHora(l.quando)) }],
-    aoCarregar: (r) => { corpo.querySelector('[data-dia]').textContent = `Em 24 horas: ${fNum(r.pedidos_24h)} de ${fNum(r.limite_24h)} e-mails do limite.${r.ligado ? '' : ' O envio está desligado.'}`; },
+    aoCarregar: (r) => { corpo.querySelector('[data-dia]').innerHTML = `Em 24 horas: ${fNum(r.pedidos_24h)} de ${fNum(r.limite_24h)} <span class="palavra">e-mails</span> do limite.${r.ligado ? '' : ' O envio está desligado.'}`; },
   }));
   corpo.querySelector('.secao-topo').append(Ajuda('E-mails enviados', AJUDAS.emailsEnviados));
   return abrirJanela({ titulo: 'E-mails enviados', conteudo: corpo, origem });
