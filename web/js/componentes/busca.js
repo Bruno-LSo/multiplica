@@ -3,6 +3,7 @@
    itens: [{ grupo, nome, detalhe?, icone?, palavras?, executar(fechar) }], já só com o que o perfil abre.
    cidades(): promessa com [[código, 'Cidade - UF']] dos municípios da rede, pedida 1 vez, na primeira letra; ou null.
    buscarPessoas(texto): { total, linhas: [{ id, nome, detalhe }] }, ou null para quem não tem a permissão.
+   Quem chama (app.js) garante 1 busca por vez.
    Pessoa: espera a digitação parar e pede pelo menos 2 caracteres. Setas escolhem, Enter abre, Esc fecha. */
 import { esc, html, iniciais } from '../util.js';
 import { plural } from '../formato.js';
@@ -11,18 +12,15 @@ import { icone } from './icones.js';
 import { casa } from '../rotas-app.js';
 
 const ESPERA = 250;
-let aberta = null; // a busca aberta: o atalho de novo só devolve o foco ao campo
 
 export function abrirBusca({ itens, buscarPessoas = null, aoAbrirPessoa = null, aoVerTodas = null, cidades = null, aoAbrirCidade = null, origem = null }) {
-  if (aberta) { aberta.focus(); return; }
   const corpo = html(`<div class="busca"><div class="campo"><label for="busca-tudo">${buscarPessoas ? 'Pessoa, cidade, tela ou ação' : cidades ? 'Cidade, tela ou ação' : 'Tela ou ação'}</label>
     <input id="busca-tudo" type="text" enterkeyhint="go" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="busca-achados"></div>
     <p class="retorno" role="status"></p><div class="busca-achados" id="busca-achados" role="listbox" aria-label="Resultados"></div></div>`);
   const campo = corpo.querySelector('input'), lista = corpo.querySelector('.busca-achados'), retorno = corpo.querySelector('.retorno');
   let visiveis = [], ativo = 0, pessoas = null, pedido = 0, relogio, municipios = null, erroCidades = '';
 
-  const j = abrirJanela({ titulo: 'Buscar', conteudo: corpo, origem, aoFechar: () => { aberta = null; clearTimeout(relogio); pedido += 1; } });
-  aberta = campo;
+  const j = abrirJanela({ titulo: 'Buscar', conteudo: corpo, origem, aoFechar: () => { clearTimeout(relogio); pedido += 1; } });
 
   const marcar = () => {
     lista.querySelectorAll('[role="option"]').forEach((el, i) => {

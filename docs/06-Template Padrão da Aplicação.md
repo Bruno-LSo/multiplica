@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 06. Template Padrão da Aplicação | 2.4 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 06. Template Padrão da Aplicação | 2.5 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -23,6 +23,7 @@
 | 2.2 | 30/12/2026 | Bruno-LSO | Os 3 desenhos da Hoje, escolhidos pela medida, e etiqueta em 2 linhas |
 | 2.3 | 31/12/2026 | Bruno-LSO | Hoje em janela de 490 a 599 px de altura |
 | 2.4 | 31/12/2026 | Bruno-LSO | Cabeçalho de filtros dentro de janela e título que abre e fecha |
+| 2.5 | 31/12/2026 | Bruno-LSO | Título que abre e fecha num lugar só, `secao.js`, e botão "Filtros" das listas em janela |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço e tempo. A forma do vidro (luz, aresta, espessura e sombra) fica no bloco "material" de `web/css/base.css`. Nenhuma tela escreve esses valores por conta própria.
 
@@ -185,9 +186,9 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 |---|---|---|
 | Janela | `janela.js` | No centro, 1 por vez. Esc volta 1 passo ou fecha |
 | Número | `numero.js` | Valor, medida e a lista que abre |
-| Lista | `lista.js` | Tabela no computador, cartões no celular |
+| Lista | `lista.js` | Tabela no computador, cartões no celular. Em janela, os filtros que não cabem na linha ficam atrás do botão "Filtros", ou "Filtros (2)" com 2 ligados, e abrem no lugar |
 | Cabeçalho | `cabecalho.js` | Contagem, busca, filtros com "x" e ação principal. Dentro de uma janela (`emJanela`), sai o nome, que já é o título dela |
-| Título que abre e fecha | `icones.js`, desenho `ramo` | Seta à direita, fechado; para baixo, aberto. Área de toque de 44 px e `aria-expanded`. Vale na árvore de Quem trouxe quem e nas tabelas de Cenários |
+| Título que abre e fecha | `secao.js`, função `tituloQueAbre` | Seta para a direita, fechado; para baixo, aberto. Área de toque de 44 px e `aria-expanded`. Vale nas tabelas de Cenários, em "Votos dos candidatos", em "Ver os dias" e em "Ver as candidaturas". A árvore de Quem trouxe quem usa o mesmo desenho, `ramo`, de `icones.js` |
 | Faixa de filtros | `faixa-filtros.js` | Até 1240 px, os filtros ligados e "Limpar filtros" ficam na 1ª caixa, e os desligados, na 2ª. As 2 quebram linha. Vale em toda tela com filtro. Abaixo de 600 px, com qualquer número de filtros, mostra o botão "Filtros", com o número de ligados. A ação principal e as etiquetas ligadas dividem a mesma linha. Com 2 filtros ligados ou mais, as etiquetas que não cabem viram "+N", que abre a janela. "Limpar filtros" fica na janela, e na linha quando cabe. 1 etiqueta sozinha que não cabe mostra só o valor. Se ainda não cabe, o valor fica em 2 linhas, sem partir palavra. Se nem assim cabe, em 280 px de largura, o botão de incluir também fica em 2 linhas. O leitor de tela ouve o texto inteiro |
 | Janela de filtros | `janela-filtros.js` e `telas/mais-filtros.js` | 1 campo por filtro, aplicados de 1 vez. A 2ª é a da Rede |
 | Tela larga | `encher.js` | Acha o tamanho do conteúdo curto em 1366 px ou mais |
@@ -195,7 +196,7 @@ O aplicativo tem 16 ícones no manifesto: 13 comuns, 2 com margem para recorte e
 | Estado | `estado.js` | Carregando, vazio e erro, sempre com a próxima ação |
 | Aviso | `aviso.js` | Resposta curta, com Desfazer quando cabe |
 | Ajuda | `ajuda.js` | O "?" de cada seção |
-| Busca | `busca.js` | Telas, ações, pessoas e cidades |
+| Busca | `busca.js` | Telas, ações, pessoas e cidades. 1 por vez: com ela aberta, Ctrl K só devolve o foco ao campo |
 | Navegação | `navegacao.js` | Barra do topo e do rodapé |
 | Escolha em lista | `escolha-lista.js` | Lista com busca, no lugar de texto livre |
 | Ações do link | `acoes-link.js` e `qr.js` | WhatsApp, copiar e QR |

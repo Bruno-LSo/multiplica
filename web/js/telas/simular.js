@@ -8,7 +8,7 @@ import dados from '../dados.js';
 import { fNum, fDecimal, fIndice, fPercentual, mascaraInteiro, lerInteiro, lerDecimal } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
-import { icone } from '../componentes/icones.js';
+import { tituloQueAbre } from '../componentes/secao.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Estado } from '../componentes/estado.js';
@@ -97,13 +97,11 @@ function linhasResultado(r) {
   return [];
 }
 
-// a tabela de apoio de cada tipo: o título abre e fecha, com a mesma seta da árvore de Quem trouxe quem
+// a tabela de apoio de cada tipo, atrás do título que abre e fecha
 function tabela(titulo, colunas, linhas) {
   if (!linhas.length) return null;
-  const el = html(`<details class="dias-link"><summary aria-expanded="false">${icone('ramo')}${esc(titulo)}</summary><table class="tabela compacta"><thead><tr>${colunas.map(([nome, num]) => `<th scope="col"${num ? ' class="num"' : ''}>${esc(nome)}</th>`).join('')}</tr></thead>
-    <tbody>${linhas.map((l) => `<tr>${l.map((v, i) => `<td${colunas[i][1] ? ' class="num"' : i ? '' : ' class="principal"'} data-rotulo="${esc(colunas[i][0])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`);
-  el.addEventListener('toggle', () => el.firstElementChild.setAttribute('aria-expanded', String(el.open)));
-  return el;
+  return tituloQueAbre(titulo, html(`<table class="tabela compacta"><thead><tr>${colunas.map(([nome, num]) => `<th scope="col"${num ? ' class="num"' : ''}>${esc(nome)}</th>`).join('')}</tr></thead>
+    <tbody>${linhas.map((l) => `<tr>${l.map((v, i) => `<td${colunas[i][1] ? ' class="num"' : i ? '' : ' class="principal"'} data-rotulo="${esc(colunas[i][0])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`));
 }
 
 export const FASES = [['quociente', 'Quociente partidário'], ['exigencias', 'Sobras, com exigências'], ['final', 'Sobras, fase final']];
@@ -271,8 +269,8 @@ const PARAMETROS = {
       const i = ++k;
       const el = html(`<div class="linha-partido" data-linha="${i}"><div class="campo"><label for="cnp-n${i}">Lista</label><input id="cnp-n${i}" data-nome maxlength="80" autocomplete="off" value="${esc(l.nome || '')}"></div>
         <div class="campo"><label for="cnp-v${i}">Votos</label><input id="cnp-v${i}" data-votos inputmode="numeric" autocomplete="off" value="${vazio(l.votos) ? '' : esc(fNum(l.votos))}" placeholder="0"></div>
-        <button type="button" class="bt sec" aria-label="Tirar a lista ${esc(l.nome || '')}">Tirar</button>
-        <details class="dias-link" ${l.candidatos?.length ? 'open' : ''}><summary>Votos dos candidatos (opcional)</summary><div class="campo"><label class="so-leitor" for="cnp-c${i}">Votos dos candidatos desta lista</label><p class="dica" id="cnp-c${i}-d">Só os votos, 1 por linha ou separados por ponto e vírgula. Sem nome.</p><textarea id="cnp-c${i}" data-candidatos rows="3" spellcheck="false" inputmode="text" aria-describedby="cnp-c${i}-d">${esc((l.candidatos || []).map(fNum).join('; '))}</textarea></div></details></div>`);
+        <button type="button" class="bt sec" aria-label="Tirar a lista ${esc(l.nome || '')}">Tirar</button></div>`);
+      el.append(tituloQueAbre('Votos dos candidatos (opcional)', html(`<div class="campo"><label class="so-leitor" for="cnp-c${i}">Votos dos candidatos desta lista</label><p class="dica" id="cnp-c${i}-d">Só os votos, 1 por linha ou separados por ponto e vírgula. Sem nome.</p><textarea id="cnp-c${i}" data-candidatos rows="3" spellcheck="false" inputmode="text" aria-describedby="cnp-c${i}-d">${esc((l.candidatos || []).map(fNum).join('; '))}</textarea></div>`), !!l.candidatos?.length));
       el.querySelector('[data-votos]').addEventListener('input', (e) => { e.target.value = mascaraInteiro(e.target.value); });
       el.querySelector('[data-nome]').addEventListener('input', atualizar);
       el.querySelector('button').addEventListener('click', () => { el.remove(); atualizar(); });

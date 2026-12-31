@@ -46,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `8d4e2bc`, com o ramo `fecho-b23` |
+| Aplicação no ar | Commit `ec11d45`, com o ramo `fecho-b24` |
 | Banco de produção | Migrações 1 a 90 aplicadas |
-| Ramo `fecho-b24` | os filtros de "E-mails enviados" são os das outras listas; "Fase de cada cadeira" e "Cadeiras por lista" têm seta; as datas dos e-mails do exemplo seguem o relógio do exemplo. Sem migração. Em conferência |
+| Ramo `fecho-b25` | Ctrl K com a busca aberta não abre outra; o botão das listas em janela diz "Filtros (N)"; "Ver os dias", "Ver as candidaturas" e "Votos dos candidatos" têm seta. Sem migração. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 3.1 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 3.2 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -30,6 +30,7 @@
 | 2.9 | 31/12/2026 | Bruno-LSO | Situação com a onda B22: ramo `fecho-b21` no ar, migrações 86 a 88 em conferência |
 | 3.0 | 31/12/2026 | Bruno-LSO | Situação com a onda B23: ramo `fecho-b22` no ar, migrações 89 e 90 em conferência |
 | 3.1 | 31/12/2026 | Bruno-LSO | Situação com a onda B24: ramo `fecho-b23` no ar, com 90 migrações |
+| 3.2 | 31/12/2026 | Bruno-LSO | Situação com a onda B25: ramo `fecho-b24` no ar |
 
 ## Introdução
 
@@ -151,8 +152,8 @@ flowchart TB
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
 | Banco em produção | Migrações 1 a 90 aplicadas. As 86 a 90 entraram em 31/12/2026 |
-| Web no ar | `main` em `8d4e2bc`, com o ramo `fecho-b23` |
+| Web no ar | `main` em `ec11d45`, com o ramo `fecho-b24` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b24`: os filtros de "E-mails enviados" são os das outras listas; "Fase de cada cadeira" e "Cadeiras por lista" têm seta; as datas dos e-mails do exemplo seguem o relógio do exemplo. Sem migração |
+| Em conferência | Ramo `fecho-b25`: Ctrl K com a busca aberta não abre outra; o botão das listas em janela diz "Filtros (N)"; "Ver os dias", "Ver as candidaturas" e "Votos dos candidatos" têm seta. Sem migração |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

@@ -11,7 +11,7 @@
    somaTexto(n): texto da soma em outra unidade (reais).
    inicial: filtros que já chegam ligados (do endereço). aoMudar(filtros): avisa a tela para guardar no endereço.
    aoAbrir(linha, botao): o nome vira botão que abre a ficha. rotuloFiltro(campo, valor): texto do filtro ativo.
-   Os filtros que não cabem na largura ficam atrás de "Mais filtros", com a contagem dos ativos.
+   Os filtros que não cabem na largura ficam atrás do botão "Filtros", ou "Filtros (2)" com 2 ligados: o mesmo nome e a mesma contagem de faixa-filtros.js.
    topo: false tira a contagem, a busca, os filtros e as etiquetas: a tela Rede tem os dela, valendo para as 3 visões. Ela
    muda os filtros por filtrar(filtros, colunas), recebe cada resposta em aoCarregar(resposta, filtros), a falha em aoFalhar(erro), e limpa em aoLimpar().
    O elemento devolvido tem recarregar(), para depois de gravar uma ação. */
@@ -35,11 +35,11 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   for (const f of filtros) {
     caixaFiltros.append(html(`<div class="campo"><label for="${id}-${f.campo}">${esc(f.nome)}</label><select id="${id}-${f.campo}" data-campo="${f.campo}"><option value="">${esc(f.todos || 'Todas')}</option>${f.opcoes.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div>`));
   }
-  const maisBt = html(`<button type="button" class="bt sec mais-filtros-bt" aria-expanded="false" aria-controls="${id}-mais" hidden>Mais filtros</button>`);
+  const maisBt = html(`<button type="button" class="bt sec mais-filtros-bt" aria-expanded="false" aria-controls="${id}-mais" hidden>Filtros</button>`);
   const maisCaixa = html(`<div class="filtros filtros-mais" id="${id}-mais" hidden></div>`);
   caixaFiltros.append(maisBt);
   maisBt.addEventListener('click', () => { const abrir = maisCaixa.hidden; maisCaixa.hidden = !abrir; maisBt.setAttribute('aria-expanded', String(abrir)); });
-  // mesmo evento de mudança para os filtros que estão atrás de "Mais filtros"
+  // mesmo evento de mudança para os filtros que estão atrás do botão
   maisCaixa.addEventListener('change', (e) => { if (e.target.dataset.campo) mudarFiltro(e.target.dataset.campo, e.target.value); });
   const chips = html('<div class="chips" role="group" aria-label="Filtros ativos"></div>');
   const corpo = html('<div class="lista-corpo"></div>');
@@ -47,11 +47,12 @@ export function Lista({ fonte, colunas, filtros = [], acoes = [], medida = ['pes
   const paginas = html(`<nav class="paginas" aria-label="Páginas"><button type="button" class="bt sec" data-p="-1">Anterior</button><span class="t-legenda"></span><button type="button" class="bt sec" data-p="1">Próxima</button></nav>`);
   raiz.append(...(topo ? [resumo, caixaFiltros, maisCaixa, chips] : []), corpo, barra, paginas);
 
-  // põe na linha os filtros que cabem; o resto vai para "Mais filtros"
+  // põe na linha os filtros que cabem; o resto vai para trás do botão "Filtros"
   const camposSelect = () => [...caixaFiltros.querySelectorAll('.campo:has(select)'), ...maisCaixa.querySelectorAll('.campo')];
+  // conta todo filtro ligado, na linha ou atrás do botão. A busca por texto não conta
   const contarMais = () => {
-    const n = [...maisCaixa.querySelectorAll('select')].filter((x) => x.value).length;
-    maisBt.textContent = n ? `Mais filtros: ${n} ${n === 1 ? 'ativo' : 'ativos'}` : 'Mais filtros';
+    const n = camposSelect().filter((c) => c.querySelector('select').value).length;
+    maisBt.textContent = n ? `Filtros (${n})` : 'Filtros';
   };
   function arrumar() {
     if (!raiz.isConnected || !raiz.offsetWidth) return;

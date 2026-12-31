@@ -105,10 +105,15 @@ O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `f
 
 As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 23 do banco, com 90 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem as 90. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
 
+Onda B25, ainda na versão 23:
+
+- **1 busca por vez**: `buscar`, em `js/app.js`, confere antes de esperar os arquivos. Com a busca aberta ou a caminho, outro Ctrl K só devolve o foco ao campo.
+- **Botão de filtros das listas em janela**: `js/componentes/lista.js` diz "Filtros (N)", com todo filtro ligado. Os campos abrem no lugar, sem trocar a página da janela.
+- **Título que abre e fecha**: `tituloQueAbre(titulo, conteudo, aberto)`, em `js/componentes/secao.js`, é o único jeito. `onda-b25.test.mjs` falha quando outra tela monta o dela.
+
 Onda B24, ainda na versão 23:
 
 - **Painel dentro de janela**: `emJanela: true`, em `js/componentes/cabecalho.js`. O nome sai, porque já é o título da janela, e o filtro não vai no endereço. "E-mails enviados" usa.
-- **Título que abre e fecha**: as tabelas de Cenários (`tabela`, em `js/telas/simular.js`) usam a seta `ramo` da árvore e `aria-expanded`, que segue o `<details>`.
 - **Relógio do exemplo**: data de exemplo parte de `S.AGORA`, nunca de `Date.now()`.
 
 Versão 23 na tela (onda B23):

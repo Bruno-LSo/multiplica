@@ -26,7 +26,7 @@ import { emLotes } from './rede-dados.js';
 import { AJUDAS } from './ajudas.js';
 import { abrirMudarDados } from './mudar-dados.js';
 import { linhaNomeCompleto, grupoExibicao } from '../exibicao.js';
-import { secao } from '../componentes/secao.js';
+import { secao, tituloQueAbre } from '../componentes/secao.js';
 import { recarregador } from './recarregar.js';
 import { esconderPerfis, opcoesDePerfil } from '../perfil-visto.js';
 
@@ -98,9 +98,9 @@ export async function telaOrganizacoes(alvo, ctx, params) {
     const card = html(`<article class="cartao candidatura-linha" data-organizacao="${esc(o.organizacao_id)}"><div class="cab"><b>${esc(o.nome)}</b><span class="apoio">${esc(TIPOS_ORG[o.tipo] || o.tipo)}. ${o.ativo ? 'Ativa' : 'Desativada'}. ${esc(plural(o.candidaturas.length, 'candidatura', 'candidaturas'))}.</span></div></article>`);
     if (o.candidaturas.length) {
       card.append(grade(o.candidaturas, o.nome));
-      const det = html('<details class="dias-link"><summary>Ver as candidaturas</summary><ul class="linhas-simples"></ul></details>');
-      for (const c of o.candidaturas) det.querySelector('ul').append(linhaDaCandidatura(c, recarregar));
-      card.append(det);
+      const ul = html('<ul class="linhas-simples"></ul>');
+      for (const c of o.candidaturas) ul.append(linhaDaCandidatura(c, recarregar));
+      card.append(tituloQueAbre('Ver as candidaturas', ul));
     }
     const acoes = html(`<div class="acoes"><a class="bt sec" href="#/plataforma_acessos?alvo=${encodeURIComponent(o.organizacao_id)}">Ver acessos</a></div>`);
     const b = botaoAcao(o.ativo ? 'Desativar' : 'Ativar', '', () => trocarComDesfazer({ el: card, texto: `${o.nome} ${o.ativo ? 'desativada' : 'ativada'}.`, gravar: () => dados.plataforma_organizacao_mudar(o.organizacao_id, { ativo: !o.ativo }), depois: recarregar }), 'bt sec');

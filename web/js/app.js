@@ -239,8 +239,15 @@ async function iniciar() {
   const abrirConta = async (origem) => (await telaConta()).abrirConta({ ...daConta, origem });
 
   const vePessoas = casca.visoes.some((v) => v.chave === 'lista');
+  // 1 busca por vez: com ela aberta, ou com os arquivos dela a caminho, outro pedido só devolve o foco ao campo. A conferência vem
+  // antes da espera: depois dela, a pessoa pode ter fechado a 1ª, e a 2ª abriria por cima da tela nova
+  let buscaACaminho = false;
   const buscar = async (origem = null) => {
-    const [{ abrirBusca }, { acoesDaConta }] = await Promise.all([import('./componentes/busca.js'), telaConta()]);
+    const campo = $('#busca-tudo');
+    if (campo || buscaACaminho) { campo?.focus(); return; }
+    buscaACaminho = true;
+    let abrirBusca, acoesDaConta;
+    try { [{ abrirBusca }, { acoesDaConta }] = await Promise.all([import('./componentes/busca.js'), telaConta()]); } finally { buscaACaminho = false; }
     abrirBusca({
       origem, itens: itensDaBusca(casca, ctx, acoesDaConta(daConta)),
       buscarPessoas: vePessoas ? async (q) => {

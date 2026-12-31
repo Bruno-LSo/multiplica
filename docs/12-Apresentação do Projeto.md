@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 12. Apresentação do Projeto | 1.7 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 12. Apresentação do Projeto | 1.8 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -16,6 +16,7 @@
 | 1.5 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b16` |
 | 1.6 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b17` |
 | 1.7 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b18` |
+| 1.8 | 31/12/2026 | Bruno-LSO | Contagem das imagens em `docs/img` |
 
 ## Título do Projeto
 
@@ -63,6 +64,6 @@ O modo exemplo usa só dados fictícios e não grava no banco.
 | Vídeo de demonstração | Não iniciado |
 | Protótipo navegável | Pronto: <https://bruno-lso.github.io/multiplica/> |
 | Aplicação com modo exemplo | No ar |
-| Capturas de tela | 49 imagens em `docs/img` |
+| Capturas de tela | 57 imagens em `docs/img` |
 
 Os arquivos da apresentação entram em `presentation/`. Os vídeos entram em `videos/`.

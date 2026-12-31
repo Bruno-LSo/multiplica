@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 3.1 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 3.2 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -30,6 +30,7 @@
 | 2.9 | 30/12/2026 | Bruno-LSO | RNF-026 e RNF-029 com os limites da onda B21 |
 | 3.0 | 31/12/2026 | Bruno-LSO | RF-033 com a fonte das sobras. RF-065: e-mails enviados. RNF-022, RNF-026 e RNF-029 com os limites da onda B22 |
 | 3.1 | 31/12/2026 | Bruno-LSO | RF-035: o código da seção só sai do servidor com a permissão conferida. RF-058 com o limite de tentativas por origem. RF-065 na busca |
+| 3.2 | 31/12/2026 | Bruno-LSO | RF-050 e RF-065 com todos os testes na matriz |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -446,7 +447,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-047 | Administradores | `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_planilha` | t12, t23, t24 | `plataforma`, `acoes_plataforma` |
 | RF-048 | Acessos | `plataforma_acessos`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar`, `plataforma_perfis` | t12, t15, t17, t21, t23, t61 | `plataforma`, `acoes_plataforma`, `perfis_do_lugar` |
 | RF-049 | Histórico da plataforma | `plataforma_historico` | t12, t15, t17, t21, t23 | `plataforma` |
-| RF-050 | Busca | `pessoas_listar`, `municipios_buscar` | t3, t4, t5, t12, t23 | `busca` |
+| RF-050 | Busca | `pessoas_listar`, `municipios_buscar` | t3, t4, t5, t12, t23 | `busca`, `busca_uma_janela` |
 | RF-051 | Conta e Entrar | não chama o banco | não se aplica | `entrada`, `acessibilidade` |
 | RF-052 | Entrar e Conta | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-053 | Sem conexão | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
@@ -456,7 +457,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-062 | Janela que diz se o e-mail saiu | as 9 que criam conta ou acesso | t58, t63 | `onda-b17.test.mjs`, `ano_e_final_do_link` |
 | RF-063 | Ajustes e Convites da organização, janela Mudar o final do link | `link_final_mudar` | t64 | `ano_e_final_do_link` |
 | RF-064 | Candidaturas e Organizações, janela Mudar dados | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `plataforma_resumo` | t66 a t69 | `mudar_ano`, `onda-b19.test.mjs`, `onda-b20.test.mjs` |
-| RF-065 | Gestão da plataforma, janela E-mails enviados | `plataforma_emails` | t23, t58, t71 | `emails_enviados`, `onda-b22.test.mjs` |
+| RF-065 | Gestão da plataforma, janela E-mails enviados | `plataforma_emails` | t23, t58, t71 | `emails_enviados`, `busca_abre_emails`, `onda-b22.test.mjs`, `onda-b24.test.mjs` |
 | RF-060 | Convite e Entrar | não chama o banco | não se aplica | `buscadores.test.mjs`, `conferir_rotas.mjs` |
 | RF-056 | Convite, Entrar e todas as que mostram o link | não chama o banco | não se aplica | `acoes_convites`, `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 

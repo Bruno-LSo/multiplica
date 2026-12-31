@@ -117,7 +117,7 @@ def total_da_janela(pg):
 
 
 def filtro_da_lista(lista, rotulo):
-    # o filtro pode estar atrás de "Mais filtros": abre antes de usar. A lista se arruma no quadro seguinte ao que abre
+    # o filtro pode estar atrás do botão "Filtros": abre antes de usar. A lista se arruma no quadro seguinte ao que abre
     pintar(lista.page)
     sel = lista.get_by_label(rotulo, exact=True)
     if not sel.is_visible():
@@ -2785,6 +2785,105 @@ def abrir_busca(pg, texto=""):
     return pg.locator("dialog.janela[open]")
 
 
+def teste_filtros_da_lista_em_janela(b):
+    """a lista de pessoas e a de gastos, em janela: o botão diz Filtros, ou Filtros (N) com N ligados, como no resto da aplicação"""
+    for perfil, rota, largura, altura, campos in (("Acesso total", "hoje", 390, 844, ("Celular", "Papel")), ("Acesso total", "hoje", 280, 653, ("Celular", "Papel")),
+                                                  ("Financeiro", "gastos", 390, 844, ("Tipo", "Situação")), ("Financeiro", "gastos", 280, 653, ("Tipo", "Situação"))):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, perfil)
+        ir(pg, rota)
+        pg.locator(".conteudo button.numero:visible").first.click()
+        lista = pg.locator("dialog.janela[open] .lista")
+        lista.locator("tbody tr").first.wait_for()
+        pintar(pg)
+        bt = lista.locator(".mais-filtros-bt")
+        t = f"Lista de {rota} em {largura}"
+        caso(f"{t}: o botão diz Filtros", bt.is_visible() and bt.inner_text() == "Filtros", bt.text_content())
+        for i, campo in enumerate(campos, 1):
+            sel = filtro_da_lista(lista, campo)
+            sel.select_option(index=1)
+            pg.wait_for_function("(n) => document.querySelectorAll('dialog[open] .lista .chip').length === n", arg=i)
+            caso(f"{t}: com {i} ligado, o botão diz Filtros ({i}), igual ao número de etiquetas", bt.inner_text() == f"Filtros ({i})", bt.inner_text())
+        fora = pg.locator("dialog.janela[open]").evaluate("(d) => { const r = d.getBoundingClientRect(); return [...d.querySelectorAll('button, select, .chip')].filter((e) => e.offsetWidth && (e.getBoundingClientRect().right > r.right + 0.5 || e.getBoundingClientRect().left < r.left - 0.5)).length; }")
+        caso(f"{t}: nada sai da janela", fora == 0 and sem_lateral(pg), str(fora))
+        for i in range(len(campos) - 1, -1, -1):
+            lista.locator(".chip button").first.click()
+            pg.wait_for_function("(n) => document.querySelectorAll('dialog[open] .lista .chip').length === n", arg=i)
+        caso(f"{t}: sem filtro, volta a dizer Filtros", bt.inner_text() == "Filtros" and "Mais filtros" not in lista.inner_text(), bt.inner_text())
+        ctx.close()
+
+
+def teste_titulos_que_abrem(b):
+    """os outros 3 títulos que abrem têm a seta de Cenários, 44 px e aria-expanded, pelo teclado e pelo toque"""
+    sinal = "(s) => [s.getAttribute('aria-expanded'), s.parentElement.open, new DOMMatrix(getComputedStyle(s.querySelector('svg')).transform).b > 0.99, s.querySelector('svg').getBoundingClientRect().width > 10 && s.offsetHeight >= 44]"
+    for largura, altura in ((1366, 768), (390, 844), (280, 653)):
+        for perfil, rota, texto in (("Acesso total", "hoje", "Ver os dias"), ("Plataforma", "organizacoes", "Ver as candidaturas"), ("Acesso total", "simular", "Votos dos candidatos (opcional)")):
+            ctx, pg = nova_pagina(b, largura, altura)
+            entrar(pg, perfil, int(perfil == "Plataforma"))
+            ir(pg, rota)
+            if rota == "simular":
+                pg.get_by_role("button", name="Novo cenário").click()
+                pg.get_by_label("Nome do cenário").fill("Seta")
+                continuar(pg)
+            s = pg.locator("summary", has_text=texto).first
+            s.wait_for()
+            caso(f"{texto} em {largura}: fechado, com a seta e 44 px", s.evaluate(sinal) == ["false", False, False, True] and s.inner_text() == texto, str(s.evaluate(sinal)))
+            s.focus()
+            pg.keyboard.press("Enter")
+            pg.wait_for_timeout(300)
+            caso(f"{texto} em {largura}: Enter abre, a seta vira e o leitor de tela ouve", s.evaluate(sinal) == ["true", True, True, True], str(s.evaluate(sinal)))
+            caso(f"{texto} em {largura}: aberto, nada sai da tela", sem_lateral(pg))
+            s.click()
+            pg.wait_for_timeout(300)
+            caso(f"{texto} em {largura}: o toque fecha, e a seta volta", s.evaluate(sinal) == ["false", False, False, True], str(s.evaluate(sinal)))
+            ctx.close()
+
+
+def teste_busca_uma_janela(b):
+    """Ctrl K de novo, com a busca aberta ou a caminho, não abre outra. A ordem das teclas é forçada: tudo no mesmo instante, antes de qualquer espera"""
+    teclas = """(depois) => { const k = (alvo, key, ctrlKey) => alvo.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true, cancelable: true }));
+      k(document.activeElement, 'k', true); k(document.activeElement, 'k', true); if (depois) k(document.getElementById('busca-tudo'), depois, false); }"""
+    abertas = lambda pg: pg.locator("dialog[open] .janela-pagina").count()
+    for largura, altura in ((1366, 768), (390, 844)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Acesso total")
+        # a 1ª vez: os 2 pedidos saem antes de o arquivo da busca chegar
+        soltar = []
+        pg.route("**/componentes/busca.js", lambda r: soltar.append(r))
+        pg.evaluate(teclas, None)
+        while not soltar:
+            pg.wait_for_timeout(20)
+        caso(f"Busca em {largura}: 2 Ctrl K com o arquivo a caminho, nada aberto ainda", abertas(pg) == 0)
+        for r in soltar:
+            r.fallback()
+        pg.locator("#busca-tudo").wait_for(timeout=8000)
+        pg.wait_for_timeout(400)
+        caso(f"Busca em {largura}: 2 Ctrl K com o arquivo a caminho abrem 1 janela só, com o foco no campo", abertas(pg) == 1 and pg.evaluate("document.activeElement.id") == "busca-tudo", str(abertas(pg)))
+        pg.locator("#busca-tudo").press_sequentially("simul")
+        pg.evaluate(teclas, "Enter")
+        pg.wait_for_function("(document.querySelector('.tela h1')?.textContent || '').split(':')[0] === 'Cenários'")
+        pg.wait_for_timeout(400)
+        caso(f"Busca em {largura}: Ctrl K e Enter logo em seguida abrem a tela, sem busca por cima", abertas(pg) == 0, str(abertas(pg)))
+        abrir_busca(pg)
+        pg.evaluate(teclas, "Escape")
+        pg.wait_for_timeout(400)
+        caso(f"Busca em {largura}: Ctrl K e Esc logo em seguida fecham a busca", abertas(pg) == 0, str(abertas(pg)))
+        abrir_busca(pg)
+        caso(f"Busca em {largura}: depois de fechada, Ctrl K abre de novo", abertas(pg) == 1)
+        ctx.close()
+    # o arquivo que não chega não trava a busca: o próximo Ctrl K pede de novo
+    ctx, pg = nova_pagina(b, 1366, 768)
+    entrar(pg, "Acesso total")
+    pg.route("**/componentes/busca.js", lambda r: r.abort())
+    pg.keyboard.press("Control+k")
+    pg.wait_for_timeout(400)
+    caso("Busca com o arquivo fora: nada abre", abertas(pg) == 0)
+    pg.unroute("**/componentes/busca.js")
+    abrir_busca(pg)
+    caso("Busca: com o arquivo de volta, Ctrl K abre", abertas(pg) == 1)
+    ctx.close()
+
+
 def teste_busca(b):
     ctx, pg = nova_pagina(b, 1366, 900)
     entrar(pg, "Acesso total")
@@ -2820,6 +2919,8 @@ def teste_busca(b):
     d = abrir_busca(pg, "santo andre")
     d.locator(".busca-grupo[aria-label=Cidades] .busca-item").first.click()
     pg.wait_for_function("location.hash.includes('cidade=3547809')")
+    # o endereço muda antes de a Rede receber o aviso da troca: espera a contagem da cidade nova, e o número que não chega é falha
+    pg.wait_for_function("(n) => document.querySelector('.rede-topo [data-total]')?.dataset.total === String(n)", arg=len(pessoas_do_exemplo(cidade="3547809")))
     caso("Busca com a Rede aberta: troca a cidade no lugar", contagem(pg)[0] == len(pessoas_do_exemplo(cidade="3547809")))
     # cada ação abre a janela ou a tela dela
     acoes = {"Criar convite": "Criar convite", "Incluir gasto": "Incluir gasto", "Incluir pessoa na equipe": "Incluir pessoa", "Criar perfil": "Criar perfil", "Incluir meta": "Incluir meta",
@@ -7623,7 +7724,7 @@ if __name__ == "__main__":
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_gravacao_atrasada, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_sobras, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_emails_enviados, teste_busca_abre_emails, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
-                  teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
+                  teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_busca_uma_janela, teste_filtros_da_lista_em_janela, teste_titulos_que_abrem, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
