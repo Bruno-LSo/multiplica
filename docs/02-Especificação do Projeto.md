@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 3.2 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 3.3 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -31,6 +31,7 @@
 | 3.0 | 31/12/2026 | Bruno-LSO | RF-033 com a fonte das sobras. RF-065: e-mails enviados. RNF-022, RNF-026 e RNF-029 com os limites da onda B22 |
 | 3.1 | 31/12/2026 | Bruno-LSO | RF-035: o código da seção só sai do servidor com a permissão conferida. RF-058 com o limite de tentativas por origem. RF-065 na busca |
 | 3.2 | 31/12/2026 | Bruno-LSO | RF-050 e RF-065 com todos os testes na matriz |
+| 3.3 | 31/12/2026 | Bruno-LSO | Teste `ver_os_dias_vizinhos` na matriz, em RF-016 |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -412,7 +413,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-013 | Minha conta | `conta_nome_mudar`, `senha_trocar` | t11, t17, t18, t19, t23 | `nome_exibicao` |
 | RF-014 | Hoje | `inicio` | t4, t5, t6, t7, t8 | `inicio_total`, `hoje_meta`, `hoje_celular`, `frase_da_meta` |
 | RF-015 | Hoje | `inicio` | t4, t6, t7, t33, t40 | `inicio_total`, `pedidos_em_hoje`, `mensagens` |
-| RF-016 | Hoje | `inicio`, `pessoas_listar`, `metricas` | t4, t6, t14, t18, t21 | `inicio_total`, `numeros_e_rotulos`, `janela_atrasada` |
+| RF-016 | Hoje | `inicio`, `pessoas_listar`, `metricas` | t4, t6, t14, t18, t21 | `inicio_total`, `numeros_e_rotulos`, `janela_atrasada`, `ver_os_dias_vizinhos` |
 | RF-017 | Rede, Lista | `pessoas_listar` | t4, t5, t6, t8, t43 | `pessoas`, `rede_grande`, `selecao_a_vista` |
 | RF-018 | Rede | `pessoas_listar`, `rede_abrir`, `rede_de_fora`, `mapa_dados` | t4, t5, t18, t22, t49, t54 | `rede_filtros`, `rede_contas_toques`, `rede_contas_lugar`, `rede_contas_mais`, `filtros_a_vista`, `filtros_iguais`, `arvore_inteira`, `quem_trouxe_de_fora`, `b9_telas`, `faixa_larga` |
 | RF-019 | Rede, Quem trouxe quem | `rede_abrir` | t4, t5, t7, t22, t43 | `pessoas`, `rede_filtros` |

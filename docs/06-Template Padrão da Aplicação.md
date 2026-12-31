@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 06. Template Padrão da Aplicação | 2.5 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 06. Template Padrão da Aplicação | 2.6 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -24,6 +24,7 @@
 | 2.3 | 31/12/2026 | Bruno-LSO | Hoje em janela de 490 a 599 px de altura |
 | 2.4 | 31/12/2026 | Bruno-LSO | Cabeçalho de filtros dentro de janela e título que abre e fecha |
 | 2.5 | 31/12/2026 | Bruno-LSO | Título que abre e fecha num lugar só, `secao.js`, e botão "Filtros" das listas em janela |
+| 2.6 | 31/12/2026 | Bruno-LSO | Hoje com "Ver os dias" aberto |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço e tempo. A forma do vidro (luz, aresta, espessura e sombra) fica no bloco "material" de `web/css/base.css`. Nenhuma tela escreve esses valores por conta própria.
 
@@ -265,6 +266,15 @@ Nos 2 primeiros desenhos, `encher.js` aumenta o conteúdo até ele ocupar a altu
 De 1366 a 1919 px, a faixa "Você está em" fica dentro do topo. Assim, a Hoje aberta pela organização também cabe inteira. Nas outras larguras, a faixa fica abaixo do topo. A exceção é a janela de 1920 px ou mais de largura com até 899 px de altura: a faixa também fica no topo.
 
 Nome comprido na faixa fica em 1 linha, com reticências. O nome inteiro está no título e no leitor de tela.
+
+"Ver os dias" aberto, de 1240 px de largura em diante:
+
+1. Os cartões vizinhos não mudam de altura nem de lugar.
+2. A lista de dias rola dentro do cartão "Entradas por dia".
+3. O gráfico fica à esquerda, com metade da largura, e a lista à direita. As barras continuam a abrir o dia.
+4. Ao abrir, a lista mostra só dias inteiros: 3 em 1366 × 768 px e 5 em 1920 × 1080 px.
+
+Abaixo de 1240 px, a lista abre embaixo do título, e a tela rola.
 
 No desenho `partes`:
 

@@ -6,13 +6,13 @@ Roda a web de verdade contra o banco de verdade, no próprio computador. Nada ch
 node integracao/rodar.mjs --rodadas 2 --tempo
 ```
 
-O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Sem opção, o banco recebe todas as migrações do repositório. A produção está com 79. Para provar a web nova nos 2 bancos, rode `--banco 79,83`. O código de saída é 1 se 1 conferência falhar.
+O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada função com cada perfil e derruba tudo. Sem opção, o banco recebe todas as migrações do repositório. A produção está com 90, todas as do repositório. Quando houver migração sem aplicar, prove a web nova nos 2 bancos: `--banco 90,91`, com o número de cada um. O código de saída é 1 se 1 conferência falhar.
 
 ## Opções
 
 | Opção | O que faz |
 |---|---|
-| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16, `78` é a versão 17, `79` é a versão 18 `83` é a versão 19, `88` é a versão 22 e `90` é a versão 23. Com menos de 90, o roteiro para na 1ª tela de Gastos: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
+| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16, `78` é a versão 17, `79` é a versão 18, `83` é a versão 19, `84` é a versão 20, `85` é a versão 21, `88` é a versão 22 e `90` é a versão 23. Com menos de 90, o roteiro para na 1ª tela de Gastos: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -87,7 +87,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 
 ## Defeitos conhecidos do banco
 
-Com 73 migrações ou mais, nenhum. Até a 68, os achados da varredura de Gastos contam como `DEFEITO`: a tela não mostra a seção, mas a resposta do banco ainda traz o assunto. Com 65 migrações ou mais, nenhum outro. Com 64, o Histórico e a planilha dele ainda trazem ao perfil restrito o identificador de pessoa que saiu da área. Até a 63, a Liderança e o perfil preso à região recebem identificador de pessoa de fora da área. O roteiro e a sonda contam isso à parte, à vista, como `DEFEITO`. Com a 64, o mesmo caso é `FALHA` e reprova a rodada; no Histórico, com a 65. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50.
+Com 81 migrações ou mais, nenhum. Até a 80, passar do total de e-mails por dia conta como `DEFEITO`, em `simultaneos.mjs`. Até a 68, os achados da varredura de Gastos contam como `DEFEITO`: a tela não mostra a seção, mas a resposta do banco ainda traz o assunto. Com 65 migrações ou mais, a varredura de área não acha nada. Com 64, o Histórico e a planilha dele ainda trazem ao perfil restrito o identificador de pessoa que saiu da área. Até a 63, a Liderança e o perfil preso à região recebem identificador de pessoa de fora da área. O roteiro e a sonda contam isso à parte, à vista, como `DEFEITO`. Com a 64, o mesmo caso é `FALHA` e reprova a rodada; no Histórico, com a 65. Os casos B1, B2, B3, T1 e T2 foram corrigidos até a migração 50.
 
 ## O que sai
 
