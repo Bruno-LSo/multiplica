@@ -1430,6 +1430,61 @@ def teste_simular_celular(b):
         ctx.close()
 
 
+def teste_sobras(b):
+    """Cenários: a fase de cada cadeira, os votos dos candidatos no formulário e a ajuda com a fonte"""
+    for largura in (1366, 390, 280):
+        ctx, pg = nova_pagina(b, largura, 844)
+        entrar(pg, "Acesso total")
+        ir(pg, "simular")
+        card = marcar_so(pg, "Quociente: lista mais forte")
+        card.locator("summary", has_text="Fase de cada cadeira").click()
+        linhas = card.locator("table").nth(1).locator("tbody tr").evaluate_all("(l) => l.map((r) => [...r.children].map((x) => x.textContent))")
+        caso(f"Sobras em {largura} px: as 3 fases, até a cadeira 94", {l[2] for l in linhas} == {"Quociente partidário", "Sobras, com exigências", "Sobras, fase final"} and linhas[-1][0] == "94", str(linhas[-3:]))
+        r = card.evaluate("(c) => { const d = c.getBoundingClientRect().right; return [...c.querySelectorAll('td, dl > div, p')].filter((e) => e.getBoundingClientRect().right > d).length; }")
+        caso(f"Sobras em {largura} px: nada sai do cartão nem da tela", r == 0 and sem_lateral(pg), str(r))
+        ctx.close()
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    ir(pg, "simular")
+    pg.get_by_role("button", name="Novo cenário").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Nome do cenário").fill("Com candidatos")
+    continuar(pg)
+    d.get_by_label("Vagas em disputa").fill("3")
+    for i, (nome, votos, cands) in enumerate((("A", "900", "300\n100"), ("B", "850", "250; 100"), ("C", "700", "90 x"))):
+        if i == 2:
+            d.get_by_role("button", name="Incluir lista").click()
+        linha = d.locator(".linha-partido").nth(i)
+        linha.locator("[data-nome]").fill(nome)
+        linha.locator("[data-votos]").fill(votos)
+        linha.locator("summary").click()
+        linha.locator("[data-candidatos]").fill(cands)
+    d.get_by_label("A sua lista").select_option(label="C")
+    d.get_by_role("button", name="Criar cenário").click()
+    caso("Sobras: voto de candidato que não é número é recusado com o nome da lista", 'da lista C: "x" não é' in d.locator("[role=alert]").inner_text(), d.locator("[role=alert]").inner_text())
+    d.locator("[data-candidatos]").nth(2).fill("90; 800")
+    d.get_by_role("button", name="Criar cenário").click()
+    d.locator("[role=alert]", has_text="somam mais votos que a lista C").wait_for()
+    d.locator("[data-candidatos]").nth(2).fill("90; 80")
+    d.get_by_role("button", name="Criar cenário").click()
+    pg.locator(".cenario-item", has_text="Com candidatos").wait_for()
+    card = marcar_so(pg, "Com candidatos")
+    card.locator("summary", has_text="Fase de cada cadeira").click()
+    linhas = card.locator("table").nth(1).locator("tbody tr").evaluate_all("(l) => l.map((r) => [...r.children].map((x) => x.textContent))")
+    # quociente 817 (2.450 / 3): A 900 e B 850 chegam; C fica com a última vaga na fase final, com um candidato de 90 votos
+    caso("Sobras: o cenário digitado sai com a fase certa", [l[1:3] for l in linhas] == [["A", "Quociente partidário"], ["B", "Quociente partidário"], ["C", "Sobras, fase final"]] and linhas[2][4] == "90", str(linhas))
+    pg.locator(".cenario-item", has_text="Com candidatos").get_by_role("button", name="Mudar cenário").click()
+    d = pg.locator("dialog.janela[open]")
+    caso("Sobras: ao mudar, os votos dos candidatos voltam", [x.input_value() for x in d.locator("[data-candidatos]").all()] == ["300; 100", "250; 100", "90; 80"])
+    pg.keyboard.press("Escape")
+    card.get_by_role("button", name="Ajuda: Corte das sobras").click()
+    d = pg.locator("dialog.janela[open]")
+    links = d.locator("a").evaluate_all("(l) => l.map((a) => [a.textContent, a.target, a.rel])")
+    caso("Sobras: a ajuda cita a resolução e o Código Eleitoral, em outra aba", "Resolução TSE 23.677/2021, art. 11 e art. 12-A" in links[0][0] and "art. 109" in links[1][0] and all(x[1:] == ["_blank", "noopener noreferrer"] for x in links), str(links))
+    caso("Sobras: a ajuda não promete resultado oficial", "O resultado oficial é o da Justiça Eleitoral" in d.inner_text())
+    ctx.close()
+
+
 def teste_simular(b):
     for largura in (1366, 390):
         ctx, pg = nova_pagina(b, largura, 900)
@@ -7429,7 +7484,7 @@ if __name__ == "__main__":
         navegador = apoio.abrir(p)
         grupos = (teste_janelas_a_vista, teste_onda_b13, teste_foco_visivel, teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_gravacao_atrasada, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
-                  teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
+                  teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_sobras, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,

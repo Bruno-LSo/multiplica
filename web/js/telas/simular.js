@@ -1,5 +1,5 @@
 /* web/js/telas/simular.js
-   Cenários (Simular votos, migração 1703): cenario_listar, cenario_gravar, cenario_tirar e cenario_calcular. Aliados: aliados.js.
+   Cenários (Simular votos, migrações 23 e 86): cenario_listar, cenario_gravar, cenario_tirar e cenario_calcular. Aliados: aliados.js.
    O banco guarda as entradas e faz a conta. Quatro tipos de cenário: quociente eleitoral, alianças, dobradinha
    e meta de votos. Os votos das listas, do parceiro e da referência são digitados: o banco não tem esses números.
    Cada número grande diz a medida e a base. O que não foi informado aparece como "-".
@@ -37,7 +37,7 @@ const informado = (valor, antes, k) => (valor === null || (vazio(antes) && valor
 // [o que foi informado, número, medida, de quem, código da cidade]
 function numerosInformados({ tipo, parametros: p }) {
   const ou = (v, k, nome, medida, onde) => [vazio(v) ? `${nome} (valor de partida)` : nome, v ?? PARTIDA[k], medida, onde];
-  if (tipo === 'quociente') return [['Vagas em disputa', p.vagas, 'vagas'], ...(p.listas || []).map((l, i) => [i === (p.nossa ?? 0) ? 'Votos da sua lista' : 'Votos da lista', l.votos, 'votos', l.nome])];
+  if (tipo === 'quociente') return [['Vagas em disputa', p.vagas, 'vagas'], ...(p.listas || []).flatMap((l, i) => [[i === (p.nossa ?? 0) ? 'Votos da sua lista' : 'Votos da lista', l.votos, 'votos', l.nome], ...(l.candidatos || []).map((v) => ['Votos do candidato', v, 'votos', l.nome])])];
   if (tipo === 'aliancas') return [['forte', 'Taxa do apoio forte'], ['media', 'Taxa do apoio médio'], ['fraca', 'Taxa do apoio fraco']].map(([k, nome]) => ou(p.taxas?.[k], k, nome, '% dos votos do aliado'));
   if (tipo === 'dobradinha') return [ou(p.transferencia, 'transferencia', 'Transferência', '% dos votos do parceiro', p.parceiro),
     ...(p.municipios || []).flatMap((m) => [['Nossos votos', m.nossos, 'votos'], ['Votos do parceiro', m.parceiro, 'votos'], ['Eleitores', m.eleitores, 'eleitores']].filter(([, v]) => !vazio(v)).map((x) => [...x, null, m.cod]))];
@@ -66,7 +66,7 @@ function linhasResultado(r) {
       ['Quociente eleitoral', n(r.quociente), med(r.quociente, 'voto por cadeira', 'votos por cadeira'), `Votos válidos divididos por ${com(r.vagas, 'vaga', 'vagas')}`],
       ['Cadeiras da sua lista', n(r.nossa_cadeiras), med(r.nossa_cadeiras, 'cadeira', 'cadeiras'), `${nossa}, de ${com(r.vagas, 'vaga', 'vagas')}`],
       ['Falta para a próxima cadeira', n(r.falta_proxima), med(r.falta_proxima, 'voto', 'votos'), vazio(r.falta_proxima) ? `${nossa} não chega a ${com(r.proxima_cadeira, 'cadeira', 'cadeiras')} com até 2 quocientes a mais` : `A mais para ${nossa} chegar a ${com(r.proxima_cadeira, 'cadeira', 'cadeiras')}`],
-      ['Corte das sobras', n(r.corte_sobras), med(r.corte_sobras, 'voto', 'votos'), '80% do quociente eleitoral. Lista abaixo disso só entra nas sobras quando nenhuma lista chega a 80%'],
+      ['Corte das sobras', n(r.corte_sobras), med(r.corte_sobras, 'voto', 'votos'), `${fDecimal(r.regra.lista_sobras)}% do quociente eleitoral. Lista abaixo disso só entra na fase final`],
     ];
   }
   if (r.tipo === 'aliancas') {
@@ -103,10 +103,25 @@ function tabela(titulo, colunas, linhas) {
     <tbody>${linhas.map((l) => `<tr>${l.map((v, i) => `<td${colunas[i][1] ? ' class="num"' : i ? '' : ' class="principal"'} data-rotulo="${esc(colunas[i][0])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`);
 }
 
+export const FASES = [['quociente', 'Quociente partidário'], ['exigencias', 'Sobras, com exigências'], ['final', 'Sobras, fase final']];
+// 1 linha por cadeira. As do quociente, que a lista leva em sequência, ficam juntas: "1 a 15"
+export function linhasPorCadeira(r, comCandidato) {
+  const grupos = [];
+  r.por_cadeira.forEach((x, i) => {
+    const g = grupos.at(-1);
+    if (g && x.fase === 'quociente' && g.fase === x.fase && g.lista === x.lista) { g.ate = i + 1; g.menor = x.votos_candidato; } else grupos.push({ ...x, de: i + 1, ate: i + 1, menor: x.votos_candidato });
+  });
+  return grupos.map((g) => [g.de === g.ate ? n(g.de) : `${n(g.de)} a ${n(g.ate)}`, esc(r.listas[g.lista].nome), nomeDe(FASES, g.fase), vazio(g.media) ? '-' : n(Math.round(g.media)),
+    ...(comCandidato ? [g.de === g.ate || g.menor === g.votos_candidato ? n(g.votos_candidato) : `${n(g.votos_candidato)} a ${n(g.menor)}`] : [])]);
+}
+
 function detalhes(r) {
   if (r.tipo === 'quociente') {
-    return [tabela('Cadeiras por lista', [['Lista'], ['Votos', 1], ['Parte dos votos válidos', 1], ['Cadeiras', 1]],
-      (r.listas || []).map((l) => [esc(l.nome), n(l.votos), pct(l.parte), `${n(l.cadeiras)}${l.pelas_sobras ? ` (${n(l.pelas_sobras)} pelas sobras)` : ''}`]))];
+    const supostas = r.listas.filter((l) => !l.candidatos_informados).length, tem = supostas < r.listas.length;
+    return [html(`<p class="apoio" data-suposto>${supostas ? `${tem ? `Sem votos de candidatos em ${com(supostas, 'lista', 'listas')}` : 'Sem votos de candidatos'}: a conta supõe que ${supostas === 1 ? 'a lista tem' : 'elas têm'} candidatos com o mínimo de votos. ` : ''}Mínimo do candidato: ${com(r.minimo_quociente, 'voto', 'votos')} no quociente e ${n(r.minimo_sobras)} nas sobras com exigências.</p>`),
+      tabela('Cadeiras por lista', [['Lista'], ['Votos', 1], ['Parte dos votos válidos', 1], ['Cadeiras', 1]],
+        r.listas.map((l) => [esc(l.nome), n(l.votos), pct(l.parte), `${n(l.cadeiras)}${l.pelas_sobras ? ` (${n(l.pelas_sobras)} pelas sobras)` : ''}`])),
+      tabela('Fase de cada cadeira', [['Cadeira'], ['Lista'], ['Fase'], ['Média', 1], ...(tem ? [['Votos do candidato', 1]] : [])], linhasPorCadeira(r, tem))];
   }
   if (r.tipo === 'aliancas') {
     return [tabela('Votos esperados por aliado', [['Aliado'], ['Votos na última eleição', 1], ['Força'], ['Votos esperados', 1]],
@@ -222,6 +237,17 @@ function campoLinhas(id, rotulo, dica, lista, campos, opcional) {
   return { el, ler: () => lerLinhas(el.querySelector('textarea').value, campos) };
 }
 
+// votos dos candidatos de 1 lista, colados de uma planilha ou digitados. Vazio: a lista vai sem eles
+function lerCandidatos(linha) {
+  const nome = linha.querySelector('[data-nome]').value.trim();
+  const candidatos = linha.querySelector('[data-candidatos]').value.split(/[;\s]+/).filter(Boolean).map((x) => {
+    if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(x)) throw new Error(`Votos dos candidatos da lista ${nome}: "${x}" não é número inteiro.`);
+    return lerInteiro(x);
+  });
+  if (candidatos.length > 200) throw new Error(`A lista ${nome} aceita até 200 candidatos.`);
+  return candidatos.length ? { candidatos } : {};
+}
+
 // os campos de cada tipo; ler() devolve os parâmetros do banco ou lança o erro com o texto da tela
 const PARAMETROS = {
   quociente(p) {
@@ -229,6 +255,7 @@ const PARAMETROS = {
     const caixa = html('<fieldset class="campo"><legend>Votos de cada lista</legend><div class="linhas-partido"></div><button type="button" class="bt sec" data-mais>Incluir lista</button></fieldset>');
     const fonte = html(`<div class="campo"><label for="cn-fonte">Fonte <span class="opc">(opcional)</span></label><p class="dica" id="cn-fonte-d">De onde vieram as vagas e os votos. Exemplo: TSE, resultado de 2022.</p><input id="cn-fonte" maxlength="160" autocomplete="off" aria-describedby="cn-fonte-d" value="${esc(p.fonte || '')}"></div>`);
     const minha = html('<div class="campo"><label for="cn-nossa">A sua lista</label><select id="cn-nossa"></select></div>');
+    caixa.querySelector('legend').append(' ', Ajuda('Votos dos candidatos', AJUDAS.votosCandidatos));
     const linhas = caixa.querySelector('.linhas-partido');
     let k = 0, escolhida = null;
     const atualizar = () => {
@@ -239,7 +266,8 @@ const PARAMETROS = {
       const i = ++k;
       const el = html(`<div class="linha-partido" data-linha="${i}"><div class="campo"><label for="cnp-n${i}">Lista</label><input id="cnp-n${i}" data-nome maxlength="80" autocomplete="off" value="${esc(l.nome || '')}"></div>
         <div class="campo"><label for="cnp-v${i}">Votos</label><input id="cnp-v${i}" data-votos inputmode="numeric" autocomplete="off" value="${vazio(l.votos) ? '' : esc(fNum(l.votos))}" placeholder="0"></div>
-        <button type="button" class="bt sec" aria-label="Tirar a lista ${esc(l.nome || '')}">Tirar</button></div>`);
+        <button type="button" class="bt sec" aria-label="Tirar a lista ${esc(l.nome || '')}">Tirar</button>
+        <details class="dias-link" ${l.candidatos?.length ? 'open' : ''}><summary>Votos dos candidatos (opcional)</summary><div class="campo"><label class="so-leitor" for="cnp-c${i}">Votos dos candidatos desta lista</label><p class="dica" id="cnp-c${i}-d">Só os votos, 1 por linha ou separados por ponto e vírgula. Sem nome.</p><textarea id="cnp-c${i}" data-candidatos rows="3" spellcheck="false" inputmode="text" aria-describedby="cnp-c${i}-d">${esc((l.candidatos || []).map(fNum).join('; '))}</textarea></div></details></div>`);
       el.querySelector('[data-votos]').addEventListener('input', (e) => { e.target.value = mascaraInteiro(e.target.value); });
       el.querySelector('[data-nome]').addEventListener('input', atualizar);
       el.querySelector('button').addEventListener('click', () => { el.remove(); atualizar(); });
@@ -259,7 +287,7 @@ const PARAMETROS = {
         const nossa = vivas.findIndex((x) => x.dataset.linha === minha.querySelector('select').value);
         if (nossa < 0) throw new Error('Escolha a sua lista.');
         const deOnde = fonte.querySelector('input').value.trim();
-        return { ...(deOnde ? { fonte: deOnde } : {}), vagas: vagas.ler(), nossa, listas: vivas.map((x) => ({ nome: x.querySelector('[data-nome]').value.trim(), votos: lerInteiro(x.querySelector('[data-votos]').value) ?? 0 })) };
+        return { ...(deOnde ? { fonte: deOnde } : {}), vagas: vagas.ler(), nossa, listas: vivas.map((x) => ({ nome: x.querySelector('[data-nome]').value.trim(), votos: lerInteiro(x.querySelector('[data-votos]').value) ?? 0, ...lerCandidatos(x) })) };
       },
     };
   },

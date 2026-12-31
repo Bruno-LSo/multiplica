@@ -7,6 +7,7 @@ import { CARGOS, PARTIDOS } from '../referencias.js';
 import { LINK_DA_CAMPANHA, NOME_PERFIL, normEmail, normNome, normSlug, paraBusca } from '../regras.js';
 import { fReais } from '../formato.js';
 import { eleicaoFaixa, eleicaoProxima } from './eleicao.js';
+import { distribuirCadeiras, minimo, regraDe } from './cadeiras.js';
 
 // as listas que o banco confere. Ficam aqui, e não em total/, para o exemplo não pedir o código de Gastos; onda-b9.test.mjs compara as 2
 export const TIPOS_GASTO = [
@@ -92,32 +93,12 @@ export function funcoesGestao(S) {
   const exigirFinanceiro = (c) => { exigir(c, 'campanha'); if (!c.financeiro) erro('sem_permissao', 'Seu perfil não abre esta área. Peça a quem tem Acesso total.'); };
   const valorOk = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && Math.round(v * 100) === v * 100;
 
-  /* ---------- simular votos: a conta do banco (cenario_conta, migração 1703), na mesma ordem e com os mesmos textos ---------- */
+  /* ---------- simular votos: a conta do banco (cenario_conta e cenario_quociente, migrações 23 e 86), na mesma ordem e com os mesmos textos ---------- */
   const arred = (x) => Math.floor(x + 0.5); // Math.round do protótipo, como arredonda_js
   const invalido = (t) => erro('cenario_invalido', t);
   const inteiro = (v, min, t) => { if (typeof v !== 'number' || !Number.isFinite(v) || v !== Math.trunc(v) || v < min || v > 1e12) invalido(t); return v; };
   const numero = (v, min, max, padrao, t) => { if (v === undefined || v === null) return padrao; if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) invalido(t); return v; };
   const ehObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-  // quociente eleitoral, cadeiras pelo quociente partidário, sobras pela maior média (80% do quociente, depois todos)
-  function distribuir(votos, vagas) {
-    const validos = votos.reduce((s, v) => s + v, 0);
-    const bruto = validos / vagas;
-    const qe = Math.max(1, bruto - Math.floor(bruto) > 0.5 ? Math.ceil(bruto) : Math.floor(bruto));
-    const qp = votos.map((v) => Math.floor(v / qe));
-    const sobra = votos.map(() => 0);
-    let livres = vagas - qp.reduce((s, v) => s + v, 0);
-    const rodada = (apto) => {
-      while (livres > 0) {
-        let melhor = -1, mb = 0;
-        votos.forEach((v, i) => { if (!apto(v)) return; const m = v / (qp[i] + sobra[i] + 1); if (melhor < 0 || m > mb) { melhor = i; mb = m; } });
-        if (melhor < 0) break;
-        sobra[melhor]++; livres--;
-      }
-    };
-    rodada((v) => v >= 0.8 * qe);
-    rodada(() => true);
-    return { validos, qe, qp, sobra };
-  }
   // linhas com código IBGE: cada uma 1 vez, todas na lista de municípios
   function linhasMunicipio(lista, campos, minimo, vazio) {
     if (!Array.isArray(lista) || lista.length > 6000 || (minimo && !lista.length)) invalido(vazio);
@@ -152,25 +133,36 @@ export function funcoesGestao(S) {
     if (tipo === 'quociente') {
       const vagas = inteiro(par.vagas, 1, 'Informe as vagas em disputa: número inteiro, 1 ou mais.');
       if (!Array.isArray(par.listas) || !par.listas.length || par.listas.length > 60) invalido('Informe de 1 a 60 listas, cada uma com nome e votos.');
-      const nomes = [], votos = [];
+      const nomes = [], votos = [], candidatos = [];
       for (const e of par.listas) {
         const n = ehObjeto(e) ? String(e.nome ?? '').trim() : '';
         if (n.length < 1 || n.length > 80) invalido('Cada lista tem nome de 1 a 80 caracteres.');
         nomes.push(n);
         votos.push(inteiro(e.votos, 0, 'Os votos de cada lista são número inteiro, 0 ou mais.'));
+        const dela = e.candidatos ?? [];
+        if (!Array.isArray(dela) || dela.length > 200) invalido('Informe até 200 candidatos em cada lista, só com os votos.');
+        const soma = dela.reduce((t, v) => t + inteiro(v, 0, 'Os votos de cada candidato são número inteiro, 0 ou mais.'), 0);
+        if (soma > e.votos) invalido(`Os candidatos somam mais votos que a lista ${n}.`);
+        candidatos.push(dela.length ? [...dela].sort((a, b) => b - a) : null);
       }
       const nossa = inteiro(par.nossa ?? 0, 0, 'Escolha a sua lista.');
       if (nossa >= votos.length) invalido('Escolha a sua lista.');
-      const d = distribuir(votos, vagas);
-      if (!d.validos) invalido('A soma dos votos tem de ser maior que 0.');
-      const tot = d.qp[nossa] + d.sobra[nossa];
-      // votos que faltam para a próxima cadeira: busca entre 0 e 2 quocientes, como no protótipo
-      const cadeiras = (x) => { const t = votos.slice(); t[nossa] += x; const r = distribuir(t, vagas); return r.qp[nossa] + r.sobra[nossa]; };
-      let falta = null, lo = 0, hi = d.qe * 2;
-      if (cadeiras(hi) >= tot + 1) { while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (cadeiras(m) >= tot + 1) hi = m; else lo = m; } falta = hi; }
-      return { tipo, vagas, validos: d.validos, quociente: d.qe, corte_sobras: Math.ceil(d.qe * 0.8), nossa, nossa_cadeiras: tot, proxima_cadeira: tot + 1, falta_proxima: falta,
-        listas: nomes.map((nome, k) => ({ nome, votos: votos[k], parte: (votos[k] / d.validos) * 100, pelo_quociente: d.qp[k], pelas_sobras: d.sobra[k],
-          cadeiras: d.qp[k] + d.sobra[k], abaixo_80: votos[k] < 0.8 * d.qe })) };
+      if (!votos.some(Boolean)) invalido('A soma dos votos tem de ser maior que 0.');
+      const r = regraDe(S.camp(c.campanha_id).eleicao_ano);
+      const d = distribuirCadeiras(votos, vagas, candidatos, r), tot = d.cadeiras[nossa];
+      // votos que faltam para a próxima cadeira: até 2 quocientes a mais, de quarto em quarto antes de fechar o número, como no banco
+      const sobe = (x) => distribuirCadeiras(votos.map((v, i) => (i === nossa ? v + x : v)), vagas, candidatos, r).cadeiras[nossa] > tot;
+      let falta = null, lo = 0;
+      for (let k = 1, hi; k <= 8 && falta === null; k++) {
+        hi = Math.floor((d.qe * k) / 4);
+        if (sobe(hi)) { while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (sobe(m)) hi = m; else lo = m; } falta = hi; } else lo = hi;
+      }
+      const corte = minimo(d.qe, r.lista_sobras);
+      return { tipo, vagas, validos: d.validos, quociente: d.qe, corte_sobras: corte, regra: { ...r }, minimo_quociente: minimo(d.qe, r.candidato_quociente), minimo_sobras: minimo(d.qe, r.candidato_sobras),
+        nossa, nossa_cadeiras: tot, proxima_cadeira: tot + 1, falta_proxima: falta,
+        listas: nomes.map((nome, k) => ({ nome, votos: votos[k], parte: (votos[k] / d.validos) * 100, quociente_partidario: d.qp[k], pelo_quociente: d.pelo_quociente[k], pelas_sobras: d.cadeiras[k] - d.pelo_quociente[k],
+          na_fase_final: d.por_cadeira.filter((x) => x.lista === k && x.fase === 'final').length, cadeiras: d.cadeiras[k], candidatos_informados: !!candidatos[k], abaixo_80: votos[k] < corte })),
+        por_cadeira: d.por_cadeira };
     }
     if (tipo === 'aliancas') {
       const txt = 'Informe as taxas de transferência de 0 a 100.';

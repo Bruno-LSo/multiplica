@@ -824,6 +824,7 @@ fieldset.campo legend { font-weight: 600; padding: 0; margin-bottom: var(--espac
 .linhas-partido { display: grid; gap: var(--espaco-2); }
 .linha-partido { display: grid; gap: var(--espaco-2); grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: end; }
 @media (max-width: 420px) { .linha-partido { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .linha-partido > .bt { grid-column: 1 / -1; } }
+.linha-partido > details { grid-column: 1 / -1; min-width: 0; }
 
 /* plataforma */
 .administradores .acoes, .aliados .acoes { flex: none; }

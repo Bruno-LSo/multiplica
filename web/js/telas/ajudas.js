@@ -101,16 +101,22 @@ export const AJUDAS = {
     exemplo: 'Coordenação regional: abre Hoje, Rede e Convites. Vê só as cidades da região do acesso.',
   },
   cenarios: {
-    oque: 'Uma conta de votos. Há 4 tipos: quociente eleitoral, alianças, dobradinha e meta de votos. O quociente reparte as cadeiras entre as listas. Ele não confere o mínimo de votos de cada candidato.',
+    oque: 'Uma conta de votos. Há 4 tipos: quociente eleitoral, alianças, dobradinha e meta de votos. O quociente reparte as cadeiras entre as listas e mostra a fase em que cada cadeira saiu. É uma simulação, não é o resultado oficial.',
     como: 'Toque em Novo cenário, escolha o tipo e preencha os números. Escolha 2 cenários para comparar lado a lado. Número não informado aparece com um traço.',
     exemplo: '94 vagas, 2.000.000 de votos válidos. O quociente eleitoral fica em 21.277 votos.',
   },
   sobras: {
-    oque: 'Depois do quociente, as vagas que sobram vão às maiores médias: votos da lista divididos pelas cadeiras dela mais 1. Pela lei, entram primeiro as listas com 80% do quociente eleitoral ou mais. Na última fase, entram todas.',
-    como: 'Compare os votos da sua lista com o corte. Aqui, a última fase só acontece quando nenhuma lista chega ao corte. Pela lei, ela também acontece quando faltam candidatos com 20% do quociente. A conta não tem os votos de cada candidato.',
-    exemplo: 'Quociente de 21.277 votos: o corte fica em 17.022 votos.',
-    fontes: [['Código Eleitoral, art. 109, com a redação da Lei 14.211, de 2021', 'https://www.planalto.gov.br/ccivil_03/leis/l4737compilado.htm'],
+    oque: 'Cadeiras que o quociente partidário não preenche. Vão, uma a uma, à maior média: votos da lista divididos pelas cadeiras dela mais 1. Primeiro concorrem as listas com 80% do quociente eleitoral e com candidato de 20%. Quando ninguém mais cumpre as 2 exigências, vem a fase final: todas as listas e todos os candidatos, sem mínimo de votos.',
+    como: 'Abra "Fase de cada cadeira" para ver de onde saiu cada uma. Pelo quociente, o candidato precisa de 10% do quociente eleitoral. A vaga sem esse candidato vai às sobras e continua no divisor da média da lista. Se nenhuma lista chega ao quociente, valem as mesmas 2 fases. No empate de médias, vence a lista com mais votos. Depois, o candidato com mais votos. Entre candidatos iguais da mesma lista, o mais velho.',
+    exemplo: 'Quociente de 21.277 votos: a lista precisa de 17.022 votos, e o candidato, de 4.256. Esta conta é uma simulação. O resultado oficial é o da Justiça Eleitoral.',
+    fontes: [['Resolução TSE 23.677/2021, art. 11 e art. 12-A', 'https://www.tse.jus.br/legislacao/compilada/res/2021/resolucao-no-23-677-de-16-de-dezembro-de-2021'],
+      ['Código Eleitoral, art. 109, com a redação da Lei 14.211, de 2021', 'https://www.planalto.gov.br/ccivil_03/leis/l4737compilado.htm'],
       ['Supremo Tribunal Federal, 28/02/2024: todas as listas na última fase (ADIs 7228, 7263 e 7325)', 'https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=528283&ori=1']],
+  },
+  votosCandidatos: {
+    oque: 'Os votos de cada candidato da lista, sem o nome. A conta usa esses números para conferir os mínimos de 10% e de 20% do quociente eleitoral.',
+    como: 'Informe todos os candidatos com 10% do quociente ou mais. Quem não está na lista conta como abaixo do mínimo. Sem nenhum voto informado, a conta supõe que a lista tem candidatos com o mínimo.',
+    exemplo: '45.000; 21.500; 9.800; 4.100',
   },
   // valor de partida: número que já vem escrito no cenário, sem fonte. O texto não deixa parecer dado oficial
   taxaApoio: {
