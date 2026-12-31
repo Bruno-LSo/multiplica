@@ -2580,7 +2580,7 @@ CASCAS = {
     "Partido": (0, ["Candidaturas", "Convites", "Gestão"], ["Acessos", "Perfis", "Marca", "Histórico"]),
     "Frente": (0, ["Candidaturas", "Convites", "Gestão"], ["Acessos", "Perfis", "Marca", "Histórico"]),
     "Financeiro": (0, ["Hoje", "Gestão"], ["Gastos", "Planilhas"]),
-    "Plataforma": (1, ["Organizações", "Gestão"], ["Administradores", "Acessos", "Histórico"]),
+    "Plataforma": (1, ["Organizações", "Gestão"], ["Administradores", "Acessos", "Histórico", "E-mails enviados"]),
 }
 
 
@@ -2599,6 +2599,12 @@ def percorrer(pg, perfil, destinos, cartoes, largura):
         certos = []
         for c in cartoes:
             pg.locator("[data-cartao]", has=pg.locator("b", has_text=re.compile(f"^{c}$"))).click()
+            if c == "E-mails enviados":  # assunto em janela, sem tela própria: a Gestão continua por baixo
+                d = pg.locator("dialog.janela[open]")
+                d.locator("tbody tr").first.wait_for()
+                certos.append(d.locator("h2").first.inner_text() == c and titulo(pg) == "Gestão")
+                fechar_janela(pg)
+                continue
             pg.wait_for_function("(d) => (document.querySelector('.tela h1')?.textContent || '').split(':')[0] === d && !document.querySelector('.conteudo [data-estado=carregando]')", arg=c)
             certos.append(pg.locator(f"{nav} .item[aria-current=page]").inner_text().strip() == "Gestão" and pg.locator("[data-estado=erro], [data-estado=sem-permissao]").count() == 0)
             pg.locator("#volta a", has_text="Voltar para Gestão").click()
@@ -5641,7 +5647,7 @@ def teste_ritmo_e_fontes(b):
         fechar_janela(pg)
     pg.locator(".resultado[data-tipo=quociente] dt .bt-ajuda").first.click()
     links = d.locator("a").evaluate_all("(l) => l.map((a) => [new URL(a.href).hostname, a.target, a.rel])")
-    caso("Cenários, corte das sobras: a lei e a decisão, em nova aba", links == [["www.planalto.gov.br", "_blank", "noopener noreferrer"], ["portal.stf.jus.br", "_blank", "noopener noreferrer"]] and "art. 109" in d.inner_text(), str(links))
+    caso("Cenários, corte das sobras: a resolução, a lei e a decisão, em nova aba", links == [["www.tse.jus.br", "_blank", "noopener noreferrer"], ["www.planalto.gov.br", "_blank", "noopener noreferrer"], ["portal.stf.jus.br", "_blank", "noopener noreferrer"]] and "art. 109" in d.inner_text(), str(links))
     fechar_janela(pg)
     pg.locator(".cenario-item", has_text="Quociente: cenário base").get_by_role("button", name="Mudar cenário").click()
     d.locator("[data-passo='1']").click()
@@ -6688,8 +6694,10 @@ def informados(pg, nome, tipo):
     cidades = lambda x: [[p.strip() for p in l.split(";")] for l in v(x).split("\n") if l.strip()]
     if tipo == "quociente":
         sua = d.locator("#cn-nossa option:checked").inner_text()
-        linhas = [("Vagas em disputa", "", v("#cn-vagas"))] + [("Votos da sua lista" if n == sua else "Votos da lista", n, q) for n, q in
-                 zip(d.locator("[data-nome]").evaluate_all("(l) => l.map((e) => e.value)"), d.locator("[data-votos]").evaluate_all("(l) => l.map((e) => e.value)"))]
+        campo = lambda x: d.locator(x).evaluate_all("(l) => l.map((e) => e.value)")
+        linhas = [("Vagas em disputa", "", v("#cn-vagas"))]
+        for n, q, cands in zip(campo("[data-nome]"), campo("[data-votos]"), campo("[data-candidatos]"), strict=True):
+            linhas += [("Votos da sua lista" if n == sua else "Votos da lista", n, q)] + [("Votos do candidato", n, x) for x in re.split(r"[;\s]+", cands) if x]
         fonte = v("#cn-fonte") or "não informada"
     else:
         fonte = "não informada"
