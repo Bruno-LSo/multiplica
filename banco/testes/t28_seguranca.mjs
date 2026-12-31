@@ -135,8 +135,11 @@ const vazio = await novoAcesso(db, { campanha: c1 }, { destinos: [], ver: true, 
 const comAcesso = await q(`select p.proname nome, p.pronargs - p.pronargdefaults obrig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'multiplica' and has_function_privilege('anon', p.oid, 'execute') and p.proargnames[1] = 'p_acesso' and p.pronargs - p.pronargdefaults = 1`)
 const CONTAM = ['gestao_resumo', 'planilhas_contar'], abertas = []
-for (const f of comAcesso) if (!CONTAM.includes(f.nome) && (await erroDe(chamar(db, vazio, `select multiplica.${f.nome}($1) r`))) !== 'sem_permissao') abertas.push(f.nome)
-p.ok('destino do perfil', abertas.length === 0 && comAcesso.length >= 14, `perfil sem destino recebe sem_permissao nas ${comAcesso.length - CONTAM.length} funções que pedem só o acesso (abertas: ${abertas.join(', ')})`)
+// acesso_abrir confere a permissão financeira, não o destino, e não traz dado: só o bilhete e os endereços
+const semDado = await chamar(db, vazio, 'select multiplica.acesso_abrir($1) r')
+p.ok('destino do perfil', JSON.stringify(Object.keys((semDado.rows ?? semDado)[0]?.r ?? semDado).sort()) === '["bilhete","junto","modulo"]', 'acesso_abrir com a permissão e sem destino: só bilhete e endereços')
+for (const f of comAcesso) if (!CONTAM.includes(f.nome) && f.nome !== 'acesso_abrir' && (await erroDe(chamar(db, vazio, `select multiplica.${f.nome}($1) r`))) !== 'sem_permissao') abertas.push(f.nome)
+p.ok('destino do perfil', abertas.length === 0 && comAcesso.length >= 14, `perfil sem destino recebe sem_permissao nas ${comAcesso.length - CONTAM.length - 1} funções que pedem só o acesso (abertas: ${abertas.join(', ')})`)
 for (const f of CONTAM) {
   const r = (await chamar(db, vazio, `select multiplica.${f}($1) r`))
   p.ok('destino do perfil', JSON.stringify(r?.r ?? r?.[0]?.r ?? r) === '{}', `${f} volta vazia para o perfil sem destino: ${JSON.stringify(r)}`)

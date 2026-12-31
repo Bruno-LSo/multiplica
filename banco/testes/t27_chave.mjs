@@ -12,6 +12,7 @@ const chave = (k = randomUUID()) => ({ 'x-multiplica-chave': k })
 // ---------- 1. toda função com grant que grava passa pela chave ----------
 const ISENTAS = {
   entrar: 'repetir a entrada devolve outra sessão, com o token de que a pessoa precisa', sair: 'encerrar 2 vezes dá no mesmo',
+  acesso_conferir: 'leitura do servidor da web',
   convite_abrir: 'leitura do convite; só soma a visita', listas_cadastro: 'leitura pública', municipios_buscar: 'leitura pública',
 }
 const fns = await q(`select p.proname nome, p.prosrc corpo, p.provolatile v, has_function_privilege('anon', p.oid, 'execute') aberta
