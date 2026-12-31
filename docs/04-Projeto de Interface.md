@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 2.3 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 2.4 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -22,12 +22,13 @@
 | 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
 | 2.2 | 31/12/2026 | Bruno-LSO | Fase de cada cadeira em Cenários e janela E-mails enviados |
 | 2.3 | 31/12/2026 | Bruno-LSO | Seta nos títulos que abrem em Cenários e filtros da janela E-mails enviados. 2 capturas novas |
+| 2.4 | 31/12/2026 | Bruno-LSO | Data das capturas: parte delas é posterior a 28/12/2026 |
 
 ## Visão geral
 
 A aplicação tem 4 páginas: convite, entrada, app e tela sem conexão. O app tem no máximo 4 destinos na barra: Hoje, Rede, Convites e Gestão. A busca e a conta ficam no topo.
 
-Todas as capturas usam dados fictícios. Elas foram refeitas em 28/12/2026, no ramo `fecho-b11`, com o modo exemplo.
+Todas as capturas usam dados fictícios. Elas foram refeitas em 28/12/2026, no ramo `fecho-b11`, com o modo exemplo. As telas que mudaram muito depois disso têm captura mais nova. A seta de "Ver os dias" ainda não aparece nas capturas de Hoje.
 
 As telas foram desenhadas direto em código, sobre um visual aprovado pelo dono do produto em 23/12/2026. Não há wireframe separado.
 

@@ -2,13 +2,13 @@
 
 Banco da aplicação real, para o Supabase Arquivologia. O desenho está em `PROJETO.md`, seções 3.1 a 3.8 e 8.2 a 8.6, mantido pelo cérebro da operação. Este documento diz como aplicar, como voltar e o que cada função recebe e devolve.
 
-Autor: Bruno-LSO. Versão 19, de 30/12/2026.
+Autor: Bruno-LSO. Versão 23.1, de 31/12/2026.
 
 ## 1. Pastas
 
 | Pasta | Conteúdo |
 |---|---|
-| `migracoes/` | 90 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 88 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026, 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026 e 16 das versões 9 a 14 (`20261226*` a `20261231*`) desde 27/12/2026. As 7 da versão 15 (`2027010109*` e `202701011000`) entraram em 28/12/2026. As 4 da versão 16 (`2027010209*`) entraram no mesmo dia. A da versão 17 (`202701030900`) entrou em 29/12/2026. A da versão 18 (`202701040900`) entrou no mesmo dia. As 4 da versão 19 (`2027010509*`) entraram em 30/12/2026. A da versão 20 (`202701060900`) entrou no mesmo dia. A da versão 21 (`202701070900`) entrou no mesmo dia. As 3 da versão 22 (`2027010809*`) entraram em 31/12/2026. As 2 da versão 23 (`2027010909*`) esperam aplicação |
+| `migracoes/` | 90 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 90 estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026, 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026 e 16 das versões 9 a 14 (`20261226*` a `20261231*`) desde 27/12/2026. As 7 da versão 15 (`2027010109*` e `202701011000`) entraram em 28/12/2026. As 4 da versão 16 (`2027010209*`) entraram no mesmo dia. A da versão 17 (`202701030900`) entrou em 29/12/2026. A da versão 18 (`202701040900`) entrou no mesmo dia. As 4 da versão 19 (`2027010509*`) entraram em 30/12/2026. A da versão 20 (`202701060900`) entrou no mesmo dia. A da versão 21 (`202701070900`) entrou no mesmo dia. As 3 da versão 22 (`2027010809*`) entraram em 31/12/2026. As 2 da versão 23 (`2027010909*`) entraram no mesmo dia |
 | `voltas/` | A volta de cada migração, com o mesmo nome |
 | `cargas/` | Dados de referência: `gerar_cargas.py` gera `0100_uf_municipio.sql` e `0200_referencia.sql`; `partido_tse.py` gera `0300_partido.sql` a partir do arquivo de candidaturas do TSE; `gerar_palavras.py` gera `0400_palavra_senha.sql` a partir de `palavras_senha.txt` e `bloqueio_palavras.txt`; `populacao_anual.py` baixa a estimativa do IBGE e gera a troca anual da população (seção 8.16) |
 | `exemplo/` | `gerar_exemplo.py` gera `0100_exemplo.sql`: dados e contas fictícios só para teste local. Nunca aplicar no Supabase |
@@ -25,14 +25,14 @@ Banco novo, do zero:
 5. Criar o primeiro administrador da plataforma (seção 8.5).
 6. Ligar o `pg_net` e o `pg_cron` e guardar a chave do envio no Vault, antes da migração 75 (seção 8.26).
 
-Banco de produção, com as 88 primeiras e as 4 cargas já aplicadas: faltam as 2 da versão 23 (onda B23), na ordem do nome:
+Banco de produção: as 90 migrações e as 4 cargas estão aplicadas. As 2 da versão 23 (onda B23) entraram em 31/12/2026:
 
 | Passo | Arquivo | O que faz |
 |---|---|---|
 | 1 | `202701090900_codigo_com_bilhete.sql` | Bilhete de 60 segundos para o código das telas restritas (seção 8.39) |
 | 2 | `202701090910_tentativas_por_origem.sql` | Tentativa de outra origem não gasta o código de senha (seção 8.40) |
 
-1 tabela nova, com RLS e sem `grant`: `acesso_bilhete`. 2 colunas novas em `senha_codigo`. 2 funções novas com `grant` para `anon` e `authenticated`: `acesso_abrir` e `acesso_conferir`. `meus_acessos`, `senha_codigo_pedir` e `senha_codigo_usar` mudam de texto, sem mudar de parâmetros. Aplique antes de publicar a web (seção 13.0n). A prova 74 volta e aplica de novo.
+1 tabela nova, com RLS e sem `grant`: `acesso_bilhete`. 2 colunas novas em `senha_codigo`. 2 funções novas com `grant` para `anon` e `authenticated`: `acesso_abrir` e `acesso_conferir`. `meus_acessos`, `senha_codigo_pedir` e `senha_codigo_usar` mudam de texto, sem mudar de parâmetros. O banco foi antes da web (seção 13.0n). A prova 74 volta e aplica de novo.
 
 As da versão 22 (onda B22) entraram em 31/12/2026:
 
@@ -1821,3 +1821,4 @@ Desde a versão 8, o link de equipe cria pedido de acesso (seção 8.14).
 | 21 | 30/12/2026 | Bruno-LSO | Onda B20: a criação e "Mudar dados" usam a mesma faixa do ano, de `eleicao_faixa`. `listas_cadastro` entrega a faixa. Migração 85 só de acréscimo, com volta. Provas 68 e 69; provas 37 e 62 com o ano relativo ao dia. Migração 84 marcada como em produção |
 | 22 | 31/12/2026 | Bruno-LSO | Onda B22: sobras pela Resolução TSE nº 23.677/2021, com a fase de cada cadeira; limite de "Esqueci a senha" por origem nova; `plataforma_emails` com filtro, páginas e endereço mascarado. Migrações 86 a 88, com volta. Provas 70 a 72; provas 23, 37, 52 e 58 com as assinaturas novas. Migração 85 marcada como em produção |
 | 23 | 31/12/2026 | Bruno-LSO | Onda B23: `acesso_abrir` e `acesso_conferir`, com bilhete de 60 segundos; `mais` em `meus_acessos`; tentativas do código de senha por origem. Migrações 89 e 90, com volta. Provas 73 e 74; provas 12, 23, 27, 28, 37 e 52 com as 2 funções novas. Migrações 86 a 88 marcadas como em produção |
+| 23.1 | 31/12/2026 | Bruno-LSO | Só texto: migrações 89 e 90 marcadas como em produção |

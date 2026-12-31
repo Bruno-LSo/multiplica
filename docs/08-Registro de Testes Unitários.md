@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 08. Registro de Testes Unitários | 3.2 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 08. Registro de Testes Unitários | 3.3 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -31,6 +31,7 @@
 | 3.0 | 31/12/2026 | Bruno-LSO | Execução com a onda B22: 460 casos |
 | 3.1 | 31/12/2026 | Bruno-LSO | Execução com a onda B23: 484 casos |
 | 3.2 | 31/12/2026 | Bruno-LSO | Execução com a onda B24: 487 casos |
+| 3.3 | 31/12/2026 | Bruno-LSO | Execução com a onda B25: 489 casos |
 
 ## Escopo
 
@@ -91,7 +92,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-183 | `web/testes/onda-b22.test.mjs` | Sobras com casos montados à mão, com a conta escrita: exigências de 80% e 20%, fase final, listas sem candidato com 10%, empate e vaga única; a fase de cada cadeira e a ajuda com a fonte; e-mails enviados por página e filtro, mascarados, só para a plataforma | RF-033, RF-065 | 15 |
 | CT-189 | `publicacao/testes/parte.test.mjs` | Código das telas restritas: bilhete válido entrega sem cache; 15 recusas, com o banco fora do ar entre elas, iguais a um endereço que não existe em corpo, código e cabeçalhos; nenhum arquivo público cita a seção; 202 respostas do exemplo publicado lidas | RF-035, RNF-002 | 24 |
 | CT-193 | `web/testes/onda-b24.test.mjs` | As 64 datas de "E-mails enviados" no exemplo partem do relógio do exemplo e não mudam com o do aparelho; a janela usa o cabeçalho de filtros das listas | RF-065 | 3 |
-| | **Total** | | | **487** |
+| CT-194 | `web/testes/onda-b25.test.mjs` | O título que abre e fecha é montado em 1 lugar só, e as 3 telas o usam; a lista em janela diz "Filtros (N)" | RF-016, RF-033 | 2 |
+| | **Total** | | | **489** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -113,9 +115,9 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 31/12/2026 |
-| Código | ramo `fecho-b24` |
+| Código | ramo `fecho-b25` |
 | Node | 20.20.2 |
-| Resultado | 487 de 487, 0 falha |
+| Resultado | 489 de 489, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
@@ -144,3 +146,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 30/12/2026 | ramo `fecho-b21` | 445 de 445 | Execução feita para a versão 2.9 deste documento |
 | 31/12/2026 | ramo `fecho-b22` | 460 de 460 | Execução feita para a versão 3.0 deste documento |
 | 31/12/2026 | ramo `fecho-b23` | 484 de 484 | Execução feita para a versão 3.1 deste documento |
+| 31/12/2026 | ramo `fecho-b24` | 487 de 487 | Execução feita para a versão 3.2 deste documento |

@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 3.2 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 3.3 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -31,6 +31,7 @@
 | 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: fase de cada cadeira, e-mails enviados, Hoje de 490 px de altura em diante e Cenários em 280 px |
 | 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: e-mails enviados na busca, rotas do código das telas restritas e tempo de abertura de Gastos |
 | 3.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24`: filtros de e-mails enviados e títulos que abrem em Cenários |
+| 3.3 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b25`: busca aberta 1 vez só, filtros das listas em janela e títulos que abrem |
 
 ## Escopo
 
@@ -140,6 +141,9 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-187 | `navegador.py`, `teste_sobras` | A fase de cada cadeira em 1366, 390 e 280 px, os 2 títulos que abrem pelo teclado, com seta, 44 px e `aria-expanded`, e que seguem abertos ao trocar o tema e o tamanho, os votos dos candidatos no formulário e a ajuda com a fonte | RF-033 |
 | CT-188 | `navegador.py`, `teste_emails_enviados` | E-mails enviados em janela, em 1366, 390 e 280 px: filtros na mesma janela, com "Voltar", "Filtros (1)", etiqueta com "x" e "N de 64", 50 por página, endereço mascarado, 4 estados, "?" e foco de volta ao cartão. Fora da plataforma, o cartão não existe | RF-065 |
 | CT-192 | `navegador.py`, `teste_busca_abre_emails` | Ctrl K acha "E-mails enviados" e abre a janela para o dono da plataforma, em 1366 e 390 px. Acesso total, Liderança e organização não acham | RF-065 |
+| CT-195 | `navegador.py`, `teste_busca_uma_janela` | 1366 e 390 px, com a ordem das teclas forçada: 2 Ctrl K com o arquivo a caminho abrem 1 janela; Ctrl K e Enter, ou Esc, logo em seguida não deixam busca por cima. O arquivo que falha não trava a busca | RF-050 |
+| CT-196 | `navegador.py`, `teste_filtros_da_lista_em_janela` | Lista de pessoas e de gastos em janela, em 390 e 280 px: o botão diz "Filtros", "Filtros (1)" e "Filtros (2)", igual ao número de etiquetas | RF-016, RF-035 |
+| CT-197 | `navegador.py`, `teste_titulos_que_abrem` | "Ver os dias", "Ver as candidaturas" e "Votos dos candidatos (opcional)" em 1366, 390 e 280 px: seta, 44 px e `aria-expanded`, pelo teclado e pelo toque | RF-016, RF-033, RF-046 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
@@ -154,6 +158,18 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px), a janela baixa (1370 × 650 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 31/12/2026, ramo `fecho-b25`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 489 de 489 |
+| Navegador, dados de exemplo | Todos os grupos, 143 partes | 4.000 casos, 0 falha |
+| `teste_busca`, 20 vezes, 8 ao mesmo tempo | Ramo `fecho-b25` | 20 de 20 |
+
+Nenhum CSS mudou, e a varredura de larguras não foi repetida.
+
+A falha do Ctrl K do ramo `fecho-b24` saiu. `teste_busca_uma_janela` acusa 4 falhas em 12 casos no código anterior e 0 no novo. Na carga de 20 repetições apareceu outra, só do teste: ele lia a contagem da Rede antes de ela receber a troca de cidade. Eram 5 em 20 na `main` e 2 em 20 no ramo. O teste passou a esperar o número certo.
 
 ### 31/12/2026, ramo `fecho-b24`
 

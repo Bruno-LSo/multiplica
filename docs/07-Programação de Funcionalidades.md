@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 3.2 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 3.3 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -31,6 +31,7 @@
 | 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: sobras pelo texto oficial, Hoje e Cenários em janela pequena, limite por origem nova e e-mails enviados. Pendência 12 resolvida. Ramo `fecho-b21` no ar |
 | 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: código de Gastos só com a permissão conferida, tentativas por origem e e-mails enviados na busca. Ramo `fecho-b22` no ar |
 | 3.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24`: 3 achados de tela da homologação 2.0. Ramo `fecho-b23` no ar |
+| 3.3 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b25`: busca aberta 1 vez só, nome do botão de filtros e seta em 3 títulos. Ramo `fecho-b24` no ar. Resumo com 65 requisitos. Limites 14b e 17 depois do ramo `fecho-b23` |
 
 ## Como ler este documento
 
@@ -49,13 +50,13 @@ py -3.12 web/testes/paralelo.py navegador teste_convite teste_entrada
 py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 ```
 
-## Resumo em 28/12/2026
+## Resumo em 31/12/2026
 
 | Situação | Requisitos funcionais |
 |---|---:|
-| No ar | 58 |
+| No ar | 63 |
 | Não iniciado | 2 |
-| Total | 60 |
+| Total | 65 |
 
 ## Requisitos funcionais
 
@@ -123,7 +124,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-030 | Receber pelo link de equipe o pedido de acesso e aprovar ou recusar. | No ar | `web/js/telas/equipe.js`, `web/js/convite.js` | `navegador teste_pedidos_acesso teste_convite_equipe` |
 | RF-031 | Criar e mudar perfis, sem passar do próprio alcance. | No ar | `web/js/telas/equipe.js`, `web/js/permissoes.js` | `navegador teste_equipe teste_perfil_repetido teste_perfil_recusado teste_perfil_sem_nomes teste_permissao_do_banco` |
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança. | No ar | `web/js/telas/metas.js` | `navegador teste_ajustes` |
-| RF-033 | Calcular cenários de votos e comparar 2 de cada vez, com a fase de cada cadeira. | No ar. As sobras pelo texto oficial estão em conferência | `web/js/telas/simular.js`, `banco/migracoes/202701080900*` | prova t70; `onda-b22.test.mjs`; `navegador teste_simular teste_simular_celular teste_sobras teste_acoes_cenarios` |
+| RF-033 | Calcular cenários de votos e comparar 2 de cada vez, com a fase de cada cadeira. | No ar | `web/js/telas/simular.js`, `banco/migracoes/202701080900*` | prova t70; `onda-b22.test.mjs`; `navegador teste_simular teste_simular_celular teste_sobras teste_acoes_cenarios` |
 | RF-034 | Registrar aliados, com a força do apoio. | No ar | `web/js/telas/aliados.js` | `navegador teste_simular teste_acoes_cenarios` |
 | RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. Só para quem tem a permissão. | No ar | `web/js/total/` | `navegador teste_gastos teste_totais_de_gastos teste_acoes_gastos teste_gastos_so_com_permissao teste_perfil_com_gastos` |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | No ar | `web/js/telas/planilhas.js`, `web/js/telas/baixar-lista.js`, `web/js/csv.js` | `navegador teste_planilhas teste_rede_planilha teste_planilha_paginas` |
@@ -153,13 +154,13 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-047 | Incluir e tirar administradores da plataforma. O último não sai. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-048 | Ver e mudar quem entra em cada organização e em cada candidatura. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-049 | Mostrar o histórico da plataforma, sem o detalhe de onde o administrador não é membro. | No ar | `web/js/telas/plataforma.js`, `web/js/telas/historico.js` | `navegador teste_plataforma` |
-| RF-065 | Mostrar ao dono da plataforma os e-mails enviados, só leitura. | No ar. Filtros do ramo `fecho-b24` em conferência | `web/js/telas/emails-enviados.js`, `banco/migracoes/202701080920*` | provas t23 e t71; `onda-b22.test.mjs`; `onda-b24.test.mjs`; `navegador teste_emails_enviados` |
+| RF-065 | Mostrar ao dono da plataforma os e-mails enviados, só leitura. | No ar | `web/js/telas/emails-enviados.js`, `banco/migracoes/202701080920*` | provas t23 e t71; `onda-b22.test.mjs`; `onda-b24.test.mjs`; `navegador teste_emails_enviados` |
 
 ### Comum a todas as telas
 
 | Requisito | O que faz | Situação | Arquivos | Como verificar |
 |---|---|---|---|---|
-| RF-050 | Achar tela, ação, pessoa e cidade numa busca só (Ctrl K). | No ar | `web/js/componentes/busca.js`, `web/js/rotas-app.js` | `navegador teste_busca` |
+| RF-050 | Achar tela, ação, pessoa e cidade numa busca só (Ctrl K). | No ar | `web/js/componentes/busca.js`, `web/js/rotas-app.js` | `navegador teste_busca teste_busca_uma_janela` |
 | RF-051 | Escolher tema claro ou escuro. O claro é o padrão. | No ar | `web/js/componentes/tema.js`, `web/css/tokens.css` | `navegador teste_entrada teste_acessibilidade` |
 | RF-052 | Instalar como aplicativo no celular e no computador. | No ar | `web/manifest.webmanifest`, `web/sw.js`, `web/js/servico.js`, `web/js/componentes/instalar.js` | `aplicativo.py` |
 | RF-053 | Mostrar tela própria sem internet, sem número guardado. | No ar | `web/app/sem-conexao.html`, `web/js/sem-conexao.js`, `web/sw.js` | `aplicativo.py` |
@@ -174,7 +175,17 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b24`
+## O que muda com o ramo `fecho-b25`
+
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b25` |
+|---|---|---|
+| Busca | Com ela aberta, Ctrl K de novo e Enter ou Esc logo em seguida deixavam uma busca vazia por cima | 1 busca por vez. O 2º Ctrl K só devolve o foco ao campo |
+| Listas de pessoas e de gastos que abrem em janela | O botão dizia "Mais filtros" ou "Mais filtros: 1 ativo" | "Filtros" ou "Filtros (1)", como no resto da aplicação. Conta todo filtro ligado. Os campos continuam a abrir no lugar |
+| Hoje, "Ver os dias"; Organizações, "Ver as candidaturas"; Novo cenário, "Votos dos candidatos (opcional)" | Abriam ao toque, sem sinal | A mesma seta de Cenários, que vira ao abrir |
+
+## O que mudou com o ramo `fecho-b24`
 
 Só a web muda. Não há migração.
 
@@ -276,7 +287,7 @@ Migrações 80 a 83.
 | Esqueci a senha | 1 origem gastava os 3 códigos por hora de outra pessoa | 1 origem gasta até 2 dos 3. Sobra 1 por hora para a pessoa |
 | Envio de e-mail | Pedidos simultâneos podiam passar de 80 por dia | O total nunca passa de 80 por dia |
 
-O cálculo da última fase das sobras, em Cenários, não mudou. A dúvida está na pendência 12.
+O cálculo da última fase das sobras, em Cenários, não mudou neste ramo. A dúvida foi resolvida no ramo `fecho-b22`.
 
 ## O que mudou com o ramo `fecho-b16`
 
@@ -519,7 +530,7 @@ Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Integrar o PR do ramo `fecho-b24` e publicar a web | Coordenação |
+| 1 | Integrar o PR do ramo `fecho-b25` e publicar a web | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto
@@ -542,18 +553,17 @@ Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | Nº | Defeito | Efeito |
 |---|---|---|
 | 13 | `equipe_mudar` e `gasto_incluir` devolvem o erro cru 22P02 quando o código de um registro não é um UUID | Nenhum pela tela, que só manda código vindo do banco |
-| 13a | Com a busca aberta, Ctrl K de novo e Enter logo em seguida abrem a tela pedida com uma busca vazia por cima | Baixo: "Fechar" ou Esc resolve. Achado em 31/12/2026, anterior ao ramo `fecho-b24` |
 
 ### Limites aceitos
 
 | Nº | Limite | Risco |
 |---|---|---|
 | 14 | Qualquer pessoa pode pedir código para o e-mail de outra. Desde a migração 87, esses pedidos não gastam o limite da pessoa. Quem pede de um aparelho novo divide o teto de 6 por dia com eles | Baixo: a pessoa pede do aparelho em que já entrou, e a equipe ainda gera senha nova |
-| 14b | Qualquer origem pode gastar as 5 tentativas de um código aberto, e ele deixa de valer | Baixo: a pessoa pede outro código. Já era assim antes da migração 87 |
+| 14b | Desde a migração 90, tentativa de outra origem não gasta as 5 de quem pediu o código. Quem pede numa rede e digita o código em outra divide 5 tentativas com as outras origens | Baixo: a pessoa volta à rede de antes ou pede outro código |
 | 14a | Devolução e marcação de spam não chegam ao banco. O serviço de envio as mostra no painel dele | Baixo: a situação "enviado" diz que o serviço aceitou, não que a pessoa leu |
 | 15 | Quem envia um CPF já cadastrado recebe um link ligado à pessoa existente. Ele mostra só o nome do envio | Baixo |
 | 16 | A prova local não passa pela Cloudflare nem tem a extensão `safeupdate` do Supabase | Diferença de ambiente |
-| 17 | O código da tela Gastos é um arquivo público do site. Ele só é pedido por quem tem a permissão, mas abre para quem souber o endereço | Baixo: o arquivo não traz dado, e o banco recusa a leitura |
+| 17 | O código da seção Gastos pode ser lido neste repositório, que é público. No site, desde o ramo `fecho-b23`, o servidor só entrega esse código com uma autorização de 60 segundos, conferida no banco. Para os outros, o endereço não existe | Baixo: o código não traz dado, e o banco recusa a leitura a quem não tem a permissão |
 | 17a | Com 500 linhas numa página só, a rolagem da lista cai para perto de 20 quadros por segundo na CPU 4 vezes mais lenta. Desenhar só as linhas à vista quebra o leitor de tela e a busca do navegador | Nenhum hoje: o banco manda páginas de 50 pessoas, que rolam acima de 100 quadros por segundo |
 
 ### Teste não iniciado

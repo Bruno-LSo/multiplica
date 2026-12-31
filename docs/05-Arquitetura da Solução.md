@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 3.0 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 3.1 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -29,6 +29,7 @@
 | 2.8 | 30/12/2026 | Bruno-LSO | Migração 85 aplicada |
 | 2.9 | 31/12/2026 | Bruno-LSO | Migrações 86 a 88: sobras pelo texto oficial, limite por origem nova e e-mails enviados. Contagem de tabelas e funções com 88 migrações |
 | 3.0 | 31/12/2026 | Bruno-LSO | Migrações 89 e 90: código da seção Gastos só com a permissão conferida e tentativas do código de senha por origem. Contagens com 90 migrações; diagrama geral em dia |
+| 3.1 | 31/12/2026 | Bruno-LSO | Migrações 89 e 90 na produção. O servidor de rotas confere no banco o código das telas restritas: visão geral e diagrama. Versão do banco em produção e tela de `plataforma_emails` |
 
 ## Visão geral
 
@@ -37,7 +38,7 @@ A MultipliqueAi é um site estático que fala com 1 banco. Não há servidor de 
 | Camada | O que faz | Onde está |
 |---|---|---|
 | Página | Mostra a tela e avisa do formato enquanto a pessoa digita | `web/` |
-| Servidor de rotas | Entrega o convite em `/<slug>` e leva os endereços curtos ao lugar certo | `publicacao/worker.mjs` |
+| Servidor de rotas | Entrega o convite em `/<slug>` e leva os endereços curtos ao lugar certo. Entrega o código das telas restritas só depois de o banco confirmar a permissão | `publicacao/worker.mjs` |
 | Porta do banco | Recebe a chamada e executa 1 função | API do Supabase (PostgREST) |
 | Banco | Guarda, confere, calcula e registra | schema `multiplica`, em `banco/` |
 
@@ -66,6 +67,7 @@ flowchart LR
     PG --> SW --> AR
     PG --> AR
     PG --> WK --> AR
+    WK -->|confere a autorização do código restrito| API
     PG -->|POST com sessão e chave| API --> FN --> FI --> TB
     FI --> CO
     PG -->|só o CEP digitado| CEP
@@ -170,7 +172,7 @@ classDiagram
 
 ## Documentação do Banco de Dados
 
-Os números abaixo saem do catálogo de um banco montado do zero com os arquivos do repositório. As colunas 30 e 50 foram medidas em 24/12/2026, e as colunas 66 e 73, em 28/12/2026. A produção está na migração 66 desde 27/12/2026.
+Os números abaixo saem do catálogo de um banco montado do zero com os arquivos do repositório. As colunas 30 e 50 foram medidas em 24/12/2026, e as colunas 66 e 73, em 28/12/2026. A produção está na migração 90 desde 31/12/2026.
 
 | Item | Migração 30 | Migração 50 | Migração 66 (produção) | Migração 73 |
 |---|---:|---:|---:|---:|
@@ -252,7 +254,7 @@ Convenções:
 4. Cadastro não se apaga: a linha fica inativa ou anonimizada.
 5. Cada regra de formato é 1 função. O gatilho da tabela chama a função.
 
-As migrações 74 a 77 estão na produção desde 28/12/2026. Elas criam 3 tabelas, 3 funções da tela e 8 funções internas: são 236 funções. A tela chama 87. `plataforma_emails` ainda não tem tela.
+As migrações 74 a 77 estão na produção desde 28/12/2026. Elas criam 3 tabelas, 3 funções da tela e 8 funções internas: são 236 funções. A tela chama 87. `plataforma_emails` ganhou tela com a migração 88.
 
 | Migração | O que muda |
 |---|---|
@@ -302,7 +304,7 @@ As migrações 86 a 88 entraram em 31/12/2026. Elas criam 2 tabelas e 5 funçõe
 | 87 | "Esqueci a senha": o pedido de origem que nunca entrou na conta não gasta o limite da pessoa. Tabela `conta_origem` |
 | 88 | `plataforma_emails` ganha filtro, páginas e endereço mascarado. A tela é a janela "E-mails enviados" |
 
-As migrações 89 e 90 aguardam aplicação. Elas criam 1 tabela e 2 funções liberadas: são 49 tabelas e 250 funções. A tela chama 91.
+As migrações 89 e 90 entraram em 31/12/2026. Elas criam 1 tabela e 2 funções liberadas: são 49 tabelas e 250 funções. A tela chama 91.
 
 | Migração | O que muda |
 |---|---|
@@ -982,7 +984,7 @@ O modelo físico são os arquivos SQL do repositório:
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 23. O contrato na produção é a versão 22. A web deste ramo atende as 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 23, que também está na produção desde 31/12/2026.
 
 ## Funções do banco, por área
 
