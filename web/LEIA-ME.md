@@ -103,14 +103,22 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 21 do banco, com 85 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem as 85. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 22 do banco, com 88 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem 85. Aplique as migrações 86 a 88 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 22 na tela (onda B22):
+
+- **Fase de cada cadeira**: `linhasPorCadeira`, em `js/telas/simular.js`, junta as cadeiras seguidas do quociente numa linha. O banco calcula; no modo exemplo, `js/exemplo/cadeiras.js` faz a mesma conta. Mudou a regra num, mude no outro: os casos de `testes/casos-sobras.mjs` valem para os 2. Com 85 migrações, a tela mostra só as cadeiras por lista.
+- **Votos dos candidatos**: campo opcional do formulário, 1 número por linha, sem nome. Aceita milhar com ponto.
+- **E-mails enviados**: `js/telas/emails-enviados.js` abre em janela, pelo cartão de Gestão da plataforma. Assunto que abre em janela entra em `JANELAS`, em `js/telas/gestao.js`. Com 85 migrações, o cartão não aparece.
+- **Hoje em janela baixa**: o desenho `partes` vale de 490 px de altura em diante. Os números do bloco `max-height: 599.98px`, em `css/app.css`, só apertam o espaço: a escolha do desenho continua em `desenhoDaHoje`.
+- **Ação em 2 linhas**: em 280 px, quando a etiqueta em 2 linhas ainda não cabe, `faixa-filtros.js` põe a classe `dupla` na linha, e "Novo cenário" quebra em 2.
 
 Versão 21 na tela (onda B20):
 
 - **Totais de Gastos**: `somar`, em `js/total/gastos.js`, é a única soma. `aoContar`, em `js/componentes/cabecalho.js`, entrega as linhas achadas a cada filtro ou busca. O cartão da Gestão usa os totais do banco.
 - **Faixa do ano**: `js/campos/candidatura.js` lê `eleicao_faixa` de `listas_cadastro`, na criação e em "Mudar dados". Com 84 migrações, a faixa não vem, e o banco decide.
 - **Etiqueta curta**: com 1 filtro que não cabe na linha, `js/componentes/faixa-filtros.js` põe a classe `curta`, e a etiqueta mostra só o valor. Se ainda não cabe, a classe `dupla` põe o valor em 2 linhas. A conta usa a largura do desenho parado (`getComputedStyle`), porque a tela entra com escala.
-- **Faixa "Você está em"**: `encolherFaixa`, em `js/app.js`, põe o nome comprido em 1 linha e o nome inteiro no título. Em 1920 px ou mais, com 600 a 899 px de altura, a faixa também fica no topo.
+- **Faixa "Você está em"**: `encolherFaixa`, em `js/app.js`, põe o nome comprido em 1 linha e o nome inteiro no título. Em 1920 px ou mais, com até 899 px de altura, a faixa também fica no topo.
 - **Desenho da Hoje** (onda B21): em 1366 px ou mais, `desenhoDaHoje`, em `js/telas/inicio.js`, mede a tela e grava `data-hoje`: `quadro`, `faixas` ou `faixas partes`. Vale o 1º que cabe inteiro. É o único lugar da escolha: não ponha altura de janela no CSS desses blocos. `maisAbaixo` cria o botão do desenho `partes`. Cartão novo na Hoje precisa entrar nos 3 blocos de `css/app.css`.
 
 Versão 20 na tela (onda B19):
@@ -288,6 +296,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `onda-b15.test.mjs` falha quando o anel volta a ter animação própria, quando `encher.js` entra na abertura do app ou quando algum aumento vale abaixo de 1366 px.
 - `onda-b16.test.mjs` falha quando o link da campanha do exemplo fica sem entrada em 30 dias, quando uma coluna de data perde `data: true` ou quando o convite passa a baixar os passos em toda tela.
 - `onda-b17.test.mjs` falha quando o ano do modo exemplo difere do banco, quando o final antigo deixa de abrir o convite ou quando a janela do acesso novo não diz se o e-mail saiu.
+- `onda-b22.test.mjs` falha quando a conta das cadeiras difere dos casos montados à mão, quando a ajuda perde a fonte da regra ou quando a lista de e-mails mostra o endereço inteiro.
 - `onda-b14.test.mjs` falha quando uma folha define vidro fora do bloco "material" de `css/base.css`, medida fixa em px ou faixa que rola de lado.
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
 - `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo. "App" vai até a tela Hoje pronta. "App inteiro" soma a janela da lista e a ficha, que carregam 1 segundo depois.

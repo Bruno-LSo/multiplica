@@ -117,10 +117,12 @@ export function linhasPorCadeira(r, comCandidato) {
 
 function detalhes(r) {
   if (r.tipo === 'quociente') {
+    const cadeiras = tabela('Cadeiras por lista', [['Lista'], ['Votos', 1], ['Parte dos votos válidos', 1], ['Cadeiras', 1]],
+        r.listas.map((l) => [esc(l.nome), n(l.votos), pct(l.parte), `${n(l.cadeiras)}${l.pelas_sobras ? ` (${n(l.pelas_sobras)} pelas sobras)` : ''}`]));
+    if (!r.por_cadeira) return [cadeiras];  // banco com menos de 86 migrações: não diz a fase
     const supostas = r.listas.filter((l) => !l.candidatos_informados).length, tem = supostas < r.listas.length;
     return [html(`<p class="apoio" data-suposto>${supostas ? `${tem ? `Sem votos de candidatos em ${com(supostas, 'lista', 'listas')}` : 'Sem votos de candidatos'}: a conta supõe que ${supostas === 1 ? 'a lista tem' : 'elas têm'} candidatos com o mínimo de votos. ` : ''}Mínimo do candidato: ${com(r.minimo_quociente, 'voto', 'votos')} no quociente e ${n(r.minimo_sobras)} nas sobras com exigências.</p>`),
-      tabela('Cadeiras por lista', [['Lista'], ['Votos', 1], ['Parte dos votos válidos', 1], ['Cadeiras', 1]],
-        r.listas.map((l) => [esc(l.nome), n(l.votos), pct(l.parte), `${n(l.cadeiras)}${l.pelas_sobras ? ` (${n(l.pelas_sobras)} pelas sobras)` : ''}`])),
+      cadeiras,
       tabela('Fase de cada cadeira', [['Cadeira'], ['Lista'], ['Fase'], ['Média', 1], ...(tem ? [['Votos do candidato', 1]] : [])], linhasPorCadeira(r, tem))];
   }
   if (r.tipo === 'aliancas') {

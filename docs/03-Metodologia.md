@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 03. Metodologia | 2.0 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 03. Metodologia | 2.1 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -19,6 +19,7 @@
 | 1.8 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b19`: a migração 84 vai antes da web |
 | 1.9 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b20`: a migração 85 vai antes da web |
 | 2.0 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20` publicado. O ramo `fecho-b21` só tem web |
+| 2.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b21` publicado. Ordem do ramo `fecho-b22`: as migrações 86 a 88 vão antes da web |
 
 ## Relação de Ambientes de Trabalho
 
@@ -105,7 +106,8 @@ flowchart LR
 9. O ramo `fecho-b18` não tem migração: integre o PR e publique a web. O banco fica com as 83 migrações.
 10. O ramo `fecho-b19` está no caso 2: aplique a migração 84, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 83 migrações mostra o campo do ano, e o banco recusa a troca dele.
 11. O ramo `fecho-b20` também está no caso 2: aplique a migração 85, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 84 migrações funciona, e a criação ainda aceita o ano de 2024 a 2100. A migração e a web entraram em 30/12/2026.
-12. O ramo `fecho-b21` só tem web: integre o PR e publique a web.
+12. O ramo `fecho-b21` só tem web: integre o PR e publique a web. Entrou em 30/12/2026.
+13. O ramo `fecho-b22` está no caso 2: aplique as migrações 86 a 88, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo: ela não mostra a fase da cadeira nem os e-mails. A web nova no banco com 85 migrações funciona, e o cartão "E-mails enviados" não aparece.
 
 **Conferência de cada entrega.**
 

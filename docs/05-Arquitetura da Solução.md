@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 2.8 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 2.9 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -27,6 +27,7 @@
 | 2.6 | 30/12/2026 | Bruno-LSO | Migração 84: ano da eleição em "Mudar dados" |
 | 2.7 | 30/12/2026 | Bruno-LSO | Migração 85: a mesma faixa do ano na criação e em "Mudar dados" |
 | 2.8 | 30/12/2026 | Bruno-LSO | Migração 85 aplicada |
+| 2.9 | 31/12/2026 | Bruno-LSO | Migrações 86 a 88: sobras pelo texto oficial, limite por origem nova e e-mails enviados. Contagem de tabelas e funções com 88 migrações |
 
 ## Visão geral
 
@@ -292,9 +293,17 @@ A migração 85 entrou em 30/12/2026. Ela cria 2 funções internas, `eleicao_fa
 |---|---|
 | 85 | A criação e "Mudar dados" usam a mesma faixa do ano, de `eleicao_faixa`. `listas_cadastro` entrega a faixa à tela |
 
+As migrações 86 a 88 aguardam aplicação. Elas criam 2 tabelas e 5 funções internas, e 1 função sai: são 48 tabelas e 248 funções. A tela chama 90.
+
+| Migração | O que muda |
+|---|---|
+| 86 | As sobras seguem a Resolução TSE nº 23.677/2021. `cadeiras_distribuir` é a única conta das cadeiras e diz a fase de cada uma. Os percentuais 10, 80 e 20 ficam em `regra_eleitoral`, com a fonte e a eleição em que começam a valer. `quociente_distribuir` sai |
+| 87 | "Esqueci a senha": o pedido de origem que nunca entrou na conta não gasta o limite da pessoa. Tabela `conta_origem` |
+| 88 | `plataforma_emails` ganha filtro, páginas e endereço mascarado. A tela é a janela "E-mails enviados" |
+
 ### Modelo ER: relações entre todas as tabelas
 
-As 43 tabelas, com as 77 chaves estrangeiras. Relações iguais entre as mesmas 2 tabelas aparecem 1 vez. As tabelas sem linha não têm chave estrangeira.
+As 43 tabelas da migração 73, com as 77 chaves estrangeiras, e as 2 tabelas das migrações 86 e 87. Relações iguais entre as mesmas 2 tabelas aparecem 1 vez. As tabelas sem linha não têm chave estrangeira.
 
 ```mermaid
 erDiagram
@@ -320,6 +329,7 @@ erDiagram
     conta |o--o{ conta : ""
     conta |o--o{ plataforma_admin : ""
     conta ||--o{ membro : ""
+    conta ||--o{ conta_origem : ""
     conta ||--o{ sessao : ""
     conta ||--o| plataforma_admin : ""
     gasto ||--o{ pagamento : ""
@@ -379,6 +389,7 @@ erDiagram
     palavra_reservada
     palavra_senha
     populacao_base
+    regra_eleitoral
     tentativa
 ```
 
@@ -401,6 +412,7 @@ erDiagram
 | `palavra_senha` | 1.611 palavras para a senha inicial | 2 | 0 |
 | `metrica` | 11 números, com rótulo, medida e lista | 8 | 0 |
 | `termo` | 3 textos de autorização, com a versão | 5 | 0 |
+| `regra_eleitoral` | Percentuais das cadeiras, com a fonte e a eleição em que começam a valer. Hoje tem 1 linha: 10%, 80% e 20%, desde 2024 (migração 86) | 6 | 0 |
 
 ```mermaid
 erDiagram
@@ -512,6 +524,7 @@ erDiagram
 |---|---|---|---|
 | `conta` | Login próprio, com a senha em hash | 12 | 1 |
 | `sessao` | Sessão aberta. Guarda só o hash do código | 7 | 1 |
+| `conta_origem` | Origens que já entraram em cada conta, só o hash. A linha sem uso há 180 dias sai na próxima entrada (migração 87) | 3 | 1 |
 | `plataforma_admin` | Contas que administram a plataforma | 3 | 2 |
 | `entrada_espera` | Espera por origem e e-mail depois de senha errada | 5 | 0 |
 | `gravacao_chave` | Chaves usadas em 24 horas, para não gravar 2 vezes | 3 | 0 |
@@ -954,16 +967,16 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 85 migrações, em ordem |
-| `banco/voltas` | 85 voltas, 1 por migração |
+| `banco/migracoes` | 88 migrações, em ordem |
+| `banco/voltas` | 88 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 19. O contrato na produção é a versão 18. A web deste ramo atende as 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 22. O contrato na produção é a versão 21. A web deste ramo atende as 2.
 
 ## Funções do banco, por área
 
-A tela só chama estas 89 funções. Uma função usada em mais de 1 área aparece na primeira.
+A tela só chama estas 90 funções. Uma função usada em mais de 1 área aparece na primeira.
 
 | Área | Lê | Registra | Grava |
 |---|---|---|---|
@@ -974,13 +987,11 @@ A tela só chama estas 89 funções. Uma função usada em mais de 1 área apare
 | Convites | `slug_livre`, `link_listar`, `link_dias` | nenhuma | `link_criar`, `link_mudar`, `link_final_mudar`, `link_desativar`, `link_reativar` |
 | Gestão da candidatura | `gestao_resumo`, `equipe_listar`, `equipe_pedido_listar`, `perfil_listar`, `meta_listar`, `cenario_listar`, `cenario_calcular`, `aliado_listar`, `gasto_listar`, `planilhas_contar`, `historico_listar`, `campanha_abrir` | `planilha`, `planilha_pagina` | `equipe_incluir`, `equipe_mudar`, `equipe_senha_nova`, `equipe_pedido_aprovar`, `equipe_pedido_recusar`, `perfil_criar`, `perfil_mudar`, `meta_gravar`, `meta_tirar`, `cenario_gravar`, `cenario_tirar`, `aliado_gravar`, `aliado_tirar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir`, `campanha_ajustar`, `organizacao_campanha_incluir` |
 | Organização: Partido e Frente | `organizacao_resumo` | nenhuma | `organizacao_candidatura_criar`, `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `organizacao_ajustar` |
-| Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_perfis`, `plataforma_historico` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
+| Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_perfis`, `plataforma_historico`, `plataforma_emails` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
 
-Soma: 33 leem, 7 leem e registram a chamada, e 47 gravam. São 87 funções.
+Soma: 35 leem, 7 leem e registram a chamada, e 48 gravam. São 90 funções.
 
-`plataforma_emails` está liberada e não tem tela: só responde ao administrador da plataforma.
-
-As outras 148 funções são internas: regra de formato, conta de números, permissão, gatilho, envio de e-mail e registro no Histórico. O público não consegue chamá-las.
+As outras 158 funções são internas: regra de formato, conta de números, permissão, gatilho, envio de e-mail e registro no Histórico. O público não consegue chamá-las.
 
 9 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar`, `sair`, `senha_codigo_pedir` e `senha_codigo_usar`.
 
@@ -1006,8 +1017,10 @@ A espera é do par origem e e-mail, desde a migração 44.
 | Código | 6 números sorteados no banco. Vale 15 minutos, serve 1 vez e aceita 5 tentativas. Vale só o último pedido |
 | O que o banco guarda | O hash bcrypt do código, nunca o código |
 | Resposta ao pedido | A mesma, e no mesmo tempo mínimo de 0,6 segundo, para e-mail com e sem conta, dentro e fora do limite |
-| Limite por origem | 2 códigos por hora e 3 por dia, da mesma origem para o mesmo e-mail. A pessoa continua com 3 por hora e 6 por dia |
-| O que o limite por origem não cobre | 2 ou mais origens juntas ainda gastam os códigos da pessoa. Pessoas na mesma rede contam como 1 origem. 5 tentativas erradas anulam o código |
+| Limite por origem | 2 códigos por hora e 3 por dia, da mesma origem para o mesmo e-mail |
+| Limite da pessoa | 3 por hora e 6 por dia, só com pedidos de origem que já entrou na conta. A origem sem uso há 180 dias deixa de valer na próxima entrada |
+| Limite das origens novas | Teto de 6 por dia por conta, somadas todas as origens que nunca entraram nela. Não conta no limite da pessoa |
+| O que o limite não cobre | Quem pede de um aparelho novo divide o teto das origens novas com quem pede de fora. Pessoas na mesma rede contam como 1 origem. 5 tentativas erradas, de qualquer origem, anulam o código |
 | Senha gravada | Todas as sessões da conta terminam. O Histórico registra o pedido, a falha e o uso |
 
 ### Envio de e-mail
@@ -1020,7 +1033,8 @@ A espera é do par origem e e-mail, desde a migração 44.
 | Limites | 3 por hora e 6 por dia para cada destinatário; 80 por dia no total. O plano grátis aceita 100 por dia |
 | Pedidos simultâneos | 1 trava de transação para o total: conta e registro acontecem 1 de cada vez. O total não passa do limite |
 | Registro | `email_envio`, só de inclusão, com o hash do destinatário. Não guarda corpo, código nem e-mail |
-| Conferência da resposta | A cada 30 minutos, por tarefa do `pg_cron`, e quando o administrador consulta `plataforma_emails` |
+| Conferência da resposta | A cada 30 minutos, por tarefa do `pg_cron`, e quando o administrador abre "E-mails enviados" |
+| Consulta | Gestão da plataforma, "E-mails enviados": só o dono da plataforma, só leitura. O endereço sai com a 1ª letra e o domínio. O texto e o código não existem no registro |
 | Conteúdo | Sem senha, sem imagem e sem nome de pessoa. Só o aviso de acesso novo cita o lugar e o perfil. Ele não cita a organização com exibição "Nada" nem o perfil com a permissão financeira |
 | Sem a chave | A tela manda pedir a senha nova à equipe, como antes |
 

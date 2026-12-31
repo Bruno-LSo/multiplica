@@ -36,6 +36,11 @@ test('sobras: candidato inválido é recusado, e a planilha traz os votos dos ca
   assert.deepEqual(l.map((x) => [x.informado, x.onde, x.valor]), [['Vagas em disputa', undefined, 1], ['Votos da sua lista', 'A', 100], ['Votos do candidato', 'A', 60], ['Votos do candidato', 'A', 40], ['Votos da lista', 'B', 5]]);
 });
 
+test('banco com 85 migrações: a tela mostra as cadeiras sem a fase, e o cartão dos e-mails não aparece', () => {
+  assert.match(ler('js/telas/simular.js'), /if \(!r\.por_cadeira\) return \[cadeiras\]/);
+  assert.match(ler('js/telas/gestao.js'), /e\.codigo === 'funcao_ausente'\) return null/);
+});
+
 const plataforma = (p_filtro, p_pagina) => chamar('plataforma_emails', { p_filtro, p_pagina }, 'exemplo:plataforma@exemplo.com.br');
 
 test('e-mails enviados: 50 por página, filtro por tipo e situação, endereço mascarado, sem corpo nem código', async () => {

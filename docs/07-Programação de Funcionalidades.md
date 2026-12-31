@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 2.9 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 3.0 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -28,6 +28,7 @@
 | 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas em 1 linha e Hoje pela organização. Ramo `fecho-b18` no ar |
 | 2.8 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063 na tabela de requisitos. Ramo `fecho-b20`: 6 achados da homologação 1.7. Ramo `fecho-b19` no ar |
 | 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: 3 achados da homologação 1.8. Ramo `fecho-b20` no ar |
+| 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: sobras pelo texto oficial, Hoje e Cenários em janela pequena, limite por origem nova e e-mails enviados. Pendência 12 resolvida. Ramo `fecho-b21` no ar |
 
 ## Como ler este documento
 
@@ -120,7 +121,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-030 | Receber pelo link de equipe o pedido de acesso e aprovar ou recusar. | No ar | `web/js/telas/equipe.js`, `web/js/convite.js` | `navegador teste_pedidos_acesso teste_convite_equipe` |
 | RF-031 | Criar e mudar perfis, sem passar do próprio alcance. | No ar | `web/js/telas/equipe.js`, `web/js/permissoes.js` | `navegador teste_equipe teste_perfil_repetido teste_perfil_recusado teste_perfil_sem_nomes teste_permissao_do_banco` |
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança. | No ar | `web/js/telas/metas.js` | `navegador teste_ajustes` |
-| RF-033 | Calcular cenários de votos e comparar 2 de cada vez. | No ar | `web/js/telas/simular.js` | `navegador teste_simular teste_simular_celular teste_acoes_cenarios` |
+| RF-033 | Calcular cenários de votos e comparar 2 de cada vez, com a fase de cada cadeira. | No ar. As sobras pelo texto oficial estão em conferência | `web/js/telas/simular.js`, `banco/migracoes/202701080900*` | prova t70; `onda-b22.test.mjs`; `navegador teste_simular teste_simular_celular teste_sobras teste_acoes_cenarios` |
 | RF-034 | Registrar aliados, com a força do apoio. | No ar | `web/js/telas/aliados.js` | `navegador teste_simular teste_acoes_cenarios` |
 | RF-035 | Registrar gastos e pagamentos. Quem registra não aprova. Só para quem tem a permissão. | No ar | `web/js/total/` | `navegador teste_gastos teste_totais_de_gastos teste_acoes_gastos teste_gastos_so_com_permissao teste_perfil_com_gastos` |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | No ar | `web/js/telas/planilhas.js`, `web/js/telas/baixar-lista.js`, `web/js/csv.js` | `navegador teste_planilhas teste_rede_planilha teste_planilha_paginas` |
@@ -150,6 +151,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-047 | Incluir e tirar administradores da plataforma. O último não sai. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-048 | Ver e mudar quem entra em cada organização e em cada candidatura. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-049 | Mostrar o histórico da plataforma, sem o detalhe de onde o administrador não é membro. | No ar | `web/js/telas/plataforma.js`, `web/js/telas/historico.js` | `navegador teste_plataforma` |
+| RF-065 | Mostrar ao dono da plataforma os e-mails enviados, só leitura. | Em conferência | `web/js/telas/emails-enviados.js`, `banco/migracoes/202701080920*` | provas t23 e t71; `onda-b22.test.mjs`; `navegador teste_emails_enviados` |
 
 ### Comum a todas as telas
 
@@ -170,9 +172,22 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b21`
+## O que muda com o ramo `fecho-b22`
 
-Só a web muda. Não há migração.
+Migrações 86 a 88. O banco vai antes da web.
+
+| Tela | Antes | Com o ramo `fecho-b22` |
+|---|---|---|
+| Cenários, quociente eleitoral | A fase final das sobras não seguia o artigo inteiro da resolução, e a tela dava só a soma das cadeiras | A conta segue a Resolução TSE nº 23.677/2021, arts. 8º, 11 e 12-A. A tabela "Fase de cada cadeira" diz a fase e a média |
+| Cenários, formulário | Só os votos de cada lista | Campo opcional com os votos dos candidatos, sem nome. Sem ele, a conta supõe candidatos com o mínimo exigido |
+| Hoje, de 1366 px de largura em diante, com 490 a 599 px de altura | Rolava, com cartão cortado e sem botão | Cartões inteiros, letra de 12 px ou mais e o botão "Mais abaixo" |
+| Cenários, em 280 × 480 px, com 1 filtro | 4 linhas de cabeçalho com 3 dos 4 tipos | 3 linhas nos 4 tipos |
+| Esqueci a senha | 2 origens estranhas juntas gastavam os 3 códigos por hora da pessoa | O pedido de origem que nunca entrou na conta não gasta o limite da pessoa. As origens novas juntas têm teto de 6 por dia por conta. A resposta é a mesma |
+| Gestão da plataforma | Os e-mails enviados não tinham tela | "E-mails enviados" abre em janela: tipo, situação, data e hora, com filtros e 50 por página |
+
+## O que mudou com o ramo `fecho-b21`
+
+Só a web mudou. Não houve migração.
 
 | Tela | Antes | Com o ramo `fecho-b21` |
 |---|---|---|
@@ -469,21 +484,21 @@ A web que as usa já está no ar. A tabela compara o banco de hoje com o banco d
 | RNF-023 | Atendido | `teste_janelas_a_vista` |
 | RNF-024 | Atendido | `larguras.py` |
 | RNF-025 | Atendido | `onda-b14.test.mjs`, `teste_efeitos` e `teste_fundo` |
-| RNF-026 | Atendido. Cenários em 360 e 320 px, no ramo `fecho-b21` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
+| RNF-026 | Atendido. Cenários em 280 px, no ramo `fecho-b22` | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
 | RNF-027 | Atendido | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Atendido | `teste_entrada_baixa` |
-| RNF-029 | Atendido. Tela larga e baixa, no ramo `fecho-b21` | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
+| RNF-029 | Atendido. De 490 a 599 px de altura, no ramo `fecho-b22` | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
 | RNF-030 | Atendido | `teste_tabela_de_datas` |
 
 ## Pendências conhecidas
 
-Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
+Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commit.
 
 ### Espera a coordenação
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Integrar o PR do ramo `fecho-b21` e publicar a web | Coordenação |
+| 1 | Aplicar as migrações 86 a 88, integrar o PR do ramo `fecho-b22` e publicar a web, nessa ordem | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto
@@ -500,7 +515,6 @@ Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | 9 | Lojas (RF-057): Google Play, US$ 25 uma vez; Microsoft Store, sem taxa; App Store, US$ 99 por ano | Aprovar o custo. Preços lidos em 23/12/2026 |
 | 10 | Página de homologação | Decidir se entra |
 | 11 | Origem de parte dos requisitos do documento 02 | Conferir os 15 requisitos revistos em 26/12/2026 |
-| 12 | Cenários, última fase das sobras | Ler o art. 11 vigente da Resolução TSE nº 23.677/2021 e o acórdão das ADIs 7228, 7263 e 7325. Falta confirmar 3 pontos: o texto vigente do artigo; o divisor da média quando a vaga do quociente fica sem candidato com 10% dos votos; o partido sem candidato bastante. A tela tem só os votos por lista |
 
 ### Defeitos abertos
 
@@ -512,7 +526,8 @@ Lista em 30/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Limite | Risco |
 |---|---|---|
-| 14 | Qualquer pessoa pode pedir código para o e-mail de outra. Cada origem gasta até 2 dos 3 códigos por hora e até 3 dos 6 por dia. 2 ou mais origens juntas ainda gastam todos | Baixo: a senha continua a mesma, e a equipe ainda gera senha nova |
+| 14 | Qualquer pessoa pode pedir código para o e-mail de outra. Desde a migração 87, esses pedidos não gastam o limite da pessoa. Quem pede de um aparelho novo divide o teto de 6 por dia com eles | Baixo: a pessoa pede do aparelho em que já entrou, e a equipe ainda gera senha nova |
+| 14b | Qualquer origem pode gastar as 5 tentativas de um código aberto, e ele deixa de valer | Baixo: a pessoa pede outro código. Já era assim antes da migração 87 |
 | 14a | Devolução e marcação de spam não chegam ao banco. O serviço de envio as mostra no painel dele | Baixo: a situação "enviado" diz que o serviço aceitou, não que a pessoa leu |
 | 15 | Quem envia um CPF já cadastrado recebe um link ligado à pessoa existente. Ele mostra só o nome do envio | Baixo |
 | 16 | A prova local não passa pela Cloudflare nem tem a extensão `safeupdate` do Supabase | Diferença de ambiente |

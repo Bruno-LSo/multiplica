@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 2.1 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 2.2 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -20,6 +20,7 @@
 | 1.9 | 30/12/2026 | Bruno-LSO | Janela Mudar dados com o ano da eleição e etiquetas de filtro em 1 linha |
 | 2.0 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, Gastos com filtro e ajuda nova do ano em Mudar dados |
 | 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
+| 2.2 | 31/12/2026 | Bruno-LSO | Fase de cada cadeira em Cenários e janela E-mails enviados |
 
 ## Visão geral
 
@@ -268,6 +269,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 *Cenários de votos.*
 
+![Cenário de quociente, com a fase de cada cadeira](img/cenarios-fases-1366.jpg)
+
+*Cada cadeira com a fase que a deu: quociente partidário, sobras com exigências ou sobras na fase final.*
+
 ![Aliados](img/aliados-1366.jpg)
 
 *Aliados.*
@@ -337,6 +342,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 *Organizações. Cada candidatura conta 1 vez na soma.*
 
 ![Gestão da plataforma](img/gestao-plataforma-1366.jpg)
+
+![Janela E-mails enviados](img/emails-enviados-1366.jpg)
+
+*Janela E-mails enviados, só leitura, com o endereço mascarado.*
 
 *Gestão da plataforma.*
 
