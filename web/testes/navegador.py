@@ -4126,10 +4126,10 @@ def teste_totais_de_gastos(b):
 
 
 def teste_cenarios_celular(b):
-    """Ondas B20 e B21: em 390, 360 e 320 px, o cabeçalho de Cenários tem 3 linhas ou menos, com 0, 1 e todos os filtros que a tela
+    """Ondas B20 a B22: em 390, 360, 320 e 280 px, o cabeçalho de Cenários tem 3 linhas ou menos, com 0, 1 e todos os filtros que a tela
     tem, com efeitos ligados e com "reduzir movimento", pelo endereço e pelo botão Filtros"""
     for movimento in ("no-preference", "reduce"):
-        for largura, altura in ((390, 844), (360, 640), (320, 568)):
+        for largura, altura in ((390, 844), (360, 640), (320, 568), (280, 480)):
             ctx = apoio.novo_contexto(b, largura, altura, "claro", movimento)
             apoio.preparar(ctx)
             pg = ctx.new_page()
@@ -4208,7 +4208,7 @@ BAIXA = """() => { const c = document.querySelector('.conteudo'), q = c.getBound
 
 
 def teste_hoje_baixa(b):
-    """Ondas B20 e B21: em toda janela de computador com 600 px de altura ou mais, a Hoje cabe ou mostra cada cartão inteiro, com o botão
+    """Ondas B20 a B22: em toda janela de computador com 490 px de altura ou mais, a Hoje cabe ou mostra cada cartão inteiro, com o botão
     que diz o que há abaixo. Com 759 px ou mais, ela cabe, também em 1920 px ou mais de largura e com a faixa da organização"""
     for perfil in ("Acesso total", "Liderança", "Financeiro", "Partido"):
         ctx, pg = nova_pagina(b, 1366, 650)
@@ -4217,7 +4217,7 @@ def teste_hoje_baixa(b):
             pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
             pg.wait_for_selector(".faixa-via")
             esperar_tela(pg)
-        for largura, altura in ((1366, 600), (1366, 650), (1370, 646), (1366, 700), (1366, 759), (1366, 760), (1366, 767), (1600, 650), (1920, 600), (1920, 767), (2560, 700),
+        for largura, altura in ((1366, 490), (1920, 490), (1366, 520), (1366, 521), (1366, 539), (1366, 540), (1920, 560), (1366, 599), (1366, 600), (1366, 650), (1370, 646), (1366, 700), (1366, 759), (1366, 760), (1366, 767), (1600, 650), (1920, 600), (1920, 767), (2560, 700),
                                 (1366, 768), (1600, 800), (1920, 768), (1920, 830), (1920, 900), (1920, 950), (1920, 1000), (1920, 1080), (2560, 1000)):
             pg.set_viewport_size({"width": largura, "height": altura})
             pg.wait_for_timeout(400)

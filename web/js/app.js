@@ -258,7 +258,7 @@ async function iniciar() {
   $('#topo').replaceChildren(nav.topo);
   if (via) {
     // de 1366 a 1919 px, e na janela baixa mais larga que isso, dentro do topo; nas outras, embaixo dele
-    const comum = matchMedia('(min-width: 1366px) and (max-width: 1919.98px), (min-width: 1920px) and (min-height: 600px) and (max-height: 899.98px)');
+    const comum = matchMedia('(min-width: 1366px) and (max-width: 1919.98px), (min-width: 1920px) and (max-height: 899.98px)');
     const lugarDaFaixa = () => { if (comum.matches) nav.topo.querySelector('.topo-lado').before(via); else $('#topo').append(via); };
     comum.addEventListener('change', lugarDaFaixa);
     lugarDaFaixa();

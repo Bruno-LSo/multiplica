@@ -318,6 +318,7 @@
   :where([data-hoje~=partes]) .hoje-base > .cartao { min-height: 100cqh; scroll-margin-top: var(--espaco-2); }
 }
 @media (min-width: 1366px) and (min-height: 650px) { .tela:where([data-hoje~=partes]):has(> .hoje-base) { --topo-z: 1.2; } }
+@media (min-width: 1366px) and (max-height: 599.98px) { .tela:where([data-hoje~=partes]):has(> .hoje-base) { --topo-z: 1; --numeros: 6.125rem; } .tela:where([data-hoje~=partes]):has(> .hoje-base) .rede-grade.rede-grade > .acoes { grid-row: 2; grid-column: -2; margin-top: 0; } }
 
 /* ---------- Rede: cabeçalho fixo, visões, árvore, ficha ---------- */
 /* o cabeçalho tem linha própria e só o miolo dele rola. Tela baixa, ou cabeçalho alto de tantos filtros ligados: rola tudo
@@ -409,7 +410,7 @@
   .ligados .fora { display: none; }
   .ligados .curta .do-campo { display: none; }
   /* 1 filtro que nem assim cabe: o valor em 2 linhas, sem partir palavra, na mesma altura do botão vizinho */
-  .ligados .dupla.dupla, .ligados .dupla .toque { width: min-content; line-height: 1.2; }
+  .rede-acoes.dupla .bt, .ligados .dupla.dupla, .ligados .dupla .toque { width: min-content; line-height: 1.2; }
   .em-linha .ligados :is(.toque, .chip, .toque-duplo) { max-width: none; white-space: nowrap; }
   .em-linha .ligados .mais-ligados { justify-content: center; min-width: var(--alvo); }
   .rede:not(.painel) > .rede-topo.em-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-1) var(--espaco-2); }

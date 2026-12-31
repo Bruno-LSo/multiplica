@@ -7,7 +7,8 @@
    Ainda abaixo de 600 px, com 2 ligados ou mais, as etiquetas ocupam 1 linha (caber): as que cabem, inteiras, e "+2", que abre a
    mesma janela. Se nenhuma cabe, fica só "Filtros (3)". "Limpar filtros" entra nessa linha se couber; a janela sempre tem o dela.
    Com 1 ligado que não cabe ao lado do vizinho, a etiqueta fica só com o valor ("Quociente eleitoral"); o leitor de tela ouve o campo.
-   Se nem o valor cabe, ele fica em 2 linhas dentro da etiqueta, sem partir palavra. Se a palavra maior não cabe, a etiqueta desce.
+   Se nem o valor cabe, ele fica em 2 linhas dentro da etiqueta, sem partir palavra. Se a palavra maior não cabe, a ação vizinha
+   ("Novo cenário") também fica em 2 linhas. Se nem assim cabe, a etiqueta desce.
    arrumar(pecas): põe cada peça no lugar dela. Sem argumento, usa as mesmas peças, que mudaram de estado. */
 import { html } from '../util.js';
 
@@ -32,6 +33,7 @@ export function FaixaFiltros({ aoAbrir }) {
     const uma = celular.matches && etiquetas.length > 1;
     topo?.classList.toggle('em-linha', uma);
     for (const p of [...etiquetas, ...(limpar ? [limpar] : [])]) p.classList.remove('fora', 'curta', 'dupla');
+    topo?.querySelector('.rede-acoes')?.classList.remove('dupla');
     if (!celular.matches || !etiquetas.length || !topo?.clientWidth) return;
     const s = getComputedStyle(topo), vao = parseFloat(s.columnGap) || 0, linha = topo.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     // quem divide a linha com as etiquetas: na Rede, a busca; em Convites e Gestão, a ação principal ou, sem busca, o botão Filtros
@@ -42,9 +44,17 @@ export function FaixaFiltros({ aoAbrir }) {
       let w = largura(etiquetas[0]);
       if (w > livre) {
         const e = etiquetas[0], umaLinha = parseFloat(getComputedStyle(e).minHeight) || botao.offsetHeight, serve = () => largura(e) <= livre && e.offsetHeight <= umaLinha + 1;
+        const tentar = () => { e.classList.remove('dupla'); if (!serve()) e.classList.add('dupla'); return serve(); };
         e.classList.add('curta');
-        if (!serve()) e.classList.add('dupla');
-        if (serve()) w = largura(e); else e.classList.remove('curta', 'dupla');
+        let coube = tentar();
+        if (!coube && acao) {
+          const antes = largura(acao);
+          acao.classList.add('dupla');
+          livre += antes - largura(acao);
+          coube = acao.offsetHeight <= umaLinha + 1 && tentar();
+          if (!coube) { livre -= antes - largura(acao); acao.classList.remove('dupla'); }
+        }
+        if (coube) w = largura(e); else e.classList.remove('curta', 'dupla');
       }
       if (limpar) limpar.classList.toggle('fora', w + vao + largura(limpar) > (w <= livre ? livre : linha));
       return;
