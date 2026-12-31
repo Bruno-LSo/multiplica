@@ -8,6 +8,7 @@ import dados from '../dados.js';
 import { fNum, fDecimal, fIndice, fPercentual, mascaraInteiro, lerInteiro, lerDecimal } from '../formato.js';
 import { esc, html, nomeDe } from '../util.js';
 import { Ajuda } from '../componentes/ajuda.js';
+import { icone } from '../componentes/icones.js';
 import { Painel, botaoAcao } from '../componentes/cabecalho.js';
 import { Passos } from '../componentes/passos.js';
 import { Estado } from '../componentes/estado.js';
@@ -96,11 +97,13 @@ function linhasResultado(r) {
   return [];
 }
 
-// a tabela de apoio de cada tipo, dentro de "Ver o detalhe"
+// a tabela de apoio de cada tipo: o título abre e fecha, com a mesma seta da árvore de Quem trouxe quem
 function tabela(titulo, colunas, linhas) {
   if (!linhas.length) return null;
-  return html(`<details class="dias-link"><summary>${esc(titulo)}</summary><table class="tabela compacta"><thead><tr>${colunas.map(([nome, num]) => `<th scope="col"${num ? ' class="num"' : ''}>${esc(nome)}</th>`).join('')}</tr></thead>
+  const el = html(`<details class="dias-link"><summary aria-expanded="false">${icone('ramo')}${esc(titulo)}</summary><table class="tabela compacta"><thead><tr>${colunas.map(([nome, num]) => `<th scope="col"${num ? ' class="num"' : ''}>${esc(nome)}</th>`).join('')}</tr></thead>
     <tbody>${linhas.map((l) => `<tr>${l.map((v, i) => `<td${colunas[i][1] ? ' class="num"' : i ? '' : ' class="principal"'} data-rotulo="${esc(colunas[i][0])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`);
+  el.addEventListener('toggle', () => el.firstElementChild.setAttribute('aria-expanded', String(el.open)));
+  return el;
 }
 
 export const FASES = [['quociente', 'Quociente partidário'], ['exigencias', 'Sobras, com exigências'], ['final', 'Sobras, fase final']];

@@ -8,6 +8,7 @@
    busca: o nome do campo, para o leitor de tela. exemploBusca: o texto dentro dele, quando o nome não cabe a partir de 280 px.
    oQue: o que a tela mostra, para o quadro de erro e de falta de permissão ("o Histórico").
    aoContar(resposta, filtros): recebe cada resposta da fonte, para a tela refazer o que segue os filtros (os totais no alto dela).
+   emJanela: o Painel dentro de uma janela. O nome já está no título dela: aqui fica só a contagem, e o endereço da tela não muda.
    baixar(filtros, linhas): monta a planilha com o que está à vista. linhas só vem na fonte local. */
 import { esc, html, nomeDe } from '../util.js';
 import { fNum } from '../formato.js';
@@ -38,14 +39,14 @@ export const botaoAcao = (rotulo, acao, aoClicar, classe = 'bt') => {
 };
 
 export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medida, busca = null, exemploBusca = busca, toques = [], escolhas = [], botoes = [], baixar = null,
-  linhas = null, fonte = null, colunas = null, aoAbrir = null, cartao = null, classe = '', vazio, antes = null, visoes = null, fixos = {}, oQue = undefined, aoContar = null }) {
+  linhas = null, fonte = null, colunas = null, aoAbrir = null, cartao = null, classe = '', vazio, antes = null, visoes = null, fixos = {}, oQue = undefined, aoContar = null, emJanela = false }) {
   const local = !fonte;
   const buscar = fonte || fonteLocal(linhas, cartao ? Infinity : 20);
   const campos = [...new Set([...(busca ? ['texto'] : []), ...toques.map((t) => t.campo), ...escolhas.map((e) => e.campo)])];
   const noEndereco = (c) => (c === 'texto' ? 'busca' : c);
   let f = Object.fromEntries(campos.map((c) => [c, params.get(noEndereco(c))]).filter(([, v]) => v));
 
-  const topo = html(`<header class="rede-topo" aria-label="${esc(nome)}: contagem e filtros"><div class="rede-linha-1 sem-visoes"><h1><span class="nome-tela">${esc(nome)}</span><span class="so-leitor">: </span><span class="contagem" aria-live="polite"></span></h1>
+  const topo = html(`<header class="rede-topo" aria-label="${esc(nome)}: contagem e filtros"><div class="rede-linha-1 sem-visoes">${emJanela ? '<p class="nome-conta"><span class="contagem" aria-live="polite"></span></p>' : `<h1><span class="nome-tela">${esc(nome)}</span><span class="so-leitor">: </span><span class="contagem" aria-live="polite"></span></h1>`}
       ${busca ? `<label class="rede-busca">${icone('busca')}<span class="so-leitor">${esc(busca)}</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="${esc(exemploBusca)}"></label>` : ''}
       <div class="rede-fim">${baixar ? `<button type="button" class="bt sec" data-baixar>${icone('baixar')}<span class="txt">Baixar planilha</span></button>` : ''}</div></div>
     ${visoes ? `<div class="visoes so-mesa" role="group" aria-label="${esc(visoes.nome)}">${visoes.opcoes.map(([k, n]) => `<button type="button" class="visao" data-ver="${esc(k)}" aria-pressed="${k === visoes.atual}">${esc(n)}</button>`).join('')}</div>` : ''}</header>`);
@@ -146,11 +147,11 @@ export function Painel({ ctx, params = new URLSearchParams(), nome, ajuda, medid
     miolo = Lista({ fonte: buscar, colunas, medida, aoAbrir, topo: false, inicial: f, aoCarregar: contar, aoLimpar: limpar, oQue, aoFalhar: (e) => { $('.contagem').innerHTML = `<small>${semContagem(e)}</small>`; } });
   }
   desenharFiltros();
-  const raiz = html('<div class="rede painel"></div>');
-  const area = html('<div class="rede-miolo" tabindex="0"></div>');
+  const raiz = html(`<div class="rede painel${emJanela ? ' em-janela' : ''}"></div>`);
+  const area = html(`<div class="rede-miolo"${emJanela ? '' : ' tabindex="0"'}></div>`);
   area.append(...(antes ? [antes] : []), miolo);
   raiz.append(topo, area);
-  seguirAltura(raiz);
+  if (!emJanela) seguirAltura(raiz);
   raiz.recarregar = () => miolo.recarregar?.();
   return raiz;
 }
