@@ -138,7 +138,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-184 | t70 | Sobras pela Resolução TSE nº 23.677/2021: os casos montados à mão, o banco igual ao modo exemplo, a fase e a média de cada cadeira, votos de candidato inválidos e cenário gravado | RF-033 | 120 |
 | CT-185 | t71 | 2 origens estranhas não gastam o limite da pessoa, nem o teto delas; mesma resposta; e-mails enviados com filtro, páginas, endereço mascarado e recusa a quem não é da plataforma | RNF-022, RF-058, RF-065 | 33 |
 | CT-186 | t72 | Volta e nova ida das migrações 86 a 88 | R-02 | 11 |
-| | **Total** | | | **@BANCO@** |
+| | **Total** | | | **5.073** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -171,11 +171,11 @@ Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que e
 
 | Prova | Código | Resultado |
 |---|---|---|
-| Banco, 72 provas | `fecho-b22` | @BANCO@ de @BANCO@ |
-| Roteiro, banco com 88 migrações, com a espera de 15 minutos | `fecho-b22` | @ROT@ de @ROT@ |
-| Árvore, banco com 88 migrações | `fecho-b22` | @ARV@ |
-| Sonda, banco com 88 migrações | `fecho-b22` | @SONDA@ |
-| Pedidos simultâneos, banco com 88 migrações | `fecho-b22` | @SIM@ |
+| Banco, 72 provas | `fecho-b22` | 5.073 de 5.073 |
+| Roteiro, banco com 88 migrações, com a espera de 15 minutos | `fecho-b22` | 754 de 754 |
+| Árvore, banco com 88 migrações | `fecho-b22` | 8 de 8 |
+| Sonda, banco com 88 migrações | `fecho-b22` | 1.872 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 786 respostas, 0 com o assunto |
+| Pedidos simultâneos, banco com 88 migrações | `fecho-b22` | 4 de 4, 0 defeito conhecido |
 
 ### Ramo `fecho-b20`, 30/12/2026
 

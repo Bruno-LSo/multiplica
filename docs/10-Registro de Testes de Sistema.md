@@ -156,12 +156,14 @@ As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 256
 
 | Bateria | Alcance | Resultado |
 |---|---|---|
-| Regra, `node --test` | Web, publicação e integração | @NODE@ de @NODE@ |
-| Navegador, dados de exemplo | Todos os grupos, @PARTES@ partes | @NAV@ casos, 0 falha |
-| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | @LARG@ medições, 0 problema |
-| Números, por 2 caminhos | Todos os blocos | @NUM@ números, 0 diferença |
+| Regra, `node --test` | Web, publicação e integração | 460 de 460 |
+| Navegador, dados de exemplo | Todos os grupos, 139 partes | 3.880 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | 6.782 medições, 0 problema |
+| Números, por 2 caminhos | Todos os blocos | 548 números, 0 diferença |
 
-@NOTA10@Não houve teste em aparelho físico, Safari nem leitor de tela.
+O navegador rodou inteiro 3 vezes. A 1ª rodada acusou 6 falhas em 3.870 casos: 4 testes não conheciam o cartão novo, o link do TSE e os votos dos candidatos, e 2 não se repetiram. A 2ª acusou 1 em 3.875: o teste lia o filtro antes do quadro que arruma a lista. A 3ª é a da tabela. A 1ª varredura de larguras acusou 4 medições em 6.782: "Administradores" partia em 1600 px, e "e-mails", em 280 px. As telas foram corrigidas, e as larguras foram medidas de novo.
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 30/12/2026, ramo `fecho-b21`
 

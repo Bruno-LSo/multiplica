@@ -28,7 +28,7 @@
 | 2.7 | 30/12/2026 | Bruno-LSO | Execução com a onda B19: 438 casos |
 | 2.8 | 30/12/2026 | Bruno-LSO | Execução com a onda B20: 443 casos |
 | 2.9 | 30/12/2026 | Bruno-LSO | Execução com a onda B21: 445 casos |
-| 3.0 | 31/12/2026 | Bruno-LSO | Execução com a onda B22: @NODE@ casos |
+| 3.0 | 31/12/2026 | Bruno-LSO | Execução com a onda B22: 460 casos |
 
 ## Escopo
 
@@ -86,8 +86,8 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-171 | `web/testes/onda-b19.test.mjs` | Troca do ano no exemplo, com a mesma faixa do banco; trocar só o cargo não troca o ano; recusa a quem não muda o cargo; frase do Histórico e mensagem do erro | RF-064 | 4 |
 | CT-175 | `web/testes/onda-b20.test.mjs` | A faixa do ano chega à tela, e todo ano sugerido cabe nela; a criação e "Mudar dados" recusam o mesmo ano com a mesma resposta; a faixa fica em 1 lugar só; a lista devolve todas as linhas do filtro, de todas as páginas; Gastos tem 1 soma só | RF-035, RF-061, RF-064 | 5 |
 | CT-182 | `web/testes/onda-b21.test.mjs` | Só 1 função escolhe o desenho da Hoje, e o CSS dos 3 desenhos não olha a altura da janela; a largura da etiqueta de filtro não depende da animação | RNF-026, RNF-029 | 2 |
-| CT-183 | `web/testes/onda-b22.test.mjs` | Sobras com casos montados à mão, com a conta escrita: exigências de 80% e 20%, fase final, listas sem candidato com 10%, empate e vaga única; a fase de cada cadeira e a ajuda com a fonte; e-mails enviados por página e filtro, mascarados, só para a plataforma | RF-033, RF-065 | @NB22@ |
-| | **Total** | | | **@NODE@** |
+| CT-183 | `web/testes/onda-b22.test.mjs` | Sobras com casos montados à mão, com a conta escrita: exigências de 80% e 20%, fase final, listas sem candidato com 10%, empate e vaga única; a fase de cada cadeira e a ajuda com a fonte; e-mails enviados por página e filtro, mascarados, só para a plataforma | RF-033, RF-065 | 15 |
+| | **Total** | | | **460** |
 
 O CT-01 soma 91 casos de formato e 1 caso que confere a contagem. Os 12 casos a menos eram da data de nascimento e do título de eleitor, que saíram do convite.
 
@@ -111,7 +111,7 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Data | 31/12/2026 |
 | Código | ramo `fecho-b22` |
 | Node | 20.20.2 |
-| Resultado | @NODE@ de @NODE@, 0 falha |
+| Resultado | 460 de 460, 0 falha |
 | Fonte | Execução feita para este documento |
 
 ## Execuções anteriores
