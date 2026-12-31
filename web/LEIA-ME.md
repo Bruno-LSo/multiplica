@@ -103,7 +103,13 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 23 do banco, com 90 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem 88. Aplique as migrações 89 e 90 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 23 do banco, com 90 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem as 90. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Onda B24, ainda na versão 23:
+
+- **Painel dentro de janela**: `emJanela: true`, em `js/componentes/cabecalho.js`. O nome sai, porque já é o título da janela, e o filtro não vai no endereço. "E-mails enviados" usa.
+- **Título que abre e fecha**: as tabelas de Cenários (`tabela`, em `js/telas/simular.js`) usam a seta `ramo` da árvore e `aria-expanded`, que segue o `<details>`.
+- **Relógio do exemplo**: data de exemplo parte de `S.AGORA`, nunca de `Date.now()`.
 
 Versão 23 na tela (onda B23):
 
@@ -304,6 +310,7 @@ py -3.12 web/testes/tempo.py [--raiz <pasta web>] [--rodadas 3] [--saida <arquiv
 - `onda-b16.test.mjs` falha quando o link da campanha do exemplo fica sem entrada em 30 dias, quando uma coluna de data perde `data: true` ou quando o convite passa a baixar os passos em toda tela.
 - `onda-b17.test.mjs` falha quando o ano do modo exemplo difere do banco, quando o final antigo deixa de abrir o convite ou quando a janela do acesso novo não diz se o e-mail saiu.
 - `onda-b22.test.mjs` falha quando a conta das cadeiras difere dos casos montados à mão, quando a ajuda perde a fonte da regra ou quando a lista de e-mails mostra o endereço inteiro.
+- `onda-b24.test.mjs` falha quando uma data de "E-mails enviados" do exemplo segue o relógio do aparelho ou quando a janela ganha filtros próprios.
 - `onda-b14.test.mjs` falha quando uma folha define vidro fora do bloco "material" de `css/base.css`, medida fixa em px ou faixa que rola de lado.
 - `contraste.py` mede cada texto e cada borda sobre o pior fundo: a luz mais forte atrás do vidro.
 - `peso.py` soma os arquivos do primeiro carregamento, sem os do modo exemplo. "App" vai até a tela Hoje pronta. "App inteiro" soma a janela da lista e a ficha, que carregam 1 segundo depois.

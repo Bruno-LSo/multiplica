@@ -42,13 +42,13 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
 | `docs/` | Documentação do projeto | seção "Documentação" |
 
-## Situação em 30/12/2026
+## Situação em 31/12/2026
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `3921556`, com o ramo `fecho-b22` |
-| Banco de produção | Migrações 1 a 85 aplicadas |
-| Ramo `fecho-b23` | o código da seção Gastos só sai do servidor com a permissão conferida; tentativa de outra origem não gasta o código de senha de quem pediu; a busca abre "E-mails enviados" para o dono da plataforma. Migrações 89 e 90. Em conferência |
+| Aplicação no ar | Commit `8d4e2bc`, com o ramo `fecho-b23` |
+| Banco de produção | Migrações 1 a 90 aplicadas |
+| Ramo `fecho-b24` | os filtros de "E-mails enviados" são os das outras listas; "Fase de cada cadeira" e "Cadeiras por lista" têm seta; as datas dos e-mails do exemplo seguem o relógio do exemplo. Sem migração. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

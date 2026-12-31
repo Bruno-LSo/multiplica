@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 11. Registro de Contribuição | 2.4 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 11. Registro de Contribuição | 2.5 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -23,6 +23,7 @@
 | 2.2 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b21` |
 | 2.3 | 31/12/2026 | Bruno-LSO | PR do ramo `fecho-b22` |
 | 2.4 | 31/12/2026 | Bruno-LSO | PR do ramo `fecho-b23` |
+| 2.5 | 31/12/2026 | Bruno-LSO | PR do ramo `fecho-b24` |
 
 ## Visão Geral
 
@@ -106,7 +107,7 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | Prova da origem inventada na produção | Bruno-LSO | 26/12/2026 | Concluído |
 | Fecho: migrações 51 a 55, itens pequenos da web e documentação (ramo `fecho-b3`) | Bruno-LSO | 26/12/2026 | Concluído e no ar |
 
-## Etapa 7: ondas B3 a B23 (26/12 a 31/12/2026)
+## Etapa 7: ondas B3 a B24 (26/12 a 31/12/2026)
 
 | PR | Entrega | Responsável | Situação |
 |---|---|---|---|
@@ -123,7 +124,8 @@ O trabalho parou em 07/12/2026, às 09h02, e voltou em 23/12/2026. O endereço f
 | 40 | Ramo `fecho-b20`: totais de Gastos com filtro, faixa do ano igual nos 2 lugares, Cenários no celular, nome comprido na faixa e Hoje em janela baixa. Migração 85 | Bruno-LSO | Concluído e no ar |
 | 41 | Ramo `fecho-b21`: Hoje em tela larga e baixa, medida da etiqueta de filtro e Cenários em 360 e 320 px. Sem migração | Bruno-LSO | Concluído e no ar |
 | 42 | Ramo `fecho-b22`: sobras pelo texto oficial, Hoje e Cenários em janela pequena, limite por origem nova e e-mails enviados. Migrações 86 a 88 | Bruno-LSO | Concluído e no ar |
-| 43 | Ramo `fecho-b23`: código de Gastos só com a permissão conferida, tentativas do código de senha por origem e e-mails enviados na busca. Migrações 89 e 90 | Bruno-LSO | Em conferência |
+| 43 | Ramo `fecho-b23`: código de Gastos só com a permissão conferida, tentativas do código de senha por origem e e-mails enviados na busca. Migrações 89 e 90 | Bruno-LSO | Concluído e no ar |
+| 44 | Ramo `fecho-b24`: filtros de "E-mails enviados", seta nos títulos de Cenários e datas do exemplo. Sem migração | Bruno-LSO | Em conferência |
 
 Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
@@ -131,7 +133,7 @@ Os ramos `fecho-b3` a `fecho-b9` estão no ar, com as migrações 51 a 73.
 
 | Tarefa | Depende de | Situação |
 |---|---|---|
-| Aplicar as migrações 89 e 90, integrar e publicar o ramo `fecho-b23` | Conferência da coordenação | Não iniciado |
+| Integrar e publicar o ramo `fecho-b24` | Conferência da coordenação | Não iniciado |
 | Corrigir o defeito 13 do documento 07 | Nova frente do banco | Não iniciado |
 | Página de homologação | Decisão do dono do produto | Não iniciado |
 | Teste em aparelhos reais | Aparelhos | Não iniciado |
