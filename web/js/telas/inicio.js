@@ -17,7 +17,7 @@ import { lugarDoToque } from '../componentes/janela.js';
 import { acoesDoLink } from '../componentes/acoes-link.js';
 import { linhaCandidatura } from '../apresentacao.js';
 import { AJUDAS } from './ajudas.js';
-import { secao } from '../componentes/secao.js';
+import { secao, tituloQueAbre } from '../componentes/secao.js';
 import { recarregador } from './recarregar.js';
 import { fraseDoRitmo } from './ritmo.js';
 
@@ -159,8 +159,8 @@ function crescimento(dias, ctx) {
   const texto = (x) => `${fDia(x.dia)}: ${plural(x.entradas, 'entrada', 'entradas')}`;
   const f = html(`<figure class="crescimento"><p class="dia-foco" aria-hidden="true"></p><div class="dias" aria-hidden="true">${dias.map((x, i) => `<span class="barra-dia${x.entradas ? '' : ' zero'}" data-i="${i}" style="--f:${Math.round((x.entradas / maior) * 1000) / 1000}" title="${esc(texto(x))}"></span>`).join('')}</div>
     <div class="eixo" aria-hidden="true"><span>${esc(dias.length ? fDia(dias[0].dia) : '')}</span><span>${esc(dias.length ? fDia(dias.at(-1).dia) : '')}</span></div>
-    <figcaption>${total ? `<button type="button" class="bt link num-bt" data-soma-dias aria-label="Ver ${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias">${esc(plural(total, 'entrada', 'entradas'))}</button>` : '0 entradas'} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${esc(plural(pico.entradas, 'entrada', 'entradas'))}.` : ''}</figcaption>
-    ${comEntrada.length ? `<details class="dias-link"><summary>Ver os dias</summary><ul class="linhas-simples">${comEntrada.map((x) => `<li><span>${esc(fDia(x.dia))}</span><button type="button" class="bt link num-bt" data-dia="${esc(x.dia)}" aria-label="Ver ${esc(plural(x.entradas, 'entrada', 'entradas'))} em ${esc(fDia(x.dia))}">${esc(plural(x.entradas, 'entrada', 'entradas'))}</button></li>`).join('')}</ul></details>` : ''}</figure>`);
+    <figcaption>${total ? `<button type="button" class="bt link num-bt" data-soma-dias aria-label="Ver ${esc(plural(total, 'entrada', 'entradas'))} em ${dias.length} dias">${esc(plural(total, 'entrada', 'entradas'))}</button>` : '0 entradas'} em ${dias.length} dias.${pico.entradas ? ` Dia com mais entradas: ${esc(fDia(pico.dia))}, com ${esc(plural(pico.entradas, 'entrada', 'entradas'))}.` : ''}</figcaption></figure>`);
+  if (comEntrada.length) f.append(tituloQueAbre('Ver os dias', html(`<ul class="linhas-simples">${comEntrada.map((x) => `<li><span>${esc(fDia(x.dia))}</span><button type="button" class="bt link num-bt" data-dia="${esc(x.dia)}" aria-label="Ver ${esc(plural(x.entradas, 'entrada', 'entradas'))} em ${esc(fDia(x.dia))}">${esc(plural(x.entradas, 'entrada', 'entradas'))}</button></li>`).join('')}</ul>`)));
   const barras = f.querySelectorAll('.barra-dia');
   const focar = (i) => { barras.forEach((b, k) => b.classList.toggle('foco', k === i)); f.querySelector('.dia-foco').textContent = dias[i] ? texto(dias[i]) : ''; };
   focar(dias.length - 1);
