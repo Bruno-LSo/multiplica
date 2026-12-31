@@ -2839,6 +2839,43 @@ def teste_titulos_que_abrem(b):
             ctx.close()
 
 
+VIZINHOS = """() => { const q = (s) => document.querySelector(s), b = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, c = q('.conteudo'), [, cima, , baixo] = b(c), quadro = b(q('.de-quem')), lista = q('.crescimento details ul'), l = b(lista), soma = b(q('.crescimento figcaption')), abre = b(q('.crescimento summary'));
+  const linhas = [...document.querySelectorAll('.recentes li')].map((li) => { const t = [...li.querySelectorAll('.avatar, b, .quem-l > span, .t-legenda')].map(b); return [Math.min(...t.map((r) => r[1])), Math.max(...t.map((r) => r[3]))]; });
+  const antes = [b(q('.de-quem .secao-topo'))[3], ...linhas.map((x) => x[1])];
+  return { cartoes: ['.cartao-rede', '.larga', '.de-quem', '.das-fontes'].map((s) => b(q(s))), pessoas: linhas.filter(([t, f]) => t >= Math.max(cima, quadro[1]) && f <= Math.min(baixo, quadro[3])).length, vazios: [...linhas.map(([t], i) => t - antes[i]), quadro[3] - antes.at(-1)],
+    rola: Math.max(document.documentElement.scrollHeight - innerHeight, c.scrollHeight - c.clientHeight), cobre: l[3] > Math.min(soma[1], abre[1]) || b(q('.crescimento .dias'))[2] > l[0] || b(q('.dia-foco'))[2] > l[0], barra: q('.barra-dia').offsetWidth, dias: [...lista.children].map(b).filter((r) => r[1] >= l[1] - 1 && r[3] <= l[3] + 1).length, cortados: [...lista.children].map(b).filter((r) => (r[1] < l[1] - 1 && r[3] > l[1] + 1) || (r[1] < l[3] - 1 && r[3] > l[3] + 1)).length, fim: b(lista.lastElementChild)[3] <= l[3] + 1 }; }"""
+
+
+def teste_ver_os_dias_vizinhos(b):
+    """Onda B26: "Ver os dias" aberto não muda a altura dos cartões. As 5 pessoas seguem à vista, sem vazio novo, e só a lista de dias rola"""
+    ctx, pg = nova_pagina(b, 1366, 768)
+    entrar(pg, "Acesso total")
+    for largura, altura in ((1366, 768), (1920, 1080), (2560, 1440), (1920, 950), (1366, 490), (1280, 800)):
+        pg.set_viewport_size({"width": largura, "height": altura})
+        ir(pg, "rede"); ir(pg, "hoje")
+        pg.wait_for_timeout(400)
+        pintar(pg)
+        t, abre = f"Ver os dias em {largura} x {altura}", pg.locator(".crescimento summary")
+        fechado = pg.evaluate(VIZINHOS)
+        abre.evaluate("(e) => e.click()")
+        pg.wait_for_timeout(300)
+        pintar(pg)
+        m = pg.evaluate(VIZINHOS)
+        caso(f"{t}: aberto, os cartões ficam no mesmo lugar e com a mesma altura", m["cartoes"] == fechado["cartoes"] and m["rola"] == fechado["rola"], f"{m['cartoes']} | {fechado['cartoes']}")
+        if altura >= 768 and largura >= 1366:
+            caso(f"{t}: aberto, as 5 pessoas à vista, sem vazio novo, e o documento não rola", m["pessoas"] == 5 and all(a <= f + 1 for a, f in zip(m["vazios"], fechado["vazios"])) and m["rola"] <= 1, str(m))
+        caso(f"{t}: a lista mostra dias inteiros e não cobre o gráfico, a soma nem o título", m["dias"] >= 3 and not m["cortados"] and not m["cobre"] and m["barra"] >= 3 and pg.locator(".crescimento .dias").is_visible(), str(m))
+        pg.locator("[data-dia]").last.focus()
+        pg.wait_for_timeout(300)
+        m = pg.evaluate(VIZINHOS)
+        caso(f"{t}: o teclado chega ao último dia dentro da lista, sem dia cortado", m["fim"] and not m["cortados"] and m["cartoes"][1][3] - m["cartoes"][1][1] == fechado["cartoes"][1][3] - fechado["cartoes"][1][1], str(m))
+        abre.evaluate("(e) => e.click()")
+        pg.wait_for_timeout(200)
+        caso(f"{t}: fechar volta o gráfico", pg.locator(".crescimento .dias").is_visible() and not pg.locator("[data-dia]").first.is_visible())
+    caso("Ver os dias, cartões vizinhos: sem erro de console", not pg.erros, "; ".join(pg.erros))
+    ctx.close()
+
+
 def teste_busca_uma_janela(b):
     """Ctrl K de novo, com a busca aberta ou a caminho, não abre outra. A ordem das teclas é forçada: tudo no mesmo instante, antes de qualquer espera"""
     teclas = """(depois) => { const k = (alvo, key, ctrlKey) => alvo.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true, cancelable: true }));
@@ -7724,7 +7761,7 @@ if __name__ == "__main__":
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_gravacao_atrasada, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_sobras, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_emails_enviados, teste_busca_abre_emails, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
-                  teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_busca_uma_janela, teste_filtros_da_lista_em_janela, teste_titulos_que_abrem, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
+                  teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_busca_uma_janela, teste_filtros_da_lista_em_janela, teste_titulos_que_abrem, teste_ver_os_dias_vizinhos, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
