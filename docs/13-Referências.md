@@ -3,8 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 13. Referências | 2.4 | 30/12/2026 | Bruno-LSO |
-| 2.3 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 20 |
-| 2.4 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 21 |
 
 **Histórico de versões**
 
@@ -23,6 +21,8 @@
 | 2.0 | 29/12/2026 | Bruno-LSO | Contrato do banco na versão 17 |
 | 2.1 | 29/12/2026 | Bruno-LSO | Referências do material de vidro; contrato do banco na versão 18 |
 | 2.2 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 19; Código Eleitoral lido também no portal da Câmara |
+| 2.3 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 20 |
+| 2.4 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 21 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 

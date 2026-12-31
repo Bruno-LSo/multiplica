@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 04. Projeto de Interface | 2.1 | 30/12/2026 | Bruno-LSO |
-| 1.9 | 30/12/2026 | Bruno-LSO | Janela Mudar dados com o ano da eleição e etiquetas de filtro em 1 linha |
-| 2.0 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, Gastos com filtro e ajuda nova do ano em Mudar dados |
-| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
 
 **Histórico de versões**
 
@@ -20,6 +17,9 @@
 | 1.6 | 30/12/2026 | Bruno-LSO | Convite em passos na tela baixa; capturas das telas mudadas |
 | 1.7 | 30/12/2026 | Bruno-LSO | Ano da eleição em Nova candidatura e janela Mudar o final do link; capturas novas |
 | 1.8 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b18` |
+| 1.9 | 30/12/2026 | Bruno-LSO | Janela Mudar dados com o ano da eleição e etiquetas de filtro em 1 linha |
+| 2.0 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, Gastos com filtro e ajuda nova do ano em Mudar dados |
+| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
 
 ## Visão geral
 

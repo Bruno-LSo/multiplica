@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 05. Arquitetura da Solução | 2.8 | 30/12/2026 | Bruno-LSO |
-| 2.6 | 30/12/2026 | Bruno-LSO | Migração 84: ano da eleição em "Mudar dados" |
-| 2.7 | 30/12/2026 | Bruno-LSO | Migração 85: a mesma faixa do ano na criação e em "Mudar dados" |
-| 2.8 | 30/12/2026 | Bruno-LSO | Migração 85 aplicada |
 
 **Histórico de versões**
 
@@ -27,6 +24,9 @@
 | 2.3 | 29/12/2026 | Bruno-LSO | `encher.js`: tamanho do conteúdo em tela de 1920 px ou mais, carregado sob demanda |
 | 2.4 | 30/12/2026 | Bruno-LSO | `encher.js` a partir de 1366 px; `passos.js` também no convite, sob demanda |
 | 2.5 | 30/12/2026 | Bruno-LSO | Migrações 80 a 83: ano da eleição, limites de e-mail, aviso do acesso novo e final do link que muda |
+| 2.6 | 30/12/2026 | Bruno-LSO | Migração 84: ano da eleição em "Mudar dados" |
+| 2.7 | 30/12/2026 | Bruno-LSO | Migração 85: a mesma faixa do ano na criação e em "Mudar dados" |
+| 2.8 | 30/12/2026 | Bruno-LSO | Migração 85 aplicada |
 
 ## Visão geral
 

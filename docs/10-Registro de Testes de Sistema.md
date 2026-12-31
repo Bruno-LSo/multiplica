@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 10. Registro de Testes de Sistema | 2.9 | 30/12/2026 | Bruno-LSO |
-| 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: etiquetas em 1 linha, ano da eleição em "Mudar dados" e Hoje pela organização |
-| 2.8 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20`: totais de Gastos, Cenários no celular, faixa com nome comprido e Hoje em janela baixa. Larguras com 1370 × 650 px |
-| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: Hoje em tela larga e baixa, e Cenários em 360 e 320 px |
 
 **Histórico de versões**
 
@@ -28,6 +25,9 @@
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: 5 grupos novos e varredura em 17 tamanhos |
 | 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, final do link que muda e aviso do acesso novo |
 | 2.6 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b18`: 12 grupos novos, medida de sobreposição na entrada e Hoje inteira a partir de 1366 × 768 px |
+| 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: etiquetas em 1 linha, ano da eleição em "Mudar dados" e Hoje pela organização |
+| 2.8 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20`: totais de Gastos, Cenários no celular, faixa com nome comprido e Hoje em janela baixa. Larguras com 1370 × 650 px |
+| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: Hoje em tela larga e baixa, e Cenários em 360 e 320 px |
 
 ## Escopo
 

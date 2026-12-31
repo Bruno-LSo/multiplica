@@ -3,8 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 09. Registro de Testes de Integração | 2.4 | 30/12/2026 | Bruno-LSO |
-| 2.3 | 30/12/2026 | Bruno-LSO | Provas t66 e t67 e o ano da eleição no passo 12 do roteiro |
-| 2.4 | 30/12/2026 | Bruno-LSO | Provas t68 e t69, e a faixa do ano na criação, no passo 2 do roteiro |
 
 **Histórico de versões**
 
@@ -23,6 +21,8 @@
 | 2.0 | 29/12/2026 | Bruno-LSO | Prova t60 e prova real com 77 e com 78 migrações |
 | 2.1 | 29/12/2026 | Bruno-LSO | Prova t61 e prova real com 78 e com 79 migrações |
 | 2.2 | 30/12/2026 | Bruno-LSO | Provas t62 a t65, pedidos simultâneos e passo 18 do roteiro. A prova t48 passa de CT-80 a CT-156, porque o CT-80 já é do documento 10 |
+| 2.3 | 30/12/2026 | Bruno-LSO | Provas t66 e t67 e o ano da eleição no passo 12 do roteiro |
+| 2.4 | 30/12/2026 | Bruno-LSO | Provas t68 e t69, e a faixa do ano na criação, no passo 2 do roteiro |
 
 ## Escopo
 

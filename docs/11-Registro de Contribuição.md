@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 11. Registro de Contribuição | 2.2 | 30/12/2026 | Bruno-LSO |
-| 2.0 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b19` |
-| 2.1 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b20` |
-| 2.2 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b21` |
 
 **Histórico de versões**
 
@@ -21,6 +18,9 @@
 | 1.7 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b16` |
 | 1.8 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b17` |
 | 1.9 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b18` |
+| 2.0 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b19` |
+| 2.1 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b20` |
+| 2.2 | 30/12/2026 | Bruno-LSO | PR do ramo `fecho-b21` |
 
 ## Visão Geral
 

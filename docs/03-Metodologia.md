@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 03. Metodologia | 2.0 | 30/12/2026 | Bruno-LSO |
-| 1.8 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b19`: a migração 84 vai antes da web |
-| 1.9 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b20`: a migração 85 vai antes da web |
-| 2.0 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20` publicado. O ramo `fecho-b21` só tem web |
 
 **Histórico de versões**
 
@@ -19,6 +16,9 @@
 | 1.5 | 29/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b14` entre web e banco |
 | 1.6 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b17` entre banco e web |
 | 1.7 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b18`, sem migração |
+| 1.8 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b19`: a migração 84 vai antes da web |
+| 1.9 | 30/12/2026 | Bruno-LSO | Ordem do ramo `fecho-b20`: a migração 85 vai antes da web |
+| 2.0 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20` publicado. O ramo `fecho-b21` só tem web |
 
 ## Relação de Ambientes de Trabalho
 

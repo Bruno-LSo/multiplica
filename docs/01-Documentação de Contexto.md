@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 01. Documentação de Contexto | 2.8 | 30/12/2026 | Bruno-LSO |
-| 2.6 | 30/12/2026 | Bruno-LSO | Situação com a onda B19: ramo `fecho-b18` no ar, migração 84 em conferência |
-| 2.7 | 30/12/2026 | Bruno-LSO | Situação com a onda B20: ramo `fecho-b19` no ar, migração 85 em conferência |
-| 2.8 | 30/12/2026 | Bruno-LSO | Situação com a onda B21: ramo `fecho-b20` no ar, com a migração 85 |
 
 **Histórico de versões**
 
@@ -27,6 +24,9 @@
 | 2.3 | 30/12/2026 | Bruno-LSO | Situação com a onda B16: web da B15 na produção. A B16 não tem migração |
 | 2.4 | 30/12/2026 | Bruno-LSO | Situação com a onda B17: banco de produção na migração 79, migrações 80 a 83 à espera |
 | 2.5 | 30/12/2026 | Bruno-LSO | Situação com a onda B18: ramo `fecho-b17` no ar, banco na migração 83 |
+| 2.6 | 30/12/2026 | Bruno-LSO | Situação com a onda B19: ramo `fecho-b18` no ar, migração 84 em conferência |
+| 2.7 | 30/12/2026 | Bruno-LSO | Situação com a onda B20: ramo `fecho-b19` no ar, migração 85 em conferência |
+| 2.8 | 30/12/2026 | Bruno-LSO | Situação com a onda B21: ramo `fecho-b20` no ar, com a migração 85 |
 
 ## Introdução
 

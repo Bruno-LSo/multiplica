@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 07. Programação de Funcionalidades | 2.9 | 30/12/2026 | Bruno-LSO |
-| 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas em 1 linha e Hoje pela organização. Ramo `fecho-b18` no ar |
-| 2.8 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063 na tabela de requisitos. Ramo `fecho-b20`: 6 achados da homologação 1.7. Ramo `fecho-b19` no ar |
-| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: 3 achados da homologação 1.8. Ramo `fecho-b20` no ar |
 
 **Histórico de versões**
 
@@ -28,6 +25,9 @@
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: achados de tela da homologação 1.6 |
 | 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, aviso do acesso novo, limites de e-mail e final do link que muda |
 | 2.6 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b18`: achados de tela da homologação 1.7. Ramo `fecho-b17` no ar |
+| 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: ano da eleição em "Mudar dados", etiquetas em 1 linha e Hoje pela organização. Ramo `fecho-b18` no ar |
+| 2.8 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063 na tabela de requisitos. Ramo `fecho-b20`: 6 achados da homologação 1.7. Ramo `fecho-b19` no ar |
+| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: 3 achados da homologação 1.8. Ramo `fecho-b20` no ar |
 
 ## Como ler este documento
 

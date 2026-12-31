@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 06. Template Padrão da Aplicação | 2.2 | 30/12/2026 | Bruno-LSO |
-| 2.0 | 30/12/2026 | Bruno-LSO | Etiquetas de filtro em 1 linha no celular e faixa "Você está em" no topo |
-| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, faixa "Você está em" em 1 linha e etiqueta curta |
-| 2.2 | 30/12/2026 | Bruno-LSO | Os 3 desenhos da Hoje, escolhidos pela medida, e etiqueta em 2 linhas |
 
 **Histórico de versões**
 
@@ -21,6 +18,9 @@
 | 1.7 | 29/12/2026 | Bruno-LSO | Janela de filtros no celular, tela larga sem vazio e relógio único dos números |
 | 1.8 | 30/12/2026 | Bruno-LSO | Tela baixa, celular de Gastos e Equipe, tela larga a partir de 1366 px e 17 tamanhos |
 | 1.9 | 30/12/2026 | Bruno-LSO | Filtros do celular em toda tela, Hoje em 3 faixas de 1366 a 1919 px, lista do Mapa com contagem e frase única da prévia |
+| 2.0 | 30/12/2026 | Bruno-LSO | Etiquetas de filtro em 1 linha no celular e faixa "Você está em" no topo |
+| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, faixa "Você está em" em 1 linha e etiqueta curta |
+| 2.2 | 30/12/2026 | Bruno-LSO | Os 3 desenhos da Hoje, escolhidos pela medida, e etiqueta em 2 linhas |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço e tempo. A forma do vidro (luz, aresta, espessura e sombra) fica no bloco "material" de `web/css/base.css`. Nenhuma tela escreve esses valores por conta própria.
 

@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 08. Registro de Testes Unitários | 2.9 | 30/12/2026 | Bruno-LSO |
-| 2.7 | 30/12/2026 | Bruno-LSO | Execução com a onda B19: 438 casos |
-| 2.8 | 30/12/2026 | Bruno-LSO | Execução com a onda B20: 443 casos |
-| 2.9 | 30/12/2026 | Bruno-LSO | Execução com a onda B21: 445 casos |
 
 **Histórico de versões**
 
@@ -28,6 +25,9 @@
 | 2.4 | 30/12/2026 | Bruno-LSO | Execução com a onda B16: 425 casos |
 | 2.5 | 30/12/2026 | Bruno-LSO | Execução com a onda B17: 431 casos |
 | 2.6 | 30/12/2026 | Bruno-LSO | Execução com a onda B18: 434 casos |
+| 2.7 | 30/12/2026 | Bruno-LSO | Execução com a onda B19: 438 casos |
+| 2.8 | 30/12/2026 | Bruno-LSO | Execução com a onda B20: 443 casos |
+| 2.9 | 30/12/2026 | Bruno-LSO | Execução com a onda B21: 445 casos |
 
 ## Escopo
 

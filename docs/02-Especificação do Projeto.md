@@ -3,9 +3,6 @@
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
 | MultipliqueAi | 02. Especificação do Projeto | 2.9 | 30/12/2026 | Bruno-LSO |
-| 2.7 | 30/12/2026 | Bruno-LSO | RF-064: mudar o ano da eleição. RNF-026 e RNF-029 com os limites da onda B19 |
-| 2.8 | 30/12/2026 | Bruno-LSO | RF-035: os totais seguem o filtro. RF-061 e RF-064: a mesma faixa do ano. RNF-026 e RNF-029 com os limites da onda B20 |
-| 2.9 | 30/12/2026 | Bruno-LSO | RNF-026 e RNF-029 com os limites da onda B21 |
 
 **Histórico de versões**
 
@@ -28,6 +25,9 @@
 | 2.4 | 30/12/2026 | Bruno-LSO | RNF-027 vale de 1366 px em diante. RNF-028 a RNF-030: entrada e convite sem rolar em tela baixa, Hoje inteira em 1920 × 1080 px e data em 1 linha |
 | 2.5 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063: ano da eleição pelo cargo, aviso do acesso novo e final do link que muda. RNF-022 com pedidos simultâneos e limite por origem |
 | 2.6 | 30/12/2026 | Bruno-LSO | RNF-024, RNF-026 e RNF-029 com os limites da onda B18 |
+| 2.7 | 30/12/2026 | Bruno-LSO | RF-064: mudar o ano da eleição. RNF-026 e RNF-029 com os limites da onda B19 |
+| 2.8 | 30/12/2026 | Bruno-LSO | RF-035: os totais seguem o filtro. RF-061 e RF-064: a mesma faixa do ano. RNF-026 e RNF-029 com os limites da onda B20 |
+| 2.9 | 30/12/2026 | Bruno-LSO | RNF-026 e RNF-029 com os limites da onda B21 |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
