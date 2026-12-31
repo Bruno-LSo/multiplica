@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 12. Apresentação do Projeto | 1.5 | 30/12/2026 | Bruno-LSO |
+| MultipliqueAi | 12. Apresentação do Projeto | 1.7 | 30/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 

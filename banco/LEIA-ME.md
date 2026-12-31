@@ -1079,13 +1079,13 @@ node rodar.mjs
 | Aparecer ou não: criação, escolha, 83 saídas com organização em `nada`, membro e plataforma veem; dados da candidatura pela organização e pela plataforma; permissão e `grant` | `t18_exibicao.mjs` | 165 |
 | Ida e volta das 4 da versão 5 a partir do estado de produção (md5), com dados gravados antes | `t19_producao_a5.mjs` | 29 |
 | Chave da gravação: toda função com login, falha que solta a chave, convite, 24 horas | `t27_chave.mjs` | 39 |
-| Frente na própria candidatura; origem; espera; destinos; convite sem aviso; exclusão na trilha | `t28_seguranca.mjs` | 107 |
+| Frente na própria candidatura; origem; espera; destinos; convite sem aviso; exclusão na trilha | `t28_seguranca.mjs` | 108 |
 | Contrato das telas: `meus_acessos`, contagens iguais às linhas de cada planilha, rótulos, milhar | `t29_contrato.mjs` | 97 |
 | Planilha em páginas igual à inteira e à anterior | `t30_planilha.mjs` | 20 |
 | Pedido de acesso pelo link de equipe | `t31_equipe.mjs` | 35 |
 | Volta e nova ida de cada uma das 9 da versão 8, com cadastro gravado | `t32_volta_b2.mjs` | 43 |
 | Itens da versão 9: perfil repetido, pedidos no Início iguais a `gestao_resumo`, limites em `meus_acessos`, 50 palavras, município novo. `node t33_fecho.mjs 50` mostra os defeitos de antes (13 de 50) | `t33_fecho.mjs` | 50 |
-| Erro tratado: nome de perfil e de região, cor e nível; as 90 funções com `grant` chamadas com entrada inválida, sem erro cru de restrição. `node t37_erro_tratado.mjs 55` mostra as 8 de antes | `t37_erro_tratado.mjs` | 232 |
+| Erro tratado: nome de perfil e de região, cor e nível; as 92 funções com `grant` chamadas com entrada inválida, sem erro cru de restrição. `node t37_erro_tratado.mjs 55` mostra as 8 de antes | `t37_erro_tratado.mjs` | 236 |
 | Regiões: `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar` | `t34_regioes.mjs` | 55 |
 | Volta e nova ida de cada uma das 5 da versão 9 | `t35_volta_b3.mjs` | 20 |
 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | `t36_medicao_b3.mjs` | 11 |
@@ -1820,4 +1820,4 @@ Desde a versão 8, o link de equipe cria pedido de acesso (seção 8.14).
 | 20 | 30/12/2026 | Bruno-LSO | Onda B19: "Mudar dados" aceita o ano da eleição, do ano de hoje a 8 anos à frente, para quem já mudava o cargo. Migração 84 só de acréscimo, com volta. Provas 66 e 67; prova 18 com o campo novo em `editaveis`. Migrações 80 a 83 marcadas como em produção |
 | 21 | 30/12/2026 | Bruno-LSO | Onda B20: a criação e "Mudar dados" usam a mesma faixa do ano, de `eleicao_faixa`. `listas_cadastro` entrega a faixa. Migração 85 só de acréscimo, com volta. Provas 68 e 69; provas 37 e 62 com o ano relativo ao dia. Migração 84 marcada como em produção |
 | 22 | 31/12/2026 | Bruno-LSO | Onda B22: sobras pela Resolução TSE nº 23.677/2021, com a fase de cada cadeira; limite de "Esqueci a senha" por origem nova; `plataforma_emails` com filtro, páginas e endereço mascarado. Migrações 86 a 88, com volta. Provas 70 a 72; provas 23, 37, 52 e 58 com as assinaturas novas. Migração 85 marcada como em produção |
-| 23 | 31/12/2026 | Bruno-LSO | Onda B23: `acesso_abrir` e `acesso_conferir`, com bilhete de 60 segundos; `mais` em `meus_acessos`; tentativas do código de senha por origem. Migrações 89 e 90, com volta. Provas 73 e 74; prova 52 com as 2 funções novas. Migrações 86 a 88 marcadas como em produção |
+| 23 | 31/12/2026 | Bruno-LSO | Onda B23: `acesso_abrir` e `acesso_conferir`, com bilhete de 60 segundos; `mais` em `meus_acessos`; tentativas do código de senha por origem. Migrações 89 e 90, com volta. Provas 73 e 74; provas 12, 23, 27, 28, 37 e 52 com as 2 funções novas. Migrações 86 a 88 marcadas como em produção |

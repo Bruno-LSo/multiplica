@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 09. Registro de Testes de Integração | 2.5 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 09. Registro de Testes de Integração | 2.6 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -24,6 +24,7 @@
 | 2.3 | 30/12/2026 | Bruno-LSO | Provas t66 e t67 e o ano da eleição no passo 12 do roteiro |
 | 2.4 | 30/12/2026 | Bruno-LSO | Provas t68 e t69, e a faixa do ano na criação, no passo 2 do roteiro |
 | 2.5 | 31/12/2026 | Bruno-LSO | Provas t70 a t72 e execução com 88 migrações |
+| 2.6 | 31/12/2026 | Bruno-LSO | Provas t73 e t74, código com bilhete na sonda e execução com 90 migrações |
 
 ## Escopo
 
@@ -93,7 +94,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-44 | t25 | Da produção para a versão 7, migração por migração | R-02 | 106 |
 | CT-45 | t26 | Tempo antes e depois da versão 7 | RNF-016 | 27 |
 | CT-46 | t27 | Chave da gravação | RF-054 | 39 |
-| CT-47 | t28 | Origem, espera, destinos, convite sem aviso e exclusão no Histórico | RF-005, RF-011, RNF-005, RNF-006 | 107 |
+| CT-47 | t28 | Origem, espera, destinos, convite sem aviso e exclusão no Histórico | RF-005, RF-011, RNF-005, RNF-006 | 108 |
 | CT-48 | t29 | Contrato das telas e contagens | RF-028, RF-036 | 97 |
 | CT-49 | t30 | Planilha em páginas igual à inteira | RF-036 | 20 |
 | CT-50 | t31 | Pedido de acesso pelo link de equipe | RF-030 | 35 |
@@ -102,7 +103,7 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-54 | t34 | Regiões: mudar, incluir e tirar município, por perfil e em candidatura alheia | RF-022 | 55 |
 | CT-55 | t35 | Volta e nova ida de cada migração da versão 9 | R-02 | 20 |
 | CT-56 | t36 | Tempo de `inicio` e `meus_acessos` antes e depois da versão 9 | RNF-016 | 11 |
-| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 90 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 232 |
+| CT-57 | t37 | Erro tratado em nome de perfil e de região, e nas 92 funções liberadas com entrada inválida | RF-022, RF-031, RNF-008 | 236 |
 | CT-58 | t38 | Volta e nova ida de cada migração da versão 10 | R-02 | 17 |
 | CT-59 | t39 | Tempo das 8 funções tocadas, antes e depois da versão 10 | RNF-016 | 8 |
 | CT-75 | t40 | Autorização de mensagens em 5 perfis, ritmo da meta, marca da prestação de contas e fonte do cenário | RF-006, RF-015, RF-023, RF-032, RF-033, RF-035 | 120 |
@@ -138,7 +139,9 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-184 | t70 | Sobras pela Resolução TSE nº 23.677/2021: os casos montados à mão, o banco igual ao modo exemplo, a fase e a média de cada cadeira, votos de candidato inválidos e cenário gravado | RF-033 | 120 |
 | CT-185 | t71 | 2 origens estranhas não gastam o limite da pessoa, nem o teto delas; mesma resposta; e-mails enviados com filtro, páginas, endereço mascarado e recusa a quem não é da plataforma | RNF-022, RF-058, RF-065 | 33 |
 | CT-186 | t72 | Volta e nova ida das migrações 86 a 88 | R-02 | 11 |
-| | **Total** | | | **5.073** |
+| CT-190 | t73 | Bilhete do código das telas restritas: quem recebe, 60 segundos, a mesma sessão, recusa igual à de função que não existe. Código de senha: 5 tentativas de quem pediu, 3 por outra origem, 5 somadas | RF-035, RF-058, RNF-002 | 28 |
+| CT-191 | t74 | Volta e nova ida das migrações 89 e 90 | R-02 | 7 |
+| | **Total** | | | **5.114** |
 
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
@@ -166,6 +169,19 @@ Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e 
 Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que ele abre e a consulta direta ao banco.
 
 ## Resultado da última execução
+
+### Ramo `fecho-b23`, 31/12/2026
+
+| Prova | Código | Resultado |
+|---|---|---|
+| Banco, 74 provas | `fecho-b23` | 5.114 de 5.114 |
+| Roteiro, banco com 90 migrações, com a espera de 15 minutos | `fecho-b23` | 754 de 754 |
+| Árvore, banco com 90 migrações | `fecho-b23` | 8 de 8 |
+| Sonda, banco com 90 migrações | `fecho-b23` | 1.898 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 798 respostas, 0 com o assunto |
+| Código com bilhete, no Worker e no banco locais | `fecho-b23` | 237 de 237; 190 endereços do pacote lidos, 0 com o assunto |
+| Pedidos simultâneos, banco com 90 migrações | `fecho-b23` | 4 de 4, 0 defeito conhecido |
+
+Uma 1ª rodada, com o banco e o roteiro ao mesmo tempo, acusou 5 medidas de tempo e 1 espera de tela. Sozinhas, passaram. A mesma rodada mostrou 5 provas que não conheciam as 2 funções novas: foram ajustadas. A tabela é da rodada inteira seguinte.
 
 ### Ramo `fecho-b22`, 31/12/2026
 
