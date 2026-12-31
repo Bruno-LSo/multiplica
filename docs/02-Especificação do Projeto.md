@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 3.0 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 3.1 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -29,6 +29,7 @@
 | 2.8 | 30/12/2026 | Bruno-LSO | RF-035: os totais seguem o filtro. RF-061 e RF-064: a mesma faixa do ano. RNF-026 e RNF-029 com os limites da onda B20 |
 | 2.9 | 30/12/2026 | Bruno-LSO | RNF-026 e RNF-029 com os limites da onda B21 |
 | 3.0 | 31/12/2026 | Bruno-LSO | RF-033 com a fonte das sobras. RF-065: e-mails enviados. RNF-022, RNF-026 e RNF-029 com os limites da onda B22 |
+| 3.1 | 31/12/2026 | Bruno-LSO | RF-035: o código da seção só sai do servidor com a permissão conferida. RF-058 com o limite de tentativas por origem. RF-065 na busca |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -161,7 +162,7 @@ A prioridade segue 3 níveis:
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança, com prazo, e dizer se o ritmo chega à meta. | Média | Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só tinha 1 meta calculada |
 | RF-033 | Calcular cenários de votos e comparar 2 de cada vez. As cadeiras seguem a Resolução TSE nº 23.677/2021, e a tela diz a fase de cada uma. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Comparar 2: Cérebro, 06/12/2026 (tarefa das telas de gestão). Sobras: Resolução TSE nº 23.677/2021, arts. 8º, 11 e 12-A (onda B22) |
 | RF-034 | Registrar aliados, com a força do apoio. | Baixa | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.5) |
-| RF-035 | Registrar gastos e pagamentos, e marcar o lançamento na prestação de contas. Quem registra não aprova. Só o Acesso total e o perfil que recebeu dele a permissão veem gastos. Os outros não recebem sinal de que a seção existe. Com filtro ou busca, os 3 totais somam só os gastos à vista. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Quem registra não aprova: Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só avisava Só quem tem a permissão: Bruno, 27/12/2026. Totais: Cérebro, 30/12/2026 (onda B20) |
+| RF-035 | Registrar gastos e pagamentos, e marcar o lançamento na prestação de contas. Quem registra não aprova. Só o Acesso total e o perfil que recebeu dele a permissão veem gastos. Os outros não recebem sinal de que a seção existe, nem o código dela. Com filtro ou busca, os 3 totais somam só os gastos à vista. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Quem registra não aprova: Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só avisava Só quem tem a permissão: Bruno, 27/12/2026. Totais: Cérebro, 30/12/2026 (onda B20). Código: Bruno, 31/12/2026 (onda B23) |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.7) |
 | RF-037 | Mostrar quem fez o quê e quando. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.5) |
 | RF-038 | Mudar o nome de exibição, o texto do convite, os campos opcionais e a situação da candidatura. | Alta | Cérebro, 06/12/2026 (plano, seção 3.2) e Cérebro, 06/12/2026 (texto do convite). No protótipo, Ajustes mudava só o cargo e os estados |
@@ -189,7 +190,7 @@ A prioridade segue 3 níveis:
 | RF-047 | Incluir e tirar administradores da plataforma. O último não sai. | Alta | Cérebro, 06/12/2026 (D16) |
 | RF-048 | Ver e mudar quem entra em cada organização e em cada candidatura. | Alta | Cérebro, 06/12/2026 (D16) |
 | RF-049 | Mostrar o histórico da plataforma, sem o detalhe de onde o administrador não é membro. | Alta | Cérebro, 06/12/2026 (D16) |
-| RF-065 | Mostrar ao dono da plataforma os e-mails enviados: tipo, situação, data e hora, com filtro por tipo e situação e 50 por página. Só leitura, com o endereço mascarado, sem o texto e sem o código. | Média | Cérebro, 31/12/2026 (onda B22) |
+| RF-065 | Mostrar ao dono da plataforma os e-mails enviados: tipo, situação, data e hora, com filtro por tipo e situação e 50 por página. Só leitura, com o endereço mascarado, sem o texto e sem o código. A busca abre a janela. | Média | Cérebro, 31/12/2026 (ondas B22 e B23) |
 
 **Comum a todas as telas**
 
@@ -429,7 +430,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-032 | Metas | `meta_listar`, `meta_gravar`, `meta_tirar` | t14, t15, t16, t23, t40 | `ajustes`, `ritmo_e_fontes`, `frase_da_meta` |
 | RF-033 | Cenários | `cenario_listar`, `cenario_gravar`, `cenario_tirar`, `cenario_calcular` | t5, t14, t15, t16, t23, t70 | `simular`, `simular_celular`, `sobras`, `acoes_cenarios`, `planilha_cenarios`, `onda-b22.test.mjs` |
 | RF-034 | Aliados | `aliado_listar`, `aliado_gravar`, `aliado_tirar` | t5, t14, t15, t16, t23 | `simular`, `acoes_cenarios` |
-| RF-035 | Gastos | `gasto_listar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir` | t4, t14, t23, t29, t40, t52 | `gastos`, `totais_de_gastos`, `acoes_gastos`, `ritmo_e_fontes`, `pagamentos_no_celular`, `gastos_so_com_permissao`, `perfil_com_gastos` |
+| RF-035 | Gastos | `gasto_listar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir` | t4, t14, t23, t29, t40, t52, t73 | `gastos`, `totais_de_gastos`, `acoes_gastos`, `ritmo_e_fontes`, `pagamentos_no_celular`, `gastos_so_com_permissao`, `perfil_com_gastos` |
 | RF-036 | Planilhas | `planilha`, `planilha_pagina`, `planilhas_contar` | t4, t23, t28, t29, t30 | `planilhas`, `rede_planilha`, `planilha_paginas`, `planilha_cenarios` |
 | RF-037 | Histórico | `historico_listar` | t4, t5, t12, t43, t46, t52 | `historico`, `historico_cortado`, `historico_periodo` |
 | RF-038 | Ajustes | `campanha_abrir`, `campanha_ajustar` | t5, t15, t18, t23, t24, t54 | `ajustes`, `acoes_ajustes`, `ajustes_280`, `link_pronto` |
@@ -450,7 +451,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-052 | Entrar e Conta | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-053 | Sem conexão | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-054 | Todas as que gravam | `gasto_incluir`, `convite_cadastrar`, `equipe_incluir` | t4, t12, t17, t23, t27 | `gravacao_atrasada`, `gravacao_sem_resposta`, `senha_perdida` |
-| RF-058 | Entrar, Esqueci a senha | `senha_codigo_pedir`, `senha_codigo_usar` | t12, t37, t57, t71 | `entrada` |
+| RF-058 | Entrar, Esqueci a senha | `senha_codigo_pedir`, `senha_codigo_usar` | t12, t37, t57, t71, t73 | `entrada` |
 | RF-059 | Janela da senha inicial | as 9 que devolvem `senha_inicial` | t57, t58 | `onda-b12.test.mjs`, `equipe` |
 | RF-062 | Janela que diz se o e-mail saiu | as 9 que criam conta ou acesso | t58, t63 | `onda-b17.test.mjs`, `ano_e_final_do_link` |
 | RF-063 | Ajustes e Convites da organização, janela Mudar o final do link | `link_final_mudar` | t64 | `ano_e_final_do_link` |

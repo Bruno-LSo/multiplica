@@ -92,7 +92,7 @@ function paramsDaRede(p) {
 export const endereco = ({ chave, params }) => { const q = params?.toString(); return `#/${chave}${q ? '?' + q : ''}`; };
 
 // Ações que a busca oferece. botao: o data-acao do botão que a tela já tem; a busca abre a tela e aciona o botão.
-// params: o que vai no endereço. so: tipos de acesso. pode: a permissão (permissoes.js) que o botão pede.
+// params: o que vai no endereço. so: tipos de acesso. icone: no lugar do da tela. pode: a permissão (permissoes.js) que o botão pede.
 export const ACOES = [
   { nome: 'Convidar pessoas', tela: 'convites', so: ['total', 'lideranca'], palavras: 'link whatsapp qr chamar' },
   { nome: 'Criar convite', tela: 'convites', botao: 'criar-link', so: ['total', 'lideranca'], pode: 'criarConvite', palavras: 'link evento' },
@@ -108,6 +108,7 @@ export const ACOES = [
   { nome: 'Criar Frente', tela: 'organizacoes', botao: 'criar-frente', palavras: 'organização' },
   { nome: 'Criar Partido', tela: 'organizacoes', botao: 'criar-partido', palavras: 'organização' },
   { nome: 'Incluir administrador', tela: 'plataforma_admins', botao: 'incluir-administrador', palavras: 'acesso' },
+  { nome: 'E-mails enviados', tela: 'gestao', botao: 'emails-enviados', so: ['plataforma'], icone: 'email', palavras: 'envio senha código limite' },
 ];
 export const acoesDe = (casca, tipo, pode) => ACOES.filter((a) => abre(casca, a.tela) && (!a.visao || casca.visoes.some((v) => v.chave === a.visao))
   && (!a.so || a.so.includes(tipo)) && (!a.pode || pode[a.pode]));

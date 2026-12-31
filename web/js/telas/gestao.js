@@ -29,7 +29,7 @@ const RESUMO = {
   emails: (x) => [fNum(x.valor), `de ${fNum(x.limite)} e-mails do limite de 24 horas`],
 };
 // assunto que abre em janela, sem tela própria. O banco com menos de 88 migrações não tem a função: o cartão sai
-const JANELAS = { plataforma: [{ chave: 'emails', nome: 'E-mails enviados', icone: 'email', texto: 'Tipo, situação, data e hora de cada envio.', abrir: (b) => import('./emails-enviados.js').then((m) => m.janelaEmails(b)) }] };
+const JANELAS = { plataforma: [{ chave: 'emails', acao: 'emails-enviados', nome: 'E-mails enviados', icone: 'email', texto: 'Tipo, situação, data e hora de cada envio.', abrir: (b) => import('./emails-enviados.js').then((m) => m.janelaEmails(b)) }] };
 const emails = () => dados.plataforma_emails({}, 1).then((r) => ({ valor: r.pedidos_24h, limite: r.limite_24h }), (e) => { if (e.codigo === 'funcao_ausente') return null; throw e; });
 // a plataforma não tem gestao_resumo: 1 chamada por cartão
 async function daPlataforma() {
@@ -49,7 +49,7 @@ export async function telaGestao(alvo, ctx) {
     lista.append(html(`<a class="cartao" href="#/${k}" data-cartao="${k}"><span class="ic">${icone(t.icone || k)}</span><b>${esc(t.nome)}</b><span class="resumo" aria-busy="true"><span class="linha-e"></span></span><span class="apoio">${esc(t.texto)}</span></a>`));
   }
   for (const t of JANELAS[ctx.tipo] || []) {
-    const b = html(`<button type="button" class="cartao" data-cartao="${t.chave}" aria-haspopup="dialog"><span class="ic">${icone(t.icone)}</span><b>${esc(t.nome)}</b><span class="resumo" aria-busy="true"><span class="linha-e"></span></span><span class="apoio">${esc(t.texto)}</span></button>`);
+    const b = html(`<button type="button" class="cartao" data-cartao="${t.chave}" data-acao="${t.acao}" aria-haspopup="dialog"><span class="ic">${icone(t.icone)}</span><b>${esc(t.nome)}</b><span class="resumo" aria-busy="true"><span class="linha-e"></span></span><span class="apoio">${esc(t.texto)}</span></button>`);
     b.addEventListener('click', () => t.abrir(b));
     lista.append(b);
   }

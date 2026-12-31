@@ -65,7 +65,7 @@ async function carregar() {
   recalcularRede();
 }
 
-// gestao.json: perfis com id, equipe, plataforma, gastos, simulação, metas e histórico. Cada membro passa a apontar
+// gestao.json: perfis com id, equipe, plataforma, simulação, metas e histórico. Cada membro passa a apontar
 // para o perfil da campanha ou da organização, como na tabela membro do banco.
 function juntarGestao(G) {
   B.contas.push(...G.contas);
@@ -82,7 +82,8 @@ function juntarGestao(G) {
   for (const [id, apelido] of Object.entries(G.nomes_exibicao.pessoas)) B.pessoas.find((p) => p.id === id).nome_exibicao = apelido;
   for (const [email, apelido] of Object.entries(G.nomes_exibicao.contas)) B.contas.find((c) => c.email === email).nome_exibicao = apelido;
   for (const [id, ate] of Object.entries(G.metas_campanha)) camp(id).meta_ate = ate;
-  Object.assign(B, { admins: G.admins, metas: G.metas, gastos: G.gastos, aliados: G.aliados, cenarios: G.cenarios, auditoria: G.auditoria, pedidos_acesso: G.pedidos_acesso });
+  Object.assign(B, { admins: G.admins, metas: G.metas, aliados: G.aliados, cenarios: G.cenarios, auditoria: G.auditoria, pedidos_acesso: G.pedidos_acesso });
+  B.gastos = G.gastos; // @parte
 }
 const perfilDe = (m) => B.perfis.find((p) => p.id === m.perfil_id);
 
@@ -121,11 +122,13 @@ const contaDe = (token) => {
 };
 const esquecerSenha = (email) => { const t = senhas(); delete t[email]; sessionStorage.setItem(SENHAS, JSON.stringify(t)); };
 const frenteDa = (campanha) => B.vinculos.some((v) => v.campanha_id === campanha && org(v.organizacao_id).tipo === 'frente');
-// perfil criado com a permissão financeira: quem não a tem não vê o nome (perfil_oculto, migração 68)
-const perfilOculto = (c, pf) => !!pf?.financeiro && pf.tipo === 'personalizado' && !c?.financeiro;
+// perfil criado com a permissão financeira: quem não a tem não vê o nome (perfil_oculto, migração 68) // @parte
+const perfilOculto = (c, pf) => !!pf?.financeiro && pf.tipo === 'personalizado' && !c?.financeiro; // @parte
+// @publico const perfilOculto = () => false;
 // destinos de quem abre a candidatura pela organização (destinos_pela_organizacao)
 const destinosPelaOrganizacao = (pf, campanha) => B.perfis.find((p) => p.campanha_id === campanha && p.tipo === 'acesso_total' && p.fixo).destinos
-  .filter((d) => (d !== 'gastos' || pf.financeiro) && (pf.tipo === 'acesso_total' || !['equipe', 'ajustes', 'historico'].includes(d)));
+  .filter((d) => d !== 'gastos' || pf.financeiro) // @parte
+  .filter((d) => (pf.tipo === 'acesso_total' || !['equipe', 'ajustes', 'historico'].includes(d)));
 // membro da organização que abre a candidatura dela: Acesso total primeiro, como acesso_contexto
 const viaOrganizacao = (email, campanha) => B.membros.filter((x) => x.conta === email && x.ativo && x.organizacao_id && ['acesso_total', 'personalizado'].includes(perfilDe(x).tipo)
   && org(x.organizacao_id).ativo !== false && B.vinculos.some((v) => v.organizacao_id === x.organizacao_id && v.campanha_id === campanha))
@@ -146,7 +149,9 @@ function contexto(token, acesso) {
   if (!via && pf.so_propria_rede && (!raiz || B.porId.get(raiz).removido_em)) erro('sem_permissao', 'Seu acesso está ligado a uma pessoa que saiu da rede.');
   const muns = !via && pf.preso_a_regiao && m.regiao_id ? municipiosDaRegiao(m.regiao_id) : null;
   return { m, conta, destinos: via ? destinosPelaOrganizacao(pf, acesso) : pf.destinos, preso: !via && !!(pf.so_propria_rede || pf.preso_a_regiao), campanha_id, organizacao_id: via ? null : m.organizacao_id, via_organizacao: via ? m.organizacao_id : null, perfil: pf, tipo: pf.tipo,
-    ver: pf.ver_dados_pessoais, editar: pf.editar, financeiro: pf.financeiro, eu, raiz, area: raiz || muns ? { raiz, muns, eu } : null };
+    ver: pf.ver_dados_pessoais, editar: pf.editar,
+    financeiro: pf.financeiro, // @parte
+    eu, raiz, area: raiz || muns ? { raiz, muns, eu } : null };
 }
 function exigir(c, o) {
   if (o === 'campanha' && !c.campanha_id) erro('sem_permissao', 'Esta área é da campanha.');
@@ -447,14 +452,16 @@ const comSessao = {
       const ca = camp(m.campanha_id), o = org(m.organizacao_id), pf = perfilDe(m);
       return { acesso: m.id, tipo: ca ? 'campanha' : 'organizacao', campanha_id: m.campanha_id, organizacao_id: m.organizacao_id, via_organizacao: null,
         nome: ca ? ca.nome_urna : o.nome, cargo: ca?.cargo ?? null, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: pf.destinos, dado_pessoal: pf.ver_dados_pessoais, editar: pf.editar,
-        ...(pf.financeiro ? { financeiro: true } : {}), so_propria_rede: !!pf.so_propria_rede, preso_a_regiao: !!pf.preso_a_regiao };
+        ...(pf.financeiro ? { financeiro: true, mais: true } : {}), // @parte
+        so_propria_rede: !!pf.so_propria_rede, preso_a_regiao: !!pf.preso_a_regiao };
     });
     // as candidaturas que a organização abre: o acesso é o id da campanha
     const vias = [...new Set(B.vinculos.map((v) => v.campanha_id))].filter((id) => camp(id).situacao !== 'encerrada').map((id) => [id, viaOrganizacao(c.email, id)]).filter(([, m]) => m)
       .map(([id, m]) => { const ca = camp(id), pf = perfilDe(m);
         return { acesso: id, tipo: 'campanha', campanha_id: id, organizacao_id: null, via_organizacao: m.organizacao_id, organizacao: org(m.organizacao_id).nome,
           nome: ca.nome_urna, cargo: ca.cargo, perfil: pf.nome, perfil_tipo: pf.tipo, destinos: destinosPelaOrganizacao(pf, id), dado_pessoal: pf.ver_dados_pessoais, editar: pf.editar,
-          ...(pf.financeiro ? { financeiro: true } : {}), so_propria_rede: false, preso_a_regiao: false }; });
+          ...(pf.financeiro ? { financeiro: true, mais: true } : {}), // @parte
+          so_propria_rede: false, preso_a_regiao: false }; });
     return [...diretos, ...vias];
   },
   metricas: () => B.metricas.map((m) => ({ ...m, filtro: { chave: m.chave } })),
@@ -827,3 +834,7 @@ export async function chamar(nome, args, token, chave) {
   if (perdida) throw new ErroDados(perdida);
   return r === undefined ? null : structuredClone(r);
 }
+
+// as partes que só alguns acessos têm (js/a-mais.js). No banco, quem as entrega é o Worker
+export const partes = () => import('../total/partes.js'); // @parte
+// @publico export const partes = async () => { throw new ErroDados('funcao_ausente'); };

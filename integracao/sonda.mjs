@@ -5,12 +5,17 @@
    área dele (a rede da Liderança, a região de quem é preso a ela, a candidatura dos outros).
    Por fim, a varredura de Gastos: cada função com cada perfil sem a permissão. Nenhuma resposta traz dado, contagem, nome de
    perfil nem palavra do assunto. Vale da migração 69 em diante; antes, conta como defeito conhecido.
+   Da migração 90 em diante, prova também o código que só alguns acessos recebem, com o Worker e o banco de verdade, e lê todos os
+   endereços do pacote servido: nenhum cita o assunto.
    Uso: node integracao/sonda.mjs --banco 50 --saida <pasta>. Grava sonda.json, permissoes.md, area.md e gastos.md.
    Falha se uma função não tiver prova aqui, se um perfil ler ou mudar candidatura alheia, se uma resposta trouxer pessoa de
    fora da área (antes da migração 64, e da 65 no Histórico, isso conta como defeito conhecido, à vista) ou se houver resposta 5xx. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BANCO, psql } from './pilha.mjs';
+import { BANCO, PASTA, WEB, psql } from './pilha.mjs';
+import { CITA_PARTE, listar } from '../publicacao/montar.mjs';
+import { PARTE } from '../publicacao/rotas.mjs';
 import { SUPABASE_CHAVE_PUBLICA } from '../web/js/config.js';
 import { grava } from '../web/js/gravacao.js';
 
@@ -96,12 +101,13 @@ const ARGS = {
   plataforma_resumo: () => ({}), plataforma_organizacao_criar: () => ({ p_dados: { tipo: 'frente', nome: 'Sonda Frente', slug: novoSlug, exibicao: 'nada' }, p_admin_nome: 'Sonda de Teste', p_admin_email: email }), plataforma_organizacao_mudar: (ac, m) => ({ p_organizacao: m.org, p_dados: { ativo: true } }),
   plataforma_candidatura_mudar: (ac, m) => ({ p_campanha: m.campanha, p_dados: { situacao: 'ativa' } }), plataforma_acessos: (ac, m) => ({ p_alvo: m.campanha }), plataforma_perfis: (ac, m) => ({ p_alvo: m.campanha }), plataforma_acesso_incluir: (ac, m) => ({ p_alvo: m.campanha, p_nome: 'Sonda de Teste', p_email: email, p_perfil: m.fixo }), plataforma_acesso_tirar: (ac, m) => ({ p_membro: m.membro }),
   plataforma_senha_nova: (ac, m) => ({ p_conta: m.conta }), plataforma_admin_incluir: () => ({ p_nome: 'Sonda de Teste', p_email: email }), plataforma_admin_tirar: () => ({ p_conta: admin }), plataforma_historico: () => ({ p_filtro: {}, p_pagina: 1 }), plataforma_planilha: (ac, m) => ({ p_qual: 'acessos', p_alvo: m.campanha }),
+  acesso_abrir: (ac) => ({ p_acesso: ac }), acesso_conferir: () => ({ p_bilhete: 'a'.repeat(64), p_sessao: 'b'.repeat(64) }),
   gestao_resumo: (ac) => ({ p_acesso: ac }), planilhas_contar: (ac) => ({ p_acesso: ac }), planilha_pagina: (ac) => ({ p_acesso: ac, p_qual: 'pessoas', p_filtro: {}, p_depois: null }),
   equipe_pedido_listar: (ac) => ({ p_acesso: ac }), equipe_pedido_aprovar: (ac, m) => ({ p_acesso: ac, p_pedido: m.acesso, p_dados: {} }), equipe_pedido_recusar: (ac, m) => ({ p_acesso: ac, p_pedido: m.acesso }),
 };
 const funcoes = sql("select distinct proname from pg_proc where pronamespace = 'multiplica'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1").split('\n').map((x) => x.trim());
 const semProva = funcoes.filter((f) => !(f in ARGS));
-const PUBLICAS = new Set(['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir', 'entrar', 'senha_codigo_pedir', 'senha_codigo_usar']);
+const PUBLICAS = new Set(['convite_abrir', 'convite_cadastrar', 'listas_cadastro', 'municipios_buscar', 'titular_pedir', 'entrar', 'senha_codigo_pedir', 'senha_codigo_usar', 'acesso_conferir']);
 const daConta = new Set(['sair', 'conta_minha', 'senha_trocar', 'meus_acessos', 'metricas', 'conta_nome_mudar', 'slug_livre']);
 const comAcesso = (f) => 'p_acesso' in ARGS[f]('x', A);
 
@@ -147,7 +153,7 @@ fila.sort((x, y) => (x[0] === 'sair') - (y[0] === 'sair'));
 await Promise.all(Array.from({ length: 4 }, async () => { for (let x = fila.shift(); x; x = fila.shift()) await provarJa(...x); }));
 linhas.sort((x, y) => x.funcao.localeCompare(y.funcao));
 // quem devolveu o que não era dele
-const lidas = linhas.filter((l) => (l.alvo !== 'própria' && l.codigo === 'devolveu') || (/^Sess|^Sem s/.test(l.perfil) && !PUBLICAS.has(l.funcao) && l.funcao !== 'sair' && l.codigo !== 'sessao_invalida'));
+const lidas = linhas.filter((l) => (l.alvo !== 'própria' && l.codigo === 'devolveu') || (/^Sess|^Sem s/.test(l.perfil) && !PUBLICAS.has(l.funcao) && l.funcao !== 'sair' && l.codigo !== 'sessao_invalida' && !(l.funcao === 'acesso_abrir' && l.status === 404))); // a recusa dela é a de função que não existe: conferida no fim
 // perfil sem edição que gravou na candidatura
 const gravou = linhas.filter((l) => ['Só leitura', 'Sem dados pessoais'].includes(l.perfil) && l.codigo === 'devolveu' && l.alvo === 'própria' && !daConta.has(l.funcao) && grava(l.funcao));
 // função que ninguém conseguiu chamar: os argumentos daqui estão errados, e a recusa dos outros não prova nada. O código da senha só existe no e-mail: o roteiro prova o uso
@@ -255,6 +261,48 @@ await varrerGastos('Candidatura, Acesso total', tokens.a, A.membro, 'a');
 const comAchado = new Set(gastos.filter((x) => x.achado).map((x) => x.funcao));
 if (comAchado.size < 6) semAlcance.push(`Gastos: com a permissão, só ${comAchado.size} funções trazem o assunto`);
 const gastosNovo = banco >= 69;
+
+/* ---------- o código que só alguns acessos recebem ---------- */
+const parte = { casos: 0, falhas: [], enderecos: 0 };
+if (banco >= 90) {
+  const caso = (nome, ok, veio = '') => { parte.casos++; if (!ok) parte.falhas.push(`${nome} ${String(veio).slice(0, 300)}`); };
+  const resumo = (x) => createHash('sha256').update(x).digest('hex'), prova = (token) => resumo(`bilhete|${resumo(token)}`);
+  // tudo o que quem chama enxerga: código, texto do código, cabeçalhos (menos a hora) e corpo
+  const inteira = async (r) => JSON.stringify([r.status, r.statusText, [...r.headers].filter(([k]) => k !== 'date').sort(), await r.text()]);
+  const rpc = (f, token, ac) => fetch(`${BANCO}/rest/v1/rpc/${f}`, { method: 'POST', body: JSON.stringify({ p_acesso: ac }), headers: { apikey: SUPABASE_CHAVE_PUBLICA, 'Content-Type': 'application/json', 'Content-Profile': 'multiplica', 'x-prova-rotulo': 'sonda', ...(token ? { 'x-multiplica-sessao': token } : {}) } });
+  const daWeb = async (caminho, bilhete, p) => inteira(await fetch(WEB + caminho, { headers: bilhete ? { Cookie: `bilhete=${bilhete}.${p}` } : {} }));
+  // nome sem vizinho parecido e do mesmo tamanho: a função que não existe, sem sugestão
+  const INVENTADA = 'xkqzwvyjbfhg', semFuncao = (await inteira(await rpc(INVENTADA, null, A.membro))).replaceAll(INVENTADA, 'acesso_abrir');
+  for (const [perfil, token, ac] of [...SEM_GASTOS, ['Acesso total em candidatura alheia', tokens.a, B.membro], ['Sessão forjada', 'e'.repeat(64), A.membro]]) {
+    const r = await inteira(await rpc('acesso_abrir', token, ac));
+    caso(`${perfil}: acesso_abrir responde como função que não existe.`, r === semFuncao, `${r} e ${semFuncao}`);
+  }
+  const NAO_EXISTE = await daWeb('/js/naoexiste.js'), PARTES = readdirSync(new URL('../web/js/total/', import.meta.url));
+  const abrir = async (k, ac) => (await chamar('acesso_abrir', { p_acesso: ac }, tokens[k], false)).corpo;
+  const todas = async (nome, negada, b, p) => { for (const f of PARTES) { const r = await daWeb(PARTE + f, b, p); caso(`${nome}: ${f}.`, negada ? r === NAO_EXISTE : JSON.parse(r)[0] === 200 && JSON.parse(r)[3] === readFileSync(new URL(`../web/js/total/${f}`, import.meta.url), 'utf8') && /"cache-control","no-store"/.test(r), r); } };
+  for (const [k, ac] of [['a', A.membro], ['financeiro', acessos('financeiro')], ['frente', A.campanha]]) {
+    const { bilhete, modulo } = await abrir(k, ac);
+    caso(`${k}: o banco diz o endereço.`, modulo === `${PARTE}partes.js`, modulo);
+    await todas(`${k}, bilhete válido`, false, bilhete, prova(tokens[k]));
+    await todas(`${k}, bilhete de outra sessão`, true, bilhete, prova(tokens.lideranca));
+  }
+  await todas('sem bilhete', true);
+  await todas('bilhete inventado', true, 'a'.repeat(64), prova(tokens.a));
+  const velho = (await abrir('a', A.membro)).bilhete;
+  sql(`update acesso_bilhete set criado_em = now() - interval '61 seconds' where bilhete_hash = '${resumo(velho)}'`);
+  await todas('bilhete vencido', true, velho, prova(tokens.a));
+  const t = await entrar('financeiro'), b = (await chamar('acesso_abrir', { p_acesso: acessos('financeiro') }, t, false)).corpo.bilhete;
+  await todas('antes de sair', false, b, prova(t));
+  await chamar('sair', {}, t, false);
+  await todas('depois de sair', true, b, prova(t));
+  for (const f of PARTES) caso(`o endereço antigo de ${f} não existe.`, await daWeb(`/js/total/${f}`) === NAO_EXISTE);
+  // cada endereço do pacote, como sai para qualquer pessoa
+  for (const f of listar(join(PASTA, 'site', 'publicacao', 'pacote'))) {
+    const r = await fetch(WEB + f), texto = await r.text(), achado = f.startsWith('/dados/') || /^(image\/(?!svg)|font)/.test(r.headers.get('content-type') || '') ? null : texto.match(CITA_PARTE)?.[0];
+    parte.enderecos++;
+    caso(`${f} não cita o assunto.`, !achado, achado);
+  }
+}
 writeFileSync(join(saida, 'gastos.md'), `| Perfil | Função | Achado |\n|---|---|---|\n${achadosGastos.map((x) => `| ${x.perfil} | \`${x.funcao}\` | ${x.achado} |`).join('\n')}\n`);
 
 const nomes = ['Sem sessão', ...PERFIS.map(([, n]) => n)];
@@ -274,7 +322,9 @@ console.log(`Área de cada perfil: ${area.reduce((n, x) => n + x.lidas, 0)} resp
 console.log(`Gastos: ${lidosGastos} respostas lidas em ${SEM_GASTOS.length} perfis sem a permissão, ${achadosGastos.length} com dado, contagem ou palavra do assunto. Com a permissão, ${comAchado.size} funções trazem.`);
 for (const x of achadosGastos.slice(0, 40)) console.log(`  ${gastosNovo ? 'FALHA' : 'DEFEITO CONHECIDO, corrigido na migração 69:'} ${x.perfil}, ${x.funcao}: ${x.achado}`);
 if (gastosNovo) for (const x of recusaDiferente) console.log(`  FALHA Gastos: a recusa não é a genérica: ${x}`);
+if (banco >= 90) console.log(`Código com bilhete: ${parte.casos} conferências, ${parte.falhas.length} falhas; ${parte.enderecos} endereços do pacote lidos.`);
+for (const x of parte.falhas) console.log(`  FALHA código com bilhete: ${x}`);
 for (const x of semAlcance) console.log(`  FALHA a varredura não prova nada: ${x}`);
 for (const x of errou) console.log(`  FALHA ${x.perfil}, ${x.funcao}: ${[...new Set(x.outros)].join(', ')}`);
 for (const x of vazou) console.log(`  ${conhecido(x) ? `DEFEITO CONHECIDO, corrigido na migração ${doHistorico(x) ? 65 : 64}:` : 'FALHA'} ${x.perfil}, ${x.funcao}: ${x.fora.length} valores de pessoa fora da área`);
-process.exit(semProva.length || nunca.length || lidas.length || cinco.length || gravou.length || semAlcance.length || errou.length || (gastosNovo && (achadosGastos.length || recusaDiferente.length)) || vazou.some((x) => !conhecido(x)) ? 1 : 0);
+process.exit(parte.falhas.length || semProva.length || nunca.length || lidas.length || cinco.length || gravou.length || semAlcance.length || errou.length || (gastosNovo && (achadosGastos.length || recusaDiferente.length)) || vazou.some((x) => !conhecido(x)) ? 1 : 0);

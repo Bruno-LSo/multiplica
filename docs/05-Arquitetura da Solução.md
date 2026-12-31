@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 05. Arquitetura da Solução | 2.9 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 05. Arquitetura da Solução | 3.0 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -28,6 +28,7 @@
 | 2.7 | 30/12/2026 | Bruno-LSO | Migração 85: a mesma faixa do ano na criação e em "Mudar dados" |
 | 2.8 | 30/12/2026 | Bruno-LSO | Migração 85 aplicada |
 | 2.9 | 31/12/2026 | Bruno-LSO | Migrações 86 a 88: sobras pelo texto oficial, limite por origem nova e e-mails enviados. Contagem de tabelas e funções com 88 migrações |
+| 3.0 | 31/12/2026 | Bruno-LSO | Migrações 89 e 90: código da seção Gastos só com a permissão conferida e tentativas do código de senha por origem. Contagens com 90 migrações; diagrama geral em dia |
 
 ## Visão geral
 
@@ -55,9 +56,9 @@ flowchart LR
     subgraph supabase["Supabase"]
         API[API: só o schema exposto]
         subgraph pg["Postgres, schema multiplica"]
-            FN[85 funções liberadas]
-            FI[140 funções internas]
-            TB[(43 tabelas fechadas)]
+            FN[92 funções liberadas]
+            FI[158 funções internas]
+            TB[(49 tabelas fechadas)]
         end
         CO[Cofre: chave do CPF]
     end
@@ -293,7 +294,7 @@ A migração 85 entrou em 30/12/2026. Ela cria 2 funções internas, `eleicao_fa
 |---|---|
 | 85 | A criação e "Mudar dados" usam a mesma faixa do ano, de `eleicao_faixa`. `listas_cadastro` entrega a faixa à tela |
 
-As migrações 86 a 88 aguardam aplicação. Elas criam 2 tabelas e 5 funções internas, e 1 função sai: são 48 tabelas e 248 funções. A tela chama 90.
+As migrações 86 a 88 entraram em 31/12/2026. Elas criam 2 tabelas e 5 funções internas, e 1 função sai: são 48 tabelas e 248 funções. A tela chama 90.
 
 | Migração | O que muda |
 |---|---|
@@ -301,9 +302,16 @@ As migrações 86 a 88 aguardam aplicação. Elas criam 2 tabelas e 5 funções 
 | 87 | "Esqueci a senha": o pedido de origem que nunca entrou na conta não gasta o limite da pessoa. Tabela `conta_origem` |
 | 88 | `plataforma_emails` ganha filtro, páginas e endereço mascarado. A tela é a janela "E-mails enviados" |
 
+As migrações 89 e 90 aguardam aplicação. Elas criam 1 tabela e 2 funções liberadas: são 49 tabelas e 250 funções. A tela chama 91.
+
+| Migração | O que muda |
+|---|---|
+| 89 | Autorização curta para o código das telas restritas. Tabela `acesso_bilhete` |
+| 90 | Código de senha: tentativa de outra origem não gasta as 5 de quem pediu |
+
 ### Modelo ER: relações entre todas as tabelas
 
-As 43 tabelas da migração 73, com as 77 chaves estrangeiras, e as 2 tabelas das migrações 86 e 87. Relações iguais entre as mesmas 2 tabelas aparecem 1 vez. As tabelas sem linha não têm chave estrangeira.
+As 43 tabelas da migração 73, com as 77 chaves estrangeiras, as 2 tabelas das migrações 86 e 87 e a da migração 89. Relações iguais entre as mesmas 2 tabelas aparecem 1 vez. As tabelas sem linha não têm chave estrangeira.
 
 ```mermaid
 erDiagram
@@ -330,6 +338,7 @@ erDiagram
     conta |o--o{ plataforma_admin : ""
     conta ||--o{ membro : ""
     conta ||--o{ conta_origem : ""
+    sessao ||--o{ acesso_bilhete : ""
     conta ||--o{ sessao : ""
     conta ||--o| plataforma_admin : ""
     gasto ||--o{ pagamento : ""
@@ -525,6 +534,7 @@ erDiagram
 | `conta` | Login próprio, com a senha em hash | 12 | 1 |
 | `sessao` | Sessão aberta. Guarda só o hash do código | 7 | 1 |
 | `conta_origem` | Origens que já entraram em cada conta, só o hash. A linha sem uso há 180 dias sai na próxima entrada (migração 87) | 3 | 1 |
+| `acesso_bilhete` | Autorizações de 60 segundos para o código das telas restritas, só o hash. A vencida sai no pedido seguinte (migração 89) | 3 | 1 |
 | `plataforma_admin` | Contas que administram a plataforma | 3 | 2 |
 | `entrada_espera` | Espera por origem e e-mail depois de senha errada | 5 | 0 |
 | `gravacao_chave` | Chaves usadas em 24 horas, para não gravar 2 vezes | 3 | 0 |
@@ -967,21 +977,21 @@ O modelo físico são os arquivos SQL do repositório:
 
 | Pasta | Conteúdo |
 |---|---|
-| `banco/migracoes` | 88 migrações, em ordem |
-| `banco/voltas` | 88 voltas, 1 por migração |
+| `banco/migracoes` | 90 migrações, em ordem |
+| `banco/voltas` | 90 voltas, 1 por migração |
 | `banco/cargas` | 4 cargas de referência |
 | `banco/exemplo` | Dados fictícios, só para teste local. Nunca entram na produção |
 
-O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 22. O contrato na produção é a versão 21. A web deste ramo atende as 2.
+O contrato entre a tela e o banco está em `banco/LEIA-ME.md`. O contrato pronto é a versão 23. O contrato na produção é a versão 22. A web deste ramo atende as 2.
 
 ## Funções do banco, por área
 
-A tela só chama estas 90 funções. Uma função usada em mais de 1 área aparece na primeira.
+A tela só chama estas 91 funções. Uma função usada em mais de 1 área aparece na primeira.
 
 | Área | Lê | Registra | Grava |
 |---|---|---|---|
 | Convite público | `listas_cadastro`, `municipios_buscar` | `convite_abrir` | `convite_cadastrar`, `titular_pedir` |
-| Entrada e conta | `conta_minha`, `meus_acessos` | `entrar`, `sair` | `senha_trocar`, `conta_nome_mudar`, `senha_codigo_pedir`, `senha_codigo_usar` |
+| Entrada e conta | `conta_minha`, `meus_acessos` | `entrar`, `sair`, `acesso_abrir` | `senha_trocar`, `conta_nome_mudar`, `senha_codigo_pedir`, `senha_codigo_usar` |
 | Hoje | `inicio`, `pessoas_listar`, `metricas` | nenhuma | nenhuma |
 | Rede | `rede_abrir`, `rede_de_fora`, `mapa_dados`, `populacao_listar`, `liderancas_listar`, `regiao_listar`, `pessoa_abrir` | `titular_listar` | `regiao_criar`, `regiao_mudar`, `regiao_municipio_incluir`, `regiao_municipio_tirar`, `pessoa_acao`, `pessoa_trocar_indicador`, `titular_atender` |
 | Convites | `slug_livre`, `link_listar`, `link_dias` | nenhuma | `link_criar`, `link_mudar`, `link_final_mudar`, `link_desativar`, `link_reativar` |
@@ -989,11 +999,11 @@ A tela só chama estas 90 funções. Uma função usada em mais de 1 área apare
 | Organização: Partido e Frente | `organizacao_resumo` | nenhuma | `organizacao_candidatura_criar`, `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `organizacao_ajustar` |
 | Plataforma | `plataforma_resumo`, `plataforma_acessos`, `plataforma_perfis`, `plataforma_historico`, `plataforma_emails` | `plataforma_planilha` | `plataforma_organizacao_criar`, `plataforma_organizacao_mudar`, `plataforma_admin_incluir`, `plataforma_admin_tirar`, `plataforma_senha_nova`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar` |
 
-Soma: 35 leem, 7 leem e registram a chamada, e 48 gravam. São 90 funções.
+Soma: 35 leem, 8 leem e registram a chamada, e 48 gravam. São 91 funções. O servidor da web chama mais 1, `acesso_conferir`.
 
 As outras 158 funções são internas: regra de formato, conta de números, permissão, gatilho, envio de e-mail e registro no Histórico. O público não consegue chamá-las.
 
-9 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar`, `sair`, `senha_codigo_pedir` e `senha_codigo_usar`.
+10 funções funcionam sem login: `convite_abrir`, `convite_cadastrar`, `listas_cadastro`, `municipios_buscar`, `titular_pedir`, `entrar`, `sair`, `senha_codigo_pedir`, `senha_codigo_usar` e `acesso_conferir`, que só responde sim ou não.
 
 ## Segurança
 
@@ -1014,13 +1024,13 @@ A espera é do par origem e e-mail, desde a migração 44.
 
 | Item | Regra |
 |---|---|
-| Código | 6 números sorteados no banco. Vale 15 minutos, serve 1 vez e aceita 5 tentativas. Vale só o último pedido |
+| Código | 6 números sorteados no banco. Vale 15 minutos, serve 1 vez e aceita 5 tentativas da origem que o pediu. As outras origens têm 3 cada uma e 5 no total, à parte. Contra 1 código são 10 tentativas no máximo. Vale só o último pedido |
 | O que o banco guarda | O hash bcrypt do código, nunca o código |
 | Resposta ao pedido | A mesma, e no mesmo tempo mínimo de 0,6 segundo, para e-mail com e sem conta, dentro e fora do limite |
 | Limite por origem | 2 códigos por hora e 3 por dia, da mesma origem para o mesmo e-mail |
 | Limite da pessoa | 3 por hora e 6 por dia, só com pedidos de origem que já entrou na conta. A origem sem uso há 180 dias deixa de valer na próxima entrada |
 | Limite das origens novas | Teto de 6 por dia por conta, somadas todas as origens que nunca entraram nela. Não conta no limite da pessoa |
-| O que o limite não cobre | Quem pede de um aparelho novo divide o teto das origens novas com quem pede de fora. Pessoas na mesma rede contam como 1 origem. 5 tentativas erradas, de qualquer origem, anulam o código |
+| O que o limite não cobre | Quem pede de um aparelho novo divide o teto das origens novas com quem pede de fora. Pessoas na mesma rede contam como 1 origem. Quem pede o código numa rede e o usa em outra conta como outra origem |
 | Senha gravada | Todas as sessões da conta terminam. O Histórico registra o pedido, a falha e o uso |
 
 ### Envio de e-mail
@@ -1045,7 +1055,7 @@ A espera é do par origem e e-mail, desde a migração 44.
 3. Quem não é Acesso total não dá perfil maior que o próprio.
 4. O perfil preso à própria rede ou a uma região só recebe a parte dele.
 5. Só o Acesso total dá a permissão financeira. Ela não combina com área restrita: o banco recusa. Quem não a tem não recebe campo, contagem, nome de perfil, linha do Histórico nem texto de erro que diga que gastos existem (migrações 68 e 69).
-6. O código da tela Gastos fica em `web/js/total/`. Só o acesso com a permissão o pede ao servidor. O arquivo é público para quem souber o endereço, como todo arquivo do site, e não traz dado.
+6. O código da tela Gastos fica em `web/js/total/`. Ele não é arquivo do site. O servidor só o entrega a quem o banco confirma, com uma autorização de 60 segundos presa à sessão. Sem ela, ou com o banco fora do ar, a resposta é a de um endereço que não existe. Nenhum arquivo público cita a seção: `montar.mjs` recusa o pacote que citar.
 5. A organização abre as candidaturas dela. O administrador da plataforma vê números e histórico, mas não vê ficha de apoiador onde não é membro.
 
 ### Chave única por gravação

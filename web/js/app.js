@@ -14,6 +14,7 @@ import { acessosDaConta, escolherAcesso } from './componentes/escolha-acesso.js'
 import { permissoesDe } from './permissoes.js';
 import { TELAS, cascaDe, abre, paiDe, lugarNovo, endereco, acoesDe } from './rotas-app.js';
 import { EXTRAS } from './extras.js';
+import { abrirPartes, esquecerBilhete } from './a-mais.js';
 import { fundoVivo, luzDoPonteiro, entrarSecoes, trocarTela } from './efeitos.js';
 import { ligarServico, limparAparelho } from './servico.js';
 import { voltarFechaJanela } from './componentes/instalar.js';
@@ -135,6 +136,7 @@ function irPelaBusca({ tela, visao, params: fixos, botao = null }, params = {}) 
 
 async function sair() {
   await dados.sair();
+  esquecerBilhete();
   await limparAparelho();
   location.href = 'entrar.html';
 }
@@ -179,7 +181,7 @@ function itensDaBusca(casca, ctx, daConta) {
     const item = { grupo: 'Telas', nome: t.nome, detalhe: casca.gestao.includes(k) ? 'Gestão' : '', icone: t.icone || k, palavras: t.palavras, executar: (fechar) => { fechar(); irPelaBusca({ tela: k }); } };
     return k === 'rede' ? [item, ...[...casca.visoes, ...casca.atalhos].map((v) => ({ grupo: 'Telas', nome: v.nome, detalhe: 'Rede', icone: v.chave === 'mapa' || v.chave === 'regioes' ? 'mapa' : 'rede', palavras: 'pessoas', executar: (fechar) => { fechar(); irPelaBusca({ tela: 'rede', visao: v.chave, params: v.params }); } }))] : [item];
   });
-  const acoes = acoesDe(casca, ctx.tipo, ctx.pode).map((a) => ({ grupo: 'Ações', nome: a.nome, detalhe: '', icone: TELAS[a.tela].icone || a.tela, palavras: a.palavras, executar: (fechar) => { fechar(); irPelaBusca(a); } }));
+  const acoes = acoesDe(casca, ctx.tipo, ctx.pode).map((a) => ({ grupo: 'Ações', nome: a.nome, detalhe: '', icone: a.icone || TELAS[a.tela].icone || a.tela, palavras: a.palavras, executar: (fechar) => { fechar(); irPelaBusca(a); } }));
   return [...telas, ...acoes, ...daConta];
 }
 
@@ -188,6 +190,7 @@ async function iniciar() {
   aoTerminarSessao(async (codigo) => {
     // senha inicial ainda não trocada: abre a troca; sessão terminada: volta à entrada com o aviso
     if (codigo === 'trocar_senha') { location.replace('entrar.html?trocar=1'); return; }
+    esquecerBilhete();
     await limparAparelho();
     location.replace('entrar.html?sessao=terminou');
   });
@@ -217,8 +220,8 @@ async function iniciar() {
   const tipo = tipoDe(escolhido);
   const pode = permissoesDe(escolhido);
   // as partes que só este acesso tem chegam antes da casca; sem elas, nenhuma tela diz que existem
-  if (pode.financeiro) {
-    try { (await import('./total/partes.js')).ligar(); } catch (e) { conteudo.replaceChildren(Estado.falha(e, () => location.reload(), 'as telas do seu perfil')); return; }
+  if (pode.mais) {
+    try { (await abrirPartes(escolhido.acesso)).ligar(); } catch (e) { conteudo.replaceChildren(Estado.falha(e, () => location.reload(), 'as telas do seu perfil')); return; }
   }
   const casca = cascaDe(tipo, escolhido.destinos, pode);
   const ctx = { acesso: escolhido.acesso, tipo, casca, pode, campanha_id: escolhido.campanha_id || null, organizacao_id: escolhido.organizacao_id || null,

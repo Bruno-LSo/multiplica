@@ -12,7 +12,7 @@ O comando sobe a pilha do zero, faz o roteiro pela tela no Chrome, chama cada fu
 
 | Opção | O que faz |
 |---|---|
-| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16, `78` é a versão 17, `79` é a versão 18 e `83` é a versão 19. Com menos de 73, o roteiro para no passo 16: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
+| `--banco 73` | Quantas migrações o banco recebe. Sem a opção, todas. `66` é a versão 14, `73` é a versão 15, `77` é a versão 16, `78` é a versão 17, `79` é a versão 18 `83` é a versão 19, `88` é a versão 22 e `90` é a versão 23. Com menos de 90, o roteiro para na 1ª tela de Gastos: a web não oferece "Gastos" a um perfil quando o banco é antigo. Com 2 números, `73,77`, roda os 2 e compara. Com 3, roda os 3, sem comparar. |
 | `--rodadas 2` | Quantas vezes repete cada banco, sempre do zero. |
 | `--tempo` | Na última rodada, mede as telas com 3.000 e com 30.000 pessoas fictícias. |
 | `--sem-longa` | Pula a espera de 15 minutos. Use só para desenvolver. |
@@ -64,7 +64,7 @@ Tudo escuta só em `127.0.0.1`. Se uma porta já tem dono, o comando para e não
 | `porta.mjs` | Entrada das chamadas, com registro e queda simulada. |
 | `roteiro.py` | Os passos, pela tela. Aceita o começo do nome de 1 bloco, para desenvolver. |
 | `comum.py` e `conferir.py` | Apoio do roteiro e a conferência: número da tela = lista que abre = consulta direta. |
-| `sonda.mjs` | Cada função x cada perfil, na própria candidatura e em candidatura alheia. Depois, varre a resposta inteira de cada leitura em 5 perfis: nenhum id, link, celular, e-mail ou nome de pessoa fora da área. Inclui o Histórico e a planilha dele, com 2 ações antigas do perfil preso à região sobre pessoa que saiu da região. Por fim, a varredura de Gastos: cada função com cada perfil sem a permissão financeira, sem dado, contagem, nome de perfil nem palavra do assunto. A mesma varredura com o Acesso total precisa achar: sem isso, 0 não provaria nada. |
+| `sonda.mjs` | Cada função x cada perfil, na própria candidatura e em candidatura alheia. Depois, varre a resposta inteira de cada leitura em 5 perfis: nenhum id, link, celular, e-mail ou nome de pessoa fora da área. Inclui o Histórico e a planilha dele, com 2 ações antigas do perfil preso à região sobre pessoa que saiu da região. Por fim, a varredura de Gastos: cada função com cada perfil sem a permissão financeira, sem dado, contagem, nome de perfil nem palavra do assunto. A mesma varredura com o Acesso total precisa achar: sem isso, 0 não provaria nada. Com 90 migrações, prova também o código com bilhete no Worker e no banco: válido, vencido, de outra sessão, inventado e depois de sair. Lê ainda cada endereço do pacote servido: nenhum cita o assunto. |
 | `gerar.sql` | Pessoas fictícias para medir o tempo. |
 | `simultaneos.mjs` | Pedidos ao mesmo tempo, com sessões de verdade: total de e-mails por dia e o mesmo final do link para 2 candidaturas. Roda no fim de cada rodada. Com menos de 81 migrações, passar do total conta como `DEFEITO`. |
 | `comparar.mjs` | Tabela de diferenças, quando `--banco` recebe 2 números. |

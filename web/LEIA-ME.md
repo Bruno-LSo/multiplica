@@ -51,7 +51,7 @@ O link de equipe pede também o e-mail e diz que a equipe confirma o acesso. O c
 | Metas | `metas.js` |
 | Cenários | `simular.js` (endereço `#/simular`) |
 | Aliados | `aliados.js` |
-| Gastos | `../total/gastos.js`, com as visões Cada gasto e Por pessoa. Só chega ao navegador de quem tem a permissão |
+| Gastos | `../total/gastos.js`, com as visões Cada gasto e Por pessoa. O servidor só a entrega a quem tem a permissão |
 | Ajustes e Frente | `ajustes.js` |
 | Planilhas | `planilhas.js` |
 | Histórico | `historico.js` |
@@ -103,7 +103,13 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
-As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 22 do banco, com 88 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem 85. Aplique as migrações 86 a 88 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 23 do banco, com 90 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem 88. Aplique as migrações 89 e 90 antes de publicar a web. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Versão 23 na tela (onda B23):
+
+- **Partes com bilhete**: `js/a-mais.js` pede o bilhete ao banco e carrega o código de `js/total/` pelo endereço que o banco devolve. Só roda quando `meus_acessos` traz `mais`. O bilhete vai num cookie de 60 segundos, preso à pasta do código, e sai ao sair da conta.
+- **Nada público cita a seção**: nome, rota, texto, comentário e classe de CSS ficam em `js/total/`. `publicacao/montar.mjs` para com erro se um arquivo público citar. No exemplo, a linha com `// @parte` e o bloco entre `// @parte {` e `// @parte }` não vão ao ar; `// @publico` traz a linha que entra no lugar.
+- **Busca**: "E-mails enviados" abre a janela, só para o dono da plataforma.
 
 Versão 22 na tela (onda B22):
 
@@ -149,7 +155,7 @@ Versão 16 na tela:
 
 Versão 15 na tela:
 
-- **Gastos**: só o acesso com a permissão financeira recebe a seção. `js/app.js` pede `js/total/partes.js` só para ele, e esse arquivo põe em `js/extras.js` a tela, o cartão, a busca, a planilha, as frases do Histórico, a opção do perfil e a ajuda. Para os outros, `#/gastos` abre o mesmo lugar que um endereço que não existe. O service worker não guarda `js/total/`: sem internet, Gastos não abre. Limite: os arquivos do site são públicos. Quem souber o endereço de `js/total/` lê o código, sem nenhum dado.
+- **Gastos**: só o acesso com a permissão financeira recebe a seção. `js/a-mais.js` pede `partes.js` só para ele, com o bilhete do banco, e esse arquivo põe em `js/extras.js` a tela, o cartão, a busca, a planilha, as frases do Histórico, a opção do perfil e a ajuda. Para os outros, `#/gastos` abre o mesmo lugar que um endereço que não existe. O service worker não guarda `js/total/`: sem internet, Gastos não abre. Esse código não é arquivo público: `publicacao/LEIA-ME.md` diz como ele sai.
 - **Perfil**: a opção de gastos só aparece para o Acesso total e sai da tela quando o perfil é preso à própria rede ou à região.
 - **"Pediu para sair"**: a ficha relê a pessoa depois da gravação e tira os botões de mensagem.
 - **População**: `populacao_listar` traz o ano, a fonte e a população. O Mapa escreve os 3 na legenda e no município. Nenhum ano fica escrito no código. Com 66 migrações, a medida por 1.000 habitantes não aparece.
@@ -219,7 +225,7 @@ Versão 10 na tela:
 Versão 9 na tela:
 
 - **Pedidos de acesso em Hoje**: a tarefa `pedidos_acesso` leva a Equipe com `?pedidos=1`. Com 1 pedido, a janela de aprovar abre. Com 2 ou mais, a lista de pedidos aparece no alto.
-- **Limites do perfil**: `js/permissoes.js` lê `financeiro`, `so_propria_rede` e `preso_a_regiao` de `meus_acessos`. Com o banco na versão 8, os campos não vêm: `financeiro` sai do destino Gastos, e os outros 2 valem falso.
+- **Limites do perfil**: `js/permissoes.js` lê `mais`, `so_propria_rede` e `preso_a_regiao` de `meus_acessos`. Campo que não vem vale falso.
 - **Nome de perfil repetido**: `perfil_repetido` aparece no campo do nome, no passo 1.
 - **Janela atrasada**: a janela que depende de resposta do servidor só abre se a pessoa continua na mesma tela. A regra é `lugarDoToque`, em `js/componentes/janela.js`.
 
@@ -253,7 +259,8 @@ No modo exemplo, a senha de todos os perfis de teste é `exemplo-2026`. Perfis: 
 | `js/csv.js` | Planilha CSV para o Excel: BOM, ponto e vírgula, identificador como texto e proteção contra fórmula. É o único lugar que monta CSV; as colunas de pessoas ficam em `js/telas/planilha-pessoas.js`. |
 | `js/campos/` | Um arquivo por campo de formulário. `final-do-link.js` mostra o link de convite pronto em Criar Frente, Criar Partido, Nova candidatura e na janela que muda o final; "Mudar o final do link" abre o campo, e todo erro do link também. |
 | `js/componentes/` | Janela, Numero, Lista, Estado, Ajuda, Aviso, Cabecalho (Painel), Passos, Acoes do link, Navegacao, Busca, Escolha em lista (com busca), Tema, Icones, QR, Escolha do acesso, Senha inicial, Senha (campo e troca de senha), Senha por código, Prévia, Seção com o "?", Copiar e Final do link pelo nome. A janela nunca empilha: abrir outra troca a página dentro da mesma janela. |
-| `js/total/` | A seção Gastos inteira: tela, campo de reais, listas, textos e ajuda. Só o acesso com a permissão financeira pede a pasta. |
+| `js/total/` | A seção Gastos inteira: tela, campo de reais, listas, textos e ajuda. A pasta não vai ao ar como arquivo. |
+| `js/a-mais.js` | Pede o bilhete e carrega as partes que só alguns acessos têm. |
 | `js/extras.js` | O que `js/total/` acrescenta às telas comuns. Nasce vazio. |
 | `js/telas/` | Telas do app, carregadas só ao abrir. `geo.js` projeta o mapa; `ajudas.js` guarda os textos do "?". |
 | `app/` | As páginas do aplicativo e o `versao.json`, que liga e desliga o service worker. |

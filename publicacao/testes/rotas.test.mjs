@@ -5,11 +5,14 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { decidirRota, ehSlug, saidaDoWww, PELO_WORKER, RESERVADAS, WWW } from '../rotas.mjs';
-import worker from '../worker.mjs';
 import { CSP, SEGURANCA, SCRIPTS_EMBUTIDOS, textoHeaders, cabecalhosDoWorker } from '../cabecalhos.mjs';
 import { montar, scriptsEmbutidos, semComentarios, WEB, PACOTE } from '../montar.mjs';
 import { ENDERECO_PUBLICO, SUPABASE_URL } from '../../web/js/config.js';
 import { RESERVADAS as DA_TELA } from '../../web/js/regras.js';
+
+// o Worker usa parte.gerado.mjs, que só existe depois de montar
+montar({ silencioso: true });
+const { default: worker } = await import('../worker.mjs');
 
 const ARQUIVOS = new Set(['/app/entrar.html', '/app/app.html', '/app/versao.json', '/sw.js', '/manifest.webmanifest', '/convite.html', '/404.html', '/css/base.css', '/js/app.js', '/fontes/Geist-Variable.woff2']);
 const rota = (c) => decidirRota(c, ARQUIVOS).tipo;

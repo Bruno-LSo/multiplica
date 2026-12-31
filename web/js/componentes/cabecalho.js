@@ -7,7 +7,7 @@
    No celular, todo filtro e as visões ficam na janela "Filtros" (a visão que não é a primeira vira etiqueta com "x").
    busca: o nome do campo, para o leitor de tela. exemploBusca: o texto dentro dele, quando o nome não cabe a partir de 280 px.
    oQue: o que a tela mostra, para o quadro de erro e de falta de permissão ("o Histórico").
-   aoContar(resposta, filtros): recebe cada resposta da fonte, para a tela refazer o que segue os filtros (os totais de Gastos).
+   aoContar(resposta, filtros): recebe cada resposta da fonte, para a tela refazer o que segue os filtros (os totais no alto dela).
    baixar(filtros, linhas): monta a planilha com o que está à vista. linhas só vem na fonte local. */
 import { esc, html, nomeDe } from '../util.js';
 import { fNum } from '../formato.js';
