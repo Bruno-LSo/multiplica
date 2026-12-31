@@ -3,10 +3,11 @@
    O resto dos arquivos (CSS, JS, imagem, fonte, dados) sai direto, sem chamar o Worker.
    Pelo www, tudo o que chega aqui vai com 301 para o endereço principal, com o mesmo caminho e a mesma consulta.
    Aqui chegam: as páginas .html, /, /entrar, /app, /entrar.html e /app.html (levam para /app/), /<slug> (convite), o que não existe (404)
-   e /slug/ (volta para /slug).
+   e /slug/ (volta para /slug). E as partes que só alguns acessos recebem (parte.mjs): sem o bilhete conferido, 404 igual ao de sempre.
    Toda resposta daqui leva X-Multiplica-Worker com a rota: é como se confere quem respondeu. */
 import { decidirRota, saidaDoWww } from './rotas.mjs';
 import { cabecalhosDoWorker } from './cabecalhos.mjs';
+import { lerParte } from './parte.mjs';
 import { ENDERECO_PUBLICO } from '../web/js/config.js';
 
 const OG_URL = /(<meta property="og:url" content=")[^"]*(">)/;
@@ -40,6 +41,8 @@ export default {
     try {
       const principal = saidaDoWww(url);
       if (principal) return new Response(null, { status: 301, headers: cabecalhos({ Location: principal }, 'www') });
+      const parte = await lerParte(request, url);
+      if (parte) return new Response(parte, { status: 200, headers: cabecalhos({ 'Content-Type': 'text/javascript; charset=utf-8' }, 'parte') });
       const rota = decidirRota(url.pathname);
       if (rota.tipo === 'pagina') return await pagina(env, url, url.pathname, 200, 'pagina');
       if (rota.tipo === 'convite') return await convite(env, url);

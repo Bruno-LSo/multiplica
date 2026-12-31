@@ -27,6 +27,7 @@ export const PARAMS = {
   conta_minha: [],
   senha_trocar: ['p_atual', 'p_nova'],
   meus_acessos: [],
+  acesso_abrir: ['p_acesso'],
   metricas: [],
   inicio: ['p_acesso'],
   organizacao_resumo: ['p_acesso'],
@@ -157,7 +158,7 @@ async function rpc(nome, valores) {
 }
 
 const dados = Object.fromEntries(Object.keys(PARAMS).map((nome) => [nome, (...v) => rpc(nome, v)]));
-// funções que só alguns acessos chamam (total/partes.js); leituras: as que podem repetir sozinhas
+// funções que só alguns acessos chamam (a-mais.js); leituras: as que podem repetir sozinhas
 export function acrescentarFuncoes(params, leituras = []) {
   Object.assign(PARAMS, params);
   for (const nome of leituras) LEITURAS.add(nome);

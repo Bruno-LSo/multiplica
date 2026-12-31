@@ -77,15 +77,14 @@ test('gastos: só o Acesso total dá a permissão, e ela não combina com área 
   assert.deepEqual([visto.perfil, visto.perfil_id], ['Outro perfil', null]);
   assert.equal((await chamar('perfil_listar', { p_acesso: conta.acesso }, tk('braco'))).length + 1, (await total('perfil_listar')).length);
 });
-test('gastos: o código comum não cita o assunto, não pede a pasta total/ e o aplicativo não a guarda', () => {
+test('gastos: o código comum não cita o assunto nem a pasta, e o aplicativo não a guarda', () => {
   const semComentario = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/ .*$/gm, '');
   const olhar = (pasta) => readdirSync(new URL(pasta, WEB), { withFileTypes: true }).flatMap((n) => (n.isDirectory() ? (['exemplo', 'total'].includes(n.name) ? [] : olhar(`${pasta}${n.name}/`)) : [`${pasta}${n.name}`]));
   const citam = [...olhar('js/'), 'app/app.html', 'app/entrar.html', 'convite.html', 'sw.js', 'manifest.webmanifest', ...olhar('css/')].filter((f) => PALAVRA.test(semComentario(ler(f))));
-  // só a chave lida de meus_acessos, que o banco não manda a quem não tem
-  assert.deepEqual(citam.sort(), ['js/app.js', 'js/permissoes.js']);
+  assert.deepEqual(citam, []);
   const mods = modulosDe('/js/app.js', (f) => ler(f.slice(1)));
   assert.ok(mods.length > 10 && !mods.some((f) => f.startsWith('/js/total/')));
-  assert.deepEqual(daCasca(['/js/app.js', '/js/total/gastos.js', '/js/total/partes.js', '/js/exemplo/servidor.js']), ['/js/app.js']);
+  assert.deepEqual(daCasca(['/js/app.js', '/js/exemplo/servidor.js']), ['/js/app.js']);
 });
 test('gastos: as listas do servidor de exemplo são as da tela', async () => {
   const [tela, exemplo] = [await import('../js/total/partes.js'), await import('../js/exemplo/gestao.js')];

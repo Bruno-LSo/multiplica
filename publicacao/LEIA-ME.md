@@ -20,6 +20,9 @@ A web da MultipliqueAi (`web/`) vai ao ar como um Worker chamado `multiplica`, c
 | `publicar.mjs` | Ensaio e publicação num comando só. |
 | `paginas/` | Página "não existe" (404) e página de erro (500), no visual da aplicação. |
 | `testes/rotas.test.mjs` | Regra de rota, domínio próprio, `www`, palavras reservadas, cabeçalhos e pacote (`node --test`). |
+| `parte.mjs` | Entrega o código das telas restritas só com o bilhete que o banco confirma. |
+| `parte.gerado.mjs` | Esse código, gravado por `montar.mjs`. Fica fora do git e vai dentro do Worker. |
+| `testes/parte.test.mjs` | Bilhete válido e cada recusa, igual à de um endereço que não existe; nenhum arquivo público cita as telas restritas (`node --test`). |
 | `testes/buscadores.test.mjs` | `noindex` em toda rota e página, `robots.txt` e prévia do link (`node --test`). |
 | `testes/aplicativo.test.mjs` | Regras do service worker, do manifesto e dos ícones (`node --test`). |
 | `testes/aplicativo.py` | O aplicativo no Chrome: cache, versão nova, desligamento, sem rede, instalar, Voltar, área segura e a busca do PWABuilder pelo service worker. |
@@ -56,7 +59,15 @@ A lista única é a do banco: `multiplica.palavra_reservada`, com 50 palavras a 
 
 Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `favicon.svg`, `robots.txt`, `imagens/`, `css/`, `js/`, `dados/`, `fontes/`, `vendor/`, `exemplo/`, mais `404.html`, `erro.html` e `_headers`. A pasta `.well-known/` entra quando existe (o `assetlinks.json` do Android). Ficam fora: `web/testes/`, `web/ferramentas/`, todo `.md`, todo `.py` e `__pycache__`.
 
-O modo exemplo (`?modo=exemplo`) continua no ar. Ele pesa 7 arquivos e 598,3 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
+### Código com bilhete
+
+1. `web/js/total/` não entra no pacote. `montar.mjs` grava esses arquivos em `parte.gerado.mjs`, que vai dentro do Worker.
+2. O Worker pergunta ao banco se o bilhete do cookie vale. Ele usa só a chave pública da web e espera até 3 segundos.
+3. Bilhete válido: o arquivo sai com `Cache-Control: no-store`. Qualquer outro caso, também com o banco fora do ar: o mesmo 404 de um endereço que não existe.
+4. Custo: 3 chamadas ao Worker por abertura do aplicativo, só de quem tem a permissão. Continua no plano grátis.
+5. Rode `montar.mjs` antes do `wrangler dev`: sem `parte.gerado.mjs`, o Worker não abre. `publicar.mjs` já monta.
+
+O modo exemplo (`?modo=exemplo`) continua no ar, sem as telas restritas. Ele pesa 9 arquivos e 595,1 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
 
 ## Cabeçalhos
 

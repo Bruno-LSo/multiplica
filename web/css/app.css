@@ -467,7 +467,7 @@
   .rede-miolo .tabela td.principal { flex-basis: 100%; font-size: 0.875rem; }
   .rede-miolo .tabela td.sel + td.principal { padding-left: 2.75rem; }
   .rede-miolo .tabela td[data-rotulo="Celular"] { order: 1; flex-basis: 100%; } .rede-miolo .tabela td[data-rotulo="Quem trouxe"] { order: 2; }
-  /* a lista vem antes dos totais e dos pedidos, e o tipo do gasto fica ao lado do nome */
+  /* a lista vem antes dos totais e dos pedidos, e o tipo de cada linha fica ao lado do nome */
   .rede-miolo > .antes > * { order: 1; }
   .rede.painel:only-child > .rede-topo.rede-topo { row-gap: 1px; padding-block: 0.125rem; margin-top: 0; }
   .rede.painel:only-child.rede { gap: 2px; }
@@ -757,8 +757,8 @@
 .senha-caixa code { font: 600 clamp(0.9375rem, 5vw, 1.25rem)/1.75rem var(--sans); letter-spacing: 0.02em; overflow-wrap: anywhere; user-select: all; }
 
 /* valor em reais: o prefixo fica colado ao campo */
-.linha-campos.dinheiro { flex-wrap: nowrap; align-items: center; }
-.linha-campos.dinheiro .prefixo { flex: none; color: var(--tinta-3); }
+.linha-campos.com-prefixo { flex-wrap: nowrap; align-items: center; }
+.linha-campos.com-prefixo .prefixo { flex: none; color: var(--tinta-3); }
 
 /* caixas de marcar em grade: 1 coluna no celular, 2 ou mais na tela larga */
 .caixas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: 0 var(--espaco-4); }

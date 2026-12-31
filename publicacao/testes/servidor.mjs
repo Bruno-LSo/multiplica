@@ -42,7 +42,7 @@ const env = { ASSETS: { fetch: async (u) => arquivo(new URL(u.url || u).pathname
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   let r = PELO_WORKER.includes(url.pathname) ? new Response(null, { status: 404 }) : arquivo(decodeURI(url.pathname));
-  if (r.status === 404) r = await codigo.fetch(new Request(url), env);
+  if (r.status === 404) r = await codigo.fetch(new Request(url, { method: req.method, headers: { cookie: req.headers.cookie || '' } }), env);
   const igual = r.headers.get('etag') && req.headers['if-none-match'] === r.headers.get('etag');
   res.writeHead(igual ? 304 : r.status, Object.fromEntries(r.headers));
   res.end(igual || !r.body ? undefined : Buffer.from(await r.arrayBuffer()));

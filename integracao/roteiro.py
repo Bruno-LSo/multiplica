@@ -559,7 +559,7 @@ def passo8_perfis(p):
     for r in ("hoje", "rede", "convites", "equipe", "perfis", "metas", "simular", "historico", "ajustes", "planilhas"):
         d = p.ver(pg, "Financeiro", r)
         p.caso(f"Financeiro: {r} não abre", "Voltar para" in d["texto"] or "não abre" in d["texto"] or "Acesso total" in d["texto"], d["texto"][:200])
-    p.igual("Financeiro: nenhuma função fora de Gestão, de Gastos e da própria conta", sorted({x["funcao"] for x in p.chamadas(rotulo="financeiro")} - {"entrar", "senha_trocar", "conta_minha", "meus_acessos"}), ["gasto_listar", "gestao_resumo"])
+    p.igual("Financeiro: nenhuma função fora de Gestão, de Gastos e da própria conta", sorted({x["funcao"] for x in p.chamadas(rotulo="financeiro")} - {"entrar", "senha_trocar", "conta_minha", "meus_acessos"}), ["acesso_abrir", "gasto_listar", "gestao_resumo"])
     pg.context.close()
 
     for org, chave, ks in (("Frente", "frente", "ab"), ("Partido", "partido", "c")):

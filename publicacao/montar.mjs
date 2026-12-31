@@ -3,10 +3,12 @@
    Entra só o que está na lista ENTRA. Testes, ferramentas, LEIA-ME e scripts Python ficam fora.
    Acrescenta: 404.html, erro.html, _headers e, em cada página, o aviso dos módulos que ela usa (modulepreload). / leva à entrada pelo Worker (rotas.mjs, LEVA).
    Tira os comentários do CSS: quem abre a tela baixa só as regras.
+   Tira do pacote as partes que só alguns acessos recebem (web/js/total/) e grava em parte.gerado.mjs, que vai dentro do Worker.
+   Tira do modo exemplo o que é delas: na cópia publicada, ele não as mostra. Se algum arquivo público ainda as citar, o pacote é recusado.
    Escreve a versão do pacote (resumo do conteúdo) e a lista da casca em sw.js e em app/versao.json.
    Uso: node publicacao/montar.mjs */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
 import { basename, dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RESERVADAS } from './rotas.mjs';
@@ -33,13 +35,37 @@ export function listar(pasta, base = pasta) {
   return saida.sort();
 }
 
-// O que o service worker guarda: o que as telas de /app/ usam. Fora: convite, modo exemplo, malha, imagens, licença e js/total/,
-// que só alguns perfis pedem: guardar para todos mostraria a pasta a quem não a usa.
-export const daCasca = (arquivos) => arquivos.filter((f) => /^\/(css|js|vendor|fontes)\/|^\/app\/.*\.html$/.test(f) && !/^\/js\/(exemplo|total)\/|^\/js\/convite\.js$|\.(txt|md)$/.test(f));
+// O que o service worker guarda: o que as telas de /app/ usam. Fora: convite, modo exemplo, malha, imagens e licença.
+// As partes de alguns acessos nem estão no pacote.
+export const daCasca = (arquivos) => arquivos.filter((f) => /^\/(css|js|vendor|fontes)\/|^\/app\/.*\.html$/.test(f) && !/^\/js\/exemplo\/|^\/js\/convite\.js$|\.(txt|md)$/.test(f));
 
-// Versão = resumo de todo o conteúdo do pacote. Pacote igual, versão igual: publicar de novo sem mudança não avisa ninguém.
-function carimbar(arquivos) {
-  const resumo = createHash('sha256');
+// ---------- as partes que só alguns acessos recebem ----------
+export const GERADO = join(AQUI, 'parte.gerado.mjs');
+const PASTA_PARTE = join('js', 'total');
+// o que nenhum arquivo público pode citar, nem em comentário
+export const CITA_PARTE = /gast[oa]s?\b|gasto_|_gasto|financ|pagament|despesa|spce|comprovante|contrato_arq|dinheiro|tesoura?ri|tesourei|presta[cç][aã]o de contas|total\/|@parte|@publico|js\/parte/i;
+// modo exemplo: "// @parte" no fim tira a linha; "// @parte {" até "// @parte }" tira o bloco; "// @publico x" vira x
+export const semParte = (js) => js.replace(/^\/\/ @parte \{\n[\s\S]*?^\/\/ @parte \}\n/gm, '').replace(/^.*\/\/ @parte\n/gm, '').replace(/\/\/ @publico /g, '');
+// os dados do exemplo: saem os registros, a permissão, a tela, o perfil que só tem isso, quem o usa e as linhas do Histórico
+export function dadosSemParte(texto) {
+  const d = JSON.parse(texto, (k, v) => (k === 'financeiro' || k === 'gastos' ? undefined : Array.isArray(v) ? v.filter((x) => x !== 'gastos' && !CITA_PARTE.test(x?.alvo_tipo ?? '')) : v));
+  const fora = (d.perfis || []).filter((p) => CITA_PARTE.test(p.nome)).map((p) => p.id);
+  if (fora.length) { d.perfis = d.perfis.filter((p) => !fora.includes(p.id)); d.membros = d.membros.filter((m) => !fora.includes(m.perfil_id)); }
+  return JSON.stringify(d);
+}
+// grava de uma vez, e só quando muda: os testes rodam em paralelo e outro processo pode estar lendo
+function gravarPartes() {
+  const partes = Object.fromEntries(readdirSync(join(WEB, PASTA_PARTE)).sort().map((f) => [f, readFileSync(join(WEB, PASTA_PARTE, f), 'utf8')]));
+  const texto = `// Gerado por publicacao/montar.mjs. Não edite à mão.\nexport default ${JSON.stringify(partes, null, 1)};\n`;
+  if (existsSync(GERADO) && readFileSync(GERADO, 'utf8') === texto) return texto;
+  writeFileSync(`${GERADO}.${process.pid}`, texto);
+  renameSync(`${GERADO}.${process.pid}`, GERADO);
+  return texto;
+}
+
+// Versão = resumo de todo o conteúdo do pacote e das partes que vão no Worker. Pacote igual, versão igual: publicar de novo sem mudança não avisa ninguém.
+function carimbar(arquivos, partes) {
+  const resumo = createHash('sha256').update(partes);
   for (const f of arquivos) resumo.update(f).update(readFileSync(join(PACOTE, f)));
   const versao = resumo.digest('hex').slice(0, 12);
   const trocar = (arquivo, pares) => {
@@ -92,7 +118,7 @@ export function montar({ silencioso = false } = {}) {
   mkdirSync(PACOTE, { recursive: true });
   for (const nome of readdirSync(PACOTE)) rmSync(join(PACOTE, nome), { recursive: true, force: true });
   for (const item of [...ENTRA, ...SE_EXISTIR.filter((x) => existsSync(join(WEB, x)))]) {
-    cpSync(join(WEB, item), join(PACOTE, item), { recursive: true, filter: (origem) => !FICA_FORA(basename(origem)) });
+    cpSync(join(WEB, item), join(PACOTE, item), { recursive: true, filter: (origem) => !FICA_FORA(basename(origem)) && !origem.endsWith(PASTA_PARTE) });
   }
   copyFileSync(join(AQUI, 'paginas', '404.html'), join(PACOTE, '404.html'));
   copyFileSync(join(AQUI, 'paginas', 'erro.html'), join(PACOTE, 'erro.html'));
@@ -101,8 +127,11 @@ export function montar({ silencioso = false } = {}) {
   const arquivos = listar(PACOTE);
   const problemas = [];
   for (const f of arquivos.filter((a) => a.startsWith('/css/'))) writeFileSync(join(PACOTE, f), semComentarios(readFileSync(join(PACOTE, f), 'utf8')));
+  const mudar = (padrao, fn) => { for (const f of arquivos.filter((a) => padrao.test(a))) writeFileSync(join(PACOTE, f), fn(readFileSync(join(PACOTE, f), 'utf8'))); };
+  mudar(/^\/js\/exemplo\/.*\.js$/, semParte);
+  mudar(/^\/exemplo\/(base|gestao)\.json$/, dadosSemParte);
   avisarModulos(arquivos.filter((a) => a.endsWith('.html')));
-  const versao = carimbar(arquivos);
+  const versao = carimbar(arquivos, gravarPartes());
   // Buscador: toda página diz que não entra. CSP: todo script embutido precisa estar liberado pelo hash
   for (const f of arquivos.filter((a) => a.endsWith('.html'))) {
     const texto = readFileSync(join(PACOTE, f), 'utf8');
@@ -115,6 +144,11 @@ export function montar({ silencioso = false } = {}) {
   for (const nome of readdirSync(PACOTE)) {
     const trecho = nome.replace(/\.[a-z]+$/, '');
     if (nome !== '_headers' && !SE_EXISTIR.includes(nome) && !RESERVADAS.has(trecho)) problemas.push(`/${nome}: "${trecho}" não está nas palavras reservadas (rotas.mjs).`);
+  }
+  // Nenhum arquivo público cita as partes que só alguns acessos recebem
+  for (const f of arquivos.filter((a) => /\.(js|mjs|css|html|json|txt|svg|webmanifest)$|^\/_headers$/.test(a) && !a.startsWith('/dados/'))) {
+    const achado = CITA_PARTE.exec(readFileSync(join(PACOTE, f), 'utf8'));
+    if (achado) problemas.push(`${f}: cita "${achado[0]}", que só alguns acessos podem conhecer.`);
   }
   // Nada de teste, ferramenta ou documentação no pacote
   for (const f of arquivos) {

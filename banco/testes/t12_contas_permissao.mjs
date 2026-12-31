@@ -24,7 +24,7 @@ const pessoaDe = async (campanha) => (await q(`select id from multiplica.pessoa 
   and papel = 'apoiador' order by seq limit 1`, [campanha]))[0].id
 
 // ---------- 1. Sem cabeçalho e com cabeçalho forjado: toda função liberada que não é pública ----------
-const PUBLICAS = ['convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'sair', 'senha_codigo_pedir', 'senha_codigo_usar', 'titular_pedir']
+const PUBLICAS = ['acesso_conferir', 'convite_abrir', 'convite_cadastrar', 'entrar', 'listas_cadastro', 'municipios_buscar', 'sair', 'senha_codigo_pedir', 'senha_codigo_usar', 'titular_pedir']
 const funcs = await q(`select p.proname, array(select format_type(t, null) from unnest(p.proargtypes) t) tipos
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'multiplica' and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1`)
@@ -39,9 +39,10 @@ for (const [rotulo, token] of [['sem cabeçalho', null], ['cabeçalho forjado', 
     const fora = []
     for (const f of comLogin) {
       const e = await erroDe(como(db, papel, null, (tx) => tx.query(chamadaNula(f)), '203.0.113.10', token))
-      if (e !== 'sessao_invalida') fora.push(`${f.proname}: ${e}`)
+      // acesso_abrir recusa como função que não existe; a prova 73 e a integração conferem o texto inteiro
+      if (f.proname === 'acesso_abrir' ? !/^\{"code": "PGRST202"/.test(e) : e !== 'sessao_invalida') fora.push(`${f.proname}: ${e}`)
     }
-    p.ok('sem sessão válida', fora.length === 0, `${rotulo}, papel ${papel}: ${comLogin.length - fora.length} de ${comLogin.length} funções com login dão sessao_invalida ${fora.join('; ')}`)
+    p.ok('sem sessão válida', fora.length === 0, `${rotulo}, papel ${papel}: ${comLogin.length - fora.length} de ${comLogin.length} funções com login dão a recusa certa ${fora.join('; ')}`)
   }
 }
 console.log(`funções liberadas a anon: ${funcs.length}; públicas: ${PUBLICAS.length}; com login: ${comLogin.length}`)

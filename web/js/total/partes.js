@@ -1,8 +1,9 @@
 /* web/js/total/partes.js
    Tudo o que as telas comuns mostram de Gastos: a tela, o cartão de Gestão, a busca, a planilha, o Histórico, a opção do
-   perfil, os textos de erro e a ajuda. app.js pede este arquivo só quando o acesso tem a permissão financeira. Quem não tem
-   não recebe nenhum sinal de que a tela existe. O service worker também não guarda esta pasta (publicacao/montar.mjs).
+   perfil, os textos de erro e a ajuda. Esta pasta não entra nos arquivos públicos: na publicação ela vai dentro do Worker, que só a
+   entrega com o bilhete do banco (js/a-mais.js, publicacao/parte.mjs). O service worker não a guarda.
    As listas são iguais às cargas banco/cargas/0200_referencia.sql; o teste testes/onda-d.test.mjs confere item por item. */
+import { renovarBilhete } from '../a-mais.js';
 import { acrescentarFuncoes } from '../dados.js';
 import { MENSAGENS } from '../erros.js';
 import { EXTRAS } from '../extras.js';
@@ -54,11 +55,15 @@ const FRASES = {
   pagamento_incluir: (d, base) => (d.valor ? `${base} de ${fReais(d.valor)}` : base),
 };
 
+// a-mais.js já pediu este arquivo junto com os outros: abrir Gastos não espera nem pede bilhete. Se faltar, pede de novo, com bilhete novo
+let tela = null;
+const pedirTela = () => (tela ||= import('./gastos.js').catch(() => renovarBilhete().then(() => import('./gastos.js'))).then((m) => m.telaGastos).catch((e) => { tela = null; throw e; }));
+
 let ligado = false;
 export function ligar() {
   if (ligado) return;
   ligado = true;
-  TELAS.gastos = { nome: 'Gastos', precisa: ['gastos'], pode: 'financeiro', texto: 'Combinado, pago e a pagar, em reais.' };
+  TELAS.gastos = { nome: 'Gastos', precisa: ['gastos'], pode: 'mais', texto: 'Combinado, pago e a pagar, em reais.' };
   CASCA.total.gestao.splice(CASCA.total.gestao.indexOf('aliados') + 1, 0, 'gastos');
   ACOES.splice(ACOES.findIndex((a) => a.botao === 'incluir-pessoa'), 0, { nome: 'Incluir gasto', tela: 'gastos', botao: 'incluir-gasto', palavras: 'pagamento despesa' });
   acrescentarFuncoes({ gasto_listar: ['p_acesso'], gasto_incluir: ['p_acesso', 'p_dados'], gasto_aprovar: ['p_acesso', 'p_gasto'], gasto_mudar: ['p_acesso', 'p_gasto', 'p_dados'],
@@ -73,9 +78,10 @@ export function ligar() {
     combinado_abaixo_do_pago: (texto) => texto || 'O valor combinado não fica abaixo do que já foi pago.',
     perfil_financeiro_restrito: 'Quem vê só a própria rede ou só a própria região não recebe a permissão de gastos. Tire uma das 2.',
   });
-  EXTRAS.arquivos.gastos = { formato: 'inicio', abrir: async () => (await import('./gastos.js')).telaGastos };
+  EXTRAS.arquivos.gastos = { formato: 'inicio', abrir: pedirTela };
   EXTRAS.icones.gastos = '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17"/><circle cx="16" cy="14.5" r="1.3"/>';
   EXTRAS.resumo.gastos = (x) => [fReais(x.valor), 'a pagar'];
+  EXTRAS.acima.push((p) => p.financeiro); // só o Acesso total dá
   EXTRAS.destinos.push({ depois: 'equipe', item: ['gastos', 'Gastos'] });
   // so: só o Acesso total dá; semArea: não combina com quem vê só uma parte da rede
   EXTRAS.permissoes.push({ depois: 'editar', item: ['financeiro', 'Ver e lançar gastos', 'Deixa abrir Gastos, incluir gasto, registrar pagamento e aprovar gasto de outra pessoa. Só quem tem Acesso total dá esta permissão, e o Histórico registra.', { soTotal: true, semArea: true, destino: 'gastos' }] });

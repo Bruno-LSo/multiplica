@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 3.0 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 3.1 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -29,6 +29,7 @@
 | 2.8 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20`: totais de Gastos, Cenários no celular, faixa com nome comprido e Hoje em janela baixa. Larguras com 1370 × 650 px |
 | 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: Hoje em tela larga e baixa, e Cenários em 360 e 320 px |
 | 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: fase de cada cadeira, e-mails enviados, Hoje de 490 px de altura em diante e Cenários em 280 px |
+| 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: e-mails enviados na busca, rotas do código das telas restritas e tempo de abertura de Gastos |
 
 ## Escopo
 
@@ -105,7 +106,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-114 | `navegador.py`, `teste_quem_trouxe_de_fora` | "Pessoa de fora da sua área" na Lista, na ficha e nas planilhas | RF-018, RF-019, RF-036 |
 | CT-115 | `navegador.py`, `teste_rotulo_com_valor` | Nenhum rótulo sem valor nas listas do celular, em 5 perfis | RNF-012 |
 | CT-116 | `navegador.py`, `teste_filtros_iguais` | Filtros ligados e "Limpar filtros" à vista e com respiro em 15 telas, de 280 a 1240 px | RF-025 a RF-049 |
-| CT-124 | `navegador.py`, `teste_gastos_so_com_permissao` e `teste_gastos_so_com_permissao_celular` | Cada perfil sem a permissão: nenhuma menção a gastos na tela, no endereço direto nem nos arquivos pedidos ao servidor | RF-035 |
+| CT-124 | `navegador.py`, `teste_gastos_so_com_permissao` e `teste_gastos_so_com_permissao_celular` | Cada perfil sem a permissão: nenhuma menção a gastos na tela, no endereço direto nem nos arquivos pedidos ao servidor. `conferir_rotas.mjs`: o endereço do código responde 404 | RF-035 |
 | CT-125 | `navegador.py`, `teste_perfil_com_gastos` | Só o Acesso total dá a permissão, e ela sai com área restrita | RF-031, RF-035 |
 | CT-126 | `navegador.py`, `teste_b9_telas` | Área de atuação e entradas por link e por QR | RF-018, RF-027 |
 | CT-127 | `navegador.py`, `teste_faixa_larga` | Filtros da Rede de 1241 a 1366 px, sem rolar de lado nem cortar | RF-018 |
@@ -137,6 +138,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-181 | `navegador.py`, `teste_hoje_baixa` | Hoje em tamanhos de 1366 × 490 a 2560 × 1000 px, em 4 perfis: nenhum cartão cortado pela dobra nem sobre outro, letra de 12 px ou mais, botão "Mais abaixo" com o foco no 1º cartão de baixo | RNF-029 |
 | CT-187 | `navegador.py`, `teste_sobras` | A fase de cada cadeira em 1366, 390 e 280 px, os votos dos candidatos no formulário e a ajuda com a fonte | RF-033 |
 | CT-188 | `navegador.py`, `teste_emails_enviados` | E-mails enviados em janela, em 1366, 390 e 280 px: filtros, 50 por página, endereço mascarado, 4 estados, "?" e foco de volta ao cartão. Fora da plataforma, o cartão não existe | RF-065 |
+| CT-192 | `navegador.py`, `teste_busca_abre_emails` | Ctrl K acha "E-mails enviados" e abre a janela para o dono da plataforma, em 1366 e 390 px. Acesso total, Liderança e organização não acham | RF-065 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
@@ -151,6 +153,24 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px), a janela baixa (1370 × 650 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 31/12/2026, ramo `fecho-b23`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 484 de 484 |
+| Navegador, dados de exemplo | Todos os grupos, 140 partes | 3.892 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | 6.782 medições, 0 problema |
+| Rotas, `conferir_rotas.mjs` no Worker local | Endereço principal e `www` | 71 de 71 |
+
+Tempo até Gastos ficar pronta, com o Worker e o banco locais, rede simulada e mediana de 9 e de 3 rodadas:
+
+| Rede | Caminho | Antes | Depois |
+|---|---|---:|---:|
+| 60 ms de ida e volta, 10 Mbit/s | Abrir o aplicativo já em Gastos | 1.880 ms | 2.016 ms |
+| 60 ms de ida e volta, 10 Mbit/s | Tocar em Gastos, na Gestão | 722 ms | 558 ms |
+| 150 ms de ida e volta, 1,6 Mbit/s | Abrir o aplicativo já em Gastos | 3.544 ms | 3.743 ms |
+| 150 ms de ida e volta, 1,6 Mbit/s | Tocar em Gastos, na Gestão | 1.308 ms | 817 ms |
 
 ### 31/12/2026, ramo `fecho-b22`
 

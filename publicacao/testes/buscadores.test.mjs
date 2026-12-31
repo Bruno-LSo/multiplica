@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import worker from '../worker.mjs';
+import { pathToFileURL } from 'node:url';
 import { CACHE, CSP, ROBOS, textoHeaders } from '../cabecalhos.mjs';
 import { listar, WEB } from '../montar.mjs';
 import { montarSite } from '../../integracao/pilha.mjs';
@@ -18,6 +18,8 @@ const pasta = mkdtempSync(join(tmpdir(), 'multiplica-buscadores-'));
 after(() => rmSync(pasta, { recursive: true, force: true }));
 const PACOTE = join(montarSite(pasta, SUPABASE_URL), 'publicacao', 'pacote');
 const arquivos = listar(PACOTE);
+// o Worker da mesma montagem: parte.gerado.mjs só existe depois dela
+const { default: worker } = await import(pathToFileURL(join(pasta, 'publicacao', 'worker.mjs')));
 const pacote = (f) => readFileSync(join(PACOTE, f));
 const env = { ASSETS: { fetch: async (u) => { try { return new Response(pacote(new URL(u).pathname), { headers: { 'Content-Type': 'text/html', ETag: '"a"', 'Content-Length': '9' } }); } catch { return new Response(null, { status: 404 }); } } } };
 const pedir = (u, e = env) => worker.fetch(new Request(u), e);

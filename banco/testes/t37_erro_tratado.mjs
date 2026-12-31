@@ -57,6 +57,7 @@ const BASES = {
   campanha_abrir: [coord, { p_acesso: A }], campanha_ajustar: [coord, { p_acesso: A, p_dados: { nome_urna: 'Ana', campos_cadastro: ['email'], convite_texto: 'Venha', situacao: 'ativa' } }],
   cenario_calcular: [coord, { p_acesso: A, p_dados: { tipo: 'meta', parametros: { votos: 1000 } } }], cenario_gravar: [coord, { p_acesso: A, p_dados: { id: cenario, nome: 'Cenário Dois', tipo: 'meta', parametros: { votos: 900 } } }], cenario_listar: [coord, { p_acesso: A }], cenario_tirar: [coord, { p_acesso: A, p_cenario: cenario }],
   conta_minha: [coord, {}], conta_nome_mudar: [coord, { p_nome_exibicao: 'Ana' }], convite_abrir: [null, { p_slug: linkPessoal }], convite_cadastrar: [null, { p_slug: 'equipe-da-prova', p_dados: cadastro }],
+  acesso_abrir: [coord, { p_acesso: A }], acesso_conferir: [null, { p_bilhete: 'a'.repeat(64), p_sessao: 'b'.repeat(64) }],
   entrar: [null, { p_email: 'rui.prova@example.com', p_senha: 'senha-errada-1' }],
   equipe_incluir: [coord, { p_acesso: A, p_nome: 'Bia Prova Exemplo', p_email: 'bia.prova@example.com', p_perfil: perfil, p_regiao: regiao, p_pessoa: pessoa }],
   equipe_listar: [coord, { p_acesso: A }], equipe_mudar: [coord, { p_acesso: A, p_membro: membro, p_dados: { perfil, regiao, pessoa, ativo: true } }],

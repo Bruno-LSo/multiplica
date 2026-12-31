@@ -97,6 +97,7 @@ const CHAMADAS = {
   campanha_abrir: ['($1)'], campanha_ajustar: [`($1, '{}')`], aliado_listar: ['($1)'], aliado_gravar: [`($1, '{}')`], aliado_tirar: [`($1, '${nada}')`], cenario_listar: ['($1)'], cenario_gravar: [`($1, '{}')`], cenario_tirar: [`($1, '${nada}')`],
   cenario_calcular: [`($1, '{"tipo": "meta", "parametros": {"votos": 100}}')`], gestao_resumo: ['($1)'], planilhas_contar: ['($1)'], organizacao_resumo: ['($1)'], organizacao_ajustar: [`($1, '{}')`], organizacao_campanha_incluir: [`($1, 'nao-existe')`],
   organizacao_candidatura_criar: [`($1, '{}', 'Prova Nove Silva', 'p9@example.com')`], organizacao_candidatura_ajustar: [`($1, '${daOrg}', '{}')`],
+  acesso_abrir: ['($1)'], acesso_conferir: [`('x', 'x')`],
   meus_acessos: ['()'], conta_minha: ['()'], conta_nome_mudar: [`('Prova')`], metricas: ['()'], slug_livre: [`('equipe-caixa')`], senha_trocar: [`('errada', 'senha-da-prova-99')`], sair: ['()'],
   convite_abrir: [`('equipe-caixa')`], convite_cadastrar: [`('equipe-caixa', '{}')`], listas_cadastro: ['()'], municipios_buscar: [`('campinas')`], titular_pedir: [`('equipe-caixa', 'BR', '11900009009', 'excluir')`], entrar: [`('x@example.com', 'errada')`],
   senha_codigo_pedir: [`('x@example.com')`], senha_codigo_usar: [`('x@example.com', '123456', 'senha-da-prova-99')`], plataforma_emails: [`('{"email":"x@example.com"}')`],

@@ -7,7 +7,7 @@ import { mascaraReais, normReais } from '../formato.js';
 export function CampoDinheiro({ rotulo, opcional = false, zero = false, dica = '' }) {
   const c = campoTexto({ rotulo, opcional, dica, regra: (v) => normReais(v, { zero }), mascara: mascaraReais, inputmode: 'numeric', placeholder: '0,00', maxlength: 16 });
   const linha = document.createElement('div');
-  linha.className = 'linha-campos dinheiro';
+  linha.className = 'linha-campos com-prefixo';
   c.input.replaceWith(linha);
   linha.innerHTML = '<span class="prefixo" aria-hidden="true">R$</span>';
   linha.append(c.input);

@@ -1,1 +1,3 @@
 __pycache__/
+# código que vai dentro do Worker, montado por publicacao/montar.mjs
+publicacao/parte.gerado.mjs*

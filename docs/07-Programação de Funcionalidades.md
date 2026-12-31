@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 3.0 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 3.1 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -29,6 +29,7 @@
 | 2.8 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063 na tabela de requisitos. Ramo `fecho-b20`: 6 achados da homologação 1.7. Ramo `fecho-b19` no ar |
 | 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: 3 achados da homologação 1.8. Ramo `fecho-b20` no ar |
 | 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: sobras pelo texto oficial, Hoje e Cenários em janela pequena, limite por origem nova e e-mails enviados. Pendência 12 resolvida. Ramo `fecho-b21` no ar |
+| 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: código de Gastos só com a permissão conferida, tentativas por origem e e-mails enviados na busca. Ramo `fecho-b22` no ar |
 
 ## Como ler este documento
 
@@ -172,7 +173,16 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b22`
+## O que muda com o ramo `fecho-b23`
+
+| Tela | Antes | Com o ramo `fecho-b23` |
+|---|---|---|
+| Gastos | O código da seção podia ser baixado por quem soubesse o endereço, sem dado | O servidor só entrega o código a quem tem a permissão. Para os outros, o endereço não existe |
+| Modo exemplo publicado | Mostrava Gastos no Acesso total e tinha o perfil Financeiro | Não mostra a seção. O exemplo local e o da homologação seguem completos |
+| Esqueci a senha | 5 erros de qualquer origem anulavam o código | Os erros de outra origem contam à parte. A tela responde igual |
+| Busca | Não achava "E-mails enviados" | Acha e abre a janela, só para o dono da plataforma |
+
+## O que mudou com o ramo `fecho-b22`
 
 Migrações 86 a 88. O banco vai antes da web.
 
@@ -498,7 +508,7 @@ Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Aplicar as migrações 86 a 88, integrar o PR do ramo `fecho-b22` e publicar a web, nessa ordem | Coordenação |
+| 1 | Aplicar as migrações 89 e 90, integrar o PR do ramo `fecho-b23` e publicar a web, nessa ordem | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto

@@ -20,7 +20,7 @@ const arquivos = (pasta) => readdirSync(new URL(pasta, WEB)).flatMap((n) => { co
 const TOTAL = ['inicio', 'pessoas', 'mapa', 'convites', 'equipe', 'gastos', 'simular', 'planilhas', 'historico', 'ajustes'];
 
 // a linha de meus_acessos de cada caso. Sem tipo, o perfil criado que vê dados e edita
-const acesso = (destinos, perfil_tipo = 'personalizado', mais = {}) => ({ perfil_tipo, destinos, dado_pessoal: true, editar: true, financeiro: destinos.includes('gastos'), ...mais });
+const acesso = (destinos, perfil_tipo = 'personalizado', mais = {}) => ({ perfil_tipo, destinos, dado_pessoal: true, editar: true, mais: destinos.includes('gastos'), ...mais });
 const cascaDe = (tipo, destinos, perfil, mais) => casca(tipo, destinos, permissoesDe(acesso(destinos, perfil, mais)));
 
 test('casca: cada perfil recebe só o que os destinos do banco abrem', () => {
@@ -97,6 +97,9 @@ test('busca: a ação só aparece para quem abre a tela', () => {
   assert.ok(!nomes('organizacao', ['candidaturas', 'convites']).includes('Nova candidatura'));
   assert.ok(nomes('organizacao', ['candidaturas'], 'acesso_total').includes('Nova candidatura'));
   assert.ok(!nomes('organizacao', ['candidaturas', 'convites'], 'acesso_total').includes('Criar convite'));
+  // E-mails enviados: só o dono da plataforma
+  assert.ok(nomes('plataforma', ['organizacoes', 'plataforma_acessos', 'plataforma_historico'], undefined).includes('E-mails enviados'));
+  for (const [tipo, d, perfil] of [['total', TOTAL, 'acesso_total'], ['total', TOTAL], ['organizacao', ['candidaturas', 'convites', 'acessos', 'marca', 'historico'], 'acesso_total'], ['lideranca', ['inicio', 'minha_rede', 'convites', 'planilhas'], 'lideranca']]) assert.ok(!nomes(tipo, d, perfil).includes('E-mails enviados'), tipo);
 });
 
 test('busca: sem acento, sem ordem, todas as palavras', () => {
@@ -168,27 +171,29 @@ test('permissões: valem dado_pessoal, editar e os destinos; o nome do perfil n�
   assert.ok(lider.criarConvite && lider.contato && !lider.convites && !lider.pedidos);
   assert.equal(de(['inicio'], 'personalizado', { dado_pessoal: false }).verDados, false);
 });
-test('permissões: financeiro, própria rede e região vêm de meus_acessos; sem a chave financeiro, nada de gastos', () => {
+test('permissões: mais, própria rede e região vêm de meus_acessos; sem a chave mais, nada de gastos', () => {
   const de = (destinos, mais, tipo = 'personalizado') => permissoesDe(acesso(destinos, tipo, mais));
   const tudo = ['pessoas', 'convites', 'equipe', 'ajustes', 'gastos'];
-  const semChave = de(tudo, { financeiro: undefined }), tem = de(tudo, { financeiro: true });
-  assert.deepEqual({ ...semChave, cabe: 0 }, { ...tem, financeiro: false, todosOsPerfis: false, cabe: 0 });
-  assert.ok(tem.financeiro && tem.convites && tem.equipe);
+  const semChave = de(tudo, { mais: undefined }), tem = de(tudo, { mais: true });
+  assert.deepEqual({ ...semChave, cabe: 0 }, { ...tem, mais: false, todosOsPerfis: false, cabe: 0 });
+  assert.ok(tem.mais && tem.convites && tem.equipe);
   // preso: lê as mesmas telas e não grava no que vale para a candidatura inteira
   for (const preso of [{ so_propria_rede: true }, { preso_a_regiao: true }]) {
-    const p = de(tudo, { financeiro: true, ...preso });
-    assert.ok(p.pedidos && p.contato && !p.financeiro, 'lê e registra contato, sem gastos');
+    const p = de(tudo, { mais: true, ...preso });
+    assert.ok(p.pedidos && p.contato && !p.mais, 'lê e registra contato, sem gastos');
     assert.deepEqual([p.equipe, p.ajustes, p.atender, p.convites, p.convitesDeEquipe], Array(5).fill(false));
     // convite em nome próprio pede pessoa ligada: o perfil da própria rede sempre tem
     assert.equal(p.criarConvite, !!preso.so_propria_rede);
   }
   // destino Gastos sem a permissão de financeiro: o banco recusa, então a tela não aparece
-  const sem = { financeiro: false };
-  assert.equal(de(['gastos'], sem).financeiro, false);
+  const sem = { mais: false };
+  assert.equal(de(['gastos'], sem).mais, false);
   assert.ok(!cascaDe('total', ['inicio', 'gastos', 'planilhas'], 'personalizado', sem).gestao.includes('gastos'));
   assert.ok(cascaDe('total', ['inicio', 'gastos', 'planilhas']).gestao.includes('gastos'));
+  // a chave antiga do banco, sozinha, não abre nada
+  assert.equal(de(['gastos'], { mais: undefined, financeiro: true }).mais, false);
   // a permissão só o Acesso total dá: nem quem a tem repassa
-  for (const x of [sem, { financeiro: true }]) assert.equal(de(['inicio', 'gastos'], x).cabe({ destinos: ['inicio'], financeiro: true }), false);
+  for (const x of [sem, { mais: true }]) assert.equal(de(['inicio', 'gastos'], x).cabe({ destinos: ['inicio'], financeiro: true }), false);
 });
 test('permissões: o teto do perfil é o de perfil_cabe', () => {
   const p = permissoesDe(acesso(['inicio', 'pessoas', 'gastos'], 'personalizado', { dado_pessoal: false }));

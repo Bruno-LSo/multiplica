@@ -15,6 +15,10 @@ export const saidaDoWww = (url) => (url.hostname === WWW ? PRINCIPAL.origin + ur
    entregaria direto, sem redirecionar. O teste confere que as 2 listas são iguais. */
 export const PELO_WORKER = ['/app/app.html', '/app/entrar.html', '/app/sem-conexao.html', '/convite.html', '/404.html', '/erro.html'];
 
+// A pasta das partes que só alguns acessos recebem (parte.mjs). O banco diz este endereço a quem pode (acesso_abrir, migração 89).
+// A 1 pasta de /js/, como na origem: os import relativos das partes alcançam os módulos comuns.
+export const PARTE = '/js/parte/';
+
 // A lista única do site: igual a multiplica.palavra_reservada (o teste compara com a carga do banco).
 export const RESERVADAS = new Set(LISTA);
 

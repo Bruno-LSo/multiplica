@@ -16,7 +16,7 @@ export function tituloCriado(tipo, nome) {
 export const LINK_DA_CAMPANHA = 'Link da campanha';
 export const digitos = (s) => String(s ?? '').replace(/\D/g, '');
 
-// valor em dinheiro nunca quebra: o espaço entre "R$" e o número não deixa a linha virar ali. Vale para o texto do banco também
+// valor em reais nunca quebra: o espaço entre "R$" e o número não deixa a linha virar ali. Vale para o texto do banco também
 export const colarReais = (texto) => String(texto ?? '').replace(/R\$\s(?=-?\d)/g, 'R$\u00a0');
 
 /* ---------- nome ---------- */
