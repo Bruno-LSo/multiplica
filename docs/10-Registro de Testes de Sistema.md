@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 3.1 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 3.2 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -30,6 +30,7 @@
 | 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: Hoje em tela larga e baixa, e Cenários em 360 e 320 px |
 | 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: fase de cada cadeira, e-mails enviados, Hoje de 490 px de altura em diante e Cenários em 280 px |
 | 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: e-mails enviados na busca, rotas do código das telas restritas e tempo de abertura de Gastos |
+| 3.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24`: filtros de e-mails enviados e títulos que abrem em Cenários |
 
 ## Escopo
 
@@ -136,8 +137,8 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-179 | `navegador.py`, `teste_cenarios_celular` | Cenários em 390 × 844, 360 × 640, 320 × 568 e 280 × 480 px, sem filtro, com 1 filtro e com a busca, pelo endereço e pelo botão Filtros, com efeitos ligados e com "reduzir movimento": até 3 linhas de cabeçalho | RNF-026 |
 | CT-180 | `navegador.py`, `teste_faixa_com_nome_longo` | Faixa "Você está em" com nomes de 80 letras: 1 linha, nome inteiro no título e a Hoje sem rolar | RNF-029 |
 | CT-181 | `navegador.py`, `teste_hoje_baixa` | Hoje em tamanhos de 1366 × 490 a 2560 × 1000 px, em 4 perfis: nenhum cartão cortado pela dobra nem sobre outro, letra de 12 px ou mais, botão "Mais abaixo" com o foco no 1º cartão de baixo | RNF-029 |
-| CT-187 | `navegador.py`, `teste_sobras` | A fase de cada cadeira em 1366, 390 e 280 px, os votos dos candidatos no formulário e a ajuda com a fonte | RF-033 |
-| CT-188 | `navegador.py`, `teste_emails_enviados` | E-mails enviados em janela, em 1366, 390 e 280 px: filtros, 50 por página, endereço mascarado, 4 estados, "?" e foco de volta ao cartão. Fora da plataforma, o cartão não existe | RF-065 |
+| CT-187 | `navegador.py`, `teste_sobras` | A fase de cada cadeira em 1366, 390 e 280 px, os 2 títulos que abrem pelo teclado, com seta, 44 px e `aria-expanded`, e que seguem abertos ao trocar o tema e o tamanho, os votos dos candidatos no formulário e a ajuda com a fonte | RF-033 |
+| CT-188 | `navegador.py`, `teste_emails_enviados` | E-mails enviados em janela, em 1366, 390 e 280 px: filtros na mesma janela, com "Voltar", "Filtros (1)", etiqueta com "x" e "N de 64", 50 por página, endereço mascarado, 4 estados, "?" e foco de volta ao cartão. Fora da plataforma, o cartão não existe | RF-065 |
 | CT-192 | `navegador.py`, `teste_busca_abre_emails` | Ctrl K acha "E-mails enviados" e abre a janela para o dono da plataforma, em 1366 e 390 px. Acesso total, Liderança e organização não acham | RF-065 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
@@ -153,6 +154,18 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px), a janela baixa (1370 × 650 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 31/12/2026, ramo `fecho-b24`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 487 de 487 |
+| Navegador, dados de exemplo | Todos os grupos, 140 partes | 3.932 casos, 1 falha, em `teste_busca` |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | 6.782 medições, 0 problema |
+
+A falha é anterior ao ramo. Com a busca aberta, o 2º Ctrl K espera os arquivos da busca. Se a pessoa aperta Enter antes disso, a tela pedida abre e uma busca vazia aparece por cima. Medida em 192 repetições de cada versão: 15 falhas na `main` em `8d4e2bc` e 6 no ramo. `web/js/app.js` não mudou.
+
+As larguras rodaram em 3 partes, sem repetir medida: 2.976, 1.916 e 1.890. O servidor do navegador de teste parou por falta de memória na 1ª, e as 20 partes que faltavam rodaram depois.
 
 ### 31/12/2026, ramo `fecho-b23`
 

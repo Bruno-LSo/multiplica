@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 2.2 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 2.3 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -21,6 +21,7 @@
 | 2.0 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, Gastos com filtro e ajuda nova do ano em Mudar dados |
 | 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
 | 2.2 | 31/12/2026 | Bruno-LSO | Fase de cada cadeira em Cenários e janela E-mails enviados |
+| 2.3 | 31/12/2026 | Bruno-LSO | Seta nos títulos que abrem em Cenários e filtros da janela E-mails enviados. 2 capturas novas |
 
 ## Visão geral
 
@@ -269,9 +270,9 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 *Cenários de votos.*
 
-![Cenário de quociente, com a fase de cada cadeira](img/cenarios-fases-1366.jpg)
+![Cenário de quociente, com os 2 títulos abertos](img/cenarios-fases-1366.jpg)
 
-*Cada cadeira com a fase que a deu: quociente partidário, sobras com exigências ou sobras na fase final.*
+*Cada cadeira com a fase que a deu: quociente partidário, sobras com exigências ou sobras na fase final. A seta mostra que o título abre e fecha.*
 
 ![Aliados](img/aliados-1366.jpg)
 
@@ -349,7 +350,7 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 ![Janela E-mails enviados](img/emails-enviados-1366.jpg)
 
-*Janela E-mails enviados, só leitura, com o endereço mascarado.*
+*Janela E-mails enviados, com 1 filtro ligado. Só leitura, com o endereço mascarado.*
 
 *Gestão da plataforma.*
 

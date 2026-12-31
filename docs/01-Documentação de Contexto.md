@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 3.0 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 3.1 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -29,6 +29,7 @@
 | 2.8 | 30/12/2026 | Bruno-LSO | Situação com a onda B21: ramo `fecho-b20` no ar, com a migração 85 |
 | 2.9 | 31/12/2026 | Bruno-LSO | Situação com a onda B22: ramo `fecho-b21` no ar, migrações 86 a 88 em conferência |
 | 3.0 | 31/12/2026 | Bruno-LSO | Situação com a onda B23: ramo `fecho-b22` no ar, migrações 89 e 90 em conferência |
+| 3.1 | 31/12/2026 | Bruno-LSO | Situação com a onda B24: ramo `fecho-b23` no ar, com 90 migrações |
 
 ## Introdução
 
@@ -149,9 +150,9 @@ flowchart TB
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
-| Banco em produção | Migrações 1 a 85 aplicadas. As 80 a 85 entraram em 30/12/2026 |
-| Web no ar | `main` em `3921556`, com o ramo `fecho-b22` |
+| Banco em produção | Migrações 1 a 90 aplicadas. As 86 a 90 entraram em 31/12/2026 |
+| Web no ar | `main` em `8d4e2bc`, com o ramo `fecho-b23` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b23`: o código da seção Gastos só sai do servidor com a permissão conferida; tentativa de outra origem não gasta o código de senha de quem pediu; a busca abre "E-mails enviados" para o dono da plataforma. Migrações 89 e 90 |
+| Em conferência | Ramo `fecho-b24`: os filtros de "E-mails enviados" são os das outras listas; "Fase de cada cadeira" e "Cadeiras por lista" têm seta; as datas dos e-mails do exemplo seguem o relógio do exemplo. Sem migração |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

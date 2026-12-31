@@ -669,10 +669,21 @@
 .links.sem-linhas, .perfis.sem-linhas, .metas.sem-linhas, .cenarios.sem-linhas, .planilhas.sem-linhas { grid-template-columns: minmax(0, 1fr); }
 .final-do-link .titulo-link { font-weight: 600; font-size: 0.875rem; }
 .final-do-link .bt.link { justify-self: start; padding-inline: 0; }
+/* o Painel dentro de uma janela: o título é o da janela, e o cabeçalho não vira cartão sobre cartão */
+.em-janela { display: grid; gap: var(--espaco-3); min-width: 0; }
+.em-janela > .rede-topo { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.em-janela .nome-conta { margin-right: auto; min-width: 0; }
+.em-janela .contagem { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-2); font-size: 1rem; }
+.em-janela .total { font: var(--t-numero); color: var(--tinta); }
+.em-janela .contagem small { font: 500 0.9375rem/1.3 var(--sans); }
+.em-janela > .rede-miolo { overflow: visible; }
 .link-endereco { font: 500 0.8125rem/1.4 var(--sans); color: var(--multiplica); overflow-wrap: anywhere; }
 .link-cartao.parado { opacity: 0.75; }
 .saindo { opacity: 0.45; }
 .dias-link summary { cursor: pointer; min-height: var(--alvo); display: flex; align-items: center; color: var(--multiplica); font-weight: 500; }
+/* o título que abre a tabela, com a seta da árvore (.abrir-ramo) */
+.dias-link summary .icone { flex: none; width: 1.125rem; height: 1.125rem; margin-right: var(--espaco-1); transition: transform 160ms var(--curva); }
+.dias-link summary[aria-expanded="true"] .icone { transform: rotate(90deg); }
 .periodo { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espaco-3); }
 .periodo .campo { flex: 1 1 9.25rem; min-width: 0; }
 .dias-convite [data-dias] { display: grid; gap: var(--espaco-3); }

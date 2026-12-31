@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 3.1 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 3.2 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -30,6 +30,7 @@
 | 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: 3 achados da homologação 1.8. Ramo `fecho-b20` no ar |
 | 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: sobras pelo texto oficial, Hoje e Cenários em janela pequena, limite por origem nova e e-mails enviados. Pendência 12 resolvida. Ramo `fecho-b21` no ar |
 | 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: código de Gastos só com a permissão conferida, tentativas por origem e e-mails enviados na busca. Ramo `fecho-b22` no ar |
+| 3.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24`: 3 achados de tela da homologação 2.0. Ramo `fecho-b23` no ar |
 
 ## Como ler este documento
 
@@ -152,7 +153,7 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-047 | Incluir e tirar administradores da plataforma. O último não sai. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-048 | Ver e mudar quem entra em cada organização e em cada candidatura. | No ar | `web/js/telas/plataforma.js` | `navegador teste_plataforma teste_acoes_plataforma` |
 | RF-049 | Mostrar o histórico da plataforma, sem o detalhe de onde o administrador não é membro. | No ar | `web/js/telas/plataforma.js`, `web/js/telas/historico.js` | `navegador teste_plataforma` |
-| RF-065 | Mostrar ao dono da plataforma os e-mails enviados, só leitura. | Em conferência | `web/js/telas/emails-enviados.js`, `banco/migracoes/202701080920*` | provas t23 e t71; `onda-b22.test.mjs`; `navegador teste_emails_enviados` |
+| RF-065 | Mostrar ao dono da plataforma os e-mails enviados, só leitura. | No ar. Filtros do ramo `fecho-b24` em conferência | `web/js/telas/emails-enviados.js`, `banco/migracoes/202701080920*` | provas t23 e t71; `onda-b22.test.mjs`; `onda-b24.test.mjs`; `navegador teste_emails_enviados` |
 
 ### Comum a todas as telas
 
@@ -173,7 +174,17 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b23`
+## O que muda com o ramo `fecho-b24`
+
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b24` |
+|---|---|---|
+| Gestão da plataforma, janela "E-mails enviados" | Filtros próprios. No celular, o botão se chamava "Mais filtros" | Os filtros das outras listas: "Filtros (N)" no celular, etiqueta com "x", "Limpar filtros" e "3 de 64 e-mails". O filtro troca o conteúdo da mesma janela, com "Voltar" |
+| Cenários, tabelas da conta | "Fase de cada cadeira" e "Cadeiras por lista" abriam ao toque, sem sinal | Seta que vira ao abrir, igual à de Quem trouxe quem. Vale também nas tabelas dos outros 3 tipos de cenário |
+| Modo exemplo, "E-mails enviados" | As datas seguiam o dia de hoje | As datas partem de 06/12/2026, o relógio do exemplo |
+
+## O que mudou com o ramo `fecho-b23`
 
 | Tela | Antes | Com o ramo `fecho-b23` |
 |---|---|---|
@@ -508,7 +519,7 @@ Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Aplicar as migrações 89 e 90, integrar o PR do ramo `fecho-b23` e publicar a web, nessa ordem | Coordenação |
+| 1 | Integrar o PR do ramo `fecho-b24` e publicar a web | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto
@@ -531,6 +542,7 @@ Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 | Nº | Defeito | Efeito |
 |---|---|---|
 | 13 | `equipe_mudar` e `gasto_incluir` devolvem o erro cru 22P02 quando o código de um registro não é um UUID | Nenhum pela tela, que só manda código vindo do banco |
+| 13a | Com a busca aberta, Ctrl K de novo e Enter logo em seguida abrem a tela pedida com uma busca vazia por cima | Baixo: "Fechar" ou Esc resolve. Achado em 31/12/2026, anterior ao ramo `fecho-b24` |
 
 ### Limites aceitos
 

@@ -1438,7 +1438,23 @@ def teste_sobras(b):
         entrar(pg, "Acesso total")
         ir(pg, "simular")
         card = marcar_so(pg, "Quociente: lista mais forte")
-        card.locator("summary", has_text="Fase de cada cadeira").click()
+        titulos = card.locator("details > summary")
+        sinais = lambda: titulos.evaluate_all("(l) => l.map((s) => [s.textContent, s.getAttribute('aria-expanded'), s.parentElement.open, new DOMMatrix(getComputedStyle(s.querySelector('svg')).transform).b > 0.99, s.querySelector('svg').getBoundingClientRect().width > 10 && s.offsetHeight >= 44])")
+        nomes = ["Cadeiras por lista", "Fase de cada cadeira"]
+        caso(f"Sobras em {largura} px: os 2 títulos fechados, com a seta e 44 px", sinais() == [[n, "false", False, False, True] for n in nomes], str(sinais()))
+        for n in nomes:
+            titulos.filter(has_text=n).focus()
+            pg.keyboard.press("Enter")
+        pg.wait_for_timeout(400)
+        abertos = [[n, "true", True, True, True] for n in nomes]
+        caso(f"Sobras em {largura} px: pelo teclado, os 2 abrem, a seta vira e o leitor de tela ouve", sinais() == abertos, str(sinais()))
+        tema = pg.evaluate("document.documentElement.dataset.tema")
+        pg.evaluate("import('/js/componentes/tema.js').then((m) => m.aplicarTema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'))")
+        pg.wait_for_function("(t) => document.documentElement.dataset.tema !== t", arg=tema)
+        pg.set_viewport_size({"width": 844, "height": 390})
+        pg.wait_for_timeout(300)
+        caso(f"Sobras em {largura} px: trocar o tema e o tamanho não fecha os títulos", sinais() == abertos, str(sinais()))
+        pg.set_viewport_size({"width": largura, "height": 844})
         linhas = card.locator("table").nth(1).locator("tbody tr").evaluate_all("(l) => l.map((r) => [...r.children].map((x) => x.textContent))")
         caso(f"Sobras em {largura} px: as 3 fases, até a cadeira 94", {l[2] for l in linhas} == {"Quociente partidário", "Sobras, com exigências", "Sobras, fase final"} and linhas[-1][0] == "94", str(linhas[-3:]))
         r = card.evaluate("(c) => { const d = c.getBoundingClientRect().right; return [...c.querySelectorAll('td, dl > div, p')].filter((e) => e.getBoundingClientRect().right > d).length; }")
@@ -2454,6 +2470,20 @@ def teste_busca_abre_emails(b):
             ctx.close()
 
 
+def filtrar_emails(pg, d, campo, valor, nome):
+    """o filtro troca o conteúdo da mesma janela, com Voltar: a de todos, no celular, ou a lista do campo, no computador"""
+    celular = d.locator(".bt-filtros").is_visible()
+    (d.locator(".bt-filtros") if celular else d.locator(f"[data-escolha={campo}]")).click()
+    topo = d.locator("h2:visible")
+    caso(f"E-mails, {campo} em {pg.viewport_size['width']}: 1 janela só, com Voltar", d.count() == 1 and topo.count() == 1 and topo.inner_text() != "E-mails enviados" and d.locator("[data-fechar]:visible").inner_text() == "Voltar")
+    if celular:
+        d.locator(f"#mf-{campo}").select_option(valor)
+        d.get_by_role("button", name="Aplicar os filtros").click()
+    else:
+        d.get_by_role("option", name=nome, exact=True).click()
+    d.locator("h2:visible", has_text="E-mails enviados").wait_for()
+
+
 def teste_emails_enviados(b):
     """Plataforma: E-mails enviados abre em janela, com filtros, 50 por página, "?" e os 4 estados. Só leitura"""
     for largura, altura in ((1366, 768), (390, 844), (280, 480)):
@@ -2478,18 +2508,20 @@ def teste_emails_enviados(b):
         pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length !== 50")
         caso(f"E-mails em {largura}: a página 2 traz os 14 que faltam", linhas.count() in (14, 64), str(linhas.count()))
         for campo, valor, nome in (("tipo", "senha_nova", "Senha nova"), ("situacao", "falhou", "Falhou")):
-            pintar(pg)
-            s = d.locator(f"[data-campo={campo}]")
-            if not s.is_visible():
-                d.locator(".mais-filtros-bt").click()
-            s.select_option(valor)
-            pg.wait_for_function("(n) => { const l = [...document.querySelectorAll('dialog[open] tbody tr')]; return l.length && l.every((x) => x.textContent.includes(n)); }", arg=nome)
+            filtrar_emails(pg, d, campo, valor, nome)
+            pg.wait_for_function("(n) => { const l = [...document.querySelectorAll('dialog[open] tbody tr')].filter((x) => x.offsetWidth); return l.length && l.every((x) => x.textContent.includes(n)); }", arg=nome)
             caso(f"E-mails em {largura}: filtro {nome}", 0 < linhas.count() < 50, str(linhas.count()))
-            s.select_option("")
+            conta = " ".join(d.locator(".contagem").inner_text().split())
+            caso(f"E-mails em {largura}: filtro {nome} mostra N de 64, a etiqueta com x e Limpar filtros", conta == f"{linhas.count()} de 64 e-mails" and d.locator(".ligados, .faixa").get_by_role("button", name=re.compile(f"^Tirar o filtro .*: {nome}$")).is_visible() and d.locator("[data-limpar]").count() == 1, conta)
+            if largura < 600:
+                caso(f"E-mails em {largura}: o botão diz Filtros (1), como nas outras telas", d.locator(".bt-filtros").inner_text() == "Filtros (1)" and "Mais filtros" not in d.inner_text(), d.locator(".bt-filtros").inner_text())
+            fora = d.evaluate("(d) => { const r = d.getBoundingClientRect(); return [...d.querySelectorAll('td, p, button')].filter((e) => e.offsetWidth && (e.getBoundingClientRect().right > r.right + 0.5 || e.getBoundingClientRect().left < r.left - 0.5)).length; }")
+            caso(f"E-mails em {largura}: com o filtro {nome}, nada sai da janela", fora == 0 and sem_lateral(pg), str(fora))
+            d.locator(f"[data-tirar={campo}]").click()
             pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length === 50")
-        s = d.locator("[data-campo=situacao]")
-        s.select_option("nao_configurado")
-        d.locator("[data-estado]").wait_for()
+            caso(f"E-mails em {largura}: o x tira o filtro {nome}, e o endereço da tela não muda", pg.url == endereco and d.locator("[data-tirar]").count() == 0 and d.evaluate("(d) => d.contains(document.activeElement)"))
+        filtrar_emails(pg, d, "situacao", "nao_configurado", "Envio desligado")
+        d.locator(".em-janela [data-estado=vazio]").wait_for()
         caso(f"E-mails em {largura}: filtro sem resultado diz e oferece limpar", "Nenhum resultado com estes filtros" in d.inner_text())
         d.locator("[data-estado]").get_by_role("button", name="Limpar filtros").click()
         linhas.first.wait_for()

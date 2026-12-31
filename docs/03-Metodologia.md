@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 03. Metodologia | 2.2 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 03. Metodologia | 2.3 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -21,6 +21,7 @@
 | 2.0 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20` publicado. O ramo `fecho-b21` só tem web |
 | 2.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b21` publicado. Ordem do ramo `fecho-b22`: as migrações 86 a 88 vão antes da web |
 | 2.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22` publicado. Ordem do ramo `fecho-b23`: as migrações 89 e 90 vão antes da web |
+| 2.3 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23` publicado. O ramo `fecho-b24` só tem web |
 
 ## Relação de Ambientes de Trabalho
 
@@ -109,7 +110,8 @@ flowchart LR
 11. O ramo `fecho-b20` também está no caso 2: aplique a migração 85, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 84 migrações funciona, e a criação ainda aceita o ano de 2024 a 2100. A migração e a web entraram em 30/12/2026.
 12. O ramo `fecho-b21` só tem web: integre o PR e publique a web. Entrou em 30/12/2026.
 13. O ramo `fecho-b22` está no caso 2: aplique as migrações 86 a 88, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo: ela não mostra a fase da cadeira nem os e-mails. A web nova no banco com 85 migrações funciona, e o cartão "E-mails enviados" não aparece. Entrou em 31/12/2026.
-14. O ramo `fecho-b23` está no caso 2: aplique as migrações 89 e 90, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 88 migrações funciona, e Gastos não aparece para ninguém. Quem tem a permissão e está com a web anterior aberta recarrega a página depois da publicação. Para voltar: primeiro a web, depois o banco.
+14. O ramo `fecho-b23` está no caso 2: aplique as migrações 89 e 90, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 88 migrações funciona, e Gastos não aparece para ninguém. Quem tem a permissão e está com a web anterior aberta recarrega a página depois da publicação. Para voltar: primeiro a web, depois o banco. Entrou em 31/12/2026.
+15. O ramo `fecho-b24` só tem web: integre o PR e publique a web.
 
 **Conferência de cada entrega.**
 
