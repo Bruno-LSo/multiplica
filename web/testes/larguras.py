@@ -894,6 +894,7 @@ def main():
                 registrar("criar-partido")
                 fechar()
                 tela_app("gestao", GESTAO, "gestao-plataforma")
+                janela(pg.locator("[data-cartao=emails]"), "emails-enviados", campo="tbody tr")
                 tela_app("plataforma_admins", topo, "plataforma-admins")
                 janela("Incluir administrador", "plataforma-admin-incluir")
                 tela_app("plataforma_acessos", topo, "plataforma-lugares")

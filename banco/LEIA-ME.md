@@ -8,7 +8,7 @@ Autor: Bruno-LSO. Versão 19, de 30/12/2026.
 
 | Pasta | Conteúdo |
 |---|---|
-| `migracoes/` | 85 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 84 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026, 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026 e 16 das versões 9 a 14 (`20261226*` a `20261231*`) desde 27/12/2026. As 7 da versão 15 (`2027010109*` e `202701011000`) entraram em 28/12/2026. As 4 da versão 16 (`2027010209*`) entraram no mesmo dia. A da versão 17 (`202701030900`) entrou em 29/12/2026. A da versão 18 (`202701040900`) entrou no mesmo dia. As 4 da versão 19 (`2027010509*`) entraram em 30/12/2026. A da versão 20 (`202701060900`) entrou no mesmo dia. A da versão 21 (`202701070900`) espera aplicação |
+| `migracoes/` | 88 migrações, só de acréscimo, por data e hora (`AAAAMMDDHHMM_nome.sql`). As 85 primeiras estão em produção: 25 desde 06/12/2026, 4 da versão 5 (`2026120618*`) desde 07/12/2026, a da versão 6 (`202612231600`) desde 24/12/2026, 20 das versões 7 e 8 (`20261224*` e `20261225*`) desde 25/12/2026 e 16 das versões 9 a 14 (`20261226*` a `20261231*`) desde 27/12/2026. As 7 da versão 15 (`2027010109*` e `202701011000`) entraram em 28/12/2026. As 4 da versão 16 (`2027010209*`) entraram no mesmo dia. A da versão 17 (`202701030900`) entrou em 29/12/2026. A da versão 18 (`202701040900`) entrou no mesmo dia. As 4 da versão 19 (`2027010509*`) entraram em 30/12/2026. A da versão 20 (`202701060900`) entrou no mesmo dia. A da versão 21 (`202701070900`) entrou no mesmo dia. As 3 da versão 22 (`2027010809*`) esperam aplicação |
 | `voltas/` | A volta de cada migração, com o mesmo nome |
 | `cargas/` | Dados de referência: `gerar_cargas.py` gera `0100_uf_municipio.sql` e `0200_referencia.sql`; `partido_tse.py` gera `0300_partido.sql` a partir do arquivo de candidaturas do TSE; `gerar_palavras.py` gera `0400_palavra_senha.sql` a partir de `palavras_senha.txt` e `bloqueio_palavras.txt`; `populacao_anual.py` baixa a estimativa do IBGE e gera a troca anual da população (seção 8.16) |
 | `exemplo/` | `gerar_exemplo.py` gera `0100_exemplo.sql`: dados e contas fictícios só para teste local. Nunca aplicar no Supabase |
@@ -18,14 +18,24 @@ Autor: Bruno-LSO. Versão 19, de 30/12/2026.
 
 Banco novo, do zero:
 
-1. Aplicar as 85 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
+1. Aplicar as 88 migrações de `migracoes/`, na ordem do nome. A 1ª instala `ltree` no schema `extensions` (pgcrypto, unaccent e pg_trgm já estão lá).
 2. Aplicar as 4 cargas de `cargas/`, na ordem do nome (seções 4 e 8.4).
 3. Criar a chave do CPF no Vault (seção 3).
 4. No painel do Supabase, expor o schema na API (seção 6).
 5. Criar o primeiro administrador da plataforma (seção 8.5).
 6. Ligar o `pg_net` e o `pg_cron` e guardar a chave do envio no Vault, antes da migração 75 (seção 8.26).
 
-Banco de produção, com as 84 primeiras e as 4 cargas já aplicadas: falta a da versão 21 (onda B20):
+Banco de produção, com as 85 primeiras e as 4 cargas já aplicadas: faltam as 3 da versão 22 (onda B22), na ordem do nome:
+
+| Passo | Arquivo | O que faz |
+|---|---|---|
+| 1 | `202701080900_sobras_pelo_texto_oficial.sql` | As sobras seguem a Resolução TSE nº 23.677/2021, com a fase de cada cadeira (seção 8.6) |
+| 2 | `202701080910_codigo_por_origem_nova.sql` | O pedido de código de origem nova não gasta o limite da pessoa (seção 8.37) |
+| 3 | `202701080920_emails_enviados.sql` | `plataforma_emails` com filtro, páginas e endereço mascarado (seção 8.38) |
+
+2 tabelas novas, com RLS e sem `grant`: `regra_eleitoral` e `conta_origem`. Colunas novas: 1 em `email_parametro` e 1 em `email_envio`. 5 funções novas, internas: `regra_eleitoral_de`, `cadeiras_distribuir`, `cenario_quociente`, `origem_entrou` e `email_mascarado`. `quociente_distribuir` sai: `cadeiras_distribuir` toma o lugar dela. `cenario_conta` e `senha_codigo_pedir` mudam de texto. `email_enviar` e `plataforma_emails` mudam de parâmetros. Nenhum cenário gravado muda de número digitado; a conta dele segue a regra nova. Aplique antes de publicar a web (seção 13.0m). A prova 72 volta e aplica de novo.
+
+A da versão 21 (onda B20) entrou em 30/12/2026:
 
 | Arquivo | O que faz |
 |---|---|
@@ -183,7 +193,7 @@ Banco de produção da versão 3, com as 13 primeiras já aplicadas (aplicado em
 
 Não aplicar `exemplo/0100_exemplo.sql` no Supabase. O arquivo para sozinho quando encontra o papel `supabase_admin`.
 
-Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só a da versão 21: `202701070900`. Essa volta devolve os 3 textos e tira as 2 funções. Para voltar só a da versão 20, depois dela: `202701060900`. Essa volta devolve os 4 textos, e o ano já trocado fica. Para voltar só as 4 da versão 19, depois dela: `202701050930` até `202701050900`, nessa ordem. Essa volta apaga as 5 funções e as 3 colunas novas. Cada final antigo vira um link comum da mesma candidatura ou organização, e o convite já enviado continua a abrir. O ano já gravado fica. Para voltar só a da versão 18, depois delas: `202701040900`. Essa volta apaga `plataforma_perfis`, e a web volta a mostrar só os perfis em uso. Para voltar só a da versão 17, depois dela: `202701030900`. Para voltar só as 4 da versão 16, depois dela: `202701020930` até `202701020900`, nessa ordem. Essa volta apaga as 3 tabelas, com o registro dos envios, e a tarefa do `pg_cron`. Senha criada por código continua a valer. Para voltar só as 7 da versão 15, depois das 4: `202701011000` até `202701010900`, nessa ordem. Essa volta devolve o texto anterior das funções, apaga as 7 novas e `populacao_base`, e devolve a população de antes. Ela não devolve a permissão financeira ao perfil que a perdeu, nem a autorização retirada por "Pediu para sair". Para voltar só a da versão 14: `202612310900`, depois das 7. Essa volta apaga `rede_de_fora`, e a árvore volta a dizer só quantas pessoas não aparecem. Para voltar só a da versão 13: `202612300900`, depois da 14. Essa volta devolve o texto anterior de `historico_pagina`, apaga `historico_fora` e traz de novo o defeito da seção 8.21. Para voltar só a da versão 12: `202612290900`, depois da 13. Essa volta devolve o texto anterior das 9 funções, apaga as 3 novas e traz de novo o defeito da seção 8.20. Para voltar só as 4 da versão 11: `202612280930` até `202612280900`, nessa ordem. Essa volta devolve o texto anterior das 14 funções, apaga `autorizam_mensagens` e o índice dela e devolve o nome "Falta chamar". Para voltar só as 4 da versão 10: `202612270930` até `202612270900`, nessa ordem. Essa volta devolve o texto anterior das 8 funções, apaga `erro_de_gravacao` e devolve a população do Censo 2022 aos 2 municípios. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
+Para voltar: aplicar os arquivos de `voltas/` na ordem inversa do nome. Para voltar só as 3 da versão 22: `202701080920`, `202701080910` e `202701080900`, nessa ordem. Essas voltas devolvem os textos e apagam as 2 tabelas e as 2 colunas novas. Para voltar só a da versão 21, depois delas: `202701070900`. Essa volta devolve os 3 textos e tira as 2 funções. Para voltar só a da versão 20, depois dela: `202701060900`. Essa volta devolve os 4 textos, e o ano já trocado fica. Para voltar só as 4 da versão 19, depois dela: `202701050930` até `202701050900`, nessa ordem. Essa volta apaga as 5 funções e as 3 colunas novas. Cada final antigo vira um link comum da mesma candidatura ou organização, e o convite já enviado continua a abrir. O ano já gravado fica. Para voltar só a da versão 18, depois delas: `202701040900`. Essa volta apaga `plataforma_perfis`, e a web volta a mostrar só os perfis em uso. Para voltar só a da versão 17, depois dela: `202701030900`. Para voltar só as 4 da versão 16, depois dela: `202701020930` até `202701020900`, nessa ordem. Essa volta apaga as 3 tabelas, com o registro dos envios, e a tarefa do `pg_cron`. Senha criada por código continua a valer. Para voltar só as 7 da versão 15, depois das 4: `202701011000` até `202701010900`, nessa ordem. Essa volta devolve o texto anterior das funções, apaga as 7 novas e `populacao_base`, e devolve a população de antes. Ela não devolve a permissão financeira ao perfil que a perdeu, nem a autorização retirada por "Pediu para sair". Para voltar só a da versão 14: `202612310900`, depois das 7. Essa volta apaga `rede_de_fora`, e a árvore volta a dizer só quantas pessoas não aparecem. Para voltar só a da versão 13: `202612300900`, depois da 14. Essa volta devolve o texto anterior de `historico_pagina`, apaga `historico_fora` e traz de novo o defeito da seção 8.21. Para voltar só a da versão 12: `202612290900`, depois da 13. Essa volta devolve o texto anterior das 9 funções, apaga as 3 novas e traz de novo o defeito da seção 8.20. Para voltar só as 4 da versão 11: `202612280930` até `202612280900`, nessa ordem. Essa volta devolve o texto anterior das 14 funções, apaga `autorizam_mensagens` e o índice dela e devolve o nome "Falta chamar". Para voltar só as 4 da versão 10: `202612270930` até `202612270900`, nessa ordem. Essa volta devolve o texto anterior das 8 funções, apaga `erro_de_gravacao` e devolve a população do Censo 2022 aos 2 municípios. Para voltar só as 5 da versão 9: `202612261140` até `202612261100`, nessa ordem. Essa volta devolve o texto anterior das 4 funções, tira as 8 palavras e devolve a população 0. Para voltar só as 9 da versão 8: `202612251020` até `202612250900`, nessa ordem. Essa volta apaga `gravacao_chave`, `entrada_espera` e `pedido_acesso` com o conteúdo. O texto apagado da trilha não volta. Link do tipo `repetido` é apagado, porque a versão 7 não conhece o tipo. Para voltar só as 11 da versão 7: `202612241040` até `202612240900`, nessa ordem. Essa volta devolve o texto anterior das funções, tira as novas e refaz `resumo_dia` a partir de `pessoa`; o que `link_mudar` gravou fica. Para voltar só a da versão 6: `202612231600`. Essa volta traz de novo o defeito da seção 8.8. Para voltar só as 4 da versão 5: `202612061803` até `202612061800`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 4 e apaga as colunas `nome_exibicao` com o conteúdo. A volta da `202612061801` para com `partido_com_nada` se algum Partido estiver com `nada`: a restrição antiga só aceita a marca. Mude o Partido para `marca` antes de voltar. Para voltar só as 6 da versão 4: `202612061705` até `202612061700`, nessa ordem. Essa volta devolve as funções mudadas com o texto exato da versão 3 e apaga o que só existe na versão 4: o texto curto do convite (`convite_texto`), o prazo da meta da campanha (`meta_ate`), as metas gravadas por `meta_gravar` e as tiradas, e os aliados e cenários tirados. Metas, aliados e cenários que vieram de antes ficam. Para voltar as 6 da versão 3: `202612061605` até `202612061600`, nessa ordem. A volta da `202612061600` para com `membro_nao_vazio` se `membro` tiver linha e com `perfil_de_organizacao` se houver perfil personalizado de organização: as duas coisas dependem do login próprio. A volta apaga `conta`, `sessao`, `plataforma_admin` e `palavra_senha` com o conteúdo. A volta da 1ª migração apaga o schema e deixa as extensões, porque pgcrypto, unaccent e pg_trgm servem a outros schemas. Tirar `ltree` à mão só se nenhum schema usar.
 
 Migração futura que criar tabela ou função repete o padrão da 13ª e da 18ª: RLS ligado, `revoke` geral (inclusive de `public`: função criada nasce executável por `public`) e `grant execute` só no que a tela chama. Função com login é `VOLATILE`, mesmo quando só lê (seção 8.8).
 
@@ -443,7 +453,7 @@ Administrador da plataforma: conta em `plataforma_admin`. Vê os números e o hi
 
 | Função | Devolve |
 |---|---|
-| `plataforma_emails(p_email default null)` | Versão 16, sem tela. `ligado`, `pedidos_24h`, `limite_24h`, `linhas` (as últimas 100: `quando`, `envio`, `tipo`, `situacao`, `http_codigo`, `resend_id`, `motivo`). Com `p_email`, só os envios dessa pessoa. Nunca mostra e-mail |
+| `plataforma_emails(p_filtro default '{}', p_pagina default 1)` | Versão 22. `ligado`, `pedidos_24h`, `limite_24h`, `total`, `total_sem_filtro`, `pagina`, `por_pagina` (50), `paginas`, `linhas` [`id`, `quando`, `tipo`, `situacao`, `motivo`, `para`], 1 por e-mail, da mais nova para a mais antiga. Filtro: `tipo`, `situacao`, `email`. `para` é o endereço mascarado, ou nulo sem conta. Nunca devolve o texto nem o código |
 | `plataforma_iniciar(p_nome, p_email)` | `conta`, `senha_inicial`. Sem `grant`: só o dono do banco, no editor SQL. A 2ª chamada levanta `plataforma_ja_iniciada` |
 | `plataforma_resumo()` | `organizacoes` [`organizacao_id`, `tipo`, `nome`, `slug`, `ativo`, `candidaturas` [`campanha_id`, `nome_urna`, `cargo`, `slug`, `situacao`, `numeros`, `desde`]], `avulsas` (candidaturas sem organização). Desde a versão 20, cada candidatura traz `eleicao_ano`. Os mesmos números de `organizacao_resumo`. Versão 7: `totais` {`organizacoes`, `organizacoes_ativas`, `candidaturas`, `numeros`}: cada candidatura conta 1 vez, mesmo em 2 organizações, e `cidades` conta cada município 1 vez |
 | `plataforma_planilha(p_qual, p_alvo default null)` | Versão 7. `qual`, `linhas`. `acessos` (com `p_alvo`) ou `administradores`: as linhas de `plataforma_acessos`, com a baixa no histórico |
@@ -460,16 +470,28 @@ Administrador da plataforma: conta em `plataforma_admin`. Vê os números e o hi
 
 ### 8.6 Simular votos (versão 4)
 
-A conta é a do protótipo (`app/js/telas2.js`: `CIC.distribuir`, `cenQuociente`, `cenAliancas`, `cenDobradinha`, `cenMeta`), passada para o banco em ponto flutuante. O arredondamento segue o `Math.round` do JavaScript (metade para cima). Empate na maior média fica com a 1ª lista, como no protótipo. A prova 14 compara 26 cenários de quociente, 3 de alianças, 7 de dobradinha e 4 de meta com a cópia da regra em JavaScript.
+A conta é a do protótipo (`app/js/telas2.js`: `CIC.distribuir`, `cenQuociente`, `cenAliancas`, `cenDobradinha`, `cenMeta`), passada para o banco em ponto flutuante. O arredondamento segue o `Math.round` do JavaScript (metade para cima). As cadeiras seguem a resolução do TSE, na regra abaixo da tabela. A prova 14 compara 26 cenários de quociente, 3 de alianças, 7 de dobradinha e 4 de meta com a cópia da regra em JavaScript.
 
 O banco não tem votos de eleição, eleitorado nem votos de referência por município. Esses números entram digitados por quem usa, nos `parametros`, e a saída nunca inventa o que falta.
 
 | Tipo | `parametros` | Saída |
 |---|---|---|
-| `quociente` | `vagas` (1 ou mais), `nossa` (posição da nossa lista), `listas` [{`nome`, `votos`}] (votos digitados) | `vagas`, `validos`, `quociente`, `corte_sobras` (80% do quociente, para cima), `nossa`, `nossa_cadeiras`, `proxima_cadeira`, `falta_proxima` (votos a mais para a próxima cadeira, ou nulo), `listas` [{`nome`, `votos`, `parte`, `pelo_quociente`, `pelas_sobras`, `cadeiras`, `abaixo_80`}] |
+| `quociente` | `vagas` (1 ou mais), `nossa` (posição da nossa lista), `listas` [{`nome`, `votos`, `candidatos` (opcional: votos de cada candidato, até 200, sem nome)}] (votos digitados) | `vagas`, `validos`, `quociente`, `corte_sobras` (80% do quociente, para cima), `nossa`, `nossa_cadeiras`, `proxima_cadeira`, `falta_proxima` (votos a mais para a próxima cadeira, ou nulo), `listas` [{`nome`, `votos`, `parte`, `pelo_quociente`, `pelas_sobras`, `cadeiras`, `abaixo_80`}] |
 | `aliancas` | `taxas` {`forte`, `media`, `fraca`} em % (padrão 25, 15 e 5). Os aliados vêm de `aliado_listar` | `total_esperado`, `aliados_fortes`, `base_somada`, `aliados` (com `esperado`), `por_regiao` [{`regiao_id`, `nome`, `valor`}] (regiões do nível 0, sem as de valor 0) |
 | `dobradinha` | `transferencia` em % (padrão 20), `parceiro` (nome), `municipios` [{`cod`, `nossos`, `parceiro`, `eleitores` (opcional)}] | `base_comum` (%), `correlacao` (nula se algum município vier sem eleitorado), `ganho`, `municipios_top` (10), `por_regiao` |
 | `meta` | `votos`, `votos_por_contato` (padrão 3), `contatos_por_lideranca` (padrão 40), `referencia` [{`cod`, `votos`}] (opcional, digitada) | `contatos_necessarios`, `liderancas_necessarias`, `contatos_hoje` (pessoas na rede, sem o candidato), `liderancas_hoje`, `referencia_informada`, `por_regiao` [{`regiao_id`, `meta`, `contatos_meta`, `contatos_hoje`, `falta`, `liderancas_meta`, `liderancas_hoje`, `filtro`}]. Sem referência, `meta` por região sai nula |
+
+Regra das cadeiras, em `cadeiras_distribuir`, o único lugar da conta. Fonte: [Resolução TSE nº 23.677/2021](https://www.tse.jus.br/legislacao/compilada/res/2021/resolucao-no-23-677-de-16-de-dezembro-de-2021), arts. 8º, 11 e 12-A, e Código Eleitoral, art. 109.
+
+1. Fase `quociente`: a lista leva 1 cadeira por quociente partidário. O candidato precisa de 10% do quociente eleitoral. A vaga sem candidato vai às sobras.
+2. Fase `exigencias`: a cadeira é da maior média entre as listas com 80% do quociente eleitoral e com candidato de 20%.
+3. Fase `final`: quando nenhuma lista cumpre as 2 exigências, a cadeira é da maior média entre todas, sem votação mínima.
+4. A média é a dos votos da lista divididos pelo quociente partidário, mais as cadeiras das sobras já obtidas, mais 1. O quociente partidário entra inteiro, também quando a lista não preencheu todas as vagas dele.
+5. Empate de médias: fica com a lista de mais votos e, depois, com o candidato de mais votos.
+6. Os percentuais 10, 80 e 20 ficam em `regra_eleitoral`, com a fonte e a eleição em que começam a valer. Regra nova é linha nova.
+7. Lista sem `candidatos`: a conta supõe candidatos com o mínimo, e a tela diz isso.
+
+A saída do quociente tem também `regra`, `minimo_quociente`, `minimo_sobras`, `por_cadeira` [{`lista`, `fase`, `media`, `votos_candidato`}] e, por lista, `quociente_partidario`, `na_fase_final` e `candidatos_informados`. É um cálculo com os números digitados, não um resultado oficial.
 
 Os números de hoje (`contatos_hoje`, `liderancas_hoje`) saem da conta única, com o `filtro` que abre a lista. As chaves de saída não usam a palavra partido: na Frente, a tela mostra "listas".
 
@@ -876,7 +898,7 @@ Antes, a tela só conhecia os perfis que já tinham alguém. Na Frente recém-cr
 2. Cada transação envia a 1 destinatário só. A ordem das travas é sempre a mesma, e 2 pedidos não se travam.
 3. `senha_codigo_pedir` conta os pedidos de cada origem para o mesmo e-mail: até 2 por hora e 3 por dia (`origem_por_hora` e `origem_por_dia`, em `email_parametro`). A conta fica em `tentativa`, que se apaga em 1 dia.
 4. A resposta e o tempo mínimo são os mesmos com conta, sem conta e acima do limite. O Histórico grava `recusado_origem`.
-5. Limite conhecido: 2 ou mais origens juntas ainda gastam os 3 códigos por hora da pessoa. Pessoas na mesma rede contam como 1 origem.
+5. Limite conhecido até a versão 21: 2 ou mais origens juntas gastavam os 3 códigos por hora da pessoa. A versão 22 resolve (seção 8.37). Pessoas na mesma rede contam como 1 origem.
 
 ### 8.33 Aviso do acesso novo (versão 19)
 
@@ -924,6 +946,25 @@ Desde a versão 21, a criação usa a mesma faixa (seção 8.36).
 2. Na criação, sem ano ou com `null`, vale o de `eleicao_proxima`.
 3. `listas_cadastro` devolve `eleicao_faixa`, e a tela confere antes de enviar.
 4. A candidatura que já existe com o ano fora da faixa não muda. Gravar outro campo dela não pede ano novo.
+
+### 8.37 Código de senha por origem nova (versão 22)
+
+| Quem pede | Limite |
+|---|---|
+| Origem que já entrou na conta (a sem uso há 180 dias sai na próxima entrada) | o da pessoa: 3 por hora e 6 por dia. Os pedidos de origem nova não contam |
+| Origem que nunca entrou na conta | 2 por hora e 3 por dia, por origem, e teto de 6 por dia por conta, somadas todas (`origem_nova_por_dia`, em `email_parametro`) |
+
+1. `conta_origem` guarda o hash de cada origem que entrou com a senha. O gatilho `sessao_origem` grava. `sessao` não serve: a linha some com 12 horas sem uso.
+2. `email_envio.origem_nova` marca o pedido. `email_enviar` conta os 2 grupos em separado.
+3. A resposta e o tempo mínimo são os mesmos nos 2 casos. O total de 80 e-mails por dia não muda.
+4. Limite conhecido: quem pede de um aparelho novo divide o teto de 6 por dia com quem pede de fora.
+5. Limite conhecido: 5 tentativas erradas, de qualquer origem, anulam o código aberto. Já era assim.
+
+### 8.38 E-mails enviados (versão 22)
+
+1. `plataforma_emails` devolve 1 linha por e-mail, com a última situação dele. Só o administrador da plataforma lê.
+2. O banco guarda só o hash do destinatário. `para` sai da conta com o mesmo hash, com a 1ª letra e o domínio (`email_mascarado`).
+3. O texto e o código não estão no registro, então não há como devolvê-los.
 
 ## 9. Números (registro em `metrica`)
 
@@ -1056,8 +1097,11 @@ node rodar.mjs
 | Perfis criados e teto, pedidos, Histórico, planilhas, plataforma, ligação, convites e números por dia | `t24_perfis_convites.mjs` | 115 |
 | Tempo antes (30 migrações) e depois (versão 7), 27 chamadas em pares alternados. Critério: mediana das razões, com piora plantada | `t26_medicao_b1.mjs` | 27 |
 | Da produção para a versão 7: sonda, volta e nova ida de cada uma das 11; as 11 juntas; 56 chamadas antigas comparadas | `t25_producao_b1.mjs` | 106 |
+| Sobras pela resolução do TSE: casos montados à mão, banco igual ao modo exemplo, votos de candidato inválidos | `t70_sobras.mjs` | 120 |
+| 2 origens estranhas não gastam o limite da pessoa; e-mails enviados com filtro, páginas e endereço mascarado | `t71_codigo_e_emails.mjs` | 33 |
+| Volta e nova ida das migrações da versão 22 | `t72_volta_b22.mjs` | 11 |
 
-Total: 69 provas, 4.909 casos em 30/12/2026 (versão 20: 67 provas, 4.872 casos; versão 19: 65 provas, 4.815 casos; versão 18: 61 provas, 4.675 casos; versão 17: 60 provas, 4.660 casos; versão 16: 59 provas, 4.629 casos; versão 15: 56 provas, 4.541 casos; versão 14: 50 provas, 4.393 casos; versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, 216 em 27/12/2026, 215 em 28/12/2026 e 212 em 29/12/2026.
+Total: 72 provas, 5.073 casos em 31/12/2026 (versão 21: 69 provas, 4.909 casos; versão 20: 67 provas, 4.872 casos; versão 19: 65 provas, 4.815 casos; versão 18: 61 provas, 4.675 casos; versão 17: 60 provas, 4.660 casos; versão 16: 59 provas, 4.629 casos; versão 15: 56 provas, 4.541 casos; versão 14: 50 provas, 4.393 casos; versão 13: 48 provas, 4.267 casos; versão 12: 45 provas, 4.148 casos; versão 11: 42 provas, 3.092 casos; versão 10: 39 provas, 2.948 casos; versão 9: 36 provas, 2.696 casos; versão 8: 32 provas, 2.559 casos; versão 7: 26 provas, 2.196 casos; versão 6: 21 provas, 1.435 casos; versão 5: 20 provas, 1.368 casos; versão 4: 16 provas, 1.065 casos; versão 3: 13 provas, 697 casos). A `t14` varia com o dia: ela conta 1 caso por dia com cadastro nos últimos 30 dias. Deu 216 em 07/12/2026, 215 em 23/12/2026, na `main` e na versão 6, 216 em 27/12/2026, 215 em 28/12/2026 e 212 em 29/12/2026.
 
 Fora da bateria, `api_b2.mjs` prova pela API local (PostgREST em `127.0.0.1:8793`, pasta `integracao`) o que 1 conexão não mostra: chamadas ao mesmo tempo com a mesma chave e origem forjada. São 10 casos com as 50 migrações. `node api_b2.mjs antes` mostra o defeito da origem com 41.
 
@@ -1309,6 +1353,13 @@ Nas leituras de até 5 ms, a maior diferença é de 0,59 ms, em `historico_lista
 
 ## 12. Códigos de erro
 
+### 12.0n Novo na versão 22
+
+| Código | Onde | Quando |
+|---|---|---|
+| `filtro_invalido` | `plataforma_emails` | filtro fora de `tipo`, `situacao` e `email` |
+| `cenario_invalido` | `cenario_calcular`, `cenario_gravar` | votos de candidato que não são número inteiro, são mais de 200 ou somam mais que os votos da lista |
+
 ### 12.0m Novo na versão 21
 
 | Código | Onde | Quando |
@@ -1483,6 +1534,16 @@ Nas leituras de até 5 ms, a maior diferença é de 0,59 ms, em `historico_lista
 | `chave_de_outra_lista` | `pessoas_listar`, `mapa_dados`, `planilha` | a chave do número abre outra lista (`pedidos_abertos`) |
 
 ## 13. O que a web muda
+
+### 13.0m Versão 22
+
+Ordem: aplique as migrações 86 a 88 e depois publique a web desta versão. A web anterior atende o banco novo.
+
+| Tela | Com 85 migrações | Com 88 |
+|---|---|---|
+| Cenários | as cadeiras por lista, sem a fase | as cadeiras pela resolução do TSE, com a fase e a média de cada uma |
+| Esqueci a senha | nada muda na tela | nada muda na tela |
+| Gestão da plataforma | sem o cartão "E-mails enviados" | o cartão abre a janela |
 
 ### 13.0l Versão 21
 
@@ -1716,3 +1777,4 @@ Desde a versão 8, o link de equipe cria pedido de acesso (seção 8.14).
 | 19 | 30/12/2026 | Bruno-LSO | Onda B17: ano da eleição pelo cargo; total de e-mails por dia com pedidos simultâneos e limite por origem em "Esqueci a senha"; aviso do acesso novo; final do link que muda, com o antigo a abrir. Migrações 80 a 83 só de acréscimo, com volta. Provas 62 a 65 e `integracao/simultaneos.mjs`; provas de tempo 42 e 48 com pares alternados e piora plantada; prova 58 com o aviso novo. Migração 79 marcada como em produção |
 | 20 | 30/12/2026 | Bruno-LSO | Onda B19: "Mudar dados" aceita o ano da eleição, do ano de hoje a 8 anos à frente, para quem já mudava o cargo. Migração 84 só de acréscimo, com volta. Provas 66 e 67; prova 18 com o campo novo em `editaveis`. Migrações 80 a 83 marcadas como em produção |
 | 21 | 30/12/2026 | Bruno-LSO | Onda B20: a criação e "Mudar dados" usam a mesma faixa do ano, de `eleicao_faixa`. `listas_cadastro` entrega a faixa. Migração 85 só de acréscimo, com volta. Provas 68 e 69; provas 37 e 62 com o ano relativo ao dia. Migração 84 marcada como em produção |
+| 22 | 31/12/2026 | Bruno-LSO | Onda B22: sobras pela Resolução TSE nº 23.677/2021, com a fase de cada cadeira; limite de "Esqueci a senha" por origem nova; `plataforma_emails` com filtro, páginas e endereço mascarado. Migrações 86 a 88, com volta. Provas 70 a 72; provas 23, 37, 52 e 58 com as assinaturas novas. Migração 85 marcada como em produção |

@@ -36,7 +36,7 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 | Pasta | Conteúdo | Detalhe |
 |---|---|---|
 | `web/` | A aplicação: convite, entrada, app e aplicativo instalável | [web/LEIA-ME.md](web/LEIA-ME.md) |
-| `banco/` | Banco no Postgres do Supabase: 85 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
+| `banco/` | Banco no Postgres do Supabase: 88 migrações, voltas, cargas e provas | [banco/LEIA-ME.md](banco/LEIA-ME.md) |
 | `publicacao/` | Servidor de rotas, cabeçalhos e publicação na Cloudflare | [publicacao/LEIA-ME.md](publicacao/LEIA-ME.md) |
 | `integracao/` | Prova real: a web contra o banco, no próprio computador | [integracao/LEIA-ME.md](integracao/LEIA-ME.md) |
 | `index.html` e `app/` | Proposta e protótipo navegável, versão 9 | seção "Protótipo" |
@@ -46,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `af9eb07`, com o ramo `fecho-b20` |
+| Aplicação no ar | Commit `5138264`, com o ramo `fecho-b21` |
 | Banco de produção | Migrações 1 a 85 aplicadas |
-| Ramo `fecho-b21` | Hoje em tela larga e baixa cabe inteira. Cenários com 1 filtro tem 3 linhas de cabeçalho de 320 a 390 px. Sem migração. Em conferência |
+| Ramo `fecho-b22` | sobras pelo texto oficial, com a fase de cada cadeira; Hoje em janela de 490 a 599 px de altura; Cenários em 280 px; limite de "Esqueci a senha" por origem nova; janela "E-mails enviados" na Plataforma. Migrações 86 a 88. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

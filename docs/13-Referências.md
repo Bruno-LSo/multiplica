@@ -2,9 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 13. Referências | 2.4 | 30/12/2026 | Bruno-LSO |
-| 2.3 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 20 |
-| 2.4 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 21 |
+| MultipliqueAi | 13. Referências | 2.5 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -23,6 +21,9 @@
 | 2.0 | 29/12/2026 | Bruno-LSO | Contrato do banco na versão 17 |
 | 2.1 | 29/12/2026 | Bruno-LSO | Referências do material de vidro; contrato do banco na versão 18 |
 | 2.2 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 19; Código Eleitoral lido também no portal da Câmara |
+| 2.3 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 20 |
+| 2.4 | 30/12/2026 | Bruno-LSO | Contrato do banco na versão 21 |
+| 2.5 | 31/12/2026 | Bruno-LSO | Resoluções TSE nº 23.677/2021 e 23.734/2024, fonte da regra das sobras. Contrato do banco na versão 22 |
 
 Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde" diz o documento ou o arquivo que usa a fonte.
 
@@ -34,6 +35,8 @@ Só entram fontes usadas no projeto, no formato da ABNT NBR 6023. A coluna "Onde
 | BRASIL. **Lei nº 4.737, de 15 de julho de 1965**. Código Eleitoral, art. 106 a 109, com a redação da Lei nº 14.211, de 2021. Brasília, DF: Presidência da República, 1965. Disponível em: <https://www.planalto.gov.br/ccivil_03/leis/l4737compilado.htm>. Acesso em: 26 dez. 2026. | Cenários, quociente e sobras |
 | BRASIL. **Lei nº 4.737, de 15 de julho de 1965**: texto atualizado. Brasília, DF: Câmara dos Deputados. Disponível em: <https://www2.camara.leg.br/legin/fed/lei/1960-1969/lei-4737-15-julho-1965-356297-normaatualizada-pl.html>. Acesso em: 30 dez. 2026. | Conferência dos art. 106 a 109 e 111 |
 | BRASIL. Supremo Tribunal Federal. **Supremo invalida regra sobre distribuição de sobras eleitorais em eleições proporcionais**: ADIs 7228, 7263 e 7325. Brasília, DF: STF, 28 fev. 2024. Disponível em: <https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=528283&ori=1>. Acesso em: 26 dez. 2026. | Cenários, última fase das sobras |
+| BRASIL. Tribunal Superior Eleitoral. **Resolução nº 23.677, de 16 de dezembro de 2021**, com a redação da Resolução nº 23.734, de 2024. Sistemas eleitorais. Art. 8º: 10% do quociente eleitoral para o candidato. Art. 11: médias, com 80% para o partido e 20% para o candidato. Art. 12-A: última fase, com todos os partidos. Brasília, DF: TSE, 2021. Disponível em: <https://www.tse.jus.br/legislacao/compilada/res/2021/resolucao-no-23-677-de-16-de-dezembro-de-2021>. Acesso em: 31 dez. 2026. | Cenários, regra das sobras: `banco/migracoes/202701080900_sobras_pelo_texto_oficial.sql`, `banco/LEIA-ME.md`, seção 8.6 |
+| BRASIL. Tribunal Superior Eleitoral. **Resolução nº 23.734, de 27 de fevereiro de 2024**. Brasília, DF: TSE, 2024. Disponível em: <https://www.tse.jus.br/legislacao/compilada/res/2024/resolucao-no-23-734-de-27-de-fevereiro-de-2024>. Acesso em: 31 dez. 2026. | Data da redação atual da Resolução nº 23.677 |
 | BRASIL. Tribunal Superior Eleitoral. **Resolução nº 23.610, de 18 de dezembro de 2019**. Dispõe sobre propaganda eleitoral. Brasília, DF: TSE, 2019. | 01, 02, `banco/LEIA-ME.md` |
 | AUTORIDADE NACIONAL DE PROTEÇÃO DE DADOS; TRIBUNAL SUPERIOR ELEITORAL. **Guia orientativo**: aplicação da Lei Geral de Proteção de Dados Pessoais (LGPD) por agentes de tratamento no contexto eleitoral. Brasília, DF: ANPD; TSE. | Desenho das autorizações |
 | INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. **ISO/IEC 25010**: systems and software engineering: systems and software quality requirements and evaluation (SQuaRE): product quality model. Geneva: ISO. | 05 |

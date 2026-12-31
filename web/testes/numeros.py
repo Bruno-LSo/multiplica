@@ -10,6 +10,7 @@ import sys
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -552,20 +553,48 @@ def metas(pg, perfil, rede):
         ritmo(perfil, "metas.ritmo", texto, atual, m["pessoas"], len(rede.grupo("novos_7d", filtro_meta(rede, m))), m.get("ate") or G["metas_campanha"].get(rede.campanha))
 
 
-def distribuir(votos, vagas):
-    """quociente eleitoral, meio para baixo; sobras pela maior média entre quem tem 80%; depois, entre todos"""
+def distribuir(votos, vagas, candidatos):
+    """Resolução TSE 23.677/2021, arts. 8º, 11 e 12-A, em frações exatas. candidatos: votos por lista, ou None quando não informados.
+    Devolve os votos válidos, o quociente, as cadeiras por lista e, por cadeira, a lista, a fase, a média e os votos do candidato."""
     validos = sum(votos)
-    q = validos / vagas
-    qe = max(1, math.floor(q) if q - math.floor(q) <= 0.5 else math.ceil(q))
-    qp = [v // qe for v in votos]
-    sobra = [0] * len(votos)
-    livres = vagas - sum(qp)
-    for aptos in ([i for i, v in enumerate(votos) if v >= 0.8 * qe], list(range(len(votos)))):
-        while livres > 0 and aptos:
-            i = max(aptos, key=lambda j: (votos[j] / (qp[j] + sobra[j] + 1), -j))
-            sobra[i] += 1
-            livres -= 1
-    return validos, qe, qp, sobra
+    q = Fraction(validos, vagas)
+    qe = max(1, math.floor(q) if q - math.floor(q) <= Fraction(1, 2) else math.ceil(q))
+    filas = [sorted(c, reverse=True) if c else None for c in candidatos]
+    saidas, tem, obtidas = [], [0] * len(votos), [v // qe for v in votos]
+
+    def sentar(i, fase, media):
+        saidas.append((i, fase, media, filas[i][tem[i]] if filas[i] and tem[i] < len(filas[i]) else None))
+        tem[i] += 1
+
+    def proximo(i, sem_dado):
+        return sem_dado if filas[i] is None else filas[i][tem[i]] if tem[i] < len(filas[i]) else 0
+    for i, v in enumerate(votos):
+        for _ in range(v // qe):
+            if proximo(i, qe) * 10 >= qe:
+                sentar(i, "Quociente partidário", None)
+    while len(saidas) < vagas:
+        aptas = [i for i, v in enumerate(votos) if v * 10 >= 8 * qe and proximo(i, qe) * 5 >= qe]
+        fase = "Sobras, com exigências" if aptas else "Sobras, fase final"
+        i = max(aptas or range(len(votos)), key=lambda j: (Fraction(votos[j], obtidas[j] + 1), votos[j], proximo(j, 0), -j))
+        sentar(i, fase, Fraction(votos[i], obtidas[i] + 1))
+        obtidas[i] += 1
+    return validos, qe, tem, saidas
+
+
+def fases_na_tela(p, saidas):
+    """a tabela "Fase de cada cadeira": as cadeiras seguidas do quociente da mesma lista ficam numa linha"""
+    linhas, k = [], 0
+    com = any(x.get("candidatos") for x in p["listas"])
+    while k < len(saidas):
+        i, fase, media, voto = saidas[k]
+        z = k
+        while media is None and z + 1 < len(saidas) and saidas[z + 1][0] == i and saidas[z + 1][2] is None:
+            z += 1
+        fim = saidas[z][3]
+        votos = "-" if voto is None else inteiro(voto) if voto == fim else f"{inteiro(voto)} a {inteiro(fim)}"
+        linhas.append([inteiro(k + 1) if k == z else f"{inteiro(k + 1)} a {inteiro(z + 1)}", p["listas"][i]["nome"], fase, "-" if media is None else inteiro(arred(float(media)))] + ([votos] if com else []))
+        k = z + 1
+    return linhas
 
 
 def cenarios(pg, perfil, rede):
@@ -582,24 +611,24 @@ def cenarios(pg, perfil, rede):
         tabelas = card.locator("table").evaluate_all("(l) => l.map((t) => [...t.querySelectorAll('tbody tr')].map((r) => [...r.children].map((x) => x.textContent)))")
         p, tipo = c["parametros"], c["tipo"]
         if tipo == "quociente":
-            votos, nossa = [x["votos"] for x in p["listas"]], p["nossa"]
-            validos, qe, qp, sobra = distribuir(votos, p["vagas"])
-            tem = qp[nossa] + sobra[nossa]
+            votos, nossa, cands = [x["votos"] for x in p["listas"]], p["nossa"], [x.get("candidatos") for x in p["listas"]]
+            validos, qe, cad, saidas = distribuir(votos, p["vagas"], cands)
+            tem = cad[nossa]
+            sobra = [sum(1 for x in saidas if x[0] == i and x[2] is not None) for i in range(len(votos))]
 
             def cadeiras(x):
-                v = votos[:]
-                v[nossa] += x
-                _, _, a, b = distribuir(v, p["vagas"])
-                return a[nossa] + b[nossa]
-            lo, hi = 0, qe * 2
-            falta = None
-            if cadeiras(hi) > tem:
-                while hi - lo > 1:
-                    m = (lo + hi) // 2
-                    lo, hi = (lo, m) if cadeiras(m) > tem else (m, hi)
-                falta = hi
+                return distribuir([v + (x if i == nossa else 0) for i, v in enumerate(votos)], p["vagas"], cands)[2][nossa]
+            falta, lo = None, 0
+            for hi in (qe * k // 4 for k in range(1, 9)):
+                if cadeiras(hi) > tem:
+                    while hi - lo > 1:
+                        m = (lo + hi) // 2
+                        lo, hi = (lo, m) if cadeiras(m) > tem else (m, hi)
+                    falta = hi
+                    break
+                lo = hi
             conta = {"Votos válidos": inteiro(validos), "Quociente eleitoral": inteiro(qe), "Cadeiras da sua lista": inteiro(tem), "Falta para a próxima cadeira": inteiro(falta) if falta else "-", "Corte das sobras": inteiro(math.ceil(qe * 0.8))}
-            tab = [[[x["nome"], inteiro(x["votos"]), perc(x["votos"] / validos * 100), inteiro(qp[i] + sobra[i]) + (f" ({sobra[i]} pelas sobras)" if sobra[i] else "")] for i, x in enumerate(p["listas"])]]
+            tab = [[[x["nome"], inteiro(x["votos"]), perc(x["votos"] / validos * 100), inteiro(cad[i]) + (f" ({sobra[i]} pelas sobras)" if sobra[i] else "")] for i, x in enumerate(p["listas"])], fases_na_tela(p, saidas)]
             conferir("simular.quociente.soma", perfil, f"{c['nome']}: soma das cadeiras das listas", sum(num(l[3]) for l in tabelas[0]), p["vagas"])
         elif tipo == "aliancas":
             tx = {"forte": 25, "media": 15, "fraca": 5, **p.get("taxas", {})}
@@ -823,7 +852,7 @@ def bloco_plataforma(b):
     nav.ir(pg, "plataforma_historico")
     n_hist = nav.contagem(pg)[0]
     conferir("plataforma.historico", nome, "Histórico: N registros", n_hist, len(G["auditoria"]))
-    cartoes_gestao(pg, nome, {"plataforma_admins": str(len(adm)), "plataforma_acessos": str(lugares), "plataforma_historico": inteiro(len(G["auditoria"]))})
+    cartoes_gestao(pg, nome, {"plataforma_admins": str(len(adm)), "plataforma_acessos": str(lugares), "plataforma_historico": inteiro(len(G["auditoria"])), "emails": "5"})  # 1 e-mail a cada 5 horas no exemplo: 5 em 24 horas
     painel(pg, "plataforma_admins", nome, len(adm), "Administradores: N administradores")
     painel(pg, "plataforma_acessos", nome, lugares, "Acessos: N lugares")
     for alvo, conta in (("o-partido", len(quantos(None, "o-partido"))), ("c-renata", len(quantos("c-renata")))):

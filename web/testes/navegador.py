@@ -117,7 +117,8 @@ def total_da_janela(pg):
 
 
 def filtro_da_lista(lista, rotulo):
-    # o filtro pode estar atrás de "Mais filtros": abre antes de usar
+    # o filtro pode estar atrás de "Mais filtros": abre antes de usar. A lista se arruma no quadro seguinte ao que abre
+    pintar(lista.page)
     sel = lista.get_by_label(rotulo, exact=True)
     if not sel.is_visible():
         lista.locator(".mais-filtros-bt").click()
@@ -1430,6 +1431,61 @@ def teste_simular_celular(b):
         ctx.close()
 
 
+def teste_sobras(b):
+    """Cenários: a fase de cada cadeira, os votos dos candidatos no formulário e a ajuda com a fonte"""
+    for largura in (1366, 390, 280):
+        ctx, pg = nova_pagina(b, largura, 844)
+        entrar(pg, "Acesso total")
+        ir(pg, "simular")
+        card = marcar_so(pg, "Quociente: lista mais forte")
+        card.locator("summary", has_text="Fase de cada cadeira").click()
+        linhas = card.locator("table").nth(1).locator("tbody tr").evaluate_all("(l) => l.map((r) => [...r.children].map((x) => x.textContent))")
+        caso(f"Sobras em {largura} px: as 3 fases, até a cadeira 94", {l[2] for l in linhas} == {"Quociente partidário", "Sobras, com exigências", "Sobras, fase final"} and linhas[-1][0] == "94", str(linhas[-3:]))
+        r = card.evaluate("(c) => { const d = c.getBoundingClientRect().right; return [...c.querySelectorAll('td, dl > div, p')].filter((e) => e.getBoundingClientRect().right > d).length; }")
+        caso(f"Sobras em {largura} px: nada sai do cartão nem da tela", r == 0 and sem_lateral(pg), str(r))
+        ctx.close()
+    ctx, pg = nova_pagina(b, 390, 844)
+    entrar(pg, "Acesso total")
+    ir(pg, "simular")
+    pg.get_by_role("button", name="Novo cenário").click()
+    d = pg.locator("dialog.janela[open]")
+    d.get_by_label("Nome do cenário").fill("Com candidatos")
+    continuar(pg)
+    d.get_by_label("Vagas em disputa").fill("3")
+    for i, (nome, votos, cands) in enumerate((("A", "900", "300\n100"), ("B", "850", "250; 100"), ("C", "700", "90 x"))):
+        if i == 2:
+            d.get_by_role("button", name="Incluir lista").click()
+        linha = d.locator(".linha-partido").nth(i)
+        linha.locator("[data-nome]").fill(nome)
+        linha.locator("[data-votos]").fill(votos)
+        linha.locator("summary").click()
+        linha.locator("[data-candidatos]").fill(cands)
+    d.get_by_label("A sua lista").select_option(label="C")
+    d.get_by_role("button", name="Criar cenário").click()
+    caso("Sobras: voto de candidato que não é número é recusado com o nome da lista", 'da lista C: "x" não é' in d.locator("[role=alert]").inner_text(), d.locator("[role=alert]").inner_text())
+    d.locator("[data-candidatos]").nth(2).fill("90; 800")
+    d.get_by_role("button", name="Criar cenário").click()
+    d.locator("[role=alert]", has_text="somam mais votos que a lista C").wait_for()
+    d.locator("[data-candidatos]").nth(2).fill("90; 80")
+    d.get_by_role("button", name="Criar cenário").click()
+    pg.locator(".cenario-item", has_text="Com candidatos").wait_for()
+    card = marcar_so(pg, "Com candidatos")
+    card.locator("summary", has_text="Fase de cada cadeira").click()
+    linhas = card.locator("table").nth(1).locator("tbody tr").evaluate_all("(l) => l.map((r) => [...r.children].map((x) => x.textContent))")
+    # quociente 817 (2.450 / 3): A 900 e B 850 chegam; C fica com a última vaga na fase final, com um candidato de 90 votos
+    caso("Sobras: o cenário digitado sai com a fase certa", [l[1:3] for l in linhas] == [["A", "Quociente partidário"], ["B", "Quociente partidário"], ["C", "Sobras, fase final"]] and linhas[2][4] == "90", str(linhas))
+    pg.locator(".cenario-item", has_text="Com candidatos").get_by_role("button", name="Mudar cenário").click()
+    d = pg.locator("dialog.janela[open]")
+    caso("Sobras: ao mudar, os votos dos candidatos voltam", [x.input_value() for x in d.locator("[data-candidatos]").all()] == ["300; 100", "250; 100", "90; 80"])
+    pg.keyboard.press("Escape")
+    card.get_by_role("button", name="Ajuda: Corte das sobras").click()
+    d = pg.locator("dialog.janela[open]")
+    links = d.locator("a").evaluate_all("(l) => l.map((a) => [a.textContent, a.target, a.rel])")
+    caso("Sobras: a ajuda cita a resolução e o Código Eleitoral, em outra aba", "Resolução TSE 23.677/2021, art. 11 e art. 12-A" in links[0][0] and "art. 109" in links[1][0] and all(x[1:] == ["_blank", "noopener noreferrer"] for x in links), str(links))
+    caso("Sobras: a ajuda não promete resultado oficial", "O resultado oficial é o da Justiça Eleitoral" in d.inner_text())
+    ctx.close()
+
+
 def teste_simular(b):
     for largura in (1366, 390):
         ctx, pg = nova_pagina(b, largura, 900)
@@ -2372,6 +2428,76 @@ def teste_plataforma(b):
     ctx.close()
 
 
+def teste_emails_enviados(b):
+    """Plataforma: E-mails enviados abre em janela, com filtros, 50 por página, "?" e os 4 estados. Só leitura"""
+    for largura, altura in ((1366, 768), (390, 844), (280, 480)):
+        ctx, pg = nova_pagina(b, largura, altura)
+        entrar(pg, "Plataforma", 1)
+        ir(pg, "gestao")
+        pg.wait_for_function("!document.querySelector('.resumo[aria-busy]')")
+        cartao = pg.locator("[data-cartao=emails]")
+        no_dia, endereco = cartao.locator(".valor").inner_text(), pg.url
+        cartao.focus()
+        pg.keyboard.press("Enter")
+        d = pg.locator("dialog.janela[open]")
+        d.locator("tbody tr").first.wait_for()
+        linhas = d.locator("tbody tr")
+        caso(f"E-mails em {largura}: janela por cima da Gestão, sem tela nova, com 50 de 64", pg.url == endereco and d.locator("h2").first.inner_text() == "E-mails enviados" and linhas.count() == 50 and d.locator("[data-total]").get_attribute("data-total") == "64")
+        caso(f"E-mails em {largura}: o cartão e a janela dizem o mesmo número de 24 horas", d.locator("[data-dia]").inner_text().startswith(f"Em 24 horas: {no_dia} de 80 e-mails"), d.locator("[data-dia]").inner_text())
+        texto = d.inner_text()
+        caso(f"E-mails em {largura}: endereço mascarado, sem código de 6 números e sem ação de mudar", "t***@exemplo.com.br" in texto and not re.search(r"[a-z]{2,}@|\b\d{6}\b", texto) and d.locator("tbody button, tbody a").count() == 0)
+        fora = d.evaluate("(d) => { const r = d.getBoundingClientRect(); return [...d.querySelectorAll('td, p, select, button')].filter((e) => e.offsetWidth && (e.getBoundingClientRect().right > r.right + 0.5 || e.getBoundingClientRect().left < r.left - 0.5)).length; }")
+        caso(f"E-mails em {largura}: nada sai da janela", fora == 0 and sem_lateral(pg), str(fora))
+        d.get_by_role("button", name=re.compile("Próxima|Mais")).last.click()
+        pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length !== 50")
+        caso(f"E-mails em {largura}: a página 2 traz os 14 que faltam", linhas.count() in (14, 64), str(linhas.count()))
+        for campo, valor, nome in (("tipo", "senha_nova", "Senha nova"), ("situacao", "falhou", "Falhou")):
+            pintar(pg)
+            s = d.locator(f"[data-campo={campo}]")
+            if not s.is_visible():
+                d.locator(".mais-filtros-bt").click()
+            s.select_option(valor)
+            pg.wait_for_function("(n) => { const l = [...document.querySelectorAll('dialog[open] tbody tr')]; return l.length && l.every((x) => x.textContent.includes(n)); }", arg=nome)
+            caso(f"E-mails em {largura}: filtro {nome}", 0 < linhas.count() < 50, str(linhas.count()))
+            s.select_option("")
+            pg.wait_for_function("document.querySelectorAll('dialog[open] tbody tr').length === 50")
+        s = d.locator("[data-campo=situacao]")
+        s.select_option("nao_configurado")
+        d.locator("[data-estado]").wait_for()
+        caso(f"E-mails em {largura}: filtro sem resultado diz e oferece limpar", "Nenhum resultado com estes filtros" in d.inner_text())
+        d.locator("[data-estado]").get_by_role("button", name="Limpar filtros").click()
+        linhas.first.wait_for()
+        d.get_by_role("button", name="Ajuda: E-mails enviados").click()
+        a = pg.locator("dialog[open], [popover]").last
+        caso(f"E-mails em {largura}: o ? diz o que é, e que o texto e o código não aparecem", "nunca aparecem" in a.inner_text())
+        pg.keyboard.press("Escape")
+        for _ in range(2):
+            if d.count():
+                pg.keyboard.press("Escape")
+                pg.wait_for_timeout(400)
+        caso(f"E-mails em {largura}: Esc fecha, e o foco volta ao cartão", d.count() == 0 and pg.evaluate("document.activeElement.dataset.cartao") == "emails")
+        caso(f"E-mails em {largura} sem erro de console", not pg.erros, "; ".join(pg.erros))
+        for codigo, estado in (("servidor", "erro"), ("sem_permissao", "sem-permissao"), ("segurar", "carregando")):
+            apoio.falhar(pg, plataforma_emails=codigo)
+            cartao.click()
+            q = d.locator(f"[data-estado={estado}]")
+            q.first.wait_for()
+            caso(f"E-mails em {largura}: estado {estado} dentro da janela", linhas.count() == 0 and sem_lateral(pg))
+            if estado == "erro":
+                apoio.falhar(pg)
+                q.get_by_role("button", name="Tentar de novo").click()
+                linhas.first.wait_for()
+                caso(f"E-mails em {largura}: Tentar de novo traz a lista", linhas.count() == 50)
+            fechar_janela(pg)
+        apoio.falhar(pg)
+        ctx.close()
+    ctx, pg = nova_pagina(b, 1366, 768)
+    entrar(pg, "Acesso total")
+    ir(pg, "gestao")
+    caso("E-mails: fora da plataforma, o cartão não existe", pg.locator("[data-cartao=emails]").count() == 0)
+    ctx.close()
+
+
 def teste_trocar_celular(b):
     ctx, pg = nova_pagina(b, 390, 844)
     entrar(pg, "Acesso total")
@@ -2456,7 +2582,7 @@ CASCAS = {
     "Partido": (0, ["Candidaturas", "Convites", "Gestão"], ["Acessos", "Perfis", "Marca", "Histórico"]),
     "Frente": (0, ["Candidaturas", "Convites", "Gestão"], ["Acessos", "Perfis", "Marca", "Histórico"]),
     "Financeiro": (0, ["Hoje", "Gestão"], ["Gastos", "Planilhas"]),
-    "Plataforma": (1, ["Organizações", "Gestão"], ["Administradores", "Acessos", "Histórico"]),
+    "Plataforma": (1, ["Organizações", "Gestão"], ["Administradores", "Acessos", "Histórico", "E-mails enviados"]),
 }
 
 
@@ -2475,6 +2601,12 @@ def percorrer(pg, perfil, destinos, cartoes, largura):
         certos = []
         for c in cartoes:
             pg.locator("[data-cartao]", has=pg.locator("b", has_text=re.compile(f"^{c}$"))).click()
+            if c == "E-mails enviados":  # assunto em janela, sem tela própria: a Gestão continua por baixo
+                d = pg.locator("dialog.janela[open]")
+                d.locator("tbody tr").first.wait_for()
+                certos.append(d.locator("h2").first.inner_text() == c and titulo(pg) == "Gestão")
+                fechar_janela(pg)
+                continue
             pg.wait_for_function("(d) => (document.querySelector('.tela h1')?.textContent || '').split(':')[0] === d && !document.querySelector('.conteudo [data-estado=carregando]')", arg=c)
             certos.append(pg.locator(f"{nav} .item[aria-current=page]").inner_text().strip() == "Gestão" and pg.locator("[data-estado=erro], [data-estado=sem-permissao]").count() == 0)
             pg.locator("#volta a", has_text="Voltar para Gestão").click()
@@ -4071,10 +4203,10 @@ def teste_totais_de_gastos(b):
 
 
 def teste_cenarios_celular(b):
-    """Ondas B20 e B21: em 390, 360 e 320 px, o cabeçalho de Cenários tem 3 linhas ou menos, com 0, 1 e todos os filtros que a tela
+    """Ondas B20 a B22: em 390, 360, 320 e 280 px, o cabeçalho de Cenários tem 3 linhas ou menos, com 0, 1 e todos os filtros que a tela
     tem, com efeitos ligados e com "reduzir movimento", pelo endereço e pelo botão Filtros"""
     for movimento in ("no-preference", "reduce"):
-        for largura, altura in ((390, 844), (360, 640), (320, 568)):
+        for largura, altura in ((390, 844), (360, 640), (320, 568), (280, 480)):
             ctx = apoio.novo_contexto(b, largura, altura, "claro", movimento)
             apoio.preparar(ctx)
             pg = ctx.new_page()
@@ -4153,7 +4285,7 @@ BAIXA = """() => { const c = document.querySelector('.conteudo'), q = c.getBound
 
 
 def teste_hoje_baixa(b):
-    """Ondas B20 e B21: em toda janela de computador com 600 px de altura ou mais, a Hoje cabe ou mostra cada cartão inteiro, com o botão
+    """Ondas B20 a B22: em toda janela de computador com 490 px de altura ou mais, a Hoje cabe ou mostra cada cartão inteiro, com o botão
     que diz o que há abaixo. Com 759 px ou mais, ela cabe, também em 1920 px ou mais de largura e com a faixa da organização"""
     for perfil in ("Acesso total", "Liderança", "Financeiro", "Partido"):
         ctx, pg = nova_pagina(b, 1366, 650)
@@ -4162,7 +4294,7 @@ def teste_hoje_baixa(b):
             pg.get_by_role("button", name=re.compile("^Abrir candidatura")).first.click()
             pg.wait_for_selector(".faixa-via")
             esperar_tela(pg)
-        for largura, altura in ((1366, 600), (1366, 650), (1370, 646), (1366, 700), (1366, 759), (1366, 760), (1366, 767), (1600, 650), (1920, 600), (1920, 767), (2560, 700),
+        for largura, altura in ((1366, 490), (1920, 490), (1366, 520), (1366, 521), (1366, 539), (1366, 540), (1920, 560), (1366, 599), (1366, 600), (1366, 650), (1370, 646), (1366, 700), (1366, 759), (1366, 760), (1366, 767), (1600, 650), (1920, 600), (1920, 767), (2560, 700),
                                 (1366, 768), (1600, 800), (1920, 768), (1920, 830), (1920, 900), (1920, 950), (1920, 1000), (1920, 1080), (2560, 1000)):
             pg.set_viewport_size({"width": largura, "height": altura})
             pg.wait_for_timeout(400)
@@ -5517,7 +5649,7 @@ def teste_ritmo_e_fontes(b):
         fechar_janela(pg)
     pg.locator(".resultado[data-tipo=quociente] dt .bt-ajuda").first.click()
     links = d.locator("a").evaluate_all("(l) => l.map((a) => [new URL(a.href).hostname, a.target, a.rel])")
-    caso("Cenários, corte das sobras: a lei e a decisão, em nova aba", links == [["www.planalto.gov.br", "_blank", "noopener noreferrer"], ["portal.stf.jus.br", "_blank", "noopener noreferrer"]] and "art. 109" in d.inner_text(), str(links))
+    caso("Cenários, corte das sobras: a resolução, a lei e a decisão, em nova aba", links == [["www.tse.jus.br", "_blank", "noopener noreferrer"], ["www.planalto.gov.br", "_blank", "noopener noreferrer"], ["portal.stf.jus.br", "_blank", "noopener noreferrer"]] and "art. 109" in d.inner_text(), str(links))
     fechar_janela(pg)
     pg.locator(".cenario-item", has_text="Quociente: cenário base").get_by_role("button", name="Mudar cenário").click()
     d.locator("[data-passo='1']").click()
@@ -6564,8 +6696,10 @@ def informados(pg, nome, tipo):
     cidades = lambda x: [[p.strip() for p in l.split(";")] for l in v(x).split("\n") if l.strip()]
     if tipo == "quociente":
         sua = d.locator("#cn-nossa option:checked").inner_text()
-        linhas = [("Vagas em disputa", "", v("#cn-vagas"))] + [("Votos da sua lista" if n == sua else "Votos da lista", n, q) for n, q in
-                 zip(d.locator("[data-nome]").evaluate_all("(l) => l.map((e) => e.value)"), d.locator("[data-votos]").evaluate_all("(l) => l.map((e) => e.value)"))]
+        campo = lambda x: d.locator(x).evaluate_all("(l) => l.map((e) => e.value)")
+        linhas = [("Vagas em disputa", "", v("#cn-vagas"))]
+        for n, q, cands in zip(campo("[data-nome]"), campo("[data-votos]"), campo("[data-candidatos]"), strict=True):
+            linhas += [("Votos da sua lista" if n == sua else "Votos da lista", n, q)] + [("Votos do candidato", n, x) for x in re.split(r"[;\s]+", cands) if x]
         fonte = v("#cn-fonte") or "não informada"
     else:
         fonte = "não informada"
@@ -7429,8 +7563,8 @@ if __name__ == "__main__":
         navegador = apoio.abrir(p)
         grupos = (teste_janelas_a_vista, teste_onda_b13, teste_foco_visivel, teste_convite, teste_frente_e_nomeado, teste_slug_inexistente, teste_celular_repetido, teste_viacep_fora, teste_meus_dados,
                   teste_entrada, teste_inicio_total, teste_pessoas, teste_gravacao_atrasada, teste_mapa, teste_convites, teste_lideranca, teste_organizacoes,
-                  teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
-                  teste_organizacao_d, teste_plataforma, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
+                  teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_sobras, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
+                  teste_organizacao_d, teste_plataforma, teste_emails_enviados, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
                   teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,

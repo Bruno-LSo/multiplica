@@ -2,10 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 2.9 | 30/12/2026 | Bruno-LSO |
-| 2.7 | 30/12/2026 | Bruno-LSO | RF-064: mudar o ano da eleição. RNF-026 e RNF-029 com os limites da onda B19 |
-| 2.8 | 30/12/2026 | Bruno-LSO | RF-035: os totais seguem o filtro. RF-061 e RF-064: a mesma faixa do ano. RNF-026 e RNF-029 com os limites da onda B20 |
-| 2.9 | 30/12/2026 | Bruno-LSO | RNF-026 e RNF-029 com os limites da onda B21 |
+| MultipliqueAi | 02. Especificação do Projeto | 3.0 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -28,6 +25,10 @@
 | 2.4 | 30/12/2026 | Bruno-LSO | RNF-027 vale de 1366 px em diante. RNF-028 a RNF-030: entrada e convite sem rolar em tela baixa, Hoje inteira em 1920 × 1080 px e data em 1 linha |
 | 2.5 | 30/12/2026 | Bruno-LSO | RF-061 a RF-063: ano da eleição pelo cargo, aviso do acesso novo e final do link que muda. RNF-022 com pedidos simultâneos e limite por origem |
 | 2.6 | 30/12/2026 | Bruno-LSO | RNF-024, RNF-026 e RNF-029 com os limites da onda B18 |
+| 2.7 | 30/12/2026 | Bruno-LSO | RF-064: mudar o ano da eleição. RNF-026 e RNF-029 com os limites da onda B19 |
+| 2.8 | 30/12/2026 | Bruno-LSO | RF-035: os totais seguem o filtro. RF-061 e RF-064: a mesma faixa do ano. RNF-026 e RNF-029 com os limites da onda B20 |
+| 2.9 | 30/12/2026 | Bruno-LSO | RNF-026 e RNF-029 com os limites da onda B21 |
+| 3.0 | 31/12/2026 | Bruno-LSO | RF-033 com a fonte das sobras. RF-065: e-mails enviados. RNF-022, RNF-026 e RNF-029 com os limites da onda B22 |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -158,7 +159,7 @@ A prioridade segue 3 níveis:
 | RF-030 | Receber pelo link de equipe o pedido de acesso e aprovar ou recusar. | Alta | Cérebro, 24/12/2026 |
 | RF-031 | Criar e mudar perfis, sem passar do próprio alcance. | Alta | Bruno, 06/12/2026 (administrador cria os perfis) e Cérebro, 24/12/2026 |
 | RF-032 | Definir metas de pessoas para a candidatura, a região, a cidade ou a liderança, com prazo, e dizer se o ritmo chega à meta. | Média | Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só tinha 1 meta calculada |
-| RF-033 | Calcular cenários de votos e comparar 2 de cada vez. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Comparar 2: Cérebro, 06/12/2026 (tarefa das telas de gestão) |
+| RF-033 | Calcular cenários de votos e comparar 2 de cada vez. As cadeiras seguem a Resolução TSE nº 23.677/2021, e a tela diz a fase de cada uma. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Comparar 2: Cérebro, 06/12/2026 (tarefa das telas de gestão). Sobras: Resolução TSE nº 23.677/2021, arts. 8º, 11 e 12-A (onda B22) |
 | RF-034 | Registrar aliados, com a força do apoio. | Baixa | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.5) |
 | RF-035 | Registrar gastos e pagamentos, e marcar o lançamento na prestação de contas. Quem registra não aprova. Só o Acesso total e o perfil que recebeu dele a permissão veem gastos. Os outros não recebem sinal de que a seção existe. Com filtro ou busca, os 3 totais somam só os gastos à vista. | Alta | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026). Quem registra não aprova: Cérebro, 06/12/2026 (plano, seção 3.5). O protótipo só avisava Só quem tem a permissão: Bruno, 27/12/2026. Totais: Cérebro, 30/12/2026 (onda B20) |
 | RF-036 | Baixar planilhas do que o perfil vê, com registro no Histórico. | Média | Protótipo versão 9, 22/11/2026 (conferido em 26/12/2026) e Cérebro, 06/12/2026 (plano, seção 3.7) |
@@ -188,6 +189,7 @@ A prioridade segue 3 níveis:
 | RF-047 | Incluir e tirar administradores da plataforma. O último não sai. | Alta | Cérebro, 06/12/2026 (D16) |
 | RF-048 | Ver e mudar quem entra em cada organização e em cada candidatura. | Alta | Cérebro, 06/12/2026 (D16) |
 | RF-049 | Mostrar o histórico da plataforma, sem o detalhe de onde o administrador não é membro. | Alta | Cérebro, 06/12/2026 (D16) |
+| RF-065 | Mostrar ao dono da plataforma os e-mails enviados: tipo, situação, data e hora, com filtro por tipo e situação e 50 por página. Só leitura, com o endereço mascarado, sem o texto e sem o código. | Média | Cérebro, 31/12/2026 (onda B22) |
 
 **Comum a todas as telas**
 
@@ -235,14 +237,14 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-019 | Número, data e moeda saem no formato brasileiro, de 1 lugar só | Média | Bruno, 23/12/2026 | `formato.test.mjs` |
 | RNF-020 | Nenhuma página entra em buscador | Alta | Cérebro, 28/12/2026 (onda B12) | `buscadores.test.mjs` e `conferir_rotas.mjs` |
 | RNF-021 | A chave do envio de e-mail fica só no cofre do banco. Nenhuma função aberta a devolve | Alta | Cérebro, 28/12/2026 (onda B12) | Provas t57 e t58 |
-| RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total, também com pedidos simultâneos. Em "Esqueci a senha", cada origem pede até 2 códigos por hora e 3 por dia para o mesmo e-mail | Alta | Cérebro, 28/12/2026 (onda B12) e 30/12/2026 (onda B17) | Provas t58 e t63, `simultaneos.mjs` |
+| RNF-022 | O envio de e-mail tem limite: 3 por hora e 6 por dia para cada destinatário, e 80 por dia no total, também com pedidos simultâneos. Em "Esqueci a senha", cada origem pede até 2 códigos por hora e 3 por dia para o mesmo e-mail. O pedido de origem que nunca entrou na conta não gasta o limite da pessoa: as origens novas juntas têm teto de 6 por dia por conta | Alta | Cérebro, 28/12/2026 (onda B12), 30/12/2026 (onda B17) e 31/12/2026 (onda B22) | Provas t58, t63 e t71, `simultaneos.mjs` |
 | RNF-023 | Em toda janela, o botão que grava e a mensagem de erro ficam à vista sem rolar, de 280 px de largura ao celular deitado | Alta | Bruno, 28/12/2026 (onda B13) | `navegador teste_janelas_a_vista` e `larguras.py` |
 | RNF-024 | Nada se sobrepõe e nada some. Só o miolo da tela rola. O que não cabe desce de linha. Na entrada, nas senhas e no convite, nenhum elemento cobre outro, de 280 a 430 px de largura e de 400 a 844 px de altura | Alta | Bruno, 28/12/2026 (onda B14) | `larguras.py`, no início, no meio e no fim da rolagem, e `navegador teste_nada_cobre_*` |
 | RNF-025 | O vidro tem 3 alturas, definidas num lugar só. O efeito não atrasa a leitura nem o toque | Alta | Bruno, 28/12/2026 (onda B14) | `onda-b14.test.mjs`, `teste_efeitos` e `fluidez.py` |
-| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras. Abaixo de 600 px, todo cabeçalho tem o nome e até 2 linhas de controles, sem filtro ligado. Com 2 filtros ligados ou mais, as etiquetas ficam em 1 linha, e o cabeçalho tem até 3 linhas em 390 × 844 px. Em Cenários, o limite de 3 linhas vale também com 1 filtro, em 390, 360 e 320 px de largura | Alta | Bruno, 28/12/2026 (ondas B15, B19, B20 e B21) | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
+| RNF-026 | No celular, a lista, a árvore e o mapa ocupam 55% ou mais da altura do miolo em 390 × 844 px. Em 280 × 480 px, 2 pessoas inteiras ficam à vista. Vale também para a lista de Gastos e de Equipe, com 2 linhas inteiras. Abaixo de 600 px, todo cabeçalho tem o nome e até 2 linhas de controles, sem filtro ligado. Com 2 filtros ligados ou mais, as etiquetas ficam em 1 linha, e o cabeçalho tem até 3 linhas em 390 × 844 px. Em Cenários, o limite de 3 linhas vale também com 1 filtro, em 390, 360, 320 e 280 px de largura | Alta | Bruno, 28/12/2026 (ondas B15 e B19 a B22) | `teste_janela_de_filtros`, `teste_gastos_equipe_celular`, `teste_filtros_em_toda_tela`, `teste_etiquetas_em_linha` e `teste_cenarios_celular` |
 | RNF-027 | Em tela de 1366 px ou mais, a maior faixa só com o fundo tem até 25% da altura do miolo. No bloco centrado, as 2 margens somam até 50% | Alta | Bruno, 28/12/2026 (ondas B15 e B16) | `larguras.py` e `teste_tela_larga` |
 | RNF-028 | Em 280 × 480 e em 844 × 390 px, cada etapa de Entrar, das senhas e do convite mostra todos os campos e botões sem rolar | Alta | Bruno, 28/12/2026 (onda B16) | `teste_entrada_baixa` |
-| RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais, também aberta pela organização, com nomes de 80 letras. A regra vale em toda largura a partir de 1366 px. Com 600 px de altura ou mais, se a tela não cabe, ela mostra cartões inteiros e um botão que diz o que há mais abaixo | Alta | Bruno, 28/12/2026 (ondas B16, B18, B19, B20 e B21) | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
+| RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais, também aberta pela organização, com nomes de 80 letras. A regra vale em toda largura a partir de 1366 px. Com 490 px de altura ou mais, se a tela não cabe, ela mostra cartões inteiros e um botão que diz o que há mais abaixo | Alta | Bruno, 28/12/2026 (ondas B16 e B18 a B22) | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
 | RNF-030 | A data e a hora de uma tabela ficam em 1 linha, em toda largura | Média | Bruno, 28/12/2026 (onda B16) | `teste_tabela_de_datas` |
 
 ## Restrições
@@ -305,7 +307,7 @@ flowchart LR
 | UC-09 | Registrar gasto e pagamento | RF-035 |
 | UC-10 | Comparar cenários de votos | RF-033, RF-034 |
 | UC-11 | Abrir candidatura da organização | RF-040 a RF-045 |
-| UC-12 | Criar organização e primeiro acesso | RF-046 a RF-049 |
+| UC-12 | Criar organização e primeiro acesso | RF-046 a RF-049, RF-065 |
 
 ### UC-01: entrar na rede pelo convite
 
@@ -425,7 +427,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-030 | Equipe, Pedidos de acesso | `equipe_pedido_listar`, `equipe_pedido_aprovar`, `equipe_pedido_recusar` | t23, t31 | `pedidos_acesso`, `convite_equipe` |
 | RF-031 | Perfis | `perfil_listar`, `perfil_criar`, `perfil_mudar` | t4, t5, t12, t24, t33, t37, t52 | `equipe`, `perfil_repetido`, `perfil_recusado`, `perfil_sem_nomes`, `permissao_do_banco`, `perfil_com_gastos` |
 | RF-032 | Metas | `meta_listar`, `meta_gravar`, `meta_tirar` | t14, t15, t16, t23, t40 | `ajustes`, `ritmo_e_fontes`, `frase_da_meta` |
-| RF-033 | Cenários | `cenario_listar`, `cenario_gravar`, `cenario_tirar`, `cenario_calcular` | t5, t14, t15, t16, t23 | `simular`, `simular_celular`, `acoes_cenarios`, `planilha_cenarios` |
+| RF-033 | Cenários | `cenario_listar`, `cenario_gravar`, `cenario_tirar`, `cenario_calcular` | t5, t14, t15, t16, t23, t70 | `simular`, `simular_celular`, `sobras`, `acoes_cenarios`, `planilha_cenarios`, `onda-b22.test.mjs` |
 | RF-034 | Aliados | `aliado_listar`, `aliado_gravar`, `aliado_tirar` | t5, t14, t15, t16, t23 | `simular`, `acoes_cenarios` |
 | RF-035 | Gastos | `gasto_listar`, `gasto_incluir`, `gasto_mudar`, `gasto_aprovar`, `pagamento_incluir` | t4, t14, t23, t29, t40, t52 | `gastos`, `totais_de_gastos`, `acoes_gastos`, `ritmo_e_fontes`, `pagamentos_no_celular`, `gastos_so_com_permissao`, `perfil_com_gastos` |
 | RF-036 | Planilhas | `planilha`, `planilha_pagina`, `planilhas_contar` | t4, t23, t28, t29, t30 | `planilhas`, `rede_planilha`, `planilha_paginas`, `planilha_cenarios` |
@@ -448,11 +450,12 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-052 | Entrar e Conta | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-053 | Sem conexão | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-054 | Todas as que gravam | `gasto_incluir`, `convite_cadastrar`, `equipe_incluir` | t4, t12, t17, t23, t27 | `gravacao_atrasada`, `gravacao_sem_resposta`, `senha_perdida` |
-| RF-058 | Entrar, Esqueci a senha | `senha_codigo_pedir`, `senha_codigo_usar` | t12, t37, t57 | `entrada` |
-| RF-059 | Janela da senha inicial | as 9 que devolvem `senha_inicial`; `plataforma_emails`, sem tela | t57, t58 | `onda-b12.test.mjs`, `equipe` |
+| RF-058 | Entrar, Esqueci a senha | `senha_codigo_pedir`, `senha_codigo_usar` | t12, t37, t57, t71 | `entrada` |
+| RF-059 | Janela da senha inicial | as 9 que devolvem `senha_inicial` | t57, t58 | `onda-b12.test.mjs`, `equipe` |
 | RF-062 | Janela que diz se o e-mail saiu | as 9 que criam conta ou acesso | t58, t63 | `onda-b17.test.mjs`, `ano_e_final_do_link` |
 | RF-063 | Ajustes e Convites da organização, janela Mudar o final do link | `link_final_mudar` | t64 | `ano_e_final_do_link` |
 | RF-064 | Candidaturas e Organizações, janela Mudar dados | `organizacao_candidatura_ajustar`, `plataforma_candidatura_mudar`, `plataforma_resumo` | t66 a t69 | `mudar_ano`, `onda-b19.test.mjs`, `onda-b20.test.mjs` |
+| RF-065 | Gestão da plataforma, janela E-mails enviados | `plataforma_emails` | t23, t58, t71 | `emails_enviados`, `onda-b22.test.mjs` |
 | RF-060 | Convite e Entrar | não chama o banco | não se aplica | `buscadores.test.mjs`, `conferir_rotas.mjs` |
 | RF-056 | Convite, Entrar e todas as que mostram o link | não chama o banco | não se aplica | `acoes_convites`, `rotas.test.mjs`, `onda-b11.test.mjs`, `conferir_rotas.mjs` |
 

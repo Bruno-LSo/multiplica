@@ -201,9 +201,9 @@ function cartaoLink(slug) {
 
 // De 1366 px de largura para cima, o único lugar que escolhe o desenho da Hoje. Vale o 1º que cabe inteiro na altura do miolo:
 // "quadro" (só a partir de 1920 px) ou "faixas". Se nenhum cabe, "partes": cartões inteiros em 2 alturas, com "Mais abaixo".
-// Janela com menos de 600 px de altura rola, sem partes. O desenho de cada um está em app.css, em data-hoje.
+// O desenho de cada um está em app.css, em data-hoje.
 function desenhoDaHoje(tela) {
-  const miolo = tela.closest('.conteudo'), computador = matchMedia('(min-width: 1366px)'), larga = matchMedia('(min-width: 1920px)'), baixa = matchMedia('(max-height: 599.98px)');
+  const miolo = tela.closest('.conteudo'), computador = matchMedia('(min-width: 1366px)'), larga = matchMedia('(min-width: 1920px)');
   if (!miolo) return;
   const cabe = (desenho) => {
     if (tela.dataset.hoje !== desenho) tela.dataset.hoje = desenho;
@@ -218,7 +218,7 @@ function desenhoDaHoje(tela) {
     const z = miolo.style.getPropertyValue('--z'); // mede no tamanho normal; encher.js aumenta no quadro seguinte
     if (z !== '1') miolo.style.setProperty('--z', '1');
     const desenhos = larga.matches ? ['quadro', 'faixas'] : ['faixas'];
-    if (!desenhos.some(cabe)) tela.dataset.hoje = baixa.matches ? desenhos[0] : 'faixas partes';
+    if (!desenhos.some(cabe)) tela.dataset.hoje = 'faixas partes';
     // o aumento que já valia nesta tela só volta se ainda cabe: senão ela passaria da altura até o quadro seguinte
     if (abrindo || !(z > 1)) return;
     miolo.style.setProperty('--z', z);

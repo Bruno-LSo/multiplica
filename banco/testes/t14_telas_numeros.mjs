@@ -262,10 +262,12 @@ const distribuir = (partidos, vagas) => {
   const qeBruto = validos / vagas; const qe = Math.max(1, qeBruto - Math.floor(qeBruto) > 0.5 ? Math.ceil(qeBruto) : Math.floor(qeBruto))
   const res = partidos.map((p) => ({ ...p, qp: Math.floor(p.votos / qe), sobra: 0 }))
   let livres = vagas - res.reduce((s, p) => s + p.qp, 0)
-  const media = (p) => p.votos / (p.qp + p.sobra + 1)
+  // desde a migração 86, médias iguais: vence a lista com mais votos (Resolução TSE 23.677/2021). O protótipo dava à 1ª lista
+  const lugar = (p) => p.qp + p.sobra + 1
+  const vence = (b, a) => { const dif = b.votos * lugar(a) - a.votos * lugar(b); return dif > 0 || (dif === 0 && b.votos > a.votos) }
   let aptos = res.filter((p) => p.votos >= 0.8 * qe)
-  while (livres > 0 && aptos.length) { const m = aptos.reduce((a, b) => (media(b) > media(a) ? b : a)); m.sobra++; livres-- }
-  while (livres > 0) { const m = res.reduce((a, b) => (media(b) > media(a) ? b : a)); m.sobra++; livres-- }
+  while (livres > 0 && aptos.length) { const m = aptos.reduce((a, b) => (vence(b, a) ? b : a)); m.sobra++; livres-- }
+  while (livres > 0) { const m = res.reduce((a, b) => (vence(b, a) ? b : a)); m.sobra++; livres-- }
   res.forEach((p) => (p.total = p.qp + p.sobra))
   return { validos, qe, res }
 }

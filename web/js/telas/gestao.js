@@ -1,6 +1,6 @@
 /* web/js/telas/gestao.js
    Gestão: 1 cartão por assunto que o perfil abre, com 1 número ou 1 situação e a medida. O cartão leva ao assunto; nele,
-   "Voltar para Gestão". Os cartões aparecem na hora, e os números chegam juntos, em 1 chamada (gestao_resumo). O cartão que
+   "Voltar para Gestão". "E-mails enviados", da plataforma, abre em janela. Os cartões aparecem na hora, e os números chegam juntos, em 1 chamada (gestao_resumo). O cartão que
    o banco não trouxe sai: o perfil não abre o assunto.
    Assunto marcado no perfil que só o Acesso total abre não vira cartão: a nota embaixo diz o motivo e o que fazer. */
 import dados from '../dados.js';
@@ -26,11 +26,15 @@ const RESUMO = {
   marca: (x) => [{ marca: 'A marca', responsavel: 'O responsável', nada: 'Nada' }[x.exibicao], 'aparece no convite'],
   plataforma_admins: contar('administrador', 'administradores'),
   plataforma_acessos: contar('organização ou candidatura', 'organizações e candidaturas'),
+  emails: (x) => [fNum(x.valor), `de ${fNum(x.limite)} e-mails do limite de 24 horas`],
 };
+// assunto que abre em janela, sem tela própria. O banco com menos de 88 migrações não tem a função: o cartão sai
+const JANELAS = { plataforma: [{ chave: 'emails', nome: 'E-mails enviados', icone: 'email', texto: 'Tipo, situação, data e hora de cada envio.', abrir: (b) => import('./emails-enviados.js').then((m) => m.janelaEmails(b)) }] };
+const emails = () => dados.plataforma_emails({}, 1).then((r) => ({ valor: r.pedidos_24h, limite: r.limite_24h }), (e) => { if (e.codigo === 'funcao_ausente') return null; throw e; });
 // a plataforma não tem gestao_resumo: 1 chamada por cartão
 async function daPlataforma() {
-  const [admins, r, h] = await Promise.all([dados.plataforma_acessos(null), dados.plataforma_resumo(), dados.plataforma_historico({}, 1)]);
-  return { plataforma_admins: { valor: admins.filter((a) => a.ativo).length }, plataforma_acessos: { valor: r.totais.organizacoes + r.totais.candidaturas }, plataforma_historico: { valor: h.total } };
+  const [admins, r, h, e] = await Promise.all([dados.plataforma_acessos(null), dados.plataforma_resumo(), dados.plataforma_historico({}, 1), emails()]);
+  return { plataforma_admins: { valor: admins.filter((a) => a.ativo).length }, plataforma_acessos: { valor: r.totais.organizacoes + r.totais.candidaturas }, plataforma_historico: { valor: h.total }, emails: e };
 }
 async function daCandidatura(ctx) {
   const r = await dados.gestao_resumo(ctx.acesso);
@@ -43,6 +47,11 @@ export async function telaGestao(alvo, ctx) {
   for (const k of gestao) {
     const t = TELAS[k];
     lista.append(html(`<a class="cartao" href="#/${k}" data-cartao="${k}"><span class="ic">${icone(t.icone || k)}</span><b>${esc(t.nome)}</b><span class="resumo" aria-busy="true"><span class="linha-e"></span></span><span class="apoio">${esc(t.texto)}</span></a>`));
+  }
+  for (const t of JANELAS[ctx.tipo] || []) {
+    const b = html(`<button type="button" class="cartao" data-cartao="${t.chave}" aria-haspopup="dialog"><span class="ic">${icone(t.icone)}</span><b>${esc(t.nome)}</b><span class="resumo" aria-busy="true"><span class="linha-e"></span></span><span class="apoio">${esc(t.texto)}</span></button>`);
+    b.addEventListener('click', () => t.abrir(b));
+    lista.append(b);
   }
   alvo.replaceChildren(html('<h1>Gestão</h1>'), lista);
   if (negadas.length) {

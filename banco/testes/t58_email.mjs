@@ -50,14 +50,18 @@ p.ok('aviso', !nomes.some((n) => correio.caixa.some((c) => !/acesso novo/.test(c
 await levar(); await zerar()
 await conta('limite@example.com')
 const n2 = correio.caixa.length, resp = []
-for (let i = 0; i < 4; i++) resp.push(JSON.stringify(await pedir('limite@example.com')))
+// o limite da pessoa vale para as origens que já entraram na conta (migração 87); as outras têm o teto delas, na prova 71
+const casa = (n) => `198.19.58.${n}`; let vez = 0
+for (let i = 1; i <= 9; i++) await entrar('limite@example.com', 'senha-antiga-1', casa(i))
+const pedirDeCasa = () => pedir('limite@example.com', casa(++vez))
+for (let i = 0; i < 4; i++) resp.push(JSON.stringify(await pedirDeCasa()))
 await levar()
 p.ok('limites', correio.caixa.length === n2 + 3 && new Set(resp).size === 1 && (await situacoes('limite@example.com')).split(',').filter((s) => s === 'recusado_limite').length === 1, 'o 4º na mesma hora é recusado, com a mesma resposta')
 const ultimo = codigoDe()
 p.ok('limites', (await usar('limite@example.com', ultimo, NOVA)).ok === true, 'a recusa não apaga o último código enviado')
 await envelhecer('email_envio', 'quando', '61 minutes')
-for (let i = 0; i < 4; i++) await pedir('limite@example.com')
-await levar(); await envelhecer('email_envio', 'quando', '61 minutes'); await pedir('limite@example.com'); await levar()
+for (let i = 0; i < 4; i++) await pedirDeCasa()
+await levar(); await envelhecer('email_envio', 'quando', '61 minutes'); await pedirDeCasa(); await levar()
 p.ok('limites', correio.caixa.length === n2 + 6, `6 por dia para a mesma pessoa: ${correio.caixa.length - n2}`)
 await db.exec(`insert into multiplica.email_envio (envio, tipo, para_hash, situacao) select gen_random_uuid(), 'conta_nova', multiplica.email_hash('p' || i), 'pedido' from generate_series(1, 80 - (select count(*)::int from multiplica.email_envio where situacao = 'pedido' and quando > now() - interval '1 day') - 1) i`)
 r = await incluir('octogesima@example.com'); const r81 = await incluir('depois.do.limite@example.com')
@@ -98,8 +102,8 @@ for (const papel of ['anon', 'authenticated']) {
 p.ok('permissão', await erroDe(chamar(db, coord, 'select multiplica.plataforma_emails() r where $1::uuid is not null')) === 'sem_permissao', 'a equipe não lê o registro')
 const adm = await conta('administra@example.com')
 await q('update multiplica.conta set trocar_senha = false where id = $1', [adm]); await q('insert into multiplica.plataforma_admin (conta_id) values ($1)', [adm])
-const lista = await como(db, 'anon', adm, async (tx) => (await tx.query(`select multiplica.plataforma_emails('limite@example.com') r`)).rows[0].r)
-p.ok('permissão', lista.ligado === true && lista.limite_24h === 80 && lista.linhas.length > 3 && lista.linhas.every((x) => x.tipo === 'senha_codigo') && !JSON.stringify(lista).includes('@'), 'a administração da plataforma lê, sem o e-mail')
+const lista = await como(db, 'anon', adm, async (tx) => (await tx.query(`select multiplica.plataforma_emails('{"email":"limite@example.com"}') r`)).rows[0].r)
+p.ok('permissão', lista.ligado === true && lista.limite_24h === 80 && lista.linhas.length > 3 && lista.linhas.every((x) => x.tipo === 'senha_codigo') && !JSON.stringify(lista).includes('limite@') && lista.linhas.every((x) => x.para === 'l***@example.com'), 'a administração da plataforma lê, com o endereço mascarado')
 for (const s of ['update multiplica.email_envio set motivo = null', 'delete from multiplica.email_envio', 'truncate multiplica.email_envio']) p.ok('só inclusão', await erroDe(db.query(s)) === 'email_so_inclusao', s)
 p.ok('só inclusão', /email_parametro/.test(await erroDe(db.query(`update multiplica.email_parametro set envio_url = 'https://outro.example/emails'`))), 'a chave não vai a outro endereço')
 

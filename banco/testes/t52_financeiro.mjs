@@ -99,7 +99,7 @@ const CHAMADAS = {
   organizacao_candidatura_criar: [`($1, '{}', 'Prova Nove Silva', 'p9@example.com')`], organizacao_candidatura_ajustar: [`($1, '${daOrg}', '{}')`],
   meus_acessos: ['()'], conta_minha: ['()'], conta_nome_mudar: [`('Prova')`], metricas: ['()'], slug_livre: [`('equipe-caixa')`], senha_trocar: [`('errada', 'senha-da-prova-99')`], sair: ['()'],
   convite_abrir: [`('equipe-caixa')`], convite_cadastrar: [`('equipe-caixa', '{}')`], listas_cadastro: ['()'], municipios_buscar: [`('campinas')`], titular_pedir: [`('equipe-caixa', 'BR', '11900009009', 'excluir')`], entrar: [`('x@example.com', 'errada')`],
-  senha_codigo_pedir: [`('x@example.com')`], senha_codigo_usar: [`('x@example.com', '123456', 'senha-da-prova-99')`], plataforma_emails: [`('x@example.com')`],
+  senha_codigo_pedir: [`('x@example.com')`], senha_codigo_usar: [`('x@example.com', '123456', 'senha-da-prova-99')`], plataforma_emails: [`('{"email":"x@example.com"}')`],
   plataforma_resumo: ['()'], plataforma_acessos: ['()', '($1)'], plataforma_perfis: ['($1)'], plataforma_acesso_incluir: [`($1, 'Prova Nove Silva', 'p9@example.com', '${tesouraria}')`], plataforma_acesso_tirar: [`('${nada}')`], plataforma_senha_nova: [`('${nada}')`], plataforma_admin_incluir: [`('Prova Nove Silva', 'x')`], plataforma_admin_tirar: [`('${nada}')`],
   plataforma_historico: ['()', `('{"acao": "gasto_incluir"}')`, `('{"alvo_tipo": "perfil"}')`], plataforma_planilha: [`('acessos', $1)`, `('gastos')`], plataforma_organizacao_criar: [`('{}', 'x', 'x')`], plataforma_organizacao_mudar: [`('${nada}', '{}')`], plataforma_candidatura_mudar: [`('${nada}', '{}')`],
 }

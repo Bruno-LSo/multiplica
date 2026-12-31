@@ -2,10 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 2.1 | 30/12/2026 | Bruno-LSO |
-| 1.9 | 30/12/2026 | Bruno-LSO | Janela Mudar dados com o ano da eleição e etiquetas de filtro em 1 linha |
-| 2.0 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, Gastos com filtro e ajuda nova do ano em Mudar dados |
-| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
+| MultipliqueAi | 04. Projeto de Interface | 2.2 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -20,6 +17,10 @@
 | 1.6 | 30/12/2026 | Bruno-LSO | Convite em passos na tela baixa; capturas das telas mudadas |
 | 1.7 | 30/12/2026 | Bruno-LSO | Ano da eleição em Nova candidatura e janela Mudar o final do link; capturas novas |
 | 1.8 | 30/12/2026 | Bruno-LSO | Capturas das telas mudadas no ramo `fecho-b18` |
+| 1.9 | 30/12/2026 | Bruno-LSO | Janela Mudar dados com o ano da eleição e etiquetas de filtro em 1 linha |
+| 2.0 | 30/12/2026 | Bruno-LSO | Hoje em janela baixa, Gastos com filtro e ajuda nova do ano em Mudar dados |
+| 2.1 | 30/12/2026 | Bruno-LSO | Hoje em tela larga e baixa |
+| 2.2 | 31/12/2026 | Bruno-LSO | Fase de cada cadeira em Cenários e janela E-mails enviados |
 
 ## Visão geral
 
@@ -268,6 +269,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 *Cenários de votos.*
 
+![Cenário de quociente, com a fase de cada cadeira](img/cenarios-fases-1366.jpg)
+
+*Cada cadeira com a fase que a deu: quociente partidário, sobras com exigências ou sobras na fase final.*
+
 ![Aliados](img/aliados-1366.jpg)
 
 *Aliados.*
@@ -318,6 +323,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 *Hoje em janela baixa. O botão rola até os cartões de baixo.*
 
+![Hoje em 1366 por 490 px, a menor altura com cartões inteiros](img/hoje-1366x490.jpg)
+
+*Hoje na menor altura que funciona, com o botão "Mais abaixo".*
+
 ![Hoje em 1920 por 950 px, inteira, em 3 faixas](img/hoje-larga-baixa-1920.jpg)
 
 *Hoje em tela larga e baixa. A tela inteira cabe, sem rolar.*
@@ -337,6 +346,10 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 *Organizações. Cada candidatura conta 1 vez na soma.*
 
 ![Gestão da plataforma](img/gestao-plataforma-1366.jpg)
+
+![Janela E-mails enviados](img/emails-enviados-1366.jpg)
+
+*Janela E-mails enviados, só leitura, com o endereço mascarado.*
 
 *Gestão da plataforma.*
 

@@ -2,10 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 2.8 | 30/12/2026 | Bruno-LSO |
-| 2.6 | 30/12/2026 | Bruno-LSO | Situação com a onda B19: ramo `fecho-b18` no ar, migração 84 em conferência |
-| 2.7 | 30/12/2026 | Bruno-LSO | Situação com a onda B20: ramo `fecho-b19` no ar, migração 85 em conferência |
-| 2.8 | 30/12/2026 | Bruno-LSO | Situação com a onda B21: ramo `fecho-b20` no ar, com a migração 85 |
+| MultipliqueAi | 01. Documentação de Contexto | 2.9 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -27,6 +24,10 @@
 | 2.3 | 30/12/2026 | Bruno-LSO | Situação com a onda B16: web da B15 na produção. A B16 não tem migração |
 | 2.4 | 30/12/2026 | Bruno-LSO | Situação com a onda B17: banco de produção na migração 79, migrações 80 a 83 à espera |
 | 2.5 | 30/12/2026 | Bruno-LSO | Situação com a onda B18: ramo `fecho-b17` no ar, banco na migração 83 |
+| 2.6 | 30/12/2026 | Bruno-LSO | Situação com a onda B19: ramo `fecho-b18` no ar, migração 84 em conferência |
+| 2.7 | 30/12/2026 | Bruno-LSO | Situação com a onda B20: ramo `fecho-b19` no ar, migração 85 em conferência |
+| 2.8 | 30/12/2026 | Bruno-LSO | Situação com a onda B21: ramo `fecho-b20` no ar, com a migração 85 |
+| 2.9 | 31/12/2026 | Bruno-LSO | Situação com a onda B22: ramo `fecho-b21` no ar, migrações 86 a 88 em conferência |
 
 ## Introdução
 
@@ -142,14 +143,14 @@ flowchart TB
 | Apoiador | Entrar rápido e sair quando quiser | Autoriza, para as mensagens ou apaga o cadastro |
 | TSE e ANPD | Cumprimento da norma | Dão os limites do que se pode guardar |
 
-## Situação em 30/12/2026
+## Situação em 31/12/2026
 
 | Item | Situação |
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
 | Banco em produção | Migrações 1 a 85 aplicadas. As 80 a 85 entraram em 30/12/2026 |
-| Web no ar | `main` em `af9eb07`, com o ramo `fecho-b20` |
+| Web no ar | `main` em `5138264`, com o ramo `fecho-b21` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b21`: Hoje em tela larga e baixa cabe inteira. Cenários com 1 filtro tem 3 linhas de cabeçalho de 320 a 390 px. Sem migração |
+| Em conferência | Ramo `fecho-b22`: sobras pelo texto oficial, com a fase de cada cadeira; Hoje em janela de 490 a 599 px de altura; Cenários em 280 px; limite de "Esqueci a senha" por origem nova; janela "E-mails enviados" na Plataforma. Migrações 86 a 88 |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

@@ -2,10 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 2.9 | 30/12/2026 | Bruno-LSO |
-| 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: etiquetas em 1 linha, ano da eleição em "Mudar dados" e Hoje pela organização |
-| 2.8 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20`: totais de Gastos, Cenários no celular, faixa com nome comprido e Hoje em janela baixa. Larguras com 1370 × 650 px |
-| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: Hoje em tela larga e baixa, e Cenários em 360 e 320 px |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 3.0 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -28,6 +25,10 @@
 | 2.4 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b16`: 5 grupos novos e varredura em 17 tamanhos |
 | 2.5 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b17`: ano da eleição, final do link que muda e aviso do acesso novo |
 | 2.6 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b18`: 12 grupos novos, medida de sobreposição na entrada e Hoje inteira a partir de 1366 × 768 px |
+| 2.7 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b19`: etiquetas em 1 linha, ano da eleição em "Mudar dados" e Hoje pela organização |
+| 2.8 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b20`: totais de Gastos, Cenários no celular, faixa com nome comprido e Hoje em janela baixa. Larguras com 1370 × 650 px |
+| 2.9 | 30/12/2026 | Bruno-LSO | Ramo `fecho-b21`: Hoje em tela larga e baixa, e Cenários em 360 e 320 px |
+| 3.0 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22`: fase de cada cadeira, e-mails enviados, Hoje de 490 px de altura em diante e Cenários em 280 px |
 
 ## Escopo
 
@@ -131,9 +132,11 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-172 | `navegador.py`, `teste_etiquetas_em_linha` | No celular, com 2 filtros ou mais: etiquetas em 1 linha, "+N" que abre a janela, "Limpar filtros" na janela, cabeçalho com até 3 linhas e lista com 50% ou mais do miolo em 390 × 844 px | RNF-026 |
 | CT-173 | `navegador.py`, `teste_mudar_ano` | A janela mostra o ano gravado, sugere o do cargo novo, guarda o digitado, recusa fora da faixa e manda só o que mudou, na Frente e na plataforma | RF-064 |
 | CT-178 | `navegador.py`, `teste_totais_de_gastos` | Com filtro, busca e "Por pessoa", os 3 totais são a soma da lista à vista. Sem filtro, somam todos. A Gestão segue com o total de todos. Em 390 e 1366 px | RF-035 |
-| CT-179 | `navegador.py`, `teste_cenarios_celular` | Cenários em 390 × 844, 360 × 640 e 320 × 568 px, sem filtro, com 1 filtro e com a busca, pelo endereço e pelo botão Filtros, com efeitos ligados e com "reduzir movimento": até 3 linhas de cabeçalho | RNF-026 |
+| CT-179 | `navegador.py`, `teste_cenarios_celular` | Cenários em 390 × 844, 360 × 640, 320 × 568 e 280 × 480 px, sem filtro, com 1 filtro e com a busca, pelo endereço e pelo botão Filtros, com efeitos ligados e com "reduzir movimento": até 3 linhas de cabeçalho | RNF-026 |
 | CT-180 | `navegador.py`, `teste_faixa_com_nome_longo` | Faixa "Você está em" com nomes de 80 letras: 1 linha, nome inteiro no título e a Hoje sem rolar | RNF-029 |
-| CT-181 | `navegador.py`, `teste_hoje_baixa` | Hoje em 20 tamanhos, de 1366 × 600 a 2560 × 1000 px, em 4 perfis: nenhum cartão cortado pela dobra nem sobre outro, letra de 12 px ou mais, botão "Mais abaixo" com o foco no 1º cartão de baixo | RNF-029 |
+| CT-181 | `navegador.py`, `teste_hoje_baixa` | Hoje em tamanhos de 1366 × 490 a 2560 × 1000 px, em 4 perfis: nenhum cartão cortado pela dobra nem sobre outro, letra de 12 px ou mais, botão "Mais abaixo" com o foco no 1º cartão de baixo | RNF-029 |
+| CT-187 | `navegador.py`, `teste_sobras` | A fase de cada cadeira em 1366, 390 e 280 px, os votos dos candidatos no formulário e a ajuda com a fonte | RF-033 |
+| CT-188 | `navegador.py`, `teste_emails_enviados` | E-mails enviados em janela, em 1366, 390 e 280 px: filtros, 50 por página, endereço mascarado, 4 estados, "?" e foco de volta ao cartão. Fora da plataforma, o cartão não existe | RF-065 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
@@ -148,6 +151,19 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px), a janela baixa (1370 × 650 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 31/12/2026, ramo `fecho-b22`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 460 de 460 |
+| Navegador, dados de exemplo | Todos os grupos, 139 partes | 3.880 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | 6.782 medições, 0 problema |
+| Números, por 2 caminhos | Todos os blocos | 548 números, 0 diferença |
+
+O navegador rodou inteiro 3 vezes. A 1ª rodada acusou 6 falhas em 3.870 casos: 4 testes não conheciam o cartão novo, o link do TSE e os votos dos candidatos, e 2 não se repetiram. A 2ª acusou 1 em 3.875: o teste lia o filtro antes do quadro que arruma a lista. A 3ª é a da tabela. A 1ª varredura de larguras acusou 4 medições em 6.782: "Administradores" partia em 1600 px, e "e-mails", em 280 px. As telas foram corrigidas, e as larguras foram medidas de novo.
+
+Não houve teste em aparelho físico, Safari nem leitor de tela.
 
 ### 30/12/2026, ramo `fecho-b21`
 
