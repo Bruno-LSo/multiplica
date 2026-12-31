@@ -67,7 +67,7 @@ Entram: `app/`, `convite.html`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, 
 4. Custo: 3 chamadas ao Worker por abertura do aplicativo, só de quem tem a permissão. Continua no plano grátis.
 5. Rode `montar.mjs` antes do `wrangler dev`: sem `parte.gerado.mjs`, o Worker não abre. `publicar.mjs` já monta.
 
-O modo exemplo (`?modo=exemplo`) continua no ar, sem as telas restritas. Ele pesa 7 arquivos e 598,3 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
+O modo exemplo (`?modo=exemplo`) continua no ar, sem as telas restritas. Ele pesa 9 arquivos e 595,1 KB (`exemplo/` e `js/exemplo/`). Ele sai da primeira carga: `js/dados.js` só importa `js/exemplo/servidor.js` quando o modo é exemplo.
 
 ## Cabeçalhos
 

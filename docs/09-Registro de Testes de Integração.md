@@ -143,6 +143,8 @@ Cada rodada da prova real leva mais de 15 minutos. Uma sessão fica aberta esse 
 | CT-191 | t74 | Volta e nova ida das migrações 89 e 90 | R-02 | 7 |
 | | **Total** | | | **5.114** |
 
+A soma varia em 1 caso: a prova t14 confere cada link com entrada no período, e o dado de exemplo depende do dia e da hora.
+
 Fora da bateria, `api_b2.mjs` prova pela API local as chamadas ao mesmo tempo e a origem forjada, em 10 casos (CT-52).
 
 ## Casos de teste: prova real
@@ -174,14 +176,15 @@ Na prova real, cada número é conferido 3 vezes: o valor da tela, a lista que e
 
 | Prova | Código | Resultado |
 |---|---|---|
-| Banco, 74 provas | `fecho-b23` | 5.114 de 5.114 |
+| Banco, 74 provas, a rodada inteira | `fecho-b23` | 5.114 de 5.115. Falhou 1 medida de tempo da t36, que compara as migrações 51 a 55 com as anteriores |
+| Banco, t36 repetida sozinha | `fecho-b23` | 11 de 11 |
 | Roteiro, banco com 90 migrações, com a espera de 15 minutos | `fecho-b23` | 754 de 754 |
 | Árvore, banco com 90 migrações | `fecho-b23` | 8 de 8 |
 | Sonda, banco com 90 migrações | `fecho-b23` | 1.898 chamadas, 0 vazamento entre candidaturas; 277 respostas varridas, 0 com pessoa de fora da área; Gastos: 798 respostas, 0 com o assunto |
 | Código com bilhete, no Worker e no banco locais | `fecho-b23` | 237 de 237; 190 endereços do pacote lidos, 0 com o assunto |
 | Pedidos simultâneos, banco com 90 migrações | `fecho-b23` | 4 de 4, 0 defeito conhecido |
 
-Uma 1ª rodada, com o banco e o roteiro ao mesmo tempo, acusou 5 medidas de tempo e 1 espera de tela. Sozinhas, passaram. A mesma rodada mostrou 5 provas que não conheciam as 2 funções novas: foram ajustadas. A tabela é da rodada inteira seguinte.
+Uma 1ª rodada, com o banco e o roteiro ao mesmo tempo, acusou falha de tempo em 5 provas de medida e 1 espera de tela. Sem essa carga, passaram. A mesma rodada mostrou 5 provas que não conheciam as 2 funções novas: foram ajustadas. A tabela é da rodada inteira seguinte.
 
 ### Ramo `fecho-b22`, 31/12/2026
 
