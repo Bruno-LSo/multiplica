@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 03. Metodologia | 2.4 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 03. Metodologia | 2.5 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -23,6 +23,7 @@
 | 2.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b22` publicado. Ordem do ramo `fecho-b23`: as migrações 89 e 90 vão antes da web |
 | 2.3 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23` publicado. O ramo `fecho-b24` só tem web |
 | 2.4 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24` publicado. O ramo `fecho-b25` só tem web |
+| 2.5 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b25` publicado. O ramo `fecho-b26` só tem web |
 
 ## Relação de Ambientes de Trabalho
 
@@ -113,7 +114,8 @@ flowchart LR
 13. O ramo `fecho-b22` está no caso 2: aplique as migrações 86 a 88, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo: ela não mostra a fase da cadeira nem os e-mails. A web nova no banco com 85 migrações funciona, e o cartão "E-mails enviados" não aparece. Entrou em 31/12/2026.
 14. O ramo `fecho-b23` está no caso 2: aplique as migrações 89 e 90, integre o PR e publique a web, nessa ordem. A web anterior atende o banco novo. A web nova no banco com 88 migrações funciona, e Gastos não aparece para ninguém. Quem tem a permissão e está com a web anterior aberta recarrega a página depois da publicação. Para voltar: primeiro a web, depois o banco. Entrou em 31/12/2026.
 15. O ramo `fecho-b24` só tem web: integre o PR e publique a web. Entrou em 31/12/2026.
-16. O ramo `fecho-b25` só tem web: integre o PR e publique a web.
+16. O ramo `fecho-b25` só tem web: integre o PR e publique a web. Entrou em 31/12/2026.
+17. O ramo `fecho-b26` só tem web: integre o PR e publique a web.
 
 **Conferência de cada entrega.**
 

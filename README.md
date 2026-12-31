@@ -46,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `ec11d45`, com o ramo `fecho-b24` |
+| Aplicação no ar | Commit `d2daa76`, com o ramo `fecho-b25` |
 | Banco de produção | Migrações 1 a 90 aplicadas |
-| Ramo `fecho-b25` | Ctrl K com a busca aberta não abre outra; o botão das listas em janela diz "Filtros (N)"; "Ver os dias", "Ver as candidaturas" e "Votos dos candidatos" têm seta. Sem migração. Em conferência |
+| Ramo `fecho-b26` | "Ver os dias" aberto em Hoje rola dentro do cartão e não estica os cartões vizinhos. Sem migração. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

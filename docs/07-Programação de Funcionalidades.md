@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 3.3 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 3.4 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -32,6 +32,7 @@
 | 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: código de Gastos só com a permissão conferida, tentativas por origem e e-mails enviados na busca. Ramo `fecho-b22` no ar |
 | 3.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24`: 3 achados de tela da homologação 2.0. Ramo `fecho-b23` no ar |
 | 3.3 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b25`: busca aberta 1 vez só, nome do botão de filtros e seta em 3 títulos. Ramo `fecho-b24` no ar. Resumo com 65 requisitos. Limites 14b e 17 depois do ramo `fecho-b23` |
+| 3.4 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b26`: "Ver os dias" aberto não estica os cartões vizinhos. Ramo `fecho-b25` no ar |
 
 ## Como ler este documento
 
@@ -175,7 +176,15 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b25`
+## O que muda com o ramo `fecho-b26`
+
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b26` |
+|---|---|---|
+| Hoje, "Ver os dias" aberto, de 1240 px de largura em diante | Os 3 cartões de baixo cresciam até 2.139 px em 1366 × 768 px. A tela rolava, e só 1 das 5 pessoas de "Quem entrou agora" ficava à vista em 1920 px | Os cartões ficam do mesmo tamanho, com as 5 pessoas à vista. Só a lista de dias rola, dentro do cartão |
+
+## O que mudou com o ramo `fecho-b25`
 
 Só a web muda. Não há migração.
 
@@ -530,7 +539,7 @@ Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Integrar o PR do ramo `fecho-b25` e publicar a web | Coordenação |
+| 1 | Integrar o PR do ramo `fecho-b26` e publicar a web | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto

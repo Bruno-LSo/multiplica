@@ -105,6 +105,10 @@ O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `f
 
 As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 23 do banco, com 90 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem as 90. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
 
+Onda B26, ainda na versão 23:
+
+- **"Ver os dias" aberto em Hoje**: de 1240 px de largura em diante, a lista sai do fluxo e fica à direita do gráfico, em `css/app.css`. Por isso ela não muda a altura dos cartões. A altura da lista é de linhas inteiras, com `round()`. Navegador sem `round()` usa a área toda, e o último dia à vista pode ficar cortado.
+
 Onda B25, ainda na versão 23:
 
 - **1 busca por vez**: `buscar`, em `js/app.js`, confere antes de esperar os arquivos. Com a busca aberta ou a caminho, outro Ctrl K só devolve o foco ao campo.

@@ -236,7 +236,7 @@
   :where([data-hoje~=quadro]) .faixa-numeros > .numero { display: flex; flex-wrap: wrap; align-items: baseline; align-content: space-between; column-gap: var(--espaco-2); min-height: 0; padding: var(--espaco-3); }
   :where([data-hoje~=quadro]) .faixa-numeros > .numero > .nome { flex: 1 0 100%; letter-spacing: 0.02em; }
   :where([data-hoje~=quadro]) .crescimento { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  :where([data-hoje~=quadro]) .crescimento > :not(figcaption, details:not([open])) { grid-column: 1 / -1; }
+  :where([data-hoje~=quadro]) .crescimento > :not(figcaption, details) { grid-column: 1 / -1; }
   :where([data-hoje~=quadro]) .crescimento .dias { align-self: stretch; }
   :where([data-hoje~=quadro]) .link-lider { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; }
   /* aberta pela organização, a faixa do alto toma uma linha: o gráfico cede */
@@ -295,11 +295,20 @@
   :where([data-hoje~=faixas]) .hoje-base > .larga.larga { grid-column: span 7; } :where([data-hoje~=faixas]) .hoje-base > .de-quem { grid-column: span 9; } :where([data-hoje~=faixas]) .hoje-base > .das-fontes { grid-column: span 8; }
   :where([data-hoje~=faixas]) .hoje-base:not(:has(> .das-fontes)) > .cartao.cartao, :where([data-hoje~=faixas]) .hoje-base:not(:has(> .de-quem)) > .cartao.cartao { grid-column: span 12; }
   :where([data-hoje~=faixas]) .crescimento { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(5rem, 1fr); gap: var(--espaco-1) var(--espaco-2); align-items: center; }
-  :where([data-hoje~=faixas]) .crescimento > :not(figcaption, details:not([open])) { grid-column: 1 / -1; }
+  :where([data-hoje~=faixas]) .crescimento > :not(figcaption, details) { grid-column: 1 / -1; }
   :where([data-hoje~=faixas]) .crescimento .dias { align-self: stretch; min-height: 5rem; }
   :where([data-hoje~=faixas]) .hoje-base .linhas-simples:is(.recentes, .fontes) { align-content: stretch; } :where([data-hoje~=faixas]) .hoje-base .linhas-simples:is(.recentes, .fontes) li { padding: 0; gap: 0 var(--espaco-2); min-height: var(--alvo); }
   :where([data-hoje~=faixas]) .recentes .linha-abrir { gap: 0; } :where([data-hoje~=faixas]) .recentes .linha-abrir > b { min-height: 0; }
   :where([data-hoje~=faixas]) .hoje-base .linhas-simples.fontes li > .bt { grid-area: 1 / 2 / span 2; align-self: center; } :where([data-hoje~=faixas]) .hoje-base .linhas-simples.fontes .meta-barra { grid-column: 1; }
+}
+/* "Ver os dias" aberto, com os cartões lado a lado: o gráfico fica à esquerda, e a lista rola à direita dele. Fora do fluxo, ela não muda a
+   altura da linha: os cartões vizinhos ficam como estavam. A altura é a de linhas inteiras: ao abrir, nenhum dia aparece cortado */
+@media (min-width: 1240px) {
+  .crescimento:has(> details[open]) { position: relative; }
+  .crescimento:has(> details[open]) > :is(.dia-foco, .dias, .eixo) { margin-right: calc(50% + var(--espaco-3)); }
+  .crescimento:has(> details[open]) > .dias { gap: 2px; }
+  .crescimento > details[open] > .linhas-simples { position: absolute; inset: 0 0 auto 50%; grid-area: 1 / 1 / 4 / -1; height: 100%; height: round(down, 100%, var(--alvo)); grid-auto-rows: var(--alvo); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--linha-forte) transparent; }
+  .crescimento > details[open] > .linhas-simples > li { padding: 0; } .crescimento > details[open] > .linhas-simples .bt { padding: 0 var(--espaco-1) 0 0; white-space: nowrap; }
 }
 /* partes, quando nem as faixas cabem: as mesmas regras de faixas e mais estas, com 2 alturas cheias. Em cima, a rede, o que fazer, os números e o botão
    que diz o que há abaixo; na outra, os 3 cartões. Nenhum cartão fica cortado pela dobra */

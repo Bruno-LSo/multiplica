@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 10. Registro de Testes de Sistema | 3.3 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 10. Registro de Testes de Sistema | 3.4 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -32,6 +32,7 @@
 | 3.1 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b23`: e-mails enviados na busca, rotas do código das telas restritas e tempo de abertura de Gastos |
 | 3.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24`: filtros de e-mails enviados e títulos que abrem em Cenários |
 | 3.3 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b25`: busca aberta 1 vez só, filtros das listas em janela e títulos que abrem |
+| 3.4 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b26`: Hoje com "Ver os dias" aberto |
 
 ## Escopo
 
@@ -144,6 +145,7 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 | CT-195 | `navegador.py`, `teste_busca_uma_janela` | 1366 e 390 px, com a ordem das teclas forçada: 2 Ctrl K com o arquivo a caminho abrem 1 janela; Ctrl K e Enter, ou Esc, logo em seguida não deixam busca por cima. O arquivo que falha não trava a busca | RF-050 |
 | CT-196 | `navegador.py`, `teste_filtros_da_lista_em_janela` | Lista de pessoas e de gastos em janela, em 390 e 280 px: o botão diz "Filtros", "Filtros (1)" e "Filtros (2)", igual ao número de etiquetas | RF-016, RF-035 |
 | CT-197 | `navegador.py`, `teste_titulos_que_abrem` | "Ver os dias", "Ver as candidaturas" e "Votos dos candidatos (opcional)" em 1366, 390 e 280 px: seta, 44 px e `aria-expanded`, pelo teclado e pelo toque | RF-016, RF-033, RF-046 |
+| CT-198 | `navegador.py`, `teste_ver_os_dias_vizinhos` | "Ver os dias" aberto em 6 tamanhos, de 1280 × 800 a 2560 × 1440 px: os cartões ficam no mesmo lugar e com a mesma altura; as 5 pessoas à vista, sem vazio novo; a lista mostra dias inteiros, não cobre o gráfico nem a soma, e leva o teclado ao último dia | RF-016, RNF-027 |
 | CT-149 | `navegador.py`, `teste_tela_larga` | De 1366 px em diante: o conteúdo curto cresce até 1,6 vez e ocupa a altura. A lista cheia fica no tamanho normal. Na tela menor, tudo volta | RNF-027 |
 | CT-86 | `navegador.py`, `teste_texto_com_codigo` | Código em texto do banco não vira elemento da página | RNF-011 |
 | CT-87 | `navegador.py` com a CSP ligada | As mesmas telas, com os cabeçalhos da publicação | RNF-011 |
@@ -158,6 +160,16 @@ As baterias de tela usam o modo exemplo. Nenhuma chama a internet: o CEP e o Wha
 As larguras são 280, 320, 360, 390, 430, 768, 1024, 1366, 1600, 1864, 1920, 2560, 3840 e 5120 px. Somam-se o celular deitado (844 × 390 px), o notebook baixo (1365 × 600 px), a janela baixa (1370 × 650 px) e o zoom de 200% (683 × 384 px).
 
 ## Resultado da última execução
+
+### 31/12/2026, ramo `fecho-b26`
+
+| Bateria | Alcance | Resultado |
+|---|---|---|
+| Regra, `node --test` | Web, publicação e integração | 489 de 489 |
+| Navegador, dados de exemplo | Todos os grupos, 144 partes | 4.029 casos, 0 falha |
+| Larguras, com a medida do vazio | Todas as telas, janelas e estados, 18 tamanhos, 2 temas | 6.782 medições, 0 problema |
+
+`teste_ver_os_dias_vizinhos` acusa 22 falhas em 29 casos com o CSS anterior e 0 com o novo.
 
 ### 31/12/2026, ramo `fecho-b25`
 

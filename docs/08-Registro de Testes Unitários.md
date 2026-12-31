@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 08. Registro de Testes Unitários | 3.3 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 08. Registro de Testes Unitários | 3.4 | 31/12/2026 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -32,6 +32,7 @@
 | 3.1 | 31/12/2026 | Bruno-LSO | Execução com a onda B23: 484 casos |
 | 3.2 | 31/12/2026 | Bruno-LSO | Execução com a onda B24: 487 casos |
 | 3.3 | 31/12/2026 | Bruno-LSO | Execução com a onda B25: 489 casos |
+| 3.4 | 31/12/2026 | Bruno-LSO | Execução com a onda B26: 489 casos |
 
 ## Escopo
 
@@ -115,7 +116,7 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | Item | Valor |
 |---|---|
 | Data | 31/12/2026 |
-| Código | ramo `fecho-b25` |
+| Código | ramo `fecho-b26` |
 | Node | 20.20.2 |
 | Resultado | 489 de 489, 0 falha |
 | Fonte | Execução feita para este documento |
@@ -147,3 +148,4 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 31/12/2026 | ramo `fecho-b22` | 460 de 460 | Execução feita para a versão 3.0 deste documento |
 | 31/12/2026 | ramo `fecho-b23` | 484 de 484 | Execução feita para a versão 3.1 deste documento |
 | 31/12/2026 | ramo `fecho-b24` | 487 de 487 | Execução feita para a versão 3.2 deste documento |
+| 31/12/2026 | ramo `fecho-b25` | 489 de 489 | Execução feita para a versão 3.3 deste documento |
