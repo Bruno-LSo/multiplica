@@ -390,7 +390,7 @@ def teste_convite_cabe(b):
             apoio.preparar(ctx)
             pg = ctx.new_page()
             pg.goto(apoio.BASE + slug)
-            pg.wait_for_selector("form.form-convite")
+            apoio.convite_arrumado(pg)
             pg.evaluate("(t) => { const q = document.querySelector('.quem'); let e = q.querySelector('.texto-convite'); if (!e) { e = document.createElement('p'); e.className = 'apoio texto-convite'; q.append(e); } e.textContent = t; }", maior)
             fim = pg.evaluate("document.querySelector('.form-convite [type=submit]').getBoundingClientRect().bottom")
             caso(f"convite {slug}, tema {tema}: botão à vista sem rolar em 390 x 844, com texto de 140 caracteres", fim <= 844, f"termina em {round(fim)} px")

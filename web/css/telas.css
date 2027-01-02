@@ -89,6 +89,8 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .entrar-topo { display: grid; justify-items: center; }
 /* campo: rótulo e retorno à esquerda, como em toda a aplicação */
 .form-entrar .campo { text-align: left; }
+/* o anel do foco não encosta na regra nem no retorno */
+@container (min-height: 701px) { .form-entrar .campo { gap: 0.4375rem; } }
 .form-entrar .senha-linha { gap: 0; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--campo); }
 .form-entrar .senha-linha { min-height: 2.875rem; } .form-entrar .senha-linha :is(input#senha, input, .bt) { border: 0; min-height: var(--alvo); margin-block: -1px; }
 .form-entrar .retorno { min-height: 0; }
@@ -98,6 +100,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 .entrar-pe { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--espaco-4); }
 .entrar-pe .ic .icone { width: 1.125rem; height: 1.125rem; }
 /* "Esqueci a senha": o "?" no canto, e o título no eixo */
+.form-entrar .titulo-ajuda h1 { width: fit-content; margin-inline: auto; } .form-entrar .campo > label { justify-self: start; }
 .form-entrar .titulo-ajuda > :not(h1) { position: absolute; top: var(--espaco-1); right: var(--espaco-1); }
 .form-entrar .passo { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; }
 .form-entrar .saidas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--espaco-4); }
@@ -222,11 +225,14 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
 :is(.pagina-entrar, .pagina-convite) > main > .estado { justify-items: center; text-align: center; max-width: none; }
 @media (min-width: 1366px) {
   :is(.pagina-entrar, .pagina-convite) > main > .estado { align-content: center; min-height: 46dvh; }
+  .pagina-entrar > main > .estado, .form-entrar.form-entrar { align-content: center; min-height: 52dvh; }
 }
+@media (min-width: 1366px) and (min-height: 561px) { .form-convite.em-passos { align-content: center; min-height: 47dvh; } }
 @media (min-width: 1366px) and (min-height: 860px) { .convite:not(:has(.convite-grade)) { zoom: 1.2; } }
 @media (min-width: 1700px) and (min-height: 960px) { .pagina-entrar > main { zoom: 1.2; } }
 @media (min-width: 1920px) {
   .pagina-entrar > main { zoom: 1.2; }
   .convite:not(:has(.convite-grade)) { zoom: 1.35; }
   :is(.pagina-entrar, .pagina-convite) > main > .estado { min-height: 38dvh; }
+  .pagina-entrar > main > .estado, .form-entrar.form-entrar { min-height: 44dvh; }
 }
