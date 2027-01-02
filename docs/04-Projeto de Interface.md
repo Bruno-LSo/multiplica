@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 04. Projeto de Interface | 2.5 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 04. Projeto de Interface | 2.6 | 02/01/2027 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -24,6 +24,7 @@
 | 2.3 | 31/12/2026 | Bruno-LSO | Seta nos títulos que abrem em Cenários e filtros da janela E-mails enviados. 2 capturas novas |
 | 2.4 | 31/12/2026 | Bruno-LSO | Data das capturas: parte delas é posterior a 28/12/2026 |
 | 2.5 | 31/12/2026 | Bruno-LSO | 2 capturas de Hoje refeitas, com a seta de "Ver os dias" |
+| 2.6 | 02/01/2027 | Bruno-LSO | Entrada em 1 cartão no centro e convite em passos quando não cabe. Capturas da entrada, das senhas, do convite, de Sem conexão e da página que não existe refeitas |
 
 ## Visão geral
 
@@ -167,9 +168,9 @@ O requisito RF-054 vale em toda tela que grava. O requisito RF-045 vale em toda 
 
 | Convite | Convite de equipe | Meus dados | Página não existe |
 |---|---|---|---|
-| ![Convite em 390 px, com o formulário em 1 tela](img/convite-390.jpg) | ![Convite de equipe, que pede também o e-mail](img/convite-equipe-390.jpg) | ![Meus dados, com as 2 opções do titular](img/meus-dados-390.jpg) | ![Página não existe](img/pagina-404-390.jpg) |
+| ![Convite em 390 px, com o formulário em 1 tela](img/convite-390.jpg) | ![Convite de equipe, que pede também o e-mail e vem em passos](img/convite-equipe-390.jpg) | ![Meus dados, com as 2 opções do titular](img/meus-dados-390.jpg) | ![Página não existe](img/pagina-404-390.jpg) |
 
-Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entrar cabe inteira:
+O convite fica no centro da tela. Quando o cadastro não cabe inteiro, e sempre em tela com até 560 px de altura, ele vem em passos. Cada etapa de Entrar cabe inteira:
 
 | Convite, passo 1 | Convite, passo 2 | Esqueci a senha, código |
 |---|---|---|
@@ -181,9 +182,13 @@ Em tela com até 560 px de altura, o convite vem em passos, e cada etapa de Entr
 
 ### Entrada e aplicativo
 
-![Entrar, com os perfis de teste do modo exemplo](img/entrar-1366.jpg)
+![Entrar, em 1 cartão no centro da tela](img/entrar-1366.jpg)
 
-*Entrar, em 1366 px. O quadro "Perfis para testar" só existe no modo exemplo.*
+*Entrar, em 1366 px. "Perfis para testar" só existe no modo exemplo: abre a lista no mesmo cartão.*
+
+| Entrar no celular | Entrar no celular, tema escuro |
+|---|---|
+| ![Entrar em 390 px, tema claro](img/entrar-390.jpg) | ![Entrar em 390 px, tema escuro](img/entrar-390-escuro.jpg) |
 
 | Instalar no iPhone | Sem conexão | Hoje, tema escuro | Hoje da Liderança |
 |---|---|---|---|

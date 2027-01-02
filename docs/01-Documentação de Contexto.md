@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 01. Documentação de Contexto | 3.3 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 01. Documentação de Contexto | 3.4 | 02/01/2027 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -32,6 +32,7 @@
 | 3.1 | 31/12/2026 | Bruno-LSO | Situação com a onda B24: ramo `fecho-b23` no ar, com 90 migrações |
 | 3.2 | 31/12/2026 | Bruno-LSO | Situação com a onda B25: ramo `fecho-b24` no ar |
 | 3.3 | 31/12/2026 | Bruno-LSO | Situação com a onda B26: ramo `fecho-b25` no ar |
+| 3.4 | 02/01/2027 | Bruno-LSO | Situação com a onda B27: ramo `fecho-b26` no ar |
 
 ## Introdução
 
@@ -153,8 +154,8 @@ flowchart TB
 |---|---|
 | Aplicação | No ar desde 07/12/2026 |
 | Banco em produção | Migrações 1 a 90 aplicadas. As 86 a 90 entraram em 31/12/2026 |
-| Web no ar | `main` em `d2daa76`, com o ramo `fecho-b25` |
+| Web no ar | `main` em `8e9da9b`, com o ramo `fecho-b26` |
 | Endereço | <https://multipliqueai.com.br>. O endereço antigo, <https://multiplica.bruno-ls.workers.dev>, continua no ar |
-| Em conferência | Ramo `fecho-b26`: "Ver os dias" aberto em Hoje rola dentro do cartão e não estica os cartões vizinhos. Sem migração |
+| Em conferência | Ramo `fecho-b27`: a entrada fica em 1 cartão no centro exato da tela e não rola; o convite fica no centro e vem em passos quando o cadastro não cabe. Sem migração |
 
 Requisitos em [02. Especificação do Projeto](02-Especificação%20do%20Projeto.md). Situação de cada função em [07. Programação de Funcionalidades](07-Programação%20de%20Funcionalidades.md).

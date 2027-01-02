@@ -46,9 +46,9 @@ O nome antigo, Multiplica, continua no repositório, no Worker e no schema do ba
 
 | Parte | Situação |
 |---|---|
-| Aplicação no ar | Commit `d2daa76`, com o ramo `fecho-b25` |
+| Aplicação no ar | Commit `8e9da9b`, com o ramo `fecho-b26` |
 | Banco de produção | Migrações 1 a 90 aplicadas |
-| Ramo `fecho-b26` | "Ver os dias" aberto em Hoje rola dentro do cartão e não estica os cartões vizinhos. Sem migração. Em conferência |
+| Ramo `fecho-b27` | A entrada fica em 1 cartão no centro exato da tela e não rola; o convite fica no centro e vem em passos quando o cadastro não cabe. Sem migração. Em conferência |
 
 O que falta está em [07. Programação de Funcionalidades](docs/07-Programação%20de%20Funcionalidades.md), seção "Pendências conhecidas".
 

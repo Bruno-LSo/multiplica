@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 02. Especificação do Projeto | 3.3 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 02. Especificação do Projeto | 3.4 | 02/01/2027 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -32,6 +32,7 @@
 | 3.1 | 31/12/2026 | Bruno-LSO | RF-035: o código da seção só sai do servidor com a permissão conferida. RF-058 com o limite de tentativas por origem. RF-065 na busca |
 | 3.2 | 31/12/2026 | Bruno-LSO | RF-050 e RF-065 com todos os testes na matriz |
 | 3.3 | 31/12/2026 | Bruno-LSO | Teste `ver_os_dias_vizinhos` na matriz, em RF-016 |
+| 3.4 | 02/01/2027 | Bruno-LSO | RNF-031: entrada e convite no centro, sem rolar, em todo tamanho. Testes novos na matriz, em RF-051 |
 
 Cada requisito tem origem com data. As decisões D1 a D26 são do plano da operação, de 06 e 07/12/2026. "Cérebro" é a coordenação técnica descrita em [03. Metodologia](03-Metodologia.md).
 
@@ -249,6 +250,7 @@ A situação de cada um está em [07. Programação de Funcionalidades](07-Progr
 | RNF-028 | Em 280 × 480 e em 844 × 390 px, cada etapa de Entrar, das senhas e do convite mostra todos os campos e botões sem rolar | Alta | Bruno, 28/12/2026 (onda B16) | `teste_entrada_baixa` |
 | RNF-029 | Em 1366 × 768 px e maiores, a Hoje cabe inteira, com letra de 12 px ou mais, também aberta pela organização, com nomes de 80 letras. A regra vale em toda largura a partir de 1366 px. Com 490 px de altura ou mais, se a tela não cabe, ela mostra cartões inteiros e um botão que diz o que há mais abaixo | Alta | Bruno, 28/12/2026 (ondas B16 e B18 a B22) | `teste_hoje_inteira`, `teste_hoje_baixa` e `teste_faixa_com_nome_longo` |
 | RNF-030 | A data e a hora de uma tabela ficam em 1 linha, em toda largura | Média | Bruno, 28/12/2026 (onda B16) | `teste_tabela_de_datas` |
+| RNF-031 | De 280 × 480 a 3840 × 2160 px, cada etapa de Entrar fica em 1 cartão no centro da tela, a até 2 px do centro, sem rolar e com letra de 11 px ou mais. O convite segue a mesma regra como abre, em cada passo e no fim | Alta | Bruno, 02/01/2027 (onda B27) | `teste_entrada_no_centro_claro`, `teste_entrada_no_centro_escuro`, `teste_convite_no_centro_celular`, `teste_convite_no_centro_mesa`, `teste_entrada_com_teclado` |
 
 ## Restrições
 
@@ -449,7 +451,7 @@ As provas `t1` a `t50` estão em [09. Registro de Testes de Integração](09-Reg
 | RF-048 | Acessos | `plataforma_acessos`, `plataforma_acesso_incluir`, `plataforma_acesso_tirar`, `plataforma_perfis` | t12, t15, t17, t21, t23, t61 | `plataforma`, `acoes_plataforma`, `perfis_do_lugar` |
 | RF-049 | Histórico da plataforma | `plataforma_historico` | t12, t15, t17, t21, t23 | `plataforma` |
 | RF-050 | Busca | `pessoas_listar`, `municipios_buscar` | t3, t4, t5, t12, t23 | `busca`, `busca_uma_janela` |
-| RF-051 | Conta e Entrar | não chama o banco | não se aplica | `entrada`, `acessibilidade` |
+| RF-051 | Conta e Entrar | não chama o banco | não se aplica | `entrada`, `acessibilidade`, `tema_claro_de_partida` |
 | RF-052 | Entrar e Conta | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-053 | Sem conexão | não chama o banco | não se aplica | bateria do aplicativo (`aplicativo.py`) |
 | RF-054 | Todas as que gravam | `gasto_incluir`, `convite_cadastrar`, `equipe_incluir` | t4, t12, t17, t23, t27 | `gravacao_atrasada`, `gravacao_sem_resposta`, `senha_perdida` |
