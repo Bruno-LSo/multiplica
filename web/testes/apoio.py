@@ -127,6 +127,20 @@ def novo_contexto(navegador, largura=390, altura=844, tema="claro", movimento="r
     return ctx
 
 
+def convite_arrumado(pg):
+    """o convite que não cabe inteiro vira passos logo depois de abrir: espera o arranjo final e diz se ele é em passos"""
+    pg.locator("form.form-convite").wait_for()
+    pg.evaluate("document.fonts.ready")
+    pg.wait_for_timeout(150)
+    return pg.locator("[data-continuar]").count() > 0
+
+
+def perfis(pg, **filtro):
+    """abre "Perfis para testar" na tela Entrar e devolve os botões. Tocar num deles volta ao formulário, preenchido"""
+    pg.locator("[data-perfis]").click()
+    return pg.locator(".perfil-teste", **filtro)
+
+
 def falhar(pg, **funcoes):
     """Faz funções do exemplo falharem com um código, ou ficarem sem resposta com 'segurar'. Sem argumentos, limpa."""
     import json

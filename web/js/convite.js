@@ -2,7 +2,8 @@
    Página do link de convite: endereco/<slug>. Em teste local, convite.html?c=<slug>.
    1 tela só: quem chamou e a candidatura (o banco decide o que aparece de Partido ou Frente), nome, celular e cidade,
    as autorizações, quem vê o cadastro e 1 botão. Os opcionais que a campanha ligou e o CEP ficam em "Mais sobre você".
-   Tela baixa (até 560 px de altura): o mesmo cadastro em passos (componentes/passos.js), cada um inteiro na tela.
+   A tela fica no centro e não rola. O cadastro que não cabe inteiro, e sempre até 560 px de altura, vem em passos
+   (componentes/passos.js), cada um inteiro na tela.
    Depois do envio: o link próprio, com WhatsApp, "Copiar link" e QR.
    Link de equipe (espera_aprovacao): o e-mail fica à vista, porque é com ele que a pessoa vai entrar, e a tela diz que a equipe confirma o acesso.
    Convite de candidatura: leva a entrar na Multiplica, e a Frente abre com o endereço já preenchido.
@@ -29,8 +30,9 @@ import { LINK_DA_CAMPANHA } from './regras.js';
 
 const raiz = $('#convite');
 const baixa = matchMedia('(max-height: 560px)');
-let Passos = null; // só a tela baixa baixa este arquivo
-const lerPassos = async () => { if (baixa.matches) Passos ||= (await import('./componentes/passos.js').catch(() => ({}))).Passos || null; };
+const transborda = () => raiz.scrollHeight > raiz.clientHeight + 1;
+let Passos = null; // só a tela em que o cadastro não cabe baixa este arquivo
+const lerPassos = async (precisa = baixa.matches) => { if (precisa) Passos ||= (await import('./componentes/passos.js').catch(() => ({}))).Passos || null; };
 const busca = new URLSearchParams(location.search);
 
 function lerSlug() {
@@ -84,7 +86,8 @@ function quemChamou(conv) {
     </section>`);
 }
 
-function convite(conv, listas) {
+// dividido: o cadastro inteiro não coube nesta tela
+function convite(conv, listas, dividido = false) {
   const form = html('<form class="form-convite cartao" novalidate><h2 class="convite-titulo">Entre na rede em 1 minuto</h2></form>');
   const nome = CampoNome();
   const celular = CampoCelular({ listas });
@@ -133,7 +136,7 @@ function convite(conv, listas) {
   const enviar = html('<button type="submit" class="bt cheio">Entrar na rede</button>');
   form.append(cons, quemVe, erro, enviar);
   const quem = quemChamou(conv), fim = rodape(conv, listas);
-  const emPassos = baixa.matches && Passos;
+  const emPassos = (baixa.matches || dividido) && Passos;
   if (emPassos) {
     // confere cada campo do passo: o texto do primeiro erro e o campo que recebe o foco
     const conferir = (...campos) => () => { for (const [texto, campo] of campos) { const r = campo.ler(); if (r.erro) return [r.recolhido || texto, { focus: r.focar || campo.focar }]; } return null; };
@@ -202,12 +205,23 @@ function convite(conv, listas) {
 
   const grade = html('<div class="convite-grade"></div>');
   grade.append(...(emPassos ? [form] : [quem, form, fim]));
-  // a tela girou e nada foi preenchido: o cadastro é refeito no arranjo certo
-  baixa.addEventListener('change', async () => {
-    await lerPassos();
-    const vazio = [...form.elements].every((e) => (e.matches('[type=checkbox]') ? !e.checked : e.matches('input') ? !e.value : true));
-    if (form.isConnected && vazio && !form.contains(document.activeElement?.closest('input, select')) && !!(baixa.matches && Passos) !== !!emPassos) raiz.replaceChildren(...convite(conv, listas));
-  }, { once: true });
+  // a tela abriu, a letra chegou ou o aparelho girou, e nada foi preenchido: o cadastro fica no arranjo que cabe
+  const arrumar = async () => {
+    const livre = () => form.isConnected && !completar.open && !form.contains(document.activeElement?.closest('input, select')) && [...form.elements].every((e) => (e.matches('[type=checkbox]') ? !e.checked : e.matches('input') ? !e.value : true));
+    if (!livre()) return;
+    const cabe = () => innerWidth >= dividido.largura && innerHeight >= dividido.altura;
+    const passos = baixa.matches || (emPassos ? !!dividido && !cabe() : transborda());
+    if (passos === !!emPassos) return;
+    // o que o cadastro inteiro pediu nesta largura: com menos do que isso, ele continua em passos
+    const pedido = passos && !baixa.matches && { largura: innerWidth, altura: raiz.scrollHeight };
+    raiz.style.visibility = 'hidden'; // sem piscar o arranjo que não cabe
+    await lerPassos(passos);
+    raiz.style.visibility = '';
+    if (livre() && (Passos || !passos)) { removeEventListener('resize', arrumar); raiz.replaceChildren(...convite(conv, listas, pedido)); }
+  };
+  addEventListener('resize', arrumar);
+  requestAnimationFrame(arrumar);
+  document.fonts.ready.then(arrumar);
   return [topo(), grade];
 }
 

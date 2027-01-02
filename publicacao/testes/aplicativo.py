@@ -23,7 +23,7 @@ from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "web" / "testes"))
-from apoio import rolar_miolo  # noqa: E402
+from apoio import perfis, rolar_miolo  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[2]
 PACOTE = RAIZ / "publicacao" / "pacote"
@@ -111,7 +111,7 @@ CACHES = "(async () => { const s = {}; for (const n of await caches.keys()) s[n]
 
 def entrar(pg, site, perfil="Acesso total"):
     pg.goto(site.url + "/app/entrar.html")
-    pg.locator(".perfil-teste").filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
+    perfis(pg).filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
     pg.locator("#entrar-ok").click()
     pg.locator(".cartao-acesso, .conteudo h1").first.wait_for()
     if pg.locator(".cartao-acesso").count():
@@ -344,7 +344,7 @@ def sair(nav, site):
     pg = pagina(ctx)
     pg.goto(site.url + "/app/entrar.html")
     pg.locator("#manter").check()
-    pg.locator(".perfil-teste").first.click()
+    perfis(pg).first.click()
     pg.locator("#entrar-ok").click()
     pg.locator(".cartao-acesso").first.click()
     pronta(pg)
