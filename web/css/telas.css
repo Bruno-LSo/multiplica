@@ -53,6 +53,7 @@
   .convite-grade :is(.quem-ve, .rodape-convite, .retorno) { font: 400 0.75rem/0.9375rem var(--sans); }
   .convite-grade > .rodape-convite:has(.bt) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--espaco-3); }
   .convite-grade:has(> .form-convite :is(.campo > .retorno, .erro-form):not(:empty)) > .quem > p { display: none; }
+  .form-convite:has(> .erro-form:not(:empty)) { gap: 0.25rem; }
 }
 details.completar { border: 1px solid var(--linha-forte); border-radius: var(--raio); }
 details.completar summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--alvo); padding: 0 var(--espaco-3); cursor: pointer; font-weight: 600; list-style: none; }
@@ -187,6 +188,7 @@ details.completar .dentro { display: grid; gap: var(--espaco-2); padding: 0 var(
   .form-entrar[data-senha-codigo] .entrar-pe { position: absolute; top: var(--espaco-1); left: var(--espaco-1); }
   .form-entrar:has([data-instalar]:not([hidden])) > .apoio, .form-entrar:has([data-instalar]:not([hidden])):has([data-perfis]) > h1 { display: none; }
   .form-entrar[data-senha-codigo] .marca { font-size: 0.9375rem; }
+  .form-entrar[data-senha-codigo]:has(.retorno.erro:not(:empty)) .entrar-topo { padding-bottom: 0.3125rem; }
   .perfis-teste .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-1); } .perfil-teste { text-align: center; padding-inline: 0.25rem; font-size: 0.8125rem; line-height: 1rem; }
 }
 /* baixa e larga (celular deitado): os campos lado a lado, com a mesma largura, e o botão no eixo */

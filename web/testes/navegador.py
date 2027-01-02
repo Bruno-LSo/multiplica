@@ -4713,7 +4713,7 @@ def teste_entrada_com_teclado(b):
                 pg.set_viewport_size({"width": largura, "height": altura})
                 pg.goto(apoio.BASE + "app/entrar.html"); pg.locator("#entrar-ok").wait_for()
                 if estado == "código e senha nova":
-                    pg.get_by_role("button", name="Esqueci a senha").click(); pg.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
+                    pg.get_by_role("button", name="Esqueci a senha").click(); pg.locator("[data-senha-codigo]").wait_for(); pg.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
                     pg.locator("[type=submit]").click(); pg.get_by_label("Código de 6 números").wait_for()
                 elif estado == "trocar a senha":
                     E.tentar(pg, "novo@exemplo.com.br", "exemplo-2026"); pg.locator("#senha-repetir").wait_for()
