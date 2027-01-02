@@ -294,7 +294,7 @@ def dados_do_passo(pg):
 def fora_do_app(pg, registrar):
     """o que abre sem login: o texto da autorização, a senha por código e a página sem conexão"""
     pg.goto(apoio.BASE + "paula-souza")
-    pg.wait_for_selector("h1.chamou")
+    apoio.convite_arrumado(pg)
     while pg.locator("[data-continuar]").is_visible():
         dados_do_passo(pg)
         pg.locator("[data-continuar]").click()
@@ -437,7 +437,7 @@ def main():
                     if email:
                         pg.get_by_label("E-mail").fill(email); pg.locator("#senha").fill("exemplo-2026")
                     else:
-                        pg.locator(".perfil-teste").filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
+                        apoio.perfis(pg).filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
                     pg.locator("#entrar-ok").click()
                     pg.wait_for_selector(".cartao-acesso, .conteudo h1, .form-entrar h1:text('Crie a sua senha')")
                     if escolher is not None and pg.locator(".cartao-acesso").count():
@@ -446,8 +446,8 @@ def main():
                 # convite
                 pg.goto(apoio.BASE + "paula-souza")
                 pg.wait_for_selector("h1.chamou")
+                em_passos = apoio.convite_arrumado(pg)
                 registrar("convite", longa=True)
-                em_passos = altura <= 560
 
                 if em_passos:
                     convite_em_passos("convite", lambda: dados_do_passo(pg))
@@ -475,7 +475,7 @@ def main():
                 pg.wait_for_selector("h1.chamou")
                 registrar("convite-frente")
                 pg.goto(apoio.BASE + "equipe-renata")
-                pg.wait_for_selector("form.form-convite")
+                em_passos = apoio.convite_arrumado(pg)
                 registrar("convite-equipe", longa=True)
                 if em_passos:
                     convite_em_passos("convite-equipe", lambda: dados_do_passo(pg))
@@ -498,9 +498,9 @@ def main():
 
                 # entrada
                 pg.goto(apoio.BASE + "app/entrar.html?sessao=terminou")
-                pg.wait_for_selector(".perfil-teste")
+                pg.wait_for_selector("[data-perfis]")
                 registrar("entrar")
-                pg.locator(".perfil-teste").first.click()
+                apoio.perfis(pg).first.click()
                 pg.locator("#entrar-ok").click()
                 pg.wait_for_selector(".cartao-acesso")
                 registrar("entrar-escolha")

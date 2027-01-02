@@ -48,7 +48,7 @@ def medir(b, abrir):
 
 def entrar(pg, vistos):
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.wait_for_selector(".perfil-teste")
+    pg.wait_for_selector("[data-perfis]")
 
 
 def convite(pg, vistos):
@@ -58,7 +58,7 @@ def convite(pg, vistos):
 
 def app(pg, vistos):
     entrar(pg, vistos)
-    pg.locator(".perfil-teste").first.click()
+    apoio.perfis(pg).first.click()
     pg.locator("#entrar-ok").click()
     pg.locator(".cartao-acesso").first.wait_for()
     pg.locator(".cartao-acesso").first.click()

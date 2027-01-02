@@ -27,7 +27,7 @@ Site estático em módulos ES, sem framework e sem build. Autor: Bruno-LSO.
 
 ## Convite
 
-`js/convite.js` é 1 tela: quem chamou, nome, celular, cidade, autorizações e 1 botão. Em tela com até 560 px de altura, o mesmo cadastro vem em passos (`componentes/passos.js`, baixado só nesse caso). "Mais sobre você" fica recolhido e guarda como a pessoa quer aparecer, o CEP e os opcionais que a campanha ligou. Do endereço, a tela pede só o CEP, e a cidade vem dele. No lugar da data de nascimento, a pessoa marca "Tenho 16 anos ou mais". A cidade vem da lista com busca; "Bom Jesus, PI" busca só no estado. Em 390x844 o botão fica à vista sem rolar, também com o maior texto que o banco aceita (140 caracteres).
+`js/convite.js` é 1 tela: quem chamou, nome, celular, cidade, autorizações e 1 botão. Quando o cadastro não cabe inteiro, e sempre em tela com até 560 px de altura, ele vem em passos (`componentes/passos.js`, baixado só nesse caso). "Mais sobre você" fica recolhido e guarda como a pessoa quer aparecer, o CEP e os opcionais que a campanha ligou. Do endereço, a tela pede só o CEP, e a cidade vem dele. No lugar da data de nascimento, a pessoa marca "Tenho 16 anos ou mais". A cidade vem da lista com busca; "Bom Jesus, PI" busca só no estado. Em 390x844 o botão fica à vista sem rolar, também com o maior texto que o banco aceita (140 caracteres).
 
 O link de candidatura não é convite de pessoa. A página mostra só o aviso: o link se cola em Gestão, Frente.
 
@@ -104,6 +104,12 @@ A tela chama `Estado.falha(erro, tentar, oQue)`. A função decide entre erro e 
 O padrão é `supabase`: a tela chama as funções do schema `multiplica` por `fetch` (`js/rpc.js`). Abra qualquer página com `?modo=exemplo` para usar os dados fictícios; a escolha fica na aba até `?modo=supabase`. Detalhe em `js/config.js`.
 
 As funções do login próprio (`entrar`, `sair`, `conta_minha`, `senha_trocar`) seguem a seção 8 do desenho. A web segue o contrato da versão 23 do banco, com 90 migrações (`banco/LEIA-ME.md`, seção 13). A produção tem as 90. O teste de contrato confere cada função de `js/dados.js` contra a última definição nas migrações: nome, parâmetros e ordem. O servidor de exemplo devolve o mesmo formato do banco: por exemplo, `gasto_listar` devolve `{gastos, totais}`.
+
+Onda B27, ainda na versão 23:
+
+- **Entrada**: cada etapa é 1 cartão no centro, montado por `moldura()` em `js/entrar.js`. A página é o contêiner (`container-type: size`, em `css/telas.css`), e as regras de altura são `@container`. Por isso elas valem também com o teclado do celular aberto. No Android, `interactive-widget` encolhe a janela. No iPhone, `entrar.js` ajusta a altura da página pela parte à vista.
+- **Convite**: `arrumar()`, em `js/convite.js`, mede o cadastro vazio ao abrir e ao girar. Se ele não cabe, o cadastro vem em passos.
+- **Testes**: `testes/entrada_estados.py` abre cada estado e mede. `apoio.perfis(pg)` abre "Perfis para testar".
 
 Onda B26, ainda na versão 23:
 

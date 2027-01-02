@@ -4,6 +4,10 @@
 .pagina-entrar > .sem-conexao { --coluna: 32.5rem; }
 .sem-conexao .estado h1 { font: var(--t-titulo); letter-spacing: -0.02em; }
 .sem-conexao .retorno { min-height: 2.25rem; }
+@container (max-height: 560px) {
+  .sem-conexao .estado { padding-block: var(--espaco-3); gap: var(--espaco-2); }
+  .sem-conexao .estado h1 { font: 700 1.375rem/1.75rem var(--sans); } .sem-conexao .retorno { min-height: 0; }
+}
 
 .instalar { display: grid; gap: var(--espaco-4); }
 .instalar ol { display: grid; gap: var(--espaco-3); }

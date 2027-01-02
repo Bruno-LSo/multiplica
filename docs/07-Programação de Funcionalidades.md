@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 07. Programação de Funcionalidades | 3.4 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 07. Programação de Funcionalidades | 3.5 | 02/01/2027 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -33,6 +33,7 @@
 | 3.2 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b24`: 3 achados de tela da homologação 2.0. Ramo `fecho-b23` no ar |
 | 3.3 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b25`: busca aberta 1 vez só, nome do botão de filtros e seta em 3 títulos. Ramo `fecho-b24` no ar. Resumo com 65 requisitos. Limites 14b e 17 depois do ramo `fecho-b23` |
 | 3.4 | 31/12/2026 | Bruno-LSO | Ramo `fecho-b26`: "Ver os dias" aberto não estica os cartões vizinhos. Ramo `fecho-b25` no ar |
+| 3.5 | 02/01/2027 | Bruno-LSO | Ramo `fecho-b27`: entrada no centro, sem rolar, e convite em passos quando não cabe. Ramo `fecho-b26` no ar |
 
 ## Como ler este documento
 
@@ -176,7 +177,24 @@ py -3.12 publicacao/testes/aplicativo.py instalar sem_rede
 | RF-055 | Confirmar o celular por SMS. | Não iniciado | nenhum | não se aplica |
 | RF-057 | Distribuir nas lojas Google Play, Microsoft Store e App Store. | Não iniciado | nenhum | não se aplica |
 
-## O que muda com o ramo `fecho-b26`
+## O que muda com o ramo `fecho-b27`
+
+Só a web muda. Não há migração.
+
+| Tela | Antes | Com o ramo `fecho-b27` |
+|---|---|---|
+| Entrar, todas as etapas | No ar, em 1366 × 768 px, os campos tinham 193 px livres à esquerda e 693 px à direita | 1 cartão no centro exato. Marca, título, campos, botão e links no mesmo eixo. E-mail, senha e botão com a mesma largura |
+| Entrar, "Mostrar" | Botão ao lado do campo da senha | Dentro da caixa da senha |
+| Entrar, troca de tema e Instalar o aplicativo | Botões | Links no pé do cartão |
+| Entrar, modo exemplo | O quadro "Perfis para testar" ficava ao lado ou embaixo, e a tela rolava até 714 px | O link "Perfis para testar" abre a lista no mesmo cartão. O perfil escolhido volta com o formulário preenchido |
+| Entrar, com o teclado do celular aberto | O teclado podia cobrir o botão | O campo em foco e o botão ficam à vista |
+| Convite | Encostado no alto em tela de até 899 px. Rolava até 494 px | No centro. Quando o cadastro não cabe inteiro, vem em passos |
+| Sem conexão | A marca ficava fora do cartão | A marca fica dentro do cartão, com o texto no centro |
+| Página que não existe | Encostada no alto no celular | No centro da tela |
+
+O tema de partida já era o claro. Agora há teste com o aparelho no modo escuro, com escolha guardada e com valor inválido.
+
+## O que mudou com o ramo `fecho-b26`
 
 Só a web muda. Não há migração.
 
@@ -539,7 +557,7 @@ Lista em 31/12/2026. Quem resolve a pendência tira a linha daqui no mesmo commi
 
 | Nº | Pendência | Quem libera |
 |---|---|---|
-| 1 | Integrar o PR do ramo `fecho-b26` e publicar a web | Coordenação |
+| 1 | Integrar o PR do ramo `fecho-b27` e publicar a web | Coordenação |
 | 2 | Dizer a regra do ano para cargo de entidade, como conselho. Sem calendário definido, o banco usa o ano do dia | Coordenação |
 
 ### Espera o dono do produto

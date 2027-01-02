@@ -15,12 +15,15 @@ import json
 import re
 import sys
 import tempfile
+from io import BytesIO
 from pathlib import Path
 
+from PIL import Image
 from playwright.sync_api import Error, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
 import apoio  # noqa: E402
+import entrada_estados as E  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 BASE_EX = json.loads((RAIZ / "exemplo" / "base.json").read_text(encoding="utf-8"))
@@ -75,7 +78,7 @@ def entrar(pg, perfil, escolher=0):
     if perfil in FORA_DA_LISTA:
         pg.get_by_label("E-mail", exact=True).fill(FORA_DA_LISTA[perfil]); pg.locator("#senha").fill("exemplo-2026")
     else:
-        pg.locator(".perfil-teste").filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
+        apoio.perfis(pg).filter(has=pg.locator("b", has_text=re.compile(f"^{perfil}$"))).click()
     pg.locator("#entrar-ok").click()
     pg.wait_for_selector(".cartao-acesso, .conteudo h1, .form-entrar h1:text('Crie a sua senha')")
     if escolher is not None and pg.locator(".cartao-acesso").count():
@@ -387,12 +390,12 @@ def teste_convite_cabe(b):
             apoio.preparar(ctx)
             pg = ctx.new_page()
             pg.goto(apoio.BASE + slug)
-            pg.wait_for_selector("form.form-convite")
+            apoio.convite_arrumado(pg)
             pg.evaluate("(t) => { const q = document.querySelector('.quem'); let e = q.querySelector('.texto-convite'); if (!e) { e = document.createElement('p'); e.className = 'apoio texto-convite'; q.append(e); } e.textContent = t; }", maior)
             fim = pg.evaluate("document.querySelector('.form-convite [type=submit]').getBoundingClientRect().bottom")
             caso(f"convite {slug}, tema {tema}: botão à vista sem rolar em 390 x 844, com texto de 140 caracteres", fim <= 844, f"termina em {round(fim)} px")
+            pg.locator("summary").click()  # aberto antes: em 280 x 800 o cadastro vazio passa para passos
             pg.set_viewport_size({"width": 280, "height": 800})
-            pg.locator("summary").click()
             caso(f"convite {slug}, tema {tema}: sem rolagem lateral em 280 px, com Mais sobre você aberto", sem_lateral(pg))
             ctx.close()
 
@@ -489,7 +492,7 @@ def teste_entrada(b):
     caso("login sem acesso: mensagem própria", "não tem acesso" in pg.locator(".form-entrar [role=alert]").inner_text())
     # perfis para testar só preenchem o formulário
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Acesso total").click()
+    apoio.perfis(pg, has_text="Acesso total").click()
     caso("perfil para testar só preenche o formulário", pg.get_by_label("E-mail").input_value() == "total@exemplo.com.br" and "entrar.html" in pg.url)
     pg.get_by_label("Manter neste aparelho").check()
     pg.locator("#entrar-ok").click()
@@ -524,7 +527,7 @@ def teste_entrada(b):
     # primeiro acesso: troca obrigatória da senha inicial
     ctx, pg = nova_pagina(b, 390, 844)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Primeiro acesso").click()
+    apoio.perfis(pg, has_text="Primeiro acesso").click()
     pg.locator("#entrar-ok").click()
     pg.wait_for_selector(".form-entrar h1:text('Crie a sua senha')")
     caso("primeiro acesso: pede a senha nova", True)
@@ -2086,7 +2089,7 @@ def teste_nada(b):
     # criar: a Frente nasce com Nada, o Partido com a marca; os 2 com o rótulo e o "?"
     ctx, pg = nova_pagina(b, 1366, 900)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    apoio.perfis(pg, has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma MultipliqueAi").click()
     esperar_tela(pg)
@@ -2245,7 +2248,7 @@ def teste_mudar_dados(b):
 
     ctx, pg = nova_pagina(b, 1366, 900)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    apoio.perfis(pg, has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma MultipliqueAi").click()
     esperar_tela(pg)
@@ -2297,7 +2300,7 @@ def teste_achados_d2(b):
         ctx.close()
     ctx, pg = nova_pagina(b, 1366, 900)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    apoio.perfis(pg, has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator("dialog.janela[open] .cartao-acesso", has_text="Plataforma MultipliqueAi").click()
     esperar_tela(pg)
@@ -2317,7 +2320,7 @@ def teste_achados_d2(b):
 def teste_plataforma(b):
     ctx, pg = nova_pagina(b, 1366, 900)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    apoio.perfis(pg, has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     d = pg.locator("dialog.janela[open]")
     d.locator(".cartao-acesso").first.wait_for()
@@ -2585,7 +2588,7 @@ def teste_acessibilidade(b):
     pg.goto(apoio.BASE + "paula-souza"); pg.wait_for_selector("h1.chamou")
     pg.locator("details.completar summary").click()
     pequenos["convite"] = pg.evaluate(ALVOS)
-    pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector(".perfil-teste")
+    pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector("[data-perfis]")
     pequenos["entrar"] = pg.evaluate(ALVOS)
     entrar(pg, "Acesso total")
     pequenos["inicio-total"] = pg.evaluate(ALVOS)
@@ -2708,7 +2711,7 @@ def teste_casca_primeiro_acesso(b):
     # Primeiro acesso: troca a senha e cai na casca do perfil
     ctx, pg = nova_pagina(b, 390, 844)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Primeiro acesso").click()
+    apoio.perfis(pg, has_text="Primeiro acesso").click()
     pg.locator("#entrar-ok").click()
     pg.wait_for_selector(".form-entrar h1:text('Crie a sua senha')")
     pg.locator("#senha-nova").fill("campanha2026"); pg.locator("#senha-repetir").fill("campanha2026")
@@ -4158,8 +4161,8 @@ def nada_cobre_no_convite(b, slug, tema):
         sem_cobrir(pg, f"{slug}, depois do envio", tema)
         caso(f"Nada cobre nada no convite {slug}, {tema}: sem erro de console", not pg.erros, "; ".join(pg.erros))
         ctx.close()
-        # tela alta: o cadastro inteiro, com "Mais sobre você" aberto e com erro
-        ctx, pg = nova_pagina(b, 390, 844, tema=tema)
+        # tela em que o cadastro cabe inteiro (o de equipe pede 1.000 px de altura), com "Mais sobre você" aberto e com erro
+        ctx, pg = nova_pagina(b, 390, 844 if slug == "paula-souza" else 1000, tema=tema)
         pg.goto(apoio.BASE + slug)
         pg.wait_for_selector("form.form-convite")
         pg.locator("details.completar summary").click()
@@ -4649,9 +4652,114 @@ def teste_convite_computador_baixo(b):
             pg.wait_for_timeout(150)
     pg.goto(apoio.BASE + "app/entrar.html")
     pg.locator("#entrar-ok").wait_for()
-    m = pg.evaluate("""() => { const b = (e) => e.getBoundingClientRect(), l = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Esqueci a senha'), ok = document.querySelector('#entrar-ok'); return { alto: Math.abs(b(l).top + b(l).height / 2 - b(ok).top - b(ok).height / 2), vao: b(ok).left - b(l).right, no: l.closest('form') === ok.closest('form') || b(l).left >= b(document.querySelector('form')).left - 1 }; }""")
-    caso("1066 x 450, Entrar: Esqueci a senha na linha do botão Entrar, dentro do formulário", m["alto"] <= 12 and m["vao"] >= 8 and m["no"], str(m))
+    m = pg.evaluate("""() => { const b = (e) => e.getBoundingClientRect(), l = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Esqueci a senha'), ok = document.querySelector('#entrar-ok'); return { eixo: Math.abs(b(l).left + b(l).width / 2 - b(ok).left - b(ok).width / 2), vao: b(l).top - b(ok).bottom, no: l.closest('form') === ok.closest('form') }; }""")
+    caso("1066 x 450, Entrar: Esqueci a senha logo abaixo do botão Entrar, no mesmo eixo, dentro do formulário", m["eixo"] <= 2 and 0 <= m["vao"] <= 12 and m["no"], str(m))
     ctx.close()
+
+
+def entrada_no_centro(b, tema):
+    """Onda B27: em cada estado da entrada e nos 9 tamanhos, 1 cartão no centro exato, nada rola, nada fora, letra de 11 px ou mais"""
+    vistos = set()
+    for modo in ("", "exemplo"):
+        for estado, pg in E.estados(b, tema, modo):
+            vistos.add(estado)
+            for largura, altura in E.TAMANHOS:
+                m = E.medir(pg, largura, altura)
+                caso(f"Entrada no centro, {tema}, {modo or 'no ar'}, {estado}, {largura} x {altura}", not m["problemas"], str(m) if m["problemas"] else "")
+            if estado == "entrar":
+                larg = [E.medir(pg, w, h)["largura"] for w, h in ((1366, 768), (2560, 1440), (3840, 2160))]
+                caso(f"Entrada no centro, {tema}, {modo or 'no ar'}: o cartão cresce em 2560 e em 3840 px", larg[0] < larg[1] < larg[2], str(larg))
+                caso(f"Entrada no centro, {tema}, {modo or 'no ar'}: as luzes do fundo aparecem atrás do cartão", len(Image.open(BytesIO(pg.screenshot(type="png"))).convert("RGB").resize((8, 8)).getcolors()) > 20)
+    caso(f"Entrada no centro, {tema}: os 21 estados foram medidos", len(vistos) == 21, str(sorted(vistos)))
+
+
+def teste_entrada_no_centro_claro(b):
+    entrada_no_centro(b, "claro")
+
+
+def teste_entrada_no_centro_escuro(b):
+    entrada_no_centro(b, "escuro")
+
+
+def convite_no_centro(b, tamanhos):
+    for largura, altura in tamanhos:
+        ctx, pg = nova_pagina(b, largura, altura)
+        for estado, _ in E.convites(pg):
+            m = pg.evaluate(E.BLOCO)
+            caso(f"Convite no centro, {estado}, {largura} x {altura}", not m["problemas"], str(m) if m["problemas"] else "")
+        caso(f"Convite no centro, {largura} x {altura}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+        ctx.close()
+
+
+def teste_convite_no_centro_celular(b):
+    convite_no_centro(b, E.TAMANHOS[:4])
+
+
+def teste_convite_no_centro_mesa(b):
+    convite_no_centro(b, E.TAMANHOS[4:])
+
+
+def teste_entrada_com_teclado(b):
+    """teclado do celular aberto: o campo em foco e o botão à vista, sem rolar. No Android a janela encolhe; no iPhone só a parte à vista"""
+    a_vista = """(alto) => { const r = [document.activeElement, document.querySelector('[type=submit]')].map((e) => e.getBoundingClientRect()), m = document.querySelector('main');
+      return { campo: document.activeElement.tagName === 'INPUT', fora: r.filter((x) => x.top < 0 || x.bottom > alto + 0.5 || !x.height).length, rola: m.scrollHeight - m.clientHeight }; }"""
+    falso = """(() => { const v = new EventTarget(); Object.assign(v, { scale: 1, height: innerHeight, width: innerWidth, offsetTop: 0 }); Object.defineProperty(window, 'visualViewport', { value: v }); })()"""
+    for aparelho in ("Android", "iPhone"):
+        for largura, altura, aberto in ((390, 844, 508), (360, 640, 380), (844, 390, 200)):
+            ctx, pg = nova_pagina(b, largura, altura)
+            if aparelho == "iPhone":
+                ctx.add_init_script(falso)
+            for estado in ("entrar", "código e senha nova", "trocar a senha"):
+                pg.set_viewport_size({"width": largura, "height": altura})
+                pg.goto(apoio.BASE + "app/entrar.html"); pg.locator("#entrar-ok").wait_for()
+                if estado == "código e senha nova":
+                    pg.get_by_role("button", name="Esqueci a senha").click(); pg.locator("[data-senha-codigo]").wait_for(); pg.get_by_label("E-mail").fill("lideranca@exemplo.com.br")
+                    pg.locator("[type=submit]").click(); pg.get_by_label("Código de 6 números").wait_for()
+                elif estado == "trocar a senha":
+                    E.tentar(pg, "novo@exemplo.com.br", "exemplo-2026"); pg.locator("#senha-repetir").wait_for()
+                for campo in pg.locator("main input:not([type=checkbox]):not([hidden])").all():
+                    campo.focus()
+                    if aparelho == "Android":
+                        pg.set_viewport_size({"width": largura, "height": aberto})
+                    else:
+                        pg.evaluate("(h) => { visualViewport.height = h; visualViewport.dispatchEvent(new Event('resize')); }", aberto)
+                    pg.wait_for_timeout(80)
+                    m = pg.evaluate(a_vista, aberto)
+                    caso(f"Teclado aberto, {aparelho}, {largura} x {altura}, {estado}, {campo.get_attribute('id')}: campo e botão à vista", m["campo"] and not m["fora"] and m["rola"] <= 0, str(m))
+                if aparelho == "iPhone":
+                    pg.evaluate("visualViewport.height = innerHeight; visualViewport.dispatchEvent(new Event('resize'))")
+                    caso(f"Teclado fechado, iPhone, {largura} x {altura}, {estado}: a página volta à altura da tela", pg.evaluate("document.body.offsetHeight === innerHeight"))
+            caso(f"Teclado, {aparelho}, {largura} x {altura}: sem erro de console", not pg.erros, "; ".join(pg.erros))
+            ctx.close()
+
+
+def teste_tema_claro_de_partida(b):
+    """navegador limpo abre no claro, também com o aparelho no modo escuro; a escolha guardada vale; valor inválido é claro"""
+    ler = """() => { const c = document.createElement('canvas').getContext('2d'), s = getComputedStyle(document.documentElement); c.fillStyle = getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, 1, 1);
+      return { tema: document.documentElement.dataset.tema, esquema: s.colorScheme, barra: document.querySelector('[name=theme-color]').content, fundo: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).reduce((a, x) => a + x) / 3, guardado: localStorage.getItem('multiplica.tema') }; }"""
+    for guardado, tema in ((None, "claro"), ("", "claro"), ("escuro", "escuro"), ("claro", "claro"), ("dark", "claro"), ("auto", "claro")):
+        for sistema in ("dark", "light"):
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=sistema, reduced_motion="reduce")
+            ctx.add_init_script("sessionStorage.setItem('multiplica.modo', 'exemplo')")
+            apoio.preparar(ctx)
+            pg = ctx.new_page()
+            if guardado is not None:
+                pg.goto(apoio.BASE + "app/versao.json"); pg.evaluate("(v) => localStorage.setItem('multiplica.tema', v)", guardado)
+            for pagina in ("app/entrar.html", "paula-souza", "app/sem-conexao.html", "app/app.html"):
+                if pagina == "app/app.html":  # o app abre com a pessoa dentro
+                    pg.goto(apoio.BASE + "app/entrar.html"); E.tentar(pg, "lideranca@exemplo.com.br", "exemplo-2026"); esperar_tela(pg)
+                else:
+                    pg.goto(apoio.BASE + pagina); pg.locator("h1").first.wait_for()
+                m = pg.evaluate(ler)
+                certo = m["tema"] == tema and m["guardado"] == guardado and (m["esquema"], m["barra"]) == (("dark", "#0a1524") if tema == "escuro" else ("light", "#e9f0f3")) and (m["fundo"] > 200) == (tema == "claro")
+                caso(f"Tema de partida, guardado {guardado!r}, aparelho {sistema}, {pagina}: abre no {tema}", certo, str(m))
+            ctx.close()
+    ctx = b.new_context(color_scheme="dark"); apoio.preparar(ctx); pg = ctx.new_page()
+    pg.goto(apoio.BASE + "app/entrar.html"); pg.get_by_role("button", name="Usar tema escuro").click(); pg.reload()
+    caso("Tema de partida: a escolha da pessoa fica guardada", pg.evaluate("document.documentElement.dataset.tema") == "escuro" and pg.get_by_role("button", name="Usar tema claro").is_visible())
+    ctx.close()
+    manifesto = json.loads((RAIZ / "manifest.webmanifest").read_text(encoding="utf-8"))
+    caso("Tema de partida: a abertura do aplicativo instalado é clara", manifesto["background_color"] == manifesto["theme_color"] == "#e9f0f3")
 
 
 def teste_exemplo_b16(b):
@@ -6020,7 +6128,7 @@ def teste_acoes_organizacao(b):
 def teste_acoes_plataforma(b):
     ctx, pg, _ = pagina_espiada(b)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste", has_text="Plataforma").click()
+    apoio.perfis(pg, has_text="Plataforma").click()
     pg.locator("#entrar-ok").click()
     pg.locator(".cartao-acesso", has_text="Plataforma MultipliqueAi").click()
     esperar_tela(pg)
@@ -6429,7 +6537,7 @@ def axe_em(b, tema, largura):
     medir("convite com erro")
     pg.goto(apoio.BASE + "equipe-renata"); pg.wait_for_selector("form.form-convite"); medir("convite de equipe")
     pg.goto(apoio.BASE + "nao-existe-este"); pg.wait_for_selector("[data-estado=vazio]"); medir("convite que não existe")
-    pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector(".perfil-teste"); medir("entrar")
+    pg.goto(apoio.BASE + "app/entrar.html"); pg.wait_for_selector("[data-perfis]"); medir("entrar")
     pg.goto(apoio.BASE + "app/sem-conexao.html"); pg.wait_for_selector("h1"); medir("sem internet")
     entrar(pg, "Acesso total")
     for rota in ("hoje", "rede", "rede?visao=rede", "rede?visao=liderancas", "rede?visao=pedidos", "rede?visao=mapa", "rede?visao=mapa&cidade=3509502", "rede?visao=lista&papel=apoiador", "convites", "gestao",
@@ -6534,7 +6642,7 @@ def teste_mapa_municipio_novo(b):
 
 
 def teste_convite_equipe(b):
-    ctx, pg = nova_pagina(b, 390, 844)
+    ctx, pg = nova_pagina(b, 390, 1000)  # em 390 x 844 este cadastro vem em passos: teste_convite_no_centro_celular
     pg.goto(apoio.BASE + "equipe-renata")
     pg.locator(".form-convite").wait_for()
     form = pg.locator(".form-convite")
@@ -7197,7 +7305,7 @@ def gastos_so_com_permissao(b, largura):
     assunto = re.compile(r"gasto|financ|pagament|prestação de contas|contratad", re.I)
     ctx, pg = nova_pagina(b, 1366, 900)
     pg.goto(apoio.BASE + "app/entrar.html")
-    pg.locator(".perfil-teste").first.wait_for()
+    apoio.perfis(pg).first.wait_for()
     caso("Entrar: a lista de contas de teste não cita Gastos nem Financeiro", not assunto.search(pg.locator("body").inner_text()))
     ctx.close()
     for perfil, email in (("Liderança", None), ("Coordenação regional", None), ("Equipe sem nomes", "semnomes@exemplo.com.br"), ("Organização (só números)", "numeros@exemplo.com.br")):
@@ -7371,7 +7479,7 @@ def teste_link_pronto(b):
     for largura, altura in ((390, 844), (1366, 768)):
         ctx, pg, _ = pagina_espiada(b, largura, altura)
         pg.goto(apoio.BASE + "app/entrar.html")
-        pg.locator(".perfil-teste", has_text="Plataforma").click()
+        apoio.perfis(pg, has_text="Plataforma").click()
         pg.locator("#entrar-ok").click()
         pg.locator(".cartao-acesso", has_text="Plataforma MultipliqueAi").click()
         esperar_tela(pg)
@@ -7762,7 +7870,7 @@ if __name__ == "__main__":
                   teste_estados, teste_equipe, teste_gastos, teste_simular, teste_simular_celular, teste_sobras, teste_planilhas, teste_historico, teste_historico_cortado, teste_perfil_recusado, teste_gestao_cartoes, teste_ajustes,
                   teste_organizacao_d, teste_plataforma, teste_emails_enviados, teste_busca_abre_emails, teste_trocar_celular, teste_nome_exibicao, teste_nada, teste_mudar_dados, teste_achados_d2, teste_acessibilidade,
                   teste_casca_candidatura, teste_casca_equipe, teste_casca_organizacao, teste_casca_primeiro_acesso, teste_enderecos_antigos, teste_busca, teste_busca_uma_janela, teste_filtros_da_lista_em_janela, teste_titulos_que_abrem, teste_ver_os_dias_vizinhos, teste_rede_contas_toques, teste_rede_contas_lugar, teste_rede_contas_mais, teste_rede_contas_perfis,
-                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
+                  teste_rede_filtros, teste_rede_perfis, teste_rede_lideres, teste_rede_janelas, teste_rede_planilha, teste_rede_grande, teste_hoje_meta, teste_hoje_celular, teste_paginas_de_erro, teste_janela_de_filtros, teste_gastos_equipe_celular, teste_entrada_baixa, teste_entrada_no_centro_claro, teste_entrada_no_centro_escuro, teste_convite_no_centro_celular, teste_convite_no_centro_mesa, teste_entrada_com_teclado, teste_tema_claro_de_partida, teste_nada_cobre_entrada_claro, teste_nada_cobre_entrada_escuro, teste_nada_cobre_convite_claro, teste_nada_cobre_convite_escuro, teste_nada_cobre_equipe_claro, teste_nada_cobre_equipe_escuro, teste_nada_cobre_meus_dados, teste_filtros_em_toda_tela, teste_etiquetas_em_linha, teste_mudar_ano, teste_totais_de_gastos, teste_cenarios_celular, teste_faixa_com_nome_longo, teste_hoje_baixa, teste_equipe_aviso, teste_mapa_lista, teste_frase_do_convite, teste_convite_computador_baixo, teste_tabela_de_datas, teste_hoje_inteira, teste_exemplo_b16, teste_tela_larga, teste_efeitos, teste_fundo,
                   teste_acoes_convite, teste_acoes_convites, teste_acoes_equipe, teste_acoes_gastos, teste_gravacao_sem_resposta, teste_numeros_e_rotulos, teste_perfil_sem_nomes, teste_texto_com_codigo, teste_acoes_cenarios, teste_acoes_ajustes, teste_acoes_organizacao, teste_acoes_plataforma,
                   teste_mensagens, teste_mensagens_filtros, teste_mensagens_banco_antigo, teste_ritmo_e_fontes, teste_selecao_a_vista, teste_redes_da_ficha, teste_frase_da_meta,
                   teste_pedidos_acesso, teste_convite_cabe, teste_convite_equipe, teste_convite_repetido, teste_senha_perdida, teste_espera_entrada, teste_planilha_paginas, teste_historico_periodo, teste_permissao_do_banco, teste_mapa_de_uma_pessoa, teste_janela_atrasada, teste_pedidos_em_hoje, teste_perfil_repetido, teste_mapa_municipio_novo,

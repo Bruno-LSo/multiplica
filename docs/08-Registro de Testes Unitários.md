@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 08. Registro de Testes Unitários | 3.4 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 08. Registro de Testes Unitários | 3.5 | 02/01/2027 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -33,6 +33,7 @@
 | 3.2 | 31/12/2026 | Bruno-LSO | Execução com a onda B24: 487 casos |
 | 3.3 | 31/12/2026 | Bruno-LSO | Execução com a onda B25: 489 casos |
 | 3.4 | 31/12/2026 | Bruno-LSO | Execução com a onda B26: 489 casos |
+| 3.5 | 02/01/2027 | Bruno-LSO | Execução com a onda B27: 489 casos. CT-150 com a regra nova dos passos do convite |
 
 ## Escopo
 
@@ -84,7 +85,7 @@ O comando monta o pacote de publicação. Pare o `wrangler dev` antes de rodar.
 | CT-139 | `web/testes/onda-b13.test.mjs` | Título sem tipo repetido, rede social com 1 sinal, casas da legenda, 1 unidade na frase do ritmo, termo da prestação de contas, nome de perfil, texto do perfil que o acesso não vê, dados do exemplo e pé da janela em toda janela que grava | RF-002, RF-020, RF-027, RF-031, RF-032, RF-035, RNF-023 | 10 |
 | CT-144 | `web/testes/onda-b14.test.mjs` | Vidro só no bloco "material", 3 alturas, letra base decidida em 1 linha, medida em `rem`, efeitos de 120 a 320 ms e nenhuma faixa que rola de lado | RNF-012, RNF-018, RNF-024, RNF-025 | 5 |
 | CT-147 | `web/testes/onda-b15.test.mjs` | A faixa decide sozinha quando vira janela, em 1 lugar; os números e o anel usam o mesmo relógio; o aumento da tela larga só carrega em 1366 px ou mais e para em 1,6 vez | RNF-026, RNF-027 | 3 |
-| CT-150 | `web/testes/onda-b16.test.mjs` | O link da campanha do exemplo tem entradas em 30 dias, e a soma dos dias é o total; a célula de data não quebra; os passos do convite só são baixados em tela baixa | RF-027, RNF-026, RNF-028, RNF-030 | 3 |
+| CT-150 | `web/testes/onda-b16.test.mjs` | O link da campanha do exemplo tem entradas em 30 dias, e a soma dos dias é o total; a célula de data não quebra; os passos do convite só são baixados quando o cadastro não cabe | RF-027, RNF-026, RNF-028, RNF-030 | 3 |
 | CT-161 | `web/testes/onda-b17.test.mjs` | Ano da eleição por cargo no exemplo, igual ao do banco; ano informado vale; o final antigo abre o convite e ninguém mais o usa; mensagem igual à do banco; aviso do acesso novo na janela | RF-061 a RF-063 | 6 |
 | CT-174 | `web/testes/onda-b18.test.mjs` | Prévia do convite com a mesma frase em Marca e em Ajustes; nenhuma tela com regra própria de filtro; o erro do final do link some ao digitar | RF-038, RF-063, RNF-026 | 4 |
 | CT-171 | `web/testes/onda-b19.test.mjs` | Troca do ano no exemplo, com a mesma faixa do banco; trocar só o cargo não troca o ano; recusa a quem não muda o cargo; frase do Histórico e mensagem do erro | RF-064 | 4 |
@@ -115,8 +116,8 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 
 | Item | Valor |
 |---|---|
-| Data | 31/12/2026 |
-| Código | ramo `fecho-b26` |
+| Data | 02/01/2027 |
+| Código | ramo `fecho-b27` |
 | Node | 20.20.2 |
 | Resultado | 489 de 489, 0 falha |
 | Fonte | Execução feita para este documento |
@@ -148,4 +149,5 @@ Estes testes falham quando alguém quebra uma regra do projeto:
 | 31/12/2026 | ramo `fecho-b22` | 460 de 460 | Execução feita para a versão 3.0 deste documento |
 | 31/12/2026 | ramo `fecho-b23` | 484 de 484 | Execução feita para a versão 3.1 deste documento |
 | 31/12/2026 | ramo `fecho-b24` | 487 de 487 | Execução feita para a versão 3.2 deste documento |
+| 31/12/2026 | ramo `fecho-b26` | 489 de 489 | Execução feita para a versão 3.4 deste documento |
 | 31/12/2026 | ramo `fecho-b25` | 489 de 489 | Execução feita para a versão 3.3 deste documento |

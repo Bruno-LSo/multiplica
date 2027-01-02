@@ -126,7 +126,12 @@ dialog.janela::backdrop { background: var(--veu); -webkit-backdrop-filter: var(-
 }
 /* o foco aparece por cima de qualquer relevo */
 :root :focus-visible:focus-visible { box-shadow: var(--halo-foco); }
-:root [tabindex="-1"]:focus-visible, :root .com-prefixo input:focus-visible, :root .rede-busca input:focus-visible { box-shadow: none; }
+:root [tabindex="-1"]:focus-visible, :root .com-prefixo input:focus-visible, :root .rede-busca input:focus-visible, :root .form-entrar .senha-linha input:focus-visible { box-shadow: none; }
+/* entrada: a senha e o "Mostrar" na mesma caixa, com a largura do e-mail */
+.form-entrar .senha-linha { box-shadow: var(--fundido); }
+.form-entrar .senha-linha:has(input:focus-visible) { box-shadow: var(--halo-foco); }
+.form-entrar .senha-linha :is(input#senha, input, .bt) { box-shadow: none; background: none; }
+.form-entrar .senha-linha .bt:focus-visible { box-shadow: var(--halo-foco); }
 /* material:fim */
 
 /* ---------- cartão e seção ---------- */

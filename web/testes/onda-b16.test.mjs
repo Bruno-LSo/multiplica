@@ -25,8 +25,8 @@ test('tabela: toda coluna de data marca a célula, e a célula de data não queb
   assert.match(ler('css/app.css'), /\.tabela td\.data \{ white-space: nowrap; \}/);
 });
 
-test('convite: os passos só são baixados em tela baixa, e a falha volta ao cadastro inteiro', () => {
+test('convite: os passos só são baixados quando o cadastro não cabe, e a falha volta ao cadastro inteiro', () => {
   const t = ler('js/convite.js');
   assert.doesNotMatch(t, /^import .*passos/m);
-  assert.match(t, /if \(baixa\.matches\) Passos \|\|= \(await import\('\.\/componentes\/passos\.js'\)\.catch/);
+  assert.match(t, /\(precisa = baixa\.matches\) => \{ if \(precisa\) Passos \|\|= \(await import\('\.\/componentes\/passos\.js'\)\.catch/);
 });

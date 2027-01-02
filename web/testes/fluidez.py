@@ -41,7 +41,7 @@ def main():
                 apoio.preparar(ctx)
                 pg = ctx.new_page()
                 pg.goto(apoio.BASE + "app/entrar.html")
-                pg.locator(".perfil-teste").first.click()
+                apoio.perfis(pg).first.click()
                 pg.locator("#entrar-ok").click()
                 pg.locator(".cartao-acesso").first.click()
                 pg.wait_for_selector(".crescimento")

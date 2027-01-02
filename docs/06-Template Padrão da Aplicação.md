@@ -2,7 +2,7 @@
 
 | Projeto | Documento | Versão | Data | Autor |
 |---|---|---|---|---|
-| MultipliqueAi | 06. Template Padrão da Aplicação | 2.6 | 31/12/2026 | Bruno-LSO |
+| MultipliqueAi | 06. Template Padrão da Aplicação | 2.7 | 02/01/2027 | Bruno-LSO |
 
 **Histórico de versões**
 
@@ -25,6 +25,7 @@
 | 2.4 | 31/12/2026 | Bruno-LSO | Cabeçalho de filtros dentro de janela e título que abre e fecha |
 | 2.5 | 31/12/2026 | Bruno-LSO | Título que abre e fecha num lugar só, `secao.js`, e botão "Filtros" das listas em janela |
 | 2.6 | 31/12/2026 | Bruno-LSO | Hoje com "Ver os dias" aberto |
+| 2.7 | 02/01/2027 | Bruno-LSO | Entrada e convite: cartão no centro, sem rolar, e o teclado do celular |
 
 O arquivo `web/css/tokens.css`, versão 10 da identidade, é o único lugar com cor, fonte, raio, espaço e tempo. A forma do vidro (luz, aresta, espessura e sombra) fica no bloco "material" de `web/css/base.css`. Nenhuma tela escreve esses valores por conta própria.
 
@@ -145,7 +146,9 @@ A regra do espaço fica em 1 linha de `tokens.css`, `--letra`. Toda medida é em
 | Até 599 px | Com 4 filtros ou mais, os desligados ficam na janela "Filtros". Os ligados continuam à vista, com o "x" |
 | Até 599 px, em Gastos e Equipe | Todo filtro e a visão "Por pessoa" ficam na janela "Filtros". Os totais ocupam 1 linha, e os pedidos de acesso começam recolhidos |
 | Até 599 px, com altura até 560 px | O cabeçalho afina, e cada pessoa ocupa 4 linhas curtas. Os totais e os pedidos vêm depois da lista |
-| Altura até 560 px, antes do login | Cada etapa de Entrar cabe na tela. O convite vem em passos |
+| Antes do login, em todo tamanho | Cada etapa de Entrar é 1 cartão no centro exato da tela e não rola. O convite fica no centro e vem em passos quando o cadastro não cabe |
+| Entrar, altura até 560 px e largura de 560 px ou mais | Os campos ficam lado a lado, com a mesma largura. O botão continua no eixo |
+| Entrar, com o teclado do celular aberto | O cartão se arruma na parte à vista. Ficam a marca, os campos e o botão. Com o celular deitado, só os campos e o botão |
 | Até 899 px | Destinos no rodapé. Números e filtros quebram linha |
 | Altura até 520 px | Destinos no topo e barras finas. O cabeçalho alto rola com o miolo |
 | De 900 px em diante | Destinos no topo |
